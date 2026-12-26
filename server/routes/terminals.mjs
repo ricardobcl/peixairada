@@ -29,7 +29,7 @@ import {
   UNDO_CLOSE_MS,
 } from '../terminals/terms.mjs';
 
-const PAGE_SAYS = ['error', 'rejection', 'drawer', 'plugin'];
+const PAGE_SAYS = ['error', 'rejection', 'drawer', 'ask', 'plugin'];
 
 /** The page's own words, for one line of the log: no key, no control or format character, `max` long at most. */
 function pageWords(value, max) {

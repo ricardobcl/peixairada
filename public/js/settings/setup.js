@@ -261,14 +261,7 @@ async function putConfig(part, anchor) {
     configChanged();
     return true;
   } catch (error) {
-    note(
-      anchor,
-      error.status === 404
-        ? 'The running server predates the setup — scripts/launchd.sh restart'
-        : `Not saved: ${error.message}`,
-      true,
-    );
-
+    note(anchor, `Not saved: ${error.message}`, true);
     renderSetup(true); // the row as the server has it
     return false;
   }

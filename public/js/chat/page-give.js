@@ -140,10 +140,10 @@ async function lookAtPage(key, cut = null) {
   const png = Uint8Array.from(atob(got.png), char => char.charCodeAt(0));
 
   await keySafe();
-  const response = await fetch('/api/pictures', { method: 'PUT', body: png, headers: keyHeaders() });
+  const response = await askServer('/api/pictures', { method: 'PUT', body: png, headers: keyHeaders() });
   const kept = await response.json().catch(() => ({}));
 
-  if (!response.ok) throw new Error(kept.error || `the picture was not kept (HTTP ${response.status})`);
+  if (!response.ok) throw new Error(whyNot(response, kept));
 
   return {
     address: plainAddress(url),

@@ -1248,7 +1248,7 @@ function termEnded(tm, code) {
 
   if (wasNew) {
     $('#log').innerHTML =
-      `<div class="empty">The terminal ended (exit ${code}) before a chat began — the server log says why.</div>`;
+      `<div class="empty">The terminal ended (exit ${code}) before a chat began. The server’s log says why: ${SERVER_LOG}</div>`;
   }
 
   const session = state.sessions.get(state.current);

@@ -303,12 +303,12 @@ function chatPicPump() {
 
     (async () => {
       await keySafe();
-      const response = await fetch(`/api/chat/pic?u=${encodeURIComponent(url)}`, { headers: keyHeaders() });
+      const response = await askServer(`/api/chat/pic?u=${encodeURIComponent(url)}`, { headers: keyHeaders() });
 
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
 
-        return { err: result.error || `HTTP ${response.status}` };
+        return { err: whyNot(response, result) };
       }
 
       return chatPicOf(await response.blob());
@@ -472,14 +472,14 @@ function chatPicUp(pic) {
 
     await keySafe();
 
-    const response = await fetch(
+    const response = await askServer(
       `/api/chat/upload?${pic.path ? `path=${encodeURIComponent(pic.path)}` : `name=${encodeURIComponent(pic.file.name || 'pasted.png')}`}`,
       { method: 'POST', body: pic.file || undefined, headers: keyHeaders() },
     );
 
     const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    if (!response.ok) throw new Error(whyNot(response, result));
     pic.url = result.url;
     if (pic.got && !pic.got.err) chatPics.set(result.url, pic.got);
     else pic.got = await chatPicGet(result.url); // the app's drop: the server kept its bytes

@@ -85,6 +85,14 @@ const ROUTES = [
 // and every answer's head is written only once its body is in hand: a throw after a writeHead used to throw again in
 // the catch's own writeHead, and the rejection nobody handled ended the server (2026-10-03).
 export const booted = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers());
+
+/** What a person reads of a throw nothing caught: one of the board's own is said in words; of any other (a TypeError, an
+ *  ENOENT) where it was written down. */
+const ownWords = error =>
+  error?.constructor === Error && !('code' in error)
+    ? error.message
+    : 'the server failed, and its log says why: ~/Library/Logs/peixairada.log';
+
 export const server = createServer(async (req, res) => {
   try {
     await booted.promise;
@@ -125,7 +133,7 @@ export const server = createServer(async (req, res) => {
     ); // the key never in the log (2026-11-06)
 
     if (res.headersSent) res.destroy();
-    else json(res, 500, { error: String(error?.stack || error) });
+    else json(res, 500, { error: ownWords(error) });
   }
 });
 

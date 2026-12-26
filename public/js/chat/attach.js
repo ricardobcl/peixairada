@@ -38,7 +38,7 @@ function attachPaths(paths) {
     !session
       ? 'Pick a chat first, then drop the file'
       : session.alive
-        ? 'Nowhere to put it: open the terminal on this chat (>_) first, then drop again'
+        ? `Nowhere to put it: ${takeable(session) ? 'take it over' : attachable(session) ? 'attach it' : 'open its Claude'} here (⌥⌘C) first, then drop again`
         : resumable(session)
           ? 'Nowhere to put it: resume the chat first, then drop again'
           : 'Nowhere to put it on this chat',
@@ -54,26 +54,19 @@ async function uploadFiles(files) {
   await keySafe();
 
   for (const file of files) {
-    const response = await fetch(
-      `/api/attach?session=${encodeURIComponent(state.current || 'new')}&name=${encodeURIComponent(file.name || 'pasted.png')}`,
-      { method: 'PUT', body: file, headers: keyHeaders() },
-    );
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      note(
-        $('#shead'),
-        response.status === 404
-          ? `Could not save ${file.name || 'the file'}: the running server predates this page and has no route for it — scripts/launchd.sh restart`
-          : `Could not save ${file.name || 'the file'}: ${data.error || `HTTP ${response.status}`}`,
-        true,
+    try {
+      const response = await askServer(
+        `/api/attach?session=${encodeURIComponent(state.current || 'new')}&name=${encodeURIComponent(file.name || 'pasted.png')}`,
+        { method: 'PUT', body: file, headers: keyHeaders() },
       );
 
-      continue;
-    }
+      const data = await response.json().catch(() => ({}));
 
-    paths.push(data.path);
+      if (!response.ok) throw new Error(whyNot(response, data));
+      paths.push(data.path);
+    } catch (error) {
+      note($('#shead'), `Could not save ${file.name || 'the file'}: ${error.message}`, true);
+    }
   }
 
   return paths;

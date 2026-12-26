@@ -77,8 +77,7 @@ async function welcomeAnswer(roots, create = false) {
       $('#werr').textContent = `${dir} isn't there yet.`;
       $('#wok').textContent = 'Make it and use it';
     } else {
-      $('#werr').textContent =
-        error.status === 404 ? 'The running server predates the setup — scripts/launchd.sh restart' : error.message;
+      $('#werr').textContent = `Not saved: ${error.message}`;
     }
 
     return;

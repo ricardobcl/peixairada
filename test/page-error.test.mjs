@@ -1,8 +1,10 @@
 // The page's word for the log (2026-12-19, page-errors.js): POST /api/page-error is a line in the server's log for a throw,
 // a promise nobody caught or a drawer put right, then one for its stack and one a drawer. The page's own words, so never
-// a line of their making, a control character, the board's key or a ticket.
+// a line of their making, a control character, the board's key or a ticket. A throw of the server's own is in that log
+// too, and is never what the page reads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { get } from 'node:http';
 import { startTestServer, waitFor } from '../lib/testserver.mjs';
 
 test("the page's errors are lines in the log", { timeout: 60_000 }, async () => {
@@ -71,6 +73,27 @@ test("the page's errors are lines in the log", { timeout: 60_000 }, async () => 
     const bare = await fetch(`${srv.url}api/page-error`, { method: 'POST', body: '{}' });
 
     assert.equal(bare.status, 401, 'keyed, as every route');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('a throw of the server’s own is in the log, and said in words', { timeout: 60_000 }, async () => {
+  const srv = await startTestServer();
+
+  try {
+    // an address no URL holds: the router itself throws (a TypeError)
+    const answer = await new Promise((resolve, reject) => {
+      get({ host: '127.0.0.1', port: srv.port, path: '//', headers: { 'x-peix-key': srv.key } }, async response => {
+        const body = JSON.parse(Buffer.concat(await response.toArray()).toString());
+
+        resolve({ status: response.statusCode, error: body.error });
+      }).on('error', reject);
+    });
+
+    assert.equal(answer.status, 500);
+    assert.equal(answer.error, 'the server failed, and its log says why: ~/Library/Logs/peixairada.log');
+    await waitFor(() => /GET \/\/: TypeError: Invalid URL/.test(srv.logText()), { what: 'the throw in the log' });
   } finally {
     await srv.stop();
   }

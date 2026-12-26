@@ -162,8 +162,26 @@ addEventListener('hashchange', () => {
   if (/^#ticket=/.test(location.hash)) keyTicket().then(() => location.reload());
 }); // a ticket into this very tab
 
+/** A fetch to the board's server. One nothing answers says so in words: the browser's own ("Failed to fetch") are for the
+ *  log, once a page, with the first ask they were about. */
+async function askServer(url, options = {}) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    doubtServer(); // whatever answers next proves itself first
+    pageSay('ask', `nothing answered: ${error.message}`, '', `${options.method || 'GET'} ${url.split('?')[0]}`);
+    throw new Error('the board’s server did not answer — it may be starting again', { cause: error });
+  }
+}
+
+const SERVER_LOG = '~/Library/Logs/peixairada.log'; // the agent's, and the server's the app starts itself
+
+/** Why the server said no: its own words, else where to find them. */
+const whyNot = (response, data) =>
+  data.error || `the server failed (HTTP ${response.status}), and its log says why: ${SERVER_LOG}`;
+
 /** One way to ask the server (2026-09-27; thirteen copies of the fetch, the header and the JSON.stringify before):
- *  JSON in, JSON out, and a throw with the server's own words — its `error`, else the status — when it says no. The
+ *  JSON in, JSON out, and a throw with the server's own words — its `error` — when it says no. The
  *  board's key rides along (2026-10-16); a 401 for want of it is the lock. */
 const keyReady = keyTicket();
 /** Before anything keyed: the ticket traded, then the server proven. */
@@ -175,17 +193,11 @@ async function api(method, url, body) {
 
   await (bare ? keyReady : keySafe());
   const headers = { ...(!bare && keyHeaders()), ...(body !== undefined && { 'content-type': 'application/json' }) };
-  let response;
 
-  try {
-    response = await fetch(
-      url,
-      body === undefined ? { method, headers } : { method, headers, body: JSON.stringify(body) },
-    );
-  } catch (error) {
-    doubtServer(); // nothing answered: whatever answers next proves itself first
-    throw error;
-  }
+  const response = await askServer(
+    url,
+    body === undefined ? { method, headers } : { method, headers, body: JSON.stringify(body) },
+  );
 
   const data = await response.json().catch(() => ({}));
 
@@ -196,14 +208,14 @@ async function api(method, url, body) {
   if (response.status === 404 && data.error === 'not found') {
     throw Object.assign(
       new Error(
-        `the server running is older than this page — ${state.update?.restart ? 'Settings › Updates restarts it' : 'scripts/launchd.sh restart restarts it'}`,
+        `the server running is older than this page — ${state.update?.restart ? 'Settings › Updates restarts it' : inApp ? 'Restart Server (⇧⌘R) in the menu restarts it' : 'start it again'}`,
       ),
       { status: 404, body: data, old: true },
     );
   }
 
   if (!response.ok) {
-    throw Object.assign(new Error(data.error || `HTTP ${response.status}`), { status: response.status, body: data });
+    throw Object.assign(new Error(whyNot(response, data)), { status: response.status, body: data });
   }
 
   return data;
