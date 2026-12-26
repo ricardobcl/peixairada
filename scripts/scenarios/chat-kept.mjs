@@ -1,13 +1,14 @@
 // Nothing said in the chat is lost (2026-12-26), over a fake GitHub (scripts/fakes/fakegithub.mjs) that can be slow and
 // can fail. What this checks: a message ana writes while the board's server starts again is in the panel once it opens,
-// and the bar's count goes; with the panel open meanwhile, hers comes in and one deleted goes.
+// and the bar's count goes; with the panel open meanwhile, hers comes in and one deleted goes; a message of yours whose
+// answer was lost — GitHub's, or the board's as its server started again — says it may have gone, and is there once.
 import { waitFor } from '../../lib/testserver.mjs';
 import { startFakeGitHub } from '../fakes/fakegithub.mjs';
 
 const gh = await startFakeGitHub({
   users: ['me', 'ana'],
   orgs: { 'acme-chat': ['me'] },
-  since: Date.now() - 3600_000,
+  since: Date.now(),
   repos: {
     'acme-chat/room': {
       perms: { ana: 'pull' },
@@ -95,6 +96,53 @@ export default async function (ctx) {
     await ctx.waitFor(`/and again/.test(${query('#rmlog')}.textContent)`, { what: "ana's second, in the open panel" });
     out.open = await said();
     ctx.assert.deepEqual(out.open, ['hello', 'said while you restarted', 'and again']);
+
+    // yours went, and GitHub's gateway said it did not: it may have gone, till a look brings it
+    const enter = () =>
+      ctx.evaluate(
+        `${query('#rmbox')}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }))`,
+      );
+
+    const outs = `document.querySelectorAll('#rmlog .rmmsg.out').length`;
+    const times = async body => (await said()).filter(words => words === body).length;
+    const posts = (method, path) => method === 'POST' && path.endsWith('/comments');
+
+    gh.fault = (method, path) =>
+      posts(method, path)
+        ? { status: 502, done: true }
+        : method === 'GET' && path.endsWith('/issues/comments')
+          ? { wait: 2500 }
+          : null;
+
+    await ctx.fill('#rmbox', 'I am in');
+    await enter();
+    await ctx.waitFor(`!!${query('#rmlog .rmmsg.out.fail')}`, { what: 'its answer lost' });
+
+    out.lost = await ctx.evaluate(
+      `[...document.querySelectorAll('#rmlog .rmfail > *')].map(el => el.textContent).join(' | ')`,
+    );
+
+    ctx.assert.match(out.lost, /^It may have gone: .* \| Send again \| Edit$/);
+    await ctx.settle();
+    await ctx.shot('may-have-gone');
+    gh.fault = null;
+    await ctx.waitFor(`${outs} === 0`, { what: 'the look that brings it' });
+    ctx.assert.equal(await times('I am in'), 1, 'once');
+
+    // the server starting again with a send under way: the same
+    gh.fault = (method, path) => (posts(method, path) ? { wait: 9000 } : null);
+    await ctx.fill('#rmbox', 'see you there');
+    await enter();
+    const inRoom = body => gh.repo('acme-chat/room').issues[0].comments.filter(comment => comment.body === body).length;
+
+    await waitFor(() => inRoom('see you there') === 1, { what: 'the message on GitHub' });
+    await restart(() => {});
+
+    await ctx.waitFor(`${outs} === 0 && /see you there/.test(${query('#rmlog')}.textContent)`, {
+      what: 'it, read back',
+    });
+
+    ctx.assert.deepEqual([await times('see you there'), inRoom('see you there')], [1, 1], 'once, and sent once');
 
     return out;
   } finally {

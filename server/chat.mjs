@@ -1048,6 +1048,29 @@ function chatWrite(fn) {
   return run;
 }
 
+// a call that never reached GitHub: nothing of it is there
+const UNREACHED = new Set([
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+/** Your words, said in the chat. One GitHub's answer to is lost, or cut, or its gateway's own, may be there all the
+ *  same (`maybe`): said so, and never sent again but by you (2026-12-26). */
+const chatPost = (roomNumber, body) =>
+  chatWrite(() => ghRest('POST', `/repos/${chat.repo}/issues/${roomNumber}/comments`, { body }))
+    .then(response => {
+      if (!response.data?.id) throw new Error("GitHub's answer was cut short");
+      return response;
+    })
+    .catch(error => {
+      error.maybe = error.status ? error.status >= 500 : !UNREACHED.has(error.cause?.code);
+      throw error;
+    });
+
 const chatLabel = repo =>
   ghRest('POST', `/repos/${repo}/labels`, {
     name: ROOM_LABEL,
@@ -1219,7 +1242,12 @@ export async function chatRoute(req, res, what, url) {
     if (message.poll) Object.assign(message, { votes: [], votesRx: message.rx, votesAt: Date.now() }); // new: nobody has voted
     const changed = chatTake([message]);
 
-    await chatVotes(chat.gen, changed);
+    // yours is in the chat whatever becomes of this read: the votes due stay so, for the next look
+    await chatVotes(chat.gen, changed).catch(error => {
+      chat.tags.delete(lookUrl());
+      console.error('[peixairada] chat: the reactions not read after a send:', error.message);
+    });
+
     chatTell(changed, true);
 
     if (message.id > (chatSeen[seenKey()] ?? 0)) {
@@ -1283,10 +1311,7 @@ export async function chatRoute(req, res, what, url) {
       if (!text) throw chatErr(400, 'nothing to send');
       if (text.length > CHAT_BODY_MAX) throw chatErr(400, `a message is ${CHAT_BODY_MAX} characters at most`);
       return json(res, 200, {
-        msg: await sent(
-          roomNumber,
-          await chatWrite(() => ghRest('POST', `/repos/${chat.repo}/issues/${roomNumber}/comments`, { body: text })),
-        ),
+        msg: await sent(roomNumber, await chatPost(roomNumber, text)),
       });
     }
 
@@ -1313,14 +1338,7 @@ export async function chatRoute(req, res, what, url) {
       }
 
       return json(res, 200, {
-        msg: await sent(
-          roomNumber,
-          await chatWrite(() =>
-            ghRest('POST', `/repos/${chat.repo}/issues/${roomNumber}/comments`, {
-              body: pollBody(question, answers, !!body.many),
-            }),
-          ),
-        ),
+        msg: await sent(roomNumber, await chatPost(roomNumber, pollBody(question, answers, !!body.many))),
       });
     }
 
@@ -1597,7 +1615,7 @@ export async function chatRoute(req, res, what, url) {
         : error.status === 401
           ? 401
           : 502,
-      { error: error.message },
+      { error: error.message, ...(error.maybe && { maybe: true }) },
     );
   }
 }

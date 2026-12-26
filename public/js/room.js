@@ -1113,6 +1113,8 @@ async function chatLoad() {
       const got = new Set(result.msgs.map(message => message.id));
       const floor = result.msgs[0]?.id ?? 0;
 
+      chatLanded(result.msgs);
+
       // what the stream changed meanwhile is newer than this answer; what was held and is not in it was deleted
       chatTake(
         result.msgs.filter(message => !chatUi.gone.has(message.id) && now.get(message.id) === held.get(message.id)),
@@ -1191,7 +1193,7 @@ function chatLogHtml() {
         !outgoing && !message.poll ? chatReactsHtml(message) : ''
       }${
         outgoing?.err
-          ? `<div class="rmfail" role="status"><span>Not sent: ${esc(outgoing.err)}</span><button type="button" class="btn" data-rm="retry">Try again</button><button type="button" class="btn" data-rm="edit" title="Its words back in the box">Edit</button></div>`
+          ? `<div class="rmfail" role="status"><span>${esc(outgoing.maybe ? `It may have gone: ${outgoing.err} — it shows here if it did` : `Not sent: ${outgoing.err}`)}</span><button type="button" class="btn" data-rm="retry">${outgoing.maybe ? 'Send again' : 'Try again'}</button><button type="button" class="btn" data-rm="edit" title="Its words back in the box">Edit</button></div>`
           : !outgoing
             ? `<div class="rmacts">${
                 !message.poll
@@ -1377,7 +1379,7 @@ async function chatPollPost(btn) {
     chatDraw(true);
   } catch (error) {
     btn.disabled = false;
-    note(btn, `Not asked: ${error.message}`, true);
+    note(btn, `${chatMaybe(error) ? 'It may have been asked' : 'Not asked'}: ${error.message}`, true);
   } finally {
     chatUi.sending = false;
   }
@@ -1515,9 +1517,14 @@ function chatSend() {
   chatPost(outgoing);
 }
 
+/** Whether what failed may have been said all the same: GitHub's answer lost (`maybe`), or the board's own. */
+const chatMaybe = error => !error.status || !!error.body?.maybe;
+
 /** Sent once its pictures are up: the words, then each picture as markdown — as GitHub's own uploader writes one. */
 function chatPost(outgoing) {
   chatUi.sendQ = chatUi.sendQ.then(async () => {
+    let asked = false;
+
     try {
       await Promise.all(outgoing.pics.map(pic => pic.up));
       const bad = outgoing.pics.find(pic => pic.err);
@@ -1530,12 +1537,13 @@ function chatPost(outgoing) {
             .join('\n\n')
         : outgoing.body;
 
+      asked = true;
       const result = await api('POST', '/api/chat/send', { body: outgoing.final });
 
       chatUi.out = chatUi.out.filter(queued => queued !== outgoing);
       if (result.msg.n === chatUi.n) chatTake([result.msg], []);
     } catch (error) {
-      outgoing.err = error.message;
+      Object.assign(outgoing, { err: error.message, maybe: asked && chatMaybe(error) });
     }
 
     chatDraw();
@@ -1563,7 +1571,7 @@ function chatRetry(key, edit) {
     return;
   }
 
-  Object.assign(outgoing, { at: new Date().toISOString(), err: null, final: null });
+  Object.assign(outgoing, { at: new Date().toISOString(), err: null, maybe: false, final: null });
   chatUi.out.push(outgoing);
   chatDraw(true);
   chatPost(outgoing);
@@ -2048,28 +2056,31 @@ function chatChanged(back = false) {
   chatSeenNow();
 }
 
-function chatMsgs(change) {
-  if (change.n !== chatUi.n) return;
-
-  // a new one of yours takes the place of the first on its way with its words (chatSend): the stream can bring it
-  // before the send's own answer
+/** A new one of yours takes the place of the first on its way with its words (chatSend): the stream can bring it before
+ *  the send's own answer. And of one that may have gone, said since: it did. */
+function chatLanded(messages) {
   const me = state.chat.me?.login;
   const held = new Set(chatUi.msgs.map(message => message.id));
 
-  for (const message of change.add || []) {
+  for (const message of messages) {
     const outgoing =
       !held.has(message.id) &&
       message.who === me &&
       chatUi.out.find(
         queued =>
-          !queued.err &&
+          (queued.maybe ? Date.parse(message.at) > Date.parse(queued.at) - 60_000 : !queued.err) &&
           queued.n === message.n &&
           (queued.final ?? queued.body).replace(/\r\n?/g, '\n').trim() === String(message.body ?? '').trim(),
       );
 
     if (outgoing) chatUi.out = chatUi.out.filter(queued => queued !== outgoing);
   }
+}
 
+function chatMsgs(change) {
+  if (change.n !== chatUi.n) return;
+
+  chatLanded(change.add || []);
   chatTake(change.add || [], change.gone || []);
 
   if (chatUi.editing && (change.gone || []).includes(chatUi.editing.id)) {

@@ -700,6 +700,50 @@ test("a message is told though a reaction's read beside it fails", { timeout: 60
 });
 
 test(
+  'a message GitHub took is sent, whatever becomes of the reads after it; one whose answer is lost may have gone',
+  { timeout: 60_000 },
+  async () => {
+    const { gh, srv, comments, stop } = await chatBoard();
+    const bodies = () => comments().map(comment => comment.body);
+
+    try {
+      // ana reacts, and her reaction cannot be read as you send
+      gh.fault = (method, path) => (onReactions(method, path) ? { status: 502 } : null);
+      gh.react(comments()[1].id, 'ana', 'rocket');
+      const sent = await srv.post('api/chat/send', { body: 'lunch at 12:30?' });
+
+      assert.equal(sent.status, 200, JSON.stringify(sent.body));
+      assert.deepEqual(bodies(), ['hello', 'hi ana', 'lunch at 12:30?']);
+      assert.equal((await srv.post('api/chat/poll', { q: 'Where?', answers: ['Here', 'There'] })).status, 200);
+
+      // GitHub's gateway gives up on a post that was made: said so, and the next look has it
+      gh.fault = (method, path) =>
+        method === 'POST' && path.endsWith('/comments') ? { status: 502, done: true } : null;
+
+      const lost = await srv.post('api/chat/send', { body: 'I am in' });
+
+      assert.deepEqual([lost.status, lost.body.maybe], [502, true]);
+      gh.fault = null;
+
+      await waitFor(
+        async () => (await srv.api('api/chat/messages')).body.msgs.some(message => message.body === 'I am in'),
+        { what: 'the one that went', timeout: 30_000 },
+      );
+
+      assert.equal(bodies().filter(body => body === 'I am in').length, 1, 'never sent again by itself');
+
+      // refused is refused
+      gh.fault = (method, path) => (method === 'POST' && path.endsWith('/comments') ? { status: 403 } : null);
+      const refused = await srv.post('api/chat/send', { body: 'no' });
+
+      assert.deepEqual([refused.status, refused.body.maybe], [403, undefined]);
+    } finally {
+      await stop();
+    }
+  },
+);
+
+test(
   'a repo GitHub does not show you: never taken by Use, and one in the setup said missing until it is forgotten',
   { timeout: 40_000 },
   async () => {
