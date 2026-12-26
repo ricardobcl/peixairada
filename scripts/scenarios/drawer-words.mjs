@@ -86,6 +86,7 @@ export const meta = {
   fixture: 'auto',
   env: {
     FAKE_SCREEN: screen,
+    FAKE_TUI: 'fullscreen',
     GH_BIN: fileURLToPath(new URL('../fakes/fakegh.mjs', import.meta.url)),
     FAKEGH_PRS: prs,
   },

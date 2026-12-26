@@ -457,25 +457,26 @@ const status2prefix = () =>
 
 const status2suffix = () => ` | cost $${dollars.toFixed(2)} | 🧩 fake`;
 const at = (row, col) => `\x1b[${row};${col}H`;
-/** The live region, drawn whole at the bottom of the screen — what SIGWINCH and every turn end do. A screen that
- *  shrank since the last paint is scrolled up by the difference first (the transcript above the region moves into
- *  scrollback, as under any terminal app), else the erase from the region's new top would eat the transcript's last
- *  lines — which is what the board's tab strip did to the re-attach scenario (2026-09-20). A screen that grew has
- *  the old region's rows cleared too, so no stale rule lingers above the new one. */
 let lastRows = 0;
 
+/** The live region erased, the cursor on the row it is drawn from, at the bottom of the screen. In another height the old
+ *  region is where the terminal put it: a grow pulls down as much of the history as there is, a shrink drops the rows
+ *  under the cursor and scrolls the rest. Its cursor went with it, still on the prompt's row, so the erase goes from the
+ *  rule right over that, and the newlines scroll the transcript up where the region has no room left. A row counted from
+ *  the old height was one of the transcript's after a grow, and its last lines went (2026-12-26). What a narrower screen
+ *  wrapped of the old rules can stay above, as under any inline app. */
+function clearLive() {
+  if (lastRows && lastRows !== rows()) out(`\x1b[A\r\x1b[J${'\n'.repeat(LIVE - 1)}`);
+  lastRows = rows();
+  out(`${at(lastRows - LIVE + 1, 1)}\x1b[J`);
+}
+
+/** The live region, drawn whole at the bottom of the screen — what SIGWINCH and every turn end do. */
 function drawLive() {
-  const height = rows();
+  const top = rows() - LIVE + 1;
 
-  if (lastRows > height) out(at(height, 1) + '\n'.repeat(lastRows - height));
-
-  const top = height - LIVE + 1;
-  const from = lastRows && lastRows < height ? Math.min(top, lastRows - LIVE + 1) : top;
-
-  lastRows = height;
-  // erased from the old region's top, drawn at the bottom: drawn from the old top (2026-10-03), the region sat mid-screen
-  // after a grow while the cursor went to the bottom rows — a key typed then landed in the transcript
-  out(`\x1b[?25l${at(from, 1)}\x1b[J${at(top, 1)}`);
+  out('\x1b[?25l');
+  clearLive();
   out(`\x1b[2m${rule()}\x1b[0m\n`);
   out(`\x1b[1m❯\x1b[0m ${promptText()}\n`);
   out(`\x1b[2m${rule()}\x1b[0m\n`);
@@ -584,7 +585,7 @@ function say(lines) {
     return paint();
   }
 
-  out(`${at(rows() - LIVE + 1, 1)}\x1b[J`);
+  clearLive();
   out(`${lines.join('\n')}\n${'\n'.repeat(LIVE - 1)}`);
   drawLive();
 }

@@ -32,7 +32,7 @@ export const meta = {
   server: true,
   fake: true,
   fixture: 'auto',
-  env: { FAKE_SCREEN: screen },
+  env: { FAKE_SCREEN: screen, FAKE_TUI: 'fullscreen' },
   prefs: { pagesOut: true, boardSites: ['github.com'] },
 };
 

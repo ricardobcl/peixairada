@@ -440,11 +440,20 @@ test(
 
     const [[cols, rows]] = sizes;
 
-    await sameAfterResizes(
+    const screen = await sameAfterResizes(
       parts[0],
       sizes.slice(1).map(([toCols, toRows], index) => [toCols, toRows, parts[index + 1]]),
       { cols, rows },
     );
+
+    // and a repaint takes no row of the transcript (2026-12-26: a grow's took its last ones, a turn's end among them)
+    const page = pageXterm(...sizes.at(-1));
+
+    await written(page, screen.save());
+    const { active } = page.buffer;
+    const text = Array.from({ length: active.length }, (_, row) => active.getLine(row).translateToString(true));
+
+    assert.equal(text.filter(row => row.includes('✻ Done in')).length, 2, `both turns' ends:\n${text.join('\n')}`);
   },
 );
 

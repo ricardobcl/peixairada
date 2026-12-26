@@ -30,9 +30,10 @@ export default async function (ctx) {
     if ((await ctx.peix('gpus()'))[0]) return term; // TERM_GPU=1: no row in the page to measure, each glyph is drawn at its cell
 
     // …and the glyphs keep to the grid (2026-10-20): the last of a rule the width of the screen ends where its row does —
-    // a glyph's width read to a whole px over 32 drifted every column, and the last one past its row was clipped
+    // a glyph's width read to a whole px over 32 drifted every column, and the last one past its row was clipped. The
+    // last rule, under the prompt: one from before a zoom, shorter, can still be in the transcript
     const rule = await ctx.evaluate(`(() => {
-      const row = [...document.querySelectorAll('#termBody .xterm-rows > div')].find(r => /^─{20,}$/.test(r.textContent));
+      const row = [...document.querySelectorAll('#termBody .xterm-rows > div')].findLast(r => /^─{20,}$/.test(r.textContent));
       if (!row) return null;
       const w = document.createTreeWalker(row, NodeFilter.SHOW_TEXT); let t, n; while ((n = w.nextNode())) t = n;
       const g = document.createRange(); g.setStart(t, t.length - 1); g.setEnd(t, t.length);
