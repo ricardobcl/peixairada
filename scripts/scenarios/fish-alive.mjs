@@ -1,6 +1,6 @@
 // The status bar's fish awake (2026-12-24, public/js/fish/body.js over public/lazy/fish.js), drawn by WebGL, in software here.
 // What this checks: nothing of it is loaded while it sleeps; it rises beside its line, its pixels put away meanwhile, and
-// is in its box's water when that opens; it stays in the water while it hovers, and draws nothing once nobody is there,
+// is in its box's water when that opens, and as the window changes height; it stays in the water while it hovers, and draws nothing once nobody is there,
 // till you stir; an answer about a chat whose card is in sight takes it there and back, the card lit, and one about a card
 // out of sight does not; shut, it is gone; a context the browser takes back leaves the pixels, and the next time it is up
 // again; under reduced motion it stands still and the card lights up at once. Without WebGL: fish-agent.mjs.
@@ -75,11 +75,29 @@ export default async function (ctx) {
   await ctx.shot('box');
   assert.equal(await run(`document.querySelectorAll('.fishcv').length`), 1, 'the same one');
   assert.equal(await run(`getComputedStyle(document.querySelector('#sbSwim .swimmer')).visibility`), 'hidden');
-  const water = await box('#fishBox .fbtop');
-  const there = await at();
 
-  assert.ok(there.x > water.left && there.x < water.right, 'in its water');
-  assert.ok(there.y > water.top - 9 && there.y < water.bottom + 9, 'in its water');
+  const inWater = async what => {
+    const water = await box('#fishBox .fbtop');
+    const there = await at();
+
+    assert.ok(there.x > water.left && there.x < water.right, what);
+    assert.ok(there.y > water.top - 9 && there.y < water.bottom + 9, `${what}: ${there.y} by ${water.top}`);
+  };
+
+  await inWater('in its water');
+
+  // …and with it as the window's height changes, which moves the box and leaves its size
+  for (const height of [760, 1000, 900]) {
+    await ctx.send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+
+    await ctx.sleep(500);
+    await inWater(`in its water at ${height}`);
+  }
 
   // …nobody there: it dozes off, and wakes as you stir
   await run(`document.hasFocus = () => false`);

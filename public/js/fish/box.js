@@ -68,6 +68,7 @@ function fishPlace() {
   fishBox.style.bottom = `${Math.round(foot + FISH_EDGE)}px`;
   fishBox.style.width = `${Math.round(Math.min(460, Math.max(284, (over ? 388 : list.width) - 2 * FISH_EDGE)))}px`;
   fishBox.style.maxHeight = `${Math.round(Math.max(280, tall / 2))}px`;
+  fishFollows(); // moved and no larger, no observer says so
   if (fishBox.classList.contains('over') === over) return;
   fishBox.classList.toggle('over', over);
   repostPane(); // the app's own pages go down for it there, and come back

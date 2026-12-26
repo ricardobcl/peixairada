@@ -220,8 +220,8 @@ const fishWater = () => {
   return { left, top, width, height };
 };
 
-// the box grows upwards as you talk, or moves with the list: its water goes along, and the fish with it
-new ResizeObserver(() => {
+/** The box grows upwards as you talk, or moves with the list and the window: its water goes along, and the fish with it. */
+function fishFollows() {
   if (!live.pen || (live.mode !== 'talk' && live.mode !== 'swim')) return;
   const was = live.strip;
 
@@ -242,7 +242,9 @@ new ResizeObserver(() => {
 
   fishSize();
   if (!live.raf && !live.nap) fishPaint();
-}).observe($('#fishBox'));
+}
+
+new ResizeObserver(fishFollows).observe($('#fishBox'));
 
 // the lane gives way as the bar's counts come and go: what stands in it goes along
 new ResizeObserver(() => {
