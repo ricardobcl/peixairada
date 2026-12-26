@@ -8,6 +8,7 @@ import { saveState, sessions, worktreesMade } from '../state.mjs';
 import { killTerm } from '../terminals/spawn.mjs';
 import { terms } from '../terminals/terms.mjs';
 import { treeHolds } from '../tree-holds.mjs';
+import { removeTree } from '../worktrees.mjs';
 
 const DAY_MS = 86_400_000;
 const BRANCH_DAYS = 14; // a branch nobody committed to for this long
@@ -155,7 +156,7 @@ export async function sweepAct(item) {
     const holds = await treeHolds(item.path, item.main);
 
     if (holds) throw new Error(`kept: ${holds}`);
-    await gitOut(item.main, ['-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', item.path]);
+    await removeTree(item.main, item.path);
 
     if (worktreesMade[item.path]) {
       delete worktreesMade[item.path];

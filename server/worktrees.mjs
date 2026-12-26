@@ -45,6 +45,36 @@ const wtSlug = branch =>
     .replace(/^[-.]+|[-.]+$/g, '')
     .slice(0, 80) || 'wt';
 
+// What git has to make a tree or remove one: a checkout, the repo's own hook, or a node_modules of some 20 000 files a
+// second to delete. Cut off at gitOut's 20 s, a removal left half a tree, kept for good as changed (2026-12-26).
+const TREE_MS = 10 * 60_000;
+
+/** `git worktree add` with `args`, the tree at `path` on `branch` (null: detached). A no of git's is thrown, unless the
+ *  tree is there and whole all the same: its post-checkout hook failed or was cut off, and the tree is as good as made. */
+async function addTree(main, path, branch, args) {
+  try {
+    await gitOut(main, ['worktree', 'add', '--quiet', ...args], { timeout: TREE_MS });
+  } catch (error) {
+    const listed = parseWorktrees(await gitOr(main, ['worktree', 'list', '--porcelain'], ''));
+    const made = listed.some(tree => tree.path === path && !tree.prunable && tree.branch === branch);
+    const st = made && (await gitOr(path, ['--no-optional-locks', 'status', '--porcelain', '--untracked-files=no']));
+
+    if (typeof st !== 'string' || /^(?:D|.D)/m.test(st)) throw error; // not there, or half checked out
+
+    console.error(`[peixairada] worktree ${tildePath(path)} made, though git said: ${gitSaid(error)}`);
+  }
+}
+
+/** `git worktree remove`, never --force: git's own check reads the config, so it is told to see files never added. */
+export const removeTree = (repo, path) =>
+  gitOut(repo, ['-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path], { timeout: TREE_MS });
+
+/** What git said of a failure, its first line. */
+const gitSaid = error =>
+  String(error.stderr || error.message)
+    .trim()
+    .split('\n')[0];
+
 const wtAsking = new Map(); // one making per repo and branch at a time: a second ask waits for the first's tree
 
 export async function ensureWorktree({
@@ -120,11 +150,7 @@ async function makeWorktree(trees, { want, refs, branch, detach, fresh, base = n
 
   const fail = (error, what) => ({
     code: 500,
-    error: `${what}: ${
-      String(error.stderr || error.message)
-        .trim()
-        .split('\n')[0]
-    }`,
+    error: `${what}: ${gitSaid(error)}`,
   });
 
   if (inClaudeDir(join(main, '.claude', 'worktrees'))) {
@@ -266,7 +292,12 @@ async function makeWorktree(trees, { want, refs, branch, detach, fresh, base = n
   for (let suffix = 2; existsSync(path); suffix++) path = join(dir, `${slug}-${suffix}`);
 
   try {
-    await gitOut(main, ['worktree', 'add', '--quiet', ...start.map(arg => arg ?? path)]);
+    await addTree(
+      main,
+      path,
+      detach ? null : branch,
+      start.map(arg => arg ?? path),
+    );
   } catch (error) {
     return fail(error, 'git worktree add failed');
   }
@@ -381,15 +412,11 @@ export async function restoreTree(path, said) {
     }
 
     try {
-      await gitOut(trees.main, ['worktree', 'add', '--quiet', ...(mine ? ['--force'] : []), ...start]);
+      await addTree(trees.main, real, branch, [...(mine ? ['--force'] : []), ...start]);
     } catch (error) {
       return {
         code: 500,
-        error: `git worktree add failed: ${
-          String(error.stderr || error.message)
-            .trim()
-            .split('\n')[0]
-        }`,
+        error: `git worktree add failed: ${gitSaid(error)}`,
       };
     }
 
@@ -579,20 +606,14 @@ export async function sweepWorktrees() {
         }
       }
 
-      await gitOut(rec.repo, ['-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path]); // git's own check reads that config too
+      await removeTree(rec.repo, path);
       delete worktreesMade[path];
       keptSaid.delete(path);
       changed = true;
       gone.push(path);
       console.log(`[peixairada] worktree ${tildePath(path)} removed — ${why}, nothing in it`);
     } catch (error) {
-      console.error(
-        `[peixairada] worktree ${tildePath(path)} kept: ${
-          String(error.stderr || error.message)
-            .trim()
-            .split('\n')[0]
-        }`,
-      );
+      console.error(`[peixairada] worktree ${tildePath(path)} kept: ${gitSaid(error)}`);
     }
   };
 

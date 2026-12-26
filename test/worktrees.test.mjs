@@ -678,6 +678,27 @@ test("a chat's worktree gone is made again for its resume, a folder gone in the 
 
   assert.equal(git(wt('again'), 'branch', '--show-current'), 'feat/again');
 
+  // the repo's post-checkout hook fails: git says no of a tree it made, which is used, and the board's to sweep (2026-12-26)
+  const hooks = join(tmp, 'hooks');
+
+  mkdirSync(hooks);
+  writeFileSync(join(hooks, 'post-checkout'), '#!/bin/sh\necho no npm here >&2\nexit 1\n', { mode: 0o755 });
+  git(co, 'config', 'core.hooksPath', hooks);
+
+  assert.deepEqual(await putBack(wt('hooked'), chat('feat/hooked')), {
+    cwd: wt('hooked'),
+    tree: wt('hooked'),
+    branch: 'feat/hooked',
+    made: true,
+  });
+
+  assert.equal(worktreesMade[wt('hooked')]?.branch, 'feat/hooked');
+  const hooked = await ensureWorktree({ cwd: co, branch: 'feat/hooked-new', fresh: true });
+
+  assert.deepEqual([hooked.path, hooked.made], [wt('feat-hooked-new'), true]);
+  assert.equal(worktreesMade[hooked.path]?.branch, 'feat/hooked-new');
+  git(co, 'config', '--unset', 'core.hooksPath');
+
   // its branch out in another tree: that tree, nothing made
   assert.deepEqual(await putBack(wt('elsewhere'), chat('feat/b')), {
     cwd: real,

@@ -10,7 +10,7 @@ import { privateDir } from '../key.mjs';
 import { saveState, worktreesMade } from '../state.mjs';
 import { drawerEnv } from '../terminals/terms.mjs';
 import { treeHolds } from '../tree-holds.mjs';
-import { ensureWorktree } from '../worktrees.mjs';
+import { ensureWorktree, removeTree } from '../worktrees.mjs';
 import { LOOPS_DIR, runPids } from './store.mjs';
 
 const LOOP_TIMEOUT_MS = Number(process.env.LOOP_TIMEOUT_MS || 20 * 60_000);
@@ -295,7 +295,7 @@ async function letTreeGo(tree) {
     const holds = await treeHolds(tree, rec.repo || tree);
 
     if (holds) throw new Error(holds);
-    await gitOut(rec.repo || tree, ['-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', tree]);
+    await removeTree(rec.repo || tree, tree);
     delete worktreesMade[tree];
     saveState();
     if (rec.branch && rec.repo) await gitOr(rec.repo, ['branch', '-d', '--', rec.branch]);
