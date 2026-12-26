@@ -1,6 +1,7 @@
 // A control's name under the pointer (2026-12-12, night; #tip, tip.js). A titled control says its title in the board's
 // own box: the name, its keys as keycaps, the rest under them; the title is off the element only while the pointer is on
-// it; a press puts the box away; the next control says its name at once; and it stands over a modal dialog.
+// it; a press puts the box away; the next control says its name at once; it stands over a modal dialog, and never over the
+// panel its own control opened.
 export const meta = { server: true, fixture: 'auto' };
 
 const at = sel =>
@@ -119,6 +120,33 @@ export default async function (ctx) {
   await ctx.waitFor(`!window.peix.tip().on`, { what: 'the name gone with the pointer' });
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#settingsClose').title`), 'Close · esc');
   ctx.assert.equal(await ctx.evaluate(`document.querySelectorAll('[data-tip]').length`), 0);
+
+  // a control whose panel is up says nothing over it, though its press drew it anew under the pointer; the panel's own do
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
+  await ctx.settle();
+  await over('#sbAwake');
+  await up('the cup’s name');
+  const cup = await ctx.evaluate(at('#sbAwake'));
+
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    const buttons = type === 'mousePressed' ? 1 : 0;
+
+    await ctx.send('Input.dispatchMouseEvent', { type, ...cup, button: 'left', buttons, clickCount: 1 });
+  }
+
+  await ctx.waitFor(`document.querySelector('#sbPanel .sbpanel')`, { what: 'its panel' });
+
+  for (let look = 0; look < 12; look++) {
+    ctx.assert.equal((await shown()).on, false, 'no name over its open panel');
+    await ctx.sleep(100);
+  }
+
+  await ctx.shot('panel');
+  await move(away);
+  await ctx.evaluate(`document.querySelector('#sbAwake').click()`);
+  await ctx.waitFor(`!document.querySelector('#sbPanel .sbpanel')`, { what: 'the panel shut' });
+  await over('#sbAwake');
+  await up('its name again, the panel shut');
 
   return 'ok';
 }

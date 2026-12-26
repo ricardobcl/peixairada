@@ -147,6 +147,9 @@ function tipShow() {
   clearTimeout(tip.timer);
   if (!anchor?.isConnected) return tipLeave();
 
+  // its own panel is up and says it: a press redraws the status bar, and the new button under the pointer has no press to go by
+  if (anchor.matches('[aria-haspopup][aria-expanded="true"]')) return tipHide();
+
   const said = tipSaid(anchor);
 
   if (!said.trim()) return tipHide();
