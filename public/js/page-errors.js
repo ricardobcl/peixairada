@@ -5,13 +5,16 @@
 // most, as a throw in a loop is the one thing again and again.
 const PAGE_SAYS_MAX = 20;
 const pageSaid = new Set();
+const pluginSaid = new Set(); // a plugin's faults, counted apart: they never take the board's own places
 
-/** One thing for the server's log: an `error` thrown, a `rejection` nobody caught, a `drawer` put right. */
+/** One thing for the server's log: an `error` thrown, a `rejection` nobody caught, a `drawer` put right, a `plugin`'s
+ *  fault. */
 function pageSay(kind, message, where = '', stack = '') {
   const once = `${kind} ${message} ${where}`;
+  const said = kind === 'plugin' ? pluginSaid : pageSaid;
 
-  if (pageSaid.has(once) || pageSaid.size >= PAGE_SAYS_MAX) return;
-  pageSaid.add(once);
+  if (said.has(once) || said.size >= PAGE_SAYS_MAX) return;
+  said.add(once);
   const local = text => String(text || '').replaceAll(location.origin, ''); // this server's own address said once, here
   let drawers;
 

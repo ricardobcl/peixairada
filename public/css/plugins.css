@@ -217,7 +217,7 @@ main.xmain > #xmain {
   overscroll-behavior: contain;
   background: var(--panel);
 }
-.xtab .xnone {
+:is(.xtab, #xlist, #xmain) .xnone {
   margin: 18px;
   color: var(--muted);
   font-size: var(--fs-sm);

@@ -17,11 +17,18 @@
 // page in its open place or its tab, over a box of it, logged in (API 8, below) —, surfaceIn(box, {onShow, onEnd,
 // onPaste}) — what a program of its own draws, over a box of either (API 11, plugin/surface.js).
 // The plugins' scripts run after this page's, each its own block (server/plugins.mjs); a hook that throws is the
-// plugin's, said in the console, and the menu, the transcript or the pane goes on without it.
+// plugin's, said in the console and the server's log, and the menu, the transcript or the pane goes on without it; a box
+// it was to draw says so (extDraws).
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 const EXT_API = 12; // the server's PLUGIN_API
-const extSlip = (name, what, error) => console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
+
+/** A plugin's own fault: said in the console, and in the server's log, as the app's web view has no inspector. */
+function extSlip(name, what, error) {
+  console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
+  pageSay('plugin', `the ${name} plugin — ${what}: ${error?.message || error}`, '', error?.stack);
+}
+
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /** Under the chat header's middle: where a menu goes that no click placed. */
@@ -1039,6 +1046,29 @@ function extCall(name, what, fn, fallback = null) {
   }
 }
 
+/** A box a plugin draws, its place's or its tab's: one it fails to, at once or later, says so where it
+ *  would be blank, over what it drew before. `still`: the box is still this one's. */
+function extDraws(name, what, box, fn, still = () => true) {
+  const failed = error => {
+    extSlip(name, what, error);
+    if (!still()) return;
+    const line = Object.assign(document.createElement('p'), { className: 'xnone' });
+
+    line.textContent = `The ${name} plugin could not open this: ${error?.message || error}`;
+    box.prepend(line);
+  };
+
+  try {
+    const drawn = fn();
+
+    if (typeof drawn?.then === 'function') drawn.then(undefined, failed);
+    return drawn ?? null;
+  } catch (error) {
+    failed(error);
+    return null;
+  }
+}
+
 function extPlaces(name, ext) {
   for (const given of Array.isArray(ext.hooks.places) ? ext.hooks.places : []) {
     if (!EXT_PLACE.test(String(given?.id)) || typeof given.open !== 'function') continue;
@@ -1046,6 +1076,7 @@ function extPlaces(name, ext) {
     const area = given.area === 'main' ? 'main' : 'list';
     const title = String(given.title || given.id);
     const box = () => /** @type {HTMLElement} */ ($(area === 'main' ? '#xmain' : '#xlist'));
+    let visit = 0;
 
     /** its count: a positive whole number, or none — 0, a fraction, a negative or not a number draws no figure */
     const extCount = () => {
@@ -1078,7 +1109,16 @@ function extPlaces(name, ext) {
         box().dataset.place = id;
         box().setAttribute('aria-label', title);
         emit('place:changed');
-        extCall(name, `${given.id}: open`, () => given.open(box(), ext.handle, arg));
+        const here = ++visit;
+
+        extDraws(
+          name,
+          `${given.id}: open`,
+          box(),
+          () => given.open(box(), ext.handle, arg),
+          () => xp.on === id && visit === here,
+        );
+
         if (area === 'main') repostPane(); // the chat's pages go: its column is the place's now
         drawSides();
       },
@@ -1198,7 +1238,7 @@ function xBox(session, key) {
     return entry;
   }
 
-  entry.life = extCall(name, `${kind}: mount`, () =>
+  entry.life = extDraws(name, `${kind}: mount`, box, () =>
     given.mount(box, Object.freeze({ key, arg, chat: xChatOf(session), handle: ext.handle, asked: xAsked.delete(id) })),
   );
 

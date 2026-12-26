@@ -3,10 +3,12 @@
 // mounts once, told whose chat it is, when it shows and hides and its size; kept over a reload; its × closes it, and
 // the plugin is told. A kind that says not for a chat is not listed there. Another plugin opens it (API 4) by
 // `<plugin>:<kind>`, its key back; a plugin not on the board, a kind it has not: refused, saying so. Opened with a
-// place over both columns up, the place gives the column back.
+// place over both columns up, the place gives the column back. A tab or a place that fails as it opens, at once or in its
+// promise, says so in its box and in the server's log (2026-12-26), where it was blank; one shut meanwhile says nothing
+// in the next.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpDir } from '../../lib/testserver.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 import { makeFixture } from '../fixture.mjs';
 
 const box = realpathSync(tmpDir('peix-pltab-'));
@@ -161,5 +163,53 @@ export default async function (ctx) {
     { what: 'the tab in sight, the place shut', timeout: 3000 },
   );
 
+  // what fails as it opens says so in its box, and in the log
+  await ctx.evaluate(`{
+    const icon = '<circle cx="8" cy="8" r="5"/>';
+    const later = ms => new Promise((resolve, reject) => setTimeout(() => reject(new Error('no <b>cluster</b>')), ms));
+    window.__faulty = window.peix.ext.register('faulty', {
+      tabs: [
+        { kind: 'now', title: 'Now', mount() { throw new Error('nothing to show'); } },
+        { kind: 'late', title: 'Late', async mount(box) { box.innerHTML = '<p class="half">half of it</p>'; await later(20); } },
+      ],
+      places: [
+        { id: 'now', title: 'Now', icon, area: 'main', open() { throw new Error('nothing to show'); } },
+        { id: 'slow', title: 'Slow', icon, area: 'list', open: () => later(400) },
+        { id: 'fine', title: 'Fine', icon, area: 'list', open: box => { box.innerHTML = '<p class="fine">fine</p>'; } },
+      ],
+    });
+  }`);
+
+  const said = sel => ctx.evaluate(`document.querySelector('${sel} .xnone')?.textContent ?? null`);
+
+  for (const [kind, words] of [
+    ['now', 'nothing to show'],
+    ['late', 'no <b>cluster</b>'],
+  ]) {
+    await ctx.evaluate(`window.__faulty.openTab(${id}, '${kind}')`);
+    await ctx.waitFor(`document.querySelector('.xtab[data-tab="x:faulty:${kind}"] .xnone')`, { what: `${kind}, said` });
+
+    ctx.assert.equal(
+      await said(`.xtab[data-tab="x:faulty:${kind}"]`),
+      `The faulty plugin could not open this: ${words}`,
+    );
+  }
+
+  ctx.assert.ok(await ctx.evaluate(`!!document.querySelector('.xtab .half')`), 'what it had drawn is kept');
+  await ctx.shot('tab-failed');
+  await ctx.evaluate(`window.__faulty.openPlace('now')`);
+  ctx.assert.equal(await said('#xmain'), 'The faulty plugin could not open this: nothing to show');
+  await ctx.shot('place-failed');
+
+  // shut before it failed: the place after it is not told
+  await ctx.evaluate(`window.__faulty.openPlace('slow')`);
+  await ctx.evaluate(`window.__faulty.openPlace('fine')`);
+
+  await waitFor(() => /the faulty plugin — slow: open/.test(ctx.server.logText()), {
+    what: 'the slow one’s end in the log',
+  });
+
+  ctx.assert.equal(await said('#xlist'), null);
+  ctx.assert.match(ctx.server.logText(), /the page \(plugin\): the faulty plugin — now: mount: nothing to show/);
   return out;
 }

@@ -147,7 +147,8 @@ const acme = window.peix.ext.register('acme-deploys', { /* hooks */ });
 
 **The plugin gives plain fields; the board draws them**, escaped, in its own classes — but for the boxes it hands over
 (a place's, a tab's, its settings section), which are the plugin's to draw. A hook that throws is the plugin's: said
-in the console, and the rest is drawn.
+in the console and the board's log, and the rest is drawn. A place or a tab that fails as it opens, at once or in the
+promise it returns, says so in its box.
 
 | Hook | |
 |---|---|
