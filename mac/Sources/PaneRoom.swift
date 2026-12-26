@@ -19,6 +19,24 @@ extension AppDelegate {
       logLine("pane: let go of a page of \(AppDelegate.pageURL(of: old)?.host ?? "?") — room for \(paneRoom)")
     }
   }
+  /// A closed tab's page, no chat's any more (2026-12-26): its sound stops at once, and it is let go of after a minute —
+  /// its scripts and its connections ran on behind for as long as there was room.
+  func paneClosed(_ key: String) {
+    guard let view = paneViews[key] else { return }
+    view.setAllMediaPlaybackSuspended(true)
+    let go = DispatchWorkItem { [weak self] in
+      self?.letGoOfPane(key)
+      logLine("pane: let go of a closed tab's page of \(AppDelegate.pageURL(of: key)?.host ?? "?")")
+    }
+    paneGoing[key]?.cancel(); paneGoing[key] = go
+    DispatchQueue.main.asyncAfter(deadline: .now() + AppDelegate.paneGoingAfter, execute: go)
+  }
+  /// …its tab back before that (⇧⌘T, a link to it): the page as you left it.
+  func paneBack(_ key: String) {
+    guard let go = paneGoing.removeValue(forKey: key) else { return }
+    go.cancel()
+    paneViews[key]?.setAllMediaPlaybackSuspended(false)
+  }
   /// macOS says how short of memory the Mac is: half the room, a quarter, and all of it again.
   func watchMemory() {
     let source = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical], queue: .main)

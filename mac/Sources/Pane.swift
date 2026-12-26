@@ -105,6 +105,7 @@ extension AppDelegate {
     paneObs[key]?.invalidate(); paneObs[key] = nil
     paneFrameC[key] = nil; paneRects[key] = nil
     paneLoads[key] = nil; paneSeen.remove(key); paneLoadObs[key]?.invalidate(); paneLoadObs[key] = nil
+    paneGoing.removeValue(forKey: key)?.cancel()
   }
   /// Where a page made again goes on: the address the board last had it at, if it is one its view may take. The editor's
   /// goes only where its key says, a page of this Mac's stays one, in its store, and a logged-in one on its own site.
@@ -217,6 +218,7 @@ extension AppDelegate {
   /// overlay and the board takes the keyboard back.
   func setPane(chat id: String?, keys: [String], places: [PanePlace], focus: String?, lowered: Bool = false) {
     paneKeys = keys
+    keys.forEach(paneBack)
     pruneSurfaces(kept: keys)
     var shown: [String] = []
     for pl in places {
@@ -311,6 +313,7 @@ extension AppDelegate {
     case "retry": paneRetry(key)
     case "under": paneBackUnder(key)
     case "stop": paneStop(key)
+    case "closed": paneClosed(key)
     case "reload" where paneLoads[key]?.why != nil: paneRetry(key)
     case "back": w.goBack()
     case "forward": w.goForward()

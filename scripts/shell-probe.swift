@@ -173,6 +173,8 @@ extension AppDelegate {
       v.callAsyncJavaScript("return JSON.stringify(await (async () => { \(o["code"] as? String ?? "") })()) ?? 'null'", arguments: [:], in: nil, in: .page) { answered($0.map { $0 as Any }) }
     case "memory":   // macOS's word of how short of memory the Mac is (2026-12-24)
       memoryIs(["warning": .warning, "critical": .critical][o["word"] as? String ?? ""] ?? .normal); reply(paneRoom, nil)
+    case "going":   // how long a closed tab's page is kept (2026-12-26): in seconds, a minute's stand-in
+      AppDelegate.paneGoingAfter = o["after"] as? Double ?? 60; reply(true, nil)
     case "full":   // ⌃⌘F, whichever it is
       toggleFull(nil); reply(true, nil)
     case "size":   // the window dragged to another size, its corner where it was

@@ -969,7 +969,7 @@ applySplit();
 }
 
 // × on a tab: the zsh ends (the server says so, and the tab goes with it); a page is forgotten here — its view
-// lingers in the shell until it needs the room. The tab in front closed, the one beside it comes forward, as in a
+// lingers in the shell, silent, for a minute (letPageGo). The tab in front closed, the one beside it comes forward, as in a
 // browser (2026-10-13; the half's first did before): the one to its right, else its left — a zsh's at once, while the
 // server is still ending it. A zsh can come back (2026-12-14): the server holds its end for a while and hides it
 // (`closing`), its strip saying "zsh closed · Undo" where it was till then (zshClosed, undoClose).
@@ -1054,7 +1054,18 @@ function closeTab(session, key) {
     );
   } else if (session.cwd) state.paneIde.delete(session.cwd);
   homes.get(session.id)?.delete(key);
+  if (isPaneTab(key)) letPageGo(key);
   syncTerm(session);
+}
+
+/** A closed tab's page that no chat has any more (2026-12-26): the shell stops its sound, and lets go of it in a minute.
+ *  Till then ⇧⌘T has the page itself back, what you typed in it too; after, its address. */
+function letPageGo(key) {
+  const held =
+    [...state.sessions.values()].some(session => paneKeys(session).includes(key)) ||
+    lp.pages.some(page => page.key === key);
+
+  if (!held) post({ type: 'nav', what: 'closed', key });
 }
 
 // The zsh closed last in each chat, while it can come back: what closing() read of it, and till when.

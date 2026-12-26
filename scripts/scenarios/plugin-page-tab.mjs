@@ -129,6 +129,7 @@ export default async function (ctx) {
   await settled(`!pane.panes.length && !pane.keys.some(one => one.startsWith('srf') || one === ${quoted})`, 'gone');
 
   assert.deepEqual(await ctx.evaluate(`window.__posts.filter(m => m.type === 'nav')`), [
+    { type: 'nav', what: 'closed', key: 'ghk:http://127.0.0.1:5199/users/7' }, // its new window's, let go of in a while
     { type: 'nav', what: 'end', key },
   ]);
 

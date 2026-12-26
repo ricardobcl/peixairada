@@ -40,6 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   var surfaces: [String: SurfaceView] = [:]    // other programs' pictures, by key (Surface.swift)
   var paneRoom = AppDelegate.paneRoomMost      // how many pages stay loaded: fewer while the Mac is short of memory (PaneRoom.swift)
   var memorySource: DispatchSourceMemoryPressure?
+  var paneGoing: [String: DispatchWorkItem] = [:]   // the closed tabs' pages, each let go of in a while (paneClosed)
+  static var paneGoingAfter: TimeInterval = 60
   // A plugin's page opened with cookies (2026-12-20, the page's `openPage`): the store its view is made in, by key — in
   // memory, for the app's life, so a view let go of comes back logged in — and a new window from it, to its own host,
   // in the same store (`storeOpened`, by the address the board makes its tab's key of).
