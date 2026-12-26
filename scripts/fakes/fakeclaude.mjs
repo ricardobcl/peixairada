@@ -410,7 +410,8 @@ const LIVE = 6; // rule, prompt, rule, status ×3
 const FULL = process.env.FAKE_TUI === 'fullscreen';
 // FAKE_SCREEN=<file.json> (2026-10-11, the README's drawer shot): `{ screen: [lines], status: [three lines] }` drawn in
 // place of the banner and the history, and of the status lines under the prompt — the timer still; `replies` (2026-10-16)
-// maps a prompt to its answer.
+// maps a prompt to its answer. In a scenario with FAKE_TUI=fullscreen: inline it is drawn once, for the size a drawer
+// starts at, and a slow page is at its own by then (2026-12-26).
 const SCREEN = process.env.FAKE_SCREEN ? JSON.parse(readFileSync(process.env.FAKE_SCREEN, 'utf8')) : null;
 
 // How a resize is answered (2026-11-05). By default the whole region at once, in one write. FAKE_ANSWER=real as Claude

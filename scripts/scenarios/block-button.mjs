@@ -64,7 +64,7 @@ const lines = columns => [
 
 writeFileSync(screen, JSON.stringify({ screen: lines(134) }));
 
-export const meta = { server: true, fake: true, fixture: 'auto', env: { FAKE_SCREEN: screen } };
+export const meta = { server: true, fake: true, fixture: 'auto', env: { FAKE_SCREEN: screen, FAKE_TUI: 'fullscreen' } };
 
 export default async function (ctx) {
   const out = {};

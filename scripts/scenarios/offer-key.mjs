@@ -66,7 +66,7 @@ writeFileSync(
 
 const LOGIN = basename(userInfo().shell || 'zsh'); // the shell a tab is, as the server reads it (LOGIN_SHELL)
 
-export const meta = { server: true, fake: true, fixture: 'auto', env: { FAKE_SCREEN: screen } };
+export const meta = { server: true, fake: true, fixture: 'auto', env: { FAKE_SCREEN: screen, FAKE_TUI: 'fullscreen' } };
 
 export default async function (ctx) {
   const out = {};

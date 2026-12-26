@@ -65,7 +65,7 @@ export const meta = {
   server: true,
   fake: true,
   fixture: 'auto',
-  env: { FAKE_SCREEN: screen, JIRA_API_TOKEN: jira.token, CONFIG_FILE: config },
+  env: { FAKE_SCREEN: screen, FAKE_TUI: 'fullscreen', JIRA_API_TOKEN: jira.token, CONFIG_FILE: config },
 };
 
 export default async function (ctx) {
