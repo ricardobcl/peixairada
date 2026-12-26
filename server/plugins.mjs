@@ -395,6 +395,44 @@ function endHost(child, signal) {
   }
 }
 
+/** What a plugin's process left as it ended by itself — an exit of its own, an abort, out of memory: it is reaped, so
+ *  endHost signals nothing, and what it had started would live on beside what its next start starts. The system gives a
+ *  group's id to no process while the group has one in it; so what is there is the plugin's, unless none was left and
+ *  the id is another's by now. Nothing is signalled where a process has the ended one's pid, or started before it did
+ *  (`since`), as sameProcess asks of a registry's pid.
+ *  @param {number} pid the ended process's, its group's id @param {number} since when it was started, in ms */
+export async function endLeft(pid, since) {
+  const there = () => {
+    try {
+      return process.kill(-pid, 0);
+    } catch {
+      return false; // no such group, or one of the dead alone: nothing to end
+    }
+  };
+
+  if (!there()) return 0;
+  const ps = findBin('ps', 'what an ended plugin leaves running stays');
+
+  if (!ps) return 0;
+
+  const { stdout } = await execFileP(ps, ['-axo', 'pid=,pgid=,stat=,lstart='], {
+    env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' }, // lstart as procStarts reads it
+    maxBuffer: 1 << 24,
+    timeout: 5000,
+  });
+
+  const left = stdout
+    .split('\n')
+    .map(line => /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(\S.*?)\s*$/.exec(line))
+    .filter(match => match && Number(match[2]) === pid && !match[3].startsWith('Z'));
+
+  const its = match => Number(match[1]) !== pid && Date.parse(`${match[4]} UTC`) >= Math.floor(since / 1000) * 1000;
+
+  if (!left.length || !left.every(its) || !there()) return 0;
+  process.kill(-pid, 'SIGKILL');
+  return left.length;
+}
+
 // One thing at a time over the plugins (2026-12-21): a sync, a plugin started again, a clone moved with its entry
 // (server/plugin-sources.mjs) — so no sync ever sees a clone at a commit its entry does not name yet.
 let turns = Promise.resolve();
@@ -627,6 +665,8 @@ async function saved(dir) {
  *  @returns {Promise<void>} */
 function startHost(plugin, env) {
   return new Promise((up, down) => {
+    const since = Date.now();
+
     const child = fork(HOST, [plugin.name], {
       cwd: plugin.dir,
       env, // your login shell's, none of the board's own configuration among it: its port and its key's folder
@@ -672,7 +712,16 @@ function startHost(plugin, env) {
       if (!child.pid) gone(null, null); // never started: no exit follows
     });
 
-    child.on('exit', gone);
+    child.on('exit', (code, signal) => {
+      endLeft(child.pid, since).then(
+        count => {
+          if (count) console.log(`[peixairada] plugin ${plugin.name}: ${count} of its processes ended after it`);
+        },
+        error => console.error(`[peixairada] plugin ${plugin.name}: what it left was not ended: ${error.message}`),
+      );
+
+      gone(code, signal);
+    });
 
     child.on('message', (/** @type {any} */ message) => {
       if (message?.t === 'failed' || message?.t === 'died') {
