@@ -645,7 +645,37 @@ export default async function (ctx) {
       { what: 'F: unstarred, back in its place' },
     );
 
-    // zoom: the buttons, Fit, ⌘+ with the keys in Space, kept
+    // zoom: the buttons under a hand, over the nodes that run under them once these fill the view
+    await ctx.evaluate(
+      `for (let step = 0; step < 6; step++) document.querySelector('.spzoom [data-z="1"]').click(); document.querySelector('#spgrid .spt').blur()`,
+    );
+
+    await ctx.settle();
+
+    const minus = await ctx.evaluate(`(() => {
+      const box = document.querySelector('.spzoom [data-z="-1"]').getBoundingClientRect();
+      const grid = document.querySelector('#spgrid').getBoundingClientRect();
+
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2, under: grid.bottom > box.bottom && grid.right > box.left, zoom: parseInt(document.querySelector('#spzv').textContent) };
+    })()`);
+
+    ctx.assert.ok(minus.under, 'the grid runs under the zoom');
+
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await ctx.send('Input.dispatchMouseEvent', { type, x: minus.x, y: minus.y, button: 'left', clickCount: 1 });
+    }
+
+    await ctx.waitFor(`parseInt(document.querySelector('#spzv').textContent) < ${minus.zoom}`, {
+      what: '−, pressed over a node',
+    });
+
+    ctx.assert.equal(await ctx.evaluate(`peix.state().current`), null, 'the node under it not opened');
+
+    await ctx.evaluate(
+      `while (parseInt(document.querySelector('#spzv').textContent) > 100) document.querySelector('.spzoom [data-z="-1"]').click()`,
+    );
+
+    // …Fit, ⌘+ with the keys in Space, kept
     await ctx.evaluate(
       `document.querySelector('.spzoom [data-z="-1"]').click(); document.querySelector('.spzoom [data-z="-1"]').click(); document.querySelector('.spzoom [data-z="-1"]').click()`,
     );
