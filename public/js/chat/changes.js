@@ -559,26 +559,30 @@ const FRESH_SHELL_MS = 5000; // a new zsh's rc running in its foreground
 async function typeInShell(session, cmd, at) {
   const why = await shellTake(session, { text: typable(cmd).replace(/\n+$/, '') });
 
-  if (why) note(at, `Not typed: ${why}`, true);
+  if (why) note(at?.isConnected ? at : $('#shead'), `Not typed: ${why}`, true);
   return why;
 }
+
+const WENT = 'you went elsewhere before it was in';
 
 /** Text typed into the chat's zsh, unrun: the tab opened or shown, then the text once its socket is up — on a line
  *  of its own (2026-12-20). Typed after a command left unrun, two joined into one. The board cannot read zsh's line,
  *  only what its holder saw (lib/termhold.mjs, lineBusy): a key since the last ⏎, or a program in its foreground. Then
  *  the text goes to a fresh zsh beside it, as ⌘T would, never onto what is yours there: clearing the line takes keys and
  *  loses your words, and a refusal would leave every caller a failure the board can solve itself. Its `blank` is left
- *  selected (type-in.js). Null once typed, else why not. */
+ *  selected (type-in.js). A half's terminal is the next chat's once you open that, so with this one left, or its zsh put
+ *  behind another tab, nothing is typed, nor another zsh started. Null once typed, else why not. */
 async function shellTake(session, typed) {
+  if (state.current !== session.id) return WENT;
   let sh = await hotShell();
-  let why = sh ? await typeOnShell(sh, typed, 0) : 'no zsh came up';
+  let why = sh ? await typeOnShell(session, sh, typed, 0) : 'no zsh came up';
 
-  if (sh && why && why !== oneLine()) {
+  if (sh && why && why !== oneLine() && why !== WENT) {
     sh = await startShell(session, true);
-    why = sh ? await typeOnShell(sh, typed, FRESH_SHELL_MS) : 'no zsh came up';
+    why = sh ? await typeOnShell(session, sh, typed, FRESH_SHELL_MS) : 'no zsh came up';
   }
 
-  if (!why) focusTerm();
+  if (!why && state.current === session.id) focusTerm();
   return why;
 }
 
@@ -590,19 +594,23 @@ const oneLine = () => `its ${shName()} takes one line at a time, and this has se
 
 /** `{text, blank}` typed into the zsh `sh` once its socket is up and its prompt too, asked again while its line is busy
  *  for `patience` ms. */
-async function typeOnShell(sh, { text, blank = null }, patience) {
-  for (let attempt = 0; attempt < 60 && termFor(sh.id)?.ws?.readyState !== 1; attempt++) {
+async function typeOnShell(session, sh, { text, blank = null }, patience) {
+  const up = () => termFor(sh.id)?.ws?.readyState === 1;
+  const here = () => state.current === session.id;
+
+  for (let attempt = 0; attempt < 60 && !up() && here(); attempt++) {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
 
-  const tm = termFor(sh.id);
-
-  if (tm?.ws?.readyState !== 1) return `the ${shName()} did not come up — ⌥⌘T`;
+  if (!up()) return here() ? `the ${shName()} did not come up — ⌥⌘T` : WENT;
   await new Promise(resolve => setTimeout(resolve, 350));
   const from = Date.now();
   const promptMs = /^(?:zsh|fish)$/.test(shName()) ? PROMPT_MS : PROMPT_MS / 5;
 
   for (;;) {
+    const tm = termFor(sh.id); // looked up again after each wait: its half may show another by now
+
+    if (!tm) return WENT;
     const pastes = tm.xt.modes.bracketedPasteMode;
     const late = Date.now() - from >= promptMs;
     const ready = pastes || (late && !text.includes('\n'));
