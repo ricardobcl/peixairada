@@ -1065,6 +1065,15 @@ function showDrawer(tm, on) {
   requestAnimationFrame(() => fitTerm(tm));
 }
 
+/** Its xterm emptied for a drawer's screen. What the last one had still to be parsed outlives a reset, and would be drawn
+ *  into this one: a second goes behind it, and the screen on its way is written after both. */
+function emptyScreen(tm) {
+  const { xt } = tm;
+
+  xt.reset();
+  if (queueHead(xt)) xt.write('', () => xt.reset());
+}
+
 function attachTerm(tm, term) {
   const again = tm.lost && tm.id === term.id && !!tm.xt; // the same drawer, its server back or still away
   const { goneSince } = tm;
@@ -1078,7 +1087,7 @@ function attachTerm(tm, term) {
 
   ensureXterm(tm);
   tm.stale = again; // its last screen stays till the new one is here (openTermSocket)
-  if (!again) tm.xt.reset();
+  if (!again) emptyScreen(tm);
   watchQueue(tm); // a queue that stopped keeps its head through the reset
   gpuAgain(tm); // given up on a while ago: the GPU again, refitted with the rest of the attach
   tm.held = []; // what the last socket had waiting behind a refit is that drawer's
@@ -1144,7 +1153,7 @@ function openTermSocket(tm, term) {
       if (tm.stale) {
         tm.stale = false;
         tm.settleUntil = performance.now() + SETTLE_MAX_MS;
-        toXt(tm, () => tm.xt.reset());
+        toXt(tm, () => emptyScreen(tm));
       }
 
       if (tm.hold && (tm.hold.got += data.length) >= REPAINT_BYTES && !tm.sizeTimer) tm.hold.arm(REPAINT_QUIET_MS); // it is coming: until it stops
