@@ -14,6 +14,7 @@ const sk = {
   sels: { skills: null, agents: null }, // each tab's, while the other shows
   q: '',
   loading: null,
+  loads: 0, // how many times the lists were read: a page read before the last is read again (skPageFetch)
   usageT: 0,
   timer: 0,
   chats: new Map(), // a chat's own, for its properties: id → { at, data }
@@ -99,6 +100,7 @@ function skLoad() {
     }
 
     await agents;
+    if (!sk.err) sk.loads++;
 
     skDraw();
   })().finally(() => {

@@ -548,17 +548,19 @@ function skaBudgetHtml() {
 }
 
 async function skaPageFetch(agent) {
-  if (!agent?.file || ska.page?.file === agent.file || ska.asking === agent.file) return;
+  if (!agent?.file || ska.asking === agent.file) return;
+  if (ska.page?.file === agent.file && skPageStands(ska.page)) return;
   ska.asking = agent.file;
+  const load = sk.loads;
 
   try {
     const query = sk.cwds.map(cwd => `&cwd=${encodeURIComponent(cwd)}`).join('');
     const page = await api('GET', `/api/skills/agents/page?file=${encodeURIComponent(agent.file)}${query}`);
 
-    if (ska.asking === agent.file) ska.page = { ...page, file: agent.file };
+    if (ska.asking === agent.file) ska.page = { ...page, file: agent.file, load };
   } catch (error) {
     if (ska.asking === agent.file) {
-      ska.page = { file: agent.file, body: `Could not read it: ${error.message}`, fields: {} };
+      ska.page = { file: agent.file, load, body: `Could not read it: ${error.message}`, fields: {} };
     }
   } finally {
     if (ska.asking === agent.file) ska.asking = null;

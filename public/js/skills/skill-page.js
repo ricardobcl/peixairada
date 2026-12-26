@@ -404,19 +404,26 @@ function skGalleryHtml() {
       .join('')}</div>`;
 }
 
+/** Whether a page read stands: until the lists are read again — a chat may have rewritten the file since (2026-12-26) —,
+ *  or while it is edited here, the editor asking the disk itself. */
+const skPageStands = page => page.load === sk.loads || !!ske.doc?.editing;
+
 async function skPageFetch(skill) {
-  if (!skill?.dir || skp.page?.dir === skill.dir || skp.asking === skill.dir) return;
+  if (!skill?.dir || skp.asking === skill.dir) return;
+  if (skp.page?.dir === skill.dir && skPageStands(skp.page)) return;
   skp.asking = skill.dir;
+  const load = sk.loads;
 
   try {
     const query = sk.cwds.map(cwd => `&cwd=${encodeURIComponent(cwd)}`).join('');
     const page = await api('GET', `/api/skills/page?dir=${encodeURIComponent(skill.dir)}${query}`);
 
-    if (skp.asking === skill.dir) skp.page = { ...page, dir: skill.dir };
+    if (skp.asking === skill.dir) skp.page = { ...page, dir: skill.dir, load };
   } catch (error) {
     if (skp.asking === skill.dir) {
       skp.page = {
         dir: skill.dir,
+        load,
         body: `Could not read it: ${error.message}`,
         fields: {},
         files: { files: [], more: 0 },
