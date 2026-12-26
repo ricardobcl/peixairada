@@ -163,6 +163,8 @@ function showHit(root, hit, over = 0) {
   range.setEnd(hit.endContainer, hit.endOffset);
 
   for (let tries = 0; tries < 5; tries++) {
+    // WebKit lays out what a fold just opened holds only once an element in it is asked: the match alone read 0 by 0
+    hit.startContainer.parentElement?.getBoundingClientRect();
     const at = range.getBoundingClientRect();
     const box = root.getBoundingClientRect();
 

@@ -3,11 +3,15 @@
 // again; who said it narrows it; a mark down the edge for each; ⌘G steps with the box open and shut, and the word is
 // there again, selected. A chat Claude runs in here turns to its transcript while the box is open — a strip says so, and
 // says a question —, the drawer as it was, its size and its screen, once esc shuts it, and the keys back in it; a chat
-// changed under the box shuts it; and in a browser a second ⌘F is the browser's.
+// changed under the box shuts it; and in a browser a second ⌘F is the browser's. The match a fold opens for is in sight in
+// WebKit too, which lays out what the fold held later than Chrome does.
+import { execFile } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { promisify } from 'node:util';
 import { chatLines, makeFixture, replyLines, toolLines } from '../fixture.mjs';
 
+const execFileP = promisify(execFile);
 const HOUR = 3_600_000;
 const cwd = realpathSync(tmpdir());
 
@@ -116,6 +120,31 @@ export default async function (ctx) {
   ctx.assert.equal(out.newest.seen, true, 'and in sight');
   ctx.assert.ok(out.newest.ticks >= 5, `a mark each, those together one (${out.newest.ticks})`);
   out.shotNewest = await ctx.shot('newest');
+
+  // …and in the app's engine
+  const inWebKit = `
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', metaKey: true, bubbles: true, cancelable: true }));
+    const box = await until(() => document.querySelector('.fbox input'), 4000, 'the box');
+    box.value = 'retry'; box.dispatchEvent(new Event('input', { bubbles: true }));
+    const now = await until(() => [...(CSS.highlights.get('findnow') || [])][0], 4000, 'a match');
+    await sleep(600);
+    const range = document.createRange(); range.setStart(now.startContainer, now.startOffset); range.setEnd(now.endContainer, now.endOffset);
+    const at = range.getBoundingClientRect(), log = document.querySelector('#log').getBoundingClientRect();
+    return 'match ' + JSON.stringify({ folds: document.querySelectorAll('#log details[open]').length, seen: at.height > 0 && at.top > log.top && at.bottom < log.bottom, top: at.top });`;
+
+  const told = await execFileP('node', ['scripts/webkit.mjs', '--hash', chat.id, inWebKit], {
+    env: { ...process.env, URL: ctx.server.url, KEY: ctx.server.key, PREFS: '{"toured":true}', TIMEOUT: '50' },
+  }).catch(error => error); // one that failed carries what it printed
+
+  if (/the page is hidden/.test(told.stdout + told.stderr)) {
+    ctx.log('the screen is locked: WebKit runs no frames, nothing checked there');
+  } else {
+    ctx.assert.match(
+      told.stdout,
+      /match .*folds\W+1\D.*seen\W+true/,
+      `in sight in WebKit: ${told.stdout}${told.stderr}`,
+    );
+  }
 
   await press('Enter');
   await press('Enter');
