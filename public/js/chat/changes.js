@@ -19,6 +19,7 @@ const changes = {
   pr: new Map(),
   commit: /** @type {Map<string, string>} */ (new Map()),
   own: /** @type {Map<string, string>} */ (new Map()),
+  tops: /** @type {Map<string, { of: string, top: number }>} */ (new Map()),
   message: null,
   edit: null,
   drawn: null,
@@ -27,7 +28,7 @@ const changes = {
   wide: false,
   files: /** @type {DiffFile[]} */ ([]),
   blocks: /** @type {DiffBlock[]} */ ([]),
-}; // pr: chat → the PR its PR scope shows; commit: chat → the one commit it shows, message: that one's, as a file of the find's; own: chat → the scope its tab alone is on; edit: a review's open box (2026-10-28); drawn, print: what renderChanges drew last, whose and what; files, blocks: its lines (diff.js)
+}; // pr: chat → the PR its PR scope shows; commit: chat → the one commit it shows, message: that one's, as a file of the find's; own: chat → the scope its tab alone is on; tops: chat → where its diff stands, and of what; edit: a review's open box (2026-10-28); drawn, print: what renderChanges drew last, whose and what; files, blocks: its lines (diff.js)
 
 // The PR scope (2026-10-13): one of the chat's PRs as GitHub shows it — read from origin's refs into the object store,
 // or GitHub's own diff when the folder is not that repo's checkout — whatever branch the folder has out.
@@ -185,6 +186,7 @@ function hotDiff(scope = '') {
 /** The tab opened, or brought forward, and read again. */
 function showChanges(session, cut) {
   if (!changesOpen.has(session.id)) {
+    changes.tops.delete(session.id); // begun again
     changesOpen.add(session.id);
     openNewTab(session, 'changes', cut);
   } else setTab(session, 'changes');
@@ -207,8 +209,11 @@ function placeChanges(session, place) {
 
   const host = $(GEL[half].body);
 
-  if (el.parentElement !== host) host.insertBefore(el, host.firstChild);
+  const moves = el.parentElement !== host;
+
+  if (moves) host.insertBefore(el, host.firstChild);
   el.hidden = false;
+  if (moves && changes.id === session.id) diffTo(changes.tops.get(session.id)?.top); // in another pane it is back at its top
 
   if (
     changes.id !== session.id ||
@@ -218,6 +223,12 @@ function placeChanges(session, place) {
     loadChanges(session);
   }
 }
+
+const diffTo = top => {
+  const diff = $('#chg .cdiff');
+
+  if (diff && top) diff.scrollTop = top;
+};
 
 async function loadChanges(session) {
   const requestId = ++changes.asking;
@@ -414,12 +425,15 @@ function renderChanges(session) {
 
   // the same diff read again (a turn's end, ↻): nothing drawn, the bar aside (2026-12-24); another of the same scope: its
   // place and a box being typed in are kept (2026-10-28)
-  const drawn = `${session.id} ${sc} ${sc === 'commit' ? changes.commit.get(session.id) : prOfScope(session)?.url || ''}`;
+  const what = `${sc} ${(sc === 'commit' ? changes.commit.get(session.id) : sc === 'pr' && prOfScope(session)?.url) || ''}`;
+  const drawn = `${session.id} ${what}`;
   const print = data && !data.error && data.files.length ? printOf(data) : null;
 
   if (print && changes.drawn === drawn && changes.print === print) return changesHead(session);
   changes.print = print;
-  const top = changes.drawn === drawn ? el.querySelector('.cdiff')?.scrollTop : null;
+  const diff = el.querySelector('.cdiff');
+  const kept = changes.tops.get(session.id);
+  const top = changes.drawn === drawn && diff?.clientHeight ? diff.scrollTop : kept?.of === what ? kept.top : null;
 
   const act =
     el.contains(document.activeElement) && document.activeElement.matches('textarea') ? document.activeElement : null;
@@ -472,11 +486,8 @@ function renderChanges(session) {
   changesHead(session);
   drawComments(session);
 
-  if (top != null) {
-    const cd = el.querySelector('.cdiff');
-
-    if (cd) cd.scrollTop = top;
-  } else if (changes.sel) goToFile(changes.sel);
+  if (top != null) diffTo(top);
+  else if (changes.sel) goToFile(changes.sel);
 
   drawNear();
 
@@ -595,6 +606,17 @@ async function typeOnShell(sh, { text, blank = null }, patience) {
     await new Promise(resolve => setTimeout(resolve, why ? 250 : 100));
   }
 }
+
+$('#chg').addEventListener(
+  'scroll',
+  event => {
+    const { target } = event;
+
+    if (!target.matches('.cdiff') || !target.clientHeight || !changes.drawn?.startsWith(`${changes.id} `)) return;
+    changes.tops.set(changes.id, { of: changes.drawn.slice(changes.id.length + 1), top: target.scrollTop });
+  },
+  { capture: true, passive: true },
+);
 
 $('#chg').addEventListener('click', event => {
   const session = state.sessions.get(state.current);

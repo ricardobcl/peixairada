@@ -41,6 +41,11 @@ function fileDraw(tab) {
     tab.view = drawn ? drawn.draw(tab) : codeView(tab);
   }
 
+  if (tab.view) {
+    if (tab.top) body.scrollTop = tab.top;
+    tab.top = null;
+  } // words in its place (lost, covered) leave it for the file
+
   if (keys) tab.box.focus({ preventScroll: true });
   if (file.kind !== 'text' || !tab.source) findDrawn('file');
 }
@@ -154,8 +159,6 @@ function folderView(tab) {
   };
 
   draw();
-  if (tab.top) tab.body.scrollTop = tab.top;
-  tab.top = null;
   return { update: draw };
 }
 
@@ -211,8 +214,6 @@ function docView(tab) {
   };
 
   draw();
-  if (tab.top) tab.body.scrollTop = tab.top;
-  tab.top = null;
 
   return {
     update() {
@@ -306,8 +307,6 @@ function tableView(tab) {
   };
 
   draw();
-  if (tab.top) tab.body.scrollTop = tab.top;
-  tab.top = null;
 
   return {
     update() {

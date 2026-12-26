@@ -6,16 +6,18 @@
 // bar beside it. How it is drawn is each view's (views.js, code.js): code, a document, a table, a tree, a picture, a log.
 const FILE_LOOK_MS = { working: 700, still: 2500 };
 const FILE_TRAIL = 40;
+const LOG_END = 1e9; // a log's place while it is followed: past whatever its end is by then
 
 /**
  * A tab's file. Kept over a reload: `path`, `ref` (the branch it is on alone), `said` (the word the chat used for it),
- * `line` and `to` (asked for), `keep`, `source` (its text rather than the view of it), `trail` (what Back returns to).
+ * `line` and `to` (asked for), `keep`, `source` (its text rather than the view of it), `trail` (what Back returns to),
+ * `top` (where it is to stand once drawn; `place`, where it stands now, as a box out of sight cannot say).
  * The page's alone: `show` (a covered file asked for), `net` (the internet allowed to a page), `end` (the end of a large one), `sid`, `box`, `file` (the last
  * answer), `text`, `base` and `wordAt` (the text at your last word), `view` (what draws it), `lookAt`.
  * @typedef {{ key: string, path: string, ref?: string | null, said?: string | null,
  *   line?: number | null, to?: number | null, keep?: boolean, source?: boolean | null, trail: any[], show?: boolean, net?: boolean, end?: boolean, sid?: string,
  *   box?: HTMLElement | null, body?: HTMLElement, bar?: any, file?: any, text?: string | null, base?: string | null,
- *   wordAt?: any, view?: any, lookAt?: number, asking?: number, top?: number, sel?: { from: number, to: number } | null }} FileTab
+ *   wordAt?: any, view?: any, lookAt?: number, asking?: number, top?: number | null, place?: number | null, sel?: { from: number, to: number } | null }} FileTab
  */
 /** @type {Map<string, Map<string, FileTab>>} chat id → its files, by their tabs' key */
 const fileTabs = new Map();
@@ -27,8 +29,9 @@ const fileName = path => path.replace(/\/+$/, '').split('/').pop() || '/';
 const fileDir = path => path.replace(/\/+$/, '').split('/').slice(0, -1).join('/') || '/';
 
 /** What of a tab a reload brings back, and ⇧⌘T. @param {FileTab} tab */
-const fileKept = ({ key, path, ref, said, line, to, keep, source, end, trail }) => ({
+const fileKept = ({ key, path, ref, said, line, to, keep, source, end, trail, top, place }) => ({
   ...{ key, path, ref, said, line, to, keep, source, end, trail },
+  top: top ?? place ?? null, // not drawn yet, where it was to stand
 });
 
 const filesKept = () => [...fileTabs].map(([id, files]) => [id, [...files.values()].map(fileKept)]);
@@ -85,6 +88,7 @@ function fileSet(tab, spec) {
     net: false,
     end: isLog(path),
     sel: null,
+    place: null,
   });
 
   Object.assign(tab, { file: null, text: null, base: null, wordAt: null, lookAt: 0, asking: 0 });
@@ -200,6 +204,17 @@ function fileBox(tab) {
 
   tab.body.addEventListener('wheel', () => fileKeep(tab), { passive: true });
 
+  tab.body.addEventListener(
+    'scroll',
+    () => {
+      const { scrollTop, clientHeight, scrollHeight } = tab.body;
+
+      if (!clientHeight) return;
+      tab.place = isLog(tab.path) && scrollTop + clientHeight >= scrollHeight - 36 ? LOG_END : scrollTop;
+    },
+    { passive: true },
+  );
+
   tab.body.addEventListener('pointerdown', event => {
     if (!(/** @type {Element} */ (event.target).closest('[data-go], a, button'))) fileKeep(tab);
   });
@@ -274,10 +289,12 @@ function filePlace(session, place) {
 
     Object.assign(box.dataset, { tab: key, chat: session.id }); // as a plugin's tab says it, for a page over it (xPageTab)
     const host = $(GEL[half].body);
+    const moves = box.parentElement !== host;
 
-    if (box.parentElement !== host) host.insertBefore(box, host.firstChild);
+    if (moves) host.insertBefore(box, host.firstChild);
     if (box.hidden && tab.file?.kind === 'lost') tab.lookAt = 0; // on show again: a box may have offered it since
     box.hidden = false;
+    if (moves && tab.place) tab.body.scrollTop = tab.place; // in another pane it is back at its top
     shown.add(tab);
     if (fresh || !tab.file) fileDraw(tab);
     fileLook(tab);
