@@ -331,14 +331,20 @@ test('since a commit you read: what the author did, not what their base did', as
   const { root, bare, cwd, commit, tip } = deskRepo();
 
   git(cwd, 'checkout', '-q', '-b', 'pages');
+  const picture = (name, byte) => writeFileSync(join(cwd, name), Buffer.from([0, 1, 2, byte]));
+
+  picture('logo.png', 1);
+  picture('same.png', 1);
   const read = commit({ 'own.txt': 'one\n', 'same.txt': 'same\n' }, 'Pages');
 
-  // the base moves under a file the PR does not touch, the PR is rebased on it and changes one of its two files
+  // the base moves under a file the PR does not touch, the PR is rebased on it and changes one of its two files, and one
+  // of its two pictures
   git(cwd, 'checkout', '-q', 'main');
   commit({ 'base.txt': 'two\n' }, 'main moves');
   git(cwd, 'push', '-q', 'origin', 'main', `${read}:refs/pull/72/head`);
   git(cwd, 'checkout', '-q', 'pages');
   git(cwd, 'rebase', '-q', 'main');
+  picture('logo.png', 2);
   const head = commit({ 'own.txt': 'two\n' }, 'Pages, again');
 
   git(cwd, 'push', '-q', '-f', 'origin', `${head}:refs/pull/72/head`);
@@ -353,11 +359,51 @@ test('since a commit you read: what the author did, not what their base did', as
 
     assert.deepEqual(
       diff.files.map(file => file.path),
-      ['own.txt'],
+      ['logo.png', 'own.txt'],
     );
 
     assert.match(diff.patch, /-one\n\+two/);
     assert.equal(diff.rebased, true);
+
+    // no checkout of this one here, and its author amended it: GitHub gives each side whole
+    const file = (filename, line, sha = 'a') => ({
+      filename,
+      sha,
+      status: 'modified',
+      additions: 1,
+      deletions: 0,
+      ...(line && { patch: `@@ -5 +5,2 @@\n });\n+${line}` }),
+    });
+
+    const since = bd.oid('01d18');
+    const kept = [file('src/kept.js', 'as it was'), file('kept.png', '')];
+
+    bd.write(prs => {
+      const pr = prs['acme/bravo#18'];
+      const now = [file('src/cache.js', 'new'), file('logo.png', '', 'b'), ...kept];
+
+      pr.diff = now
+        .map(({ filename, patch = 'Binary files differ' }) => {
+          return `diff --git a/${filename} b/${filename}\n--- a/${filename}\n+++ b/${filename}\n${patch}\n`;
+        })
+        .join('');
+
+      pr.look.compare = {
+        [since]: { status: 'diverged', files: now },
+        [pr.headRefOid]: {
+          status: 'diverged',
+          files: [file('src/cache.js', 'old'), file('logo.png', ''), ...kept],
+        },
+      };
+    });
+
+    const url = encodeURIComponent(prUrl('acme/bravo#18'));
+    const { diff: amended } = (await bd.srv.api(`api/prs/diff?url=${url}&since=${since}`)).body;
+
+    assert.deepEqual(
+      amended.files.map(one => one.path),
+      ['src/cache.js', 'logo.png'],
+    );
   } finally {
     await bd.srv.stop();
   }

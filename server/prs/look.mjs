@@ -380,6 +380,12 @@ export const prDiff = url => changesOf({ cwd: checkoutHere(parts(url)) }, 'pr', 
 
 const OID = /^[0-9a-f]{40}$/;
 
+const ownLines = patch =>
+  patch
+    .split('\n')
+    .filter(line => /^[+-]/.test(line))
+    .join('\n');
+
 /**
  * What changed on a PR between a commit you read and its head: only in files the PR itself changes, and of those only
  * the ones whose own change is another now — so a rebase on a base that moved shows what the author did, not the base.
@@ -411,7 +417,8 @@ export async function sinceDiff(url, since) {
 
   if (!was || !now) return { ...whole, whole: true, since, head };
 
-  /** What the PR does to each file, as its lines alone: where they are moves with the base. */
+  /** What the PR does to each file, as its lines alone: where they are moves with the base. Of one with no lines, a
+   *  picture, what it is afterwards. */
   const own = async (from, to) => {
     const text = await gitOut(root, [
       '-c',
@@ -422,6 +429,7 @@ export async function sinceDiff(url, since) {
       '--no-ext-diff',
       '--src-prefix=a/',
       '--dst-prefix=b/',
+      '--full-index',
       '-U0',
       from,
       to,
@@ -430,10 +438,9 @@ export async function sinceDiff(url, since) {
     return new Map(
       splitPatch(text).map(file => [
         file.path,
-        file.text
-          .split('\n')
-          .filter(line => /^[+-]/.test(line) || line.startsWith('Binary files '))
-          .join('\n'),
+        /^Binary files /m.test(file.text)
+          ? /^index [0-9a-f]+\.\.([0-9a-f]+)/m.exec(file.text)?.[1]
+          : ownLines(file.text),
       ]),
     );
   };
@@ -469,16 +476,27 @@ async function sinceGitHub(url, whole, since, head) {
   const { owner, name } = parts(url);
 
   if (!OID.test(head || '')) return { ...whole, whole: true, since };
+  const compare = async (from, to) => JSON.parse(await gh(['api', `repos/${owner}/${name}/compare/${from}...${to}`]));
+
   let read;
+  let before = [];
 
   try {
-    read = JSON.parse(await gh(['api', `repos/${owner}/${name}/compare/${since}...${head}`]));
+    read = await compare(since, head);
+    // rewritten since: GitHub compares from where the two part, which is all the PR does. The old commit's side of it says
+    // what it did already
+    if (read.status === 'diverged') before = (await compare(head, since)).files || [];
   } catch {
     return { ...whole, whole: true, since, head }; // GitHub no longer has the old commit: all of it, and said so
   }
 
   const own = new Set(whole.files.map(file => file.path));
-  const files = (read.files || []).filter(file => own.has(file.filename));
+  const said = file => (file.patch ? ownLines(file.patch) : file.sha);
+  const was = new Map(before.map(file => [file.filename, said(file)]));
+
+  const files = (read.files || []).filter(
+    file => own.has(file.filename) && !(was.has(file.filename) && was.get(file.filename) === said(file)),
+  );
 
   const patch = files
     .map(file =>
@@ -490,7 +508,12 @@ async function sinceGitHub(url, whole, since, head) {
 
   return {
     ...whole,
-    files: files.map(file => ({ path: file.filename, status: 'M', ...patchStat(file.patch || '') })),
+    files: files.map(file => ({
+      path: file.filename,
+      status: 'M',
+      ...patchStat(file.patch || ''),
+      binary: !file.patch && !file.additions && !file.deletions,
+    })),
     add: files.reduce((sum, file) => sum + file.additions, 0),
     del: files.reduce((sum, file) => sum + file.deletions, 0),
     patch,
