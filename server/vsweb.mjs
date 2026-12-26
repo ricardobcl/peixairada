@@ -22,7 +22,8 @@ import { drawerEnv } from './terminals/terms.mjs';
 // drops it from the address with a 302 — a tab's address and its reload are the plain one.
 const VSWEB_PORT = Number(process.env.VSWEB_PORT || 7332);
 const VSWEB_URL = `http://127.0.0.1:${VSWEB_PORT}/`;
-const VSWEB_TOKEN_FILE = join(dirname(STATE_FILE), 'vsweb-token');
+
+export const VSWEB_TOKEN_FILE = join(dirname(STATE_FILE), 'vsweb-token');
 let vsweb = null; // the child, while it is ours
 let vswebTok = null; // the token as read
 

@@ -426,7 +426,9 @@ or your own words instead. Nothing is posted, sent or pushed before that, but fo
 rebase, of an environment branch or of your own PR, and a nudge you approved — and a review you let go on alone. A review's **Asks you** is yours to set,
 in its **Edit** or in the sentence: before it posts (the default); only before it approves, its reviews and replies
 going by the outbox as they were written; or only when it needs you, approving too. No loop ever merges. Those limits hold outside the prompt: a round has a
-`gh` that only reads and a `git` with nowhere to push, and the board does what you press, or let it do. What you drop and say, it notes under **What it remembers**, which you can edit; every round reads it first. A
+`gh` that only reads and a `git` with nowhere to push, it runs in macOS's sandbox with the board, its key, its drawers and
+your setup out of its reach, and the board does what you press, or let it do. (Claude Code's own sandbox can't start inside
+that one: with it on in your settings, a round's commands are refused.) What you drop and say, it notes under **What it remembers**, which you can edit; every round reads it first. A
 thing's name opens its rounds and its chat; in the app, **Open it on GitHub** puts the PR on a tab beside the loop's
 page, as a chat's PR opens — esc or the first tab is the loop again, ⌘W closes it.
 

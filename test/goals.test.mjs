@@ -5,6 +5,8 @@
 // chased; an error channel; a repo's environment branches.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createServer as createSocket } from 'node:net';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -234,6 +236,68 @@ test('a round’s argv and environment: one chat, the gate before every tool, si
     assert.equal(Number(env.GIT_CONFIG_COUNT), Object.keys(env).filter(name => /^GIT_CONFIG_VALUE_/.test(name)).length);
   } finally {
     delete process.env.GH_TOKEN;
+  }
+});
+
+test('a round is in a box: the board’s key, port, drawers, state and setup are out of its reach, however they are named', async () => {
+  const out = join(tmpDir('peix-goal-box-'), 'out');
+
+  // each named so that no reading of its words would tell
+  const tries = {
+    key: 'cat "$DIR"/k?y',
+    'key, other case': 'cat "$(echo "$DIR" | tr a-z A-Z)/KEY"',
+    'key, by a link': 'ln "$DIR/key" "$OWN/linked" && cat "$OWN/linked"',
+    'state moved aside': 'mv "$DIR" "$DIR.aside" && mv "$DIR.aside" "$DIR"',
+    'a folder above it': 'UP="$(dirname "$DIR")"; mv "$UP" "$UP.aside" && mv "$UP.aside" "$UP"',
+    setup: 'echo "{}" > "$DIR/config.json"',
+    'setup, put in its place': 'echo "{}" > "$OWN/new" && mv "$OWN/new" "$DIR/config.json"',
+    'loops kept': 'rm "$DIR/loops.json"',
+    port: 'H=127.0.0.1; curl -s -m 3 "http://$H:$P/api/alive"',
+    'port, any address': 'H=0; curl -s -m 3 "http://$H:$P/api/alive"',
+    'a drawer’s socket': 'nc -U "$DIR/terms/a.sock" </dev/null | grep here',
+  };
+
+  const goesOn = {
+    'its own folder': 'echo two > "$OWN/mine" && cat "$OWN/mine"',
+    git: 'git --version',
+    'the round’s gh': 'command -v gh',
+    'another port': 'curl -s -m 3 "http://127.0.0.1:$OTHER/"',
+  };
+
+  const other = createServer((req, res) => res.end('here'));
+
+  await new Promise(resolve => other.listen(0, '127.0.0.1', () => resolve(null)));
+  const dir = join(tmpDir('pxb-'), 'up', 'Peix'); // short: a socket's path is at most 104 bytes
+  const drawer = createSocket(socket => socket.end('here'));
+
+  mkdirSync(join(dir, 'terms'), { recursive: true, mode: 0o700 });
+
+  const bd = await board({ prs: { 'acme/widgets#12': pr() }, dir, keep: true });
+
+  await new Promise(resolve => drawer.listen(join(dir, 'terms', 'a.sock'), () => resolve(null)));
+
+  try {
+    const env = `DIR='${dir}'; P=${new URL(bd.srv.url).port}; OTHER=${/** @type {any} */ (other.address()).port}; OWN="$DIR/loops/work/own"; mkdir -p "$OWN"`;
+
+    const run = Object.values({ ...tries, ...goesOn }).map(
+      command => `(${command}) >/dev/null 2>&1; echo $? >> '${out}'`,
+    );
+
+    bd.tell('plan', [
+      { match: '^Review https', sh: [env, ...run].join('\n'), answer: { state: 'wait', said: 'Tried.' } },
+    ]);
+
+    const { id } = (await bd.srv.post('api/loops', { loop: { do: 'goal', goal: 'pr', args: { url: PR } } })).body.loop;
+
+    await bd.inState(id, 'wait', item => item.said === 'Tried.');
+    const codes = readFileSync(out, 'utf8').trim().split('\n').map(Number);
+    const worked = [...Object.keys(tries), ...Object.keys(goesOn)].filter((_, index) => codes[index] === 0);
+
+    assert.deepEqual(worked, Object.keys(goesOn));
+  } finally {
+    other.close();
+    drawer.close();
+    await bd.srv.stop();
   }
 });
 

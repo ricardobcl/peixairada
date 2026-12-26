@@ -16,6 +16,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { claudeBin, realBin } from '../../bins.mjs';
 import { PORT, ROOT } from '../../env.mjs';
@@ -24,6 +25,7 @@ import { pidAlive, procStarts } from '../../registry.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
 import { callsIn } from '../../transcript/stream.mjs';
 import { LOOPS_DIR, runPids } from '../store.mjs';
+import { boxed } from './box.mjs';
 
 const ROUND_MAX_MS = Number(process.env.LOOP_ROUND_MS || 2 * 3600_000); // the longest first review of a month took an hour
 const LOOK_MAX_MS = 5 * 60_000;
@@ -53,7 +55,7 @@ const roundSettings = may => ({
         hooks: [
           {
             type: 'command',
-            command: `${quoted(process.execPath)} ${quoted(join(GATE, 'gate.mjs'))} ${base64({ ...may, board: { key: KEY_FILE, port: PORT } })} || exit 2`,
+            command: `${quoted(process.execPath)} ${quoted(join(GATE, 'gate.mjs'))} ${base64({ ...may, board: { key: KEY_FILE, port: PORT, home: homedir() } })} || exit 2`,
             timeout: 600,
             onFailure: 'block',
           },
@@ -210,7 +212,7 @@ export function runRound(runId, asked, /** @type {(pid: number, procStart: strin
     let child;
 
     try {
-      child = spawn(bin, roundArgs(round), {
+      child = spawn(...boxed(bin, roundArgs(round)), {
         cwd: round.cwd,
         env: roundEnv(round.may, runId),
         stdio: ['pipe', out, err],

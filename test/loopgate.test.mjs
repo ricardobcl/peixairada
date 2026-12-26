@@ -67,6 +67,28 @@ test('the board itself: its key and its address are no round’s, however it ask
     assert.equal(toolWhy('Bash', { command }, may), null, command);
   }
 
+  // the ways its folder is named by hand: the home, a letter's case, a turn by another folder
+  const real = {
+    ...review,
+    board: { key: '/Users/ana/Library/Application Support/Peix/key', port: 7331, home: '/Users/ana' },
+  };
+
+  for (const command of [
+    'cat ~/Library/Application\\ Support/Peix/key',
+    'cat "$HOME/Library/Application Support/Peix/key"',
+    'cat "${HOME}"/library/application\\ support/PEIX/key',
+    'cat ~/Library/Caches/../"Application Support"/Peix/key',
+    'cd ~/Library/Application\\ Support/peix; cat key',
+  ]) {
+    assert.match(toolWhy('Bash', { command }, real), /not a round’s to call/, command);
+  }
+
+  assert.match(
+    toolWhy('Read', { file_path: '/Users/ana/library/application support/peix/KEY' }, real),
+    /not a round’s to call/,
+  );
+
+  assert.equal(toolWhy('Bash', { command: 'cat ~/.config/key && ls ~/Library' }, real), null);
   assert.equal(toolWhy('Read', { file_path: '/repo/key' }, may), null);
   assert.equal(toolWhy('Grep', { pattern: 'key', path: '/repo' }, may, '/repo'), null);
   assert.equal(toolWhy('Grep', { pattern: 'key' }, may, '/state/peix/no folder'), null);
