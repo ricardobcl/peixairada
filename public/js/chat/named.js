@@ -113,8 +113,12 @@ function namedLinks(root, session) {
     if (!parent?.closest('.msg .text') || parent.closest('summary, .cbar, .offb')) continue;
     const block = parent.closest('pre');
 
-    if (block) runs.set(block, [...(runs.get(block) || []), node]);
-    else if (!parent.closest('a')) runs.set(node, [node]);
+    if (!block && parent.closest('a')) continue;
+    const run = runs.get(block || node);
+
+    // never a copy of it: a block has a node a token, tens of thousands in a long one
+    if (run) run.push(node);
+    else runs.set(block || node, [node]);
   }
 
   for (const nodes of runs.values()) {
