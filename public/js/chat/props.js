@@ -62,7 +62,8 @@ function prBadges(pr, chain = [pr]) {
 
 /** The chat's own open PRs as the list's units: each stack one — GitHub's own (`pr.stack`, in one repo) where a repo
  *  has them, else the chain of their branches (prChain) —, a PR on its own apart; `step` is where a unit goes: a lone
- *  PR's, a stack's lowest layer with work for you, else its lowest ready to merge, else its base's. */
+ *  PR's, a stack's lowest layer with work for you, else its lowest ready to merge, else its base's; '' while GitHub
+ *  has answered for none of it. */
 function gpUnits(prs) {
   const placed = new Set();
   const units = [];
@@ -82,9 +83,12 @@ function gpUnits(prs) {
     for (const mate of mates) placed.add(mate);
 
     const lead =
-      mates.find(mate => GP_WORK.includes(stepK(mate))) || mates.find(mate => stepK(mate) === 'merge') || mates[0];
+      mates.find(mate => GP_WORK.includes(stepK(mate))) ||
+      mates.find(mate => stepK(mate) === 'merge') ||
+      mates.find(stepK) ||
+      mates[0];
 
-    units.push({ prs: mates, lead, step: stepK(lead) || 'wait' });
+    units.push({ prs: mates, lead, step: stepK(lead) });
   }
 
   return units;

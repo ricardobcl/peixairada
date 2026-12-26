@@ -5,7 +5,7 @@ const tvState = pr => {
   const kind = stepK(pr);
 
   if (round?.k === 'let' || round?.k === 'ok') return [round.k, { let: 'let go', ok: 'answered' }[round.k]];
-  if (!kind || kind === 'done') return [pr.state || 'open', pr.state || 'open'];
+  if (!kind || kind === 'done') return [pr.state || '', pr.state || 'not known yet'];
   return [kind, STEP_SAY[kind].toLowerCase()];
 };
 
