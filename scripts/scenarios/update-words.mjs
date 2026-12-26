@@ -1,6 +1,7 @@
 // Settings › Updates where an update is not simply there to take: on releases, a checkout with commits of its own and
-// others on the remote, none a release, has moved apart from it, with the way to put them together. The server's side is
-// test/update*.test.mjs; the checkout is their throwaway one (test/update-project.mjs).
+// others on the remote, none a release, has moved apart from it, with the way to put them together; an update that was
+// undone is a failed one, not a failed look, and its reason stays while its commit is the one to take. The server's side
+// is test/update*.test.mjs; the checkout is their throwaway one (test/update-project.mjs).
 import { project } from '../../test/update-project.mjs';
 
 const repo = project();
@@ -59,6 +60,22 @@ export default async function (ctx) {
   ctx.assert.match(out.apart.say, /^1 commit here and 2 on origin\/main since, none a release · looked/);
   ctx.assert.match(out.apart.more, /git pull --rebase puts the one here on top, then Check now/);
   await shot('1-apart');
+
+  repo.git(repo.co, 'reset', '-q', '--hard', 'origin/main');
+  repo.push({ 'server.mjs': "throw new Error('boom');\n" }, 'broken');
+  repo.release('0.2.0');
+  const kept = repo.head();
+
+  out.failed = await look({ apply: true });
+  ctx.assert.equal(repo.head(), kept, 'undone');
+  ctx.assert.equal(out.failed.word, 'Update failed');
+  ctx.assert.match(out.failed.say, /^\w{7} was not kept: its server did not start \(.*boom/);
+
+  out.after = await look();
+  ctx.assert.deepEqual([out.after.word, out.after.button], ['Update failed', 'Update now']);
+  ctx.assert.match(out.after.say, /: \w{7} was tried and not kept — Update now tries it again · looked/);
+  ctx.assert.match(out.after.more, /why it was not kept: its server did not start \(.*boom/);
+  await shot('2-after');
 
   return out;
 }

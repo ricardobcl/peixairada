@@ -172,6 +172,7 @@ function updateSay(update) {
   const run = updRun(update);
   const more = [];
   const them = count => (count === 1 ? 'it' : 'them');
+  const tried = update.behind > 0 && update.held?.to === update.up; // taken once, and undone: whatever else keeps it now
   const onTop = `<code>${inCheckout(update, 'git', 'pull', '--rebase')}</code> puts ${update.ahead === 1 ? 'the one' : 'those'} here on top, then <b>Check now</b>`;
 
   if (update.rewritten && update.behind > 0) {
@@ -198,7 +199,6 @@ function updateSay(update) {
     );
   } else if (update.why === 'held') {
     say = `<code>${shortSha(update.held?.to)}</code> was not kept — the next commit is tried`;
-    more.push(`why: ${esc(update.held?.why || 'it did not start')}`);
   }
   // a tip no trusted key signed is never taken, the button's way neither (2026-11-06): said, with the keys' file
   else if (update.why === 'unsigned') {
@@ -221,11 +221,15 @@ function updateSay(update) {
             ? `${update.running ? `on ${esc(relName(update.running))}, the newest release` : 'no release yet'}${update.past ? ` · ${many(update.past, 'commit')} on ${up} since, which <b>Every commit</b> takes` : ''}`
             : `up to date · <code>${shortSha(update.head)}</code>`,
         changes: `${fresh} — <b>Update now</b> takes them and leaves ${filesSay(update.changed, update.dirty)} changed here as ${update.dirty === 1 ? 'it is' : 'they are'}${update.on ? '; by itself it never pulls over a change' : ''}`,
-        off: `${fresh} — <b>Update now</b> ${update.rewritten ? 'follows it' : 'takes them'}`,
+        off: tried
+          ? `${fresh}: <code>${shortSha(update.up)}</code> was tried and not kept — <b>Update now</b> tries it again`
+          : `${fresh} — <b>Update now</b> ${update.rewritten ? 'follows it' : 'takes them'}`,
         busy: `${fresh} — pulled once nothing has been done on the board for ${Math.round(update.quiet / 60_000)} min`,
         plugins: `${fresh}, not taken by itself`,
       }[update.why] || `<code>${shortSha(update.head)}</code>${update.checkedAt ? '' : ' · not looked yet'}`;
   }
+
+  if (tried && !update.error) more.push(`why it was not kept: ${esc(update.held.why || 'it did not start')}`);
 
   // plugins written for an API it no longer has (2026-12-21)
   if (update.behind > 0 && update.plugins?.length) {
@@ -292,7 +296,7 @@ const updWord = update =>
     ? 'Looking…'
     : update.busy === 'updating'
       ? 'Updating…'
-      : update.error
+      : update.error && update.error !== update.failed
         ? 'Could not look'
         : update.failed
           ? 'Update failed'
