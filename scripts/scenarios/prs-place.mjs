@@ -3,7 +3,7 @@
 // something waits; Your turn by what there is to do, in order, its number its rows' alone; what had no news in two weeks
 // folded, and counted nowhere; the first one open beside the list; Their turn with yours, other people's and the drafts;
 // Your teams with no number, by repo; ↑↓ go from row to row and open each, E puts one away and Bring it back brings it
-// back; a word finds a PR in any tab, by its title, its author or its number, and says so when there is none; a PR's link
+// back, and the way on is then where it stood; the foot names the keys that would do something; a word finds a PR in any tab, by its title, its author or its number, and says so when there is none; a PR's link
 // opens GitHub; a stack is one row, its layers in the PR; a failed read keeps the list and says when it is from; nothing
 // left says so, with the way to what waits on others; a narrow window shows one column, with the way back; Esc and the
 // rail bring the chats back; the way on after GitHub is read again is where you were.
@@ -104,6 +104,42 @@ export default async function (ctx) {
   await run(`document.querySelector('#ppfoot [data-pp="back"]').click()`);
   await ctx.waitFor(`document.querySelector('#pptabs .n').textContent === '5'`, { what: 'brought back' });
 
+  // …and once it is gone the way on is where it stood: ↓ the one that took its place, ↑ the one over it, ⏎ what Next names
+  const keys = () => text('.ppkeys');
+
+  const putAway = async () => {
+    await press('e');
+    await ctx.waitFor(`document.querySelector('#pptabs .n').textContent === '4'`, { what: 'its row gone' });
+  };
+
+  const bringBack = async () => {
+    await pick('acme/alpha#40');
+    await run(`document.querySelector('.ppfold[data-fold="away"][aria-expanded="false"]')?.click()`); // open from here on
+    await pick('acme/widgets#72');
+    await run(`document.querySelector('#ppfoot [data-pp="back"]').click()`);
+    await ctx.waitFor(`document.querySelector('#pptabs .n').textContent === '5'`, { what: 'brought back' });
+    await run(`document.querySelector('#pplist').focus()`);
+  };
+
+  assert.equal(await keys(), '↑↓ move ⏎ do it E not now');
+  await putAway();
+  assert.equal(await keys(), '↑↓ move ⏎ do it', 'E would do nothing now');
+  await press('ArrowDown');
+  assert.equal(await open(), 'Let the cache expire by itself', '↓: the one that took its place');
+  await bringBack();
+  await putAway();
+  await press('ArrowUp');
+  assert.equal(await open(), 'Round amounts the same way everywhere', '↑: the one over it');
+  await bringBack();
+  await putAway();
+  assert.match(await text('#ppfoot .btn.main'), /^Next: Let the cache expire by itself/);
+  await press('Enter');
+  assert.equal(await open(), 'Let the cache expire by itself', '⏎: what the solid button says');
+  await bringBack();
+  await press('/');
+  assert.equal(await run(`document.activeElement.id`), 'ppq', '/ finds');
+  await press('Escape');
+
   // ---- whose turn else
   await tab('theirs');
 
@@ -112,6 +148,8 @@ export default async function (ctx) {
     ['Other people’s', 'bravo#21 · tomas asked you, but its checks fail', 'widgets#58 · waiting on joel'],
     ['Drafts: 1'],
   ]);
+
+  assert.equal(await keys(), '↑↓ move', 'nothing here for the other two to do');
 
   await tab('teams');
   await ctx.waitFor(`document.querySelectorAll('#pplist .pprow').length === 3`, { what: 'the teams’' });

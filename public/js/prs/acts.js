@@ -381,6 +381,7 @@ $('#prs').addEventListener('input', event => {
 
   if (box.id === 'ppq') {
     pp.word = box.value;
+    pp.at = -1;
     if (ppFinding() && !pp.teams) void ppTeams();
     return ppDraw();
   }
@@ -397,7 +398,7 @@ $('#prs').addEventListener('submit', async event => {
   if (await ppAct(row, 'say', { choice: 'say', words })) pp.words.delete(`${row.url}|claude:say`);
 });
 
-// the keys: ↑↓ a row, ⏎ what it asks, E not now; in a box ⌘⏎ sends it
+// the keys: ↑↓ a row, ⏎ what it asks, or on to the next, E not now, / the word; in a box ⌘⏎ sends it
 $('#prs').addEventListener('keydown', event => {
   const target = /** @type {HTMLElement} */ (event.target);
   const typing = target.matches('input, textarea');
@@ -422,13 +423,21 @@ $('#prs').addEventListener('keydown', event => {
   }
 
   if (!plain) return;
+
+  if (event.key === '/' && !typing) {
+    event.preventDefault();
+    return ppSeek();
+  }
+
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
 
   if (step) {
     if (target.closest('#ppbody')) return; // it scrolls what you read
     const order = ppOrder();
-    const at = order.indexOf(document.querySelector('#pplist .pprow.sel')?.getAttribute('data-url') || '');
-    const next = order[at < 0 ? (step > 0 ? 0 : order.length - 1) : Math.max(0, Math.min(order.length - 1, at + step))];
+    const here = order[pp.at] === document.querySelector('#pplist .pprow.sel')?.getAttribute('data-url');
+    const left = step > 0 ? pp.at - 1 : pp.at; // its row went: ↓ is the one that took its place, ↑ the one over it
+    const at = pp.at < 0 ? (step > 0 ? 0 : order.length - 1) : (here ? pp.at : left) + step;
+    const next = order[Math.max(0, Math.min(order.length - 1, at))];
 
     event.preventDefault();
     if (next) ppPick(next, { show: false });
@@ -442,13 +451,16 @@ $('#prs').addEventListener('keydown', event => {
 
   if (event.key === 'Enter' && !event.repeat && pp.sel) {
     event.preventDefault();
+    const next = /** @type {HTMLElement} */ (document.querySelector('#ppfoot [data-pp="next"]'));
+
     if (pp.side === 'list' && !ppWide()) ppPick(pp.sel);
+    else if (next) next.click();
     else void ppDo(pp.sel);
   } else if (event.key.toLowerCase() === 'e' && !event.repeat && pp.sel) {
     const row = ppRow(pp.sel);
 
     event.preventDefault();
-    if (row?.tab === 'yours' && !row.away) void PP_ACTS.away(row);
+    if (row && ppPuts(row)) void PP_ACTS.away(row);
   }
 });
 

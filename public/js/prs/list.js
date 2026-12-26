@@ -19,6 +19,7 @@ const pp = {
   word: '',
   open: new Set(), // the folds open
   sel: null, // the open PR's address
+  at: -1, // …where its row stands in the list, or stood till it left it: the keys and Next go on from there
   auto: false, // …opened by the place, not by you: the first there is, till GitHub was once read through
   read: false,
   row: null, // …its row as last seen: one that left the list is still open
@@ -149,6 +150,9 @@ function ppQuick(row) {
   return row.group === 'reply' ? 'Answer' : STEP_SAY[row.group];
 }
 
+/** Whether E puts a row away. */
+const ppPuts = row => row.tab === 'yours' && !row.away;
+
 const ppMark = kind => `<i class="ppsq" data-s="${kind}">${stepIcon(kind) || '<b></b>'}</i>`;
 
 function ppRowHtml(unit) {
@@ -258,9 +262,15 @@ function ppFootHtml() {
         ? `Read at ${ppClock(from.at)} ↻`
         : `Read ${now} ↻`;
 
-  const keys = pp.sel // nothing open has nothing to do
-    ? '<kbd>↑</kbd><kbd>↓</kbd> move <kbd>⏎</kbd> do it <kbd>E</kbd> not now'
-    : '';
+  const row = ppRow(pp.sel);
+
+  const keys = [
+    pp.sel && '<kbd>↑</kbd><kbd>↓</kbd> move', // nothing open has nothing to do
+    row && (ppQuick(row) || ppNext(row)) && '<kbd>⏎</kbd> do it',
+    row && ppPuts(row) && '<kbd>E</kbd> not now',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return `<span class="ppkeys" aria-hidden="true">${keys}</span><button type="button" data-again${reading ? ' disabled' : ''} title="Read GitHub again">${says}</button>`;
 }
@@ -286,6 +296,8 @@ function ppDrawList() {
   setHtml(list, ppListHtml());
   setHtml($('#ppfootl'), ppFootHtml());
   const sel = list.querySelector('.pprow.sel');
+
+  if (sel && !pp.said.has(pp.sel)) pp.at = ppOrder().indexOf(sel.getAttribute('data-url')); // done with, it may be in a fold now
 
   if (sel) list.setAttribute('aria-activedescendant', sel.id);
   else list.removeAttribute('aria-activedescendant');
@@ -372,6 +384,7 @@ function ppTab(tab) {
   pp.word = '';
   $('#ppq').value = '';
   pp.sel = pp.row = pp.sure = null;
+  pp.at = -1;
   if (tab === 'teams') void ppTeams();
   ppSettle();
   ppDraw();
@@ -416,6 +429,7 @@ function ppOpen() {
   pp.side = 'list';
   if (!ppRow(pp.sel)) pp.sel = pp.row = null;
   pp.said.clear();
+  pp.at = -1;
   $('#main').classList.add('prs');
   $('#prs').hidden = false;
   emit('place:changed');
@@ -468,6 +482,12 @@ async function ppGoItem(item) {
   if (row) ppGo(row.url);
 }
 
+/** The keys to the box that finds a PR. */
+function ppSeek() {
+  $('#ppq').focus();
+  $('#ppq').select();
+}
+
 /** Whether a loop is the PRs place's own: what it did is read here, not in Loops. */
 const ppLoop = id => /^prs-(?:review|fix)$/.test(id || '');
 
@@ -502,10 +522,7 @@ place({
   find: {
     id: 'prs',
 
-    own() {
-      $('#ppq').focus();
-      $('#ppq').select();
-    },
+    own: ppSeek,
   },
   rail: {
     tip: 'PRs — what waits on you on GitHub, and what you wait for · ⌥⌘Y',

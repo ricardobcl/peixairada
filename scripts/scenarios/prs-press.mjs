@@ -102,7 +102,12 @@ export default async function (ctx) {
 
   assert.match(await foot(), /^Next: /);
   await click('#ppfoot [data-pp="next"]');
-  assert.equal(await run(`document.querySelector('#pphead h2').textContent`), 'Retry a failed export before giving up');
+
+  assert.equal(
+    await run(`document.querySelector('#pphead h2').textContent`),
+    'Let the cache expire by itself',
+    'the one under it',
+  );
 
   // ---- a failed check
   await pick('acme/alpha#40');

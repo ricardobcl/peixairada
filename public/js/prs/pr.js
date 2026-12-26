@@ -794,19 +794,28 @@ const ppDone = (row, look) => ({
   foot: '',
 });
 
+/** Once something was done on it, the way on: the row that stands where it stood, else the first after or before. */
+function ppNext(row) {
+  if (!pp.said.has(row.url) || pp.tab !== 'yours') return null;
+
+  const units = ppParts()
+    .filter(part => !part.fold)
+    .flatMap(part => part.units);
+
+  return [...units.slice(Math.max(pp.at, 0)), ...units].find(
+    unit => !unit.rows.some(one => one.url === row.url) && !ppAtWork(unit.lead),
+  );
+}
+
 /** What you did, said where you did it, and the way on to the next. */
 function ppSaidHtml(row, said) {
-  const next = ppParts()
-    .filter(part => !part.fold)
-    .flatMap(part => part.units)
-    .find(unit => unit.lead.url !== row.url && !ppAtWork(unit.lead));
+  const next = ppNext(row);
 
   return {
     body: [ppLead(ticks(esc(said.text)))],
     foot:
-      (next && pp.tab === 'yours'
-        ? ppBtn('next', `Next: ${next.lead.title}`, { main: true, arg: next.lead.url })
-        : '') + (said.back ? ppBtn('back', 'Bring it back') : ''),
+      (next ? ppBtn('next', `Next: ${next.lead.title}`, { main: true, arg: next.lead.url }) : '') +
+      (said.back ? ppBtn('back', 'Bring it back') : ''),
   };
 }
 
