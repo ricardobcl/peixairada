@@ -131,6 +131,17 @@ export default async function (ctx) {
     what: 'the commit in the changes tab',
   });
 
+  // the tab in sight, ⌘ leaves it as it is, and says so
+  await press(1, '{ metaKey: true }');
+  await ctx.waitFor(`/changes tab is in use/.test(document.querySelector('.note')?.textContent)`, { what: 'why not' });
+  await ctx.sleep(300);
+
+  assert.equal(
+    await ctx.evaluate(`document.querySelector('#chg .tbt')?.textContent.trim()`),
+    one.slice(0, 7),
+    'the commit it was on',
+  );
+
   await press(3, '{ altKey: true }');
   assert.deepEqual(await posted(), [`${jira.url}/browse/SHOP-12`], '⌥: the browser');
   assert.equal(await ctx.evaluate(`!!${ticketTab}`), false);

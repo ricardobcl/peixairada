@@ -157,8 +157,14 @@ function namedAgain(session) {
   if (findsLog(session)) findAgain(); // its marks were on the text as it was
 }
 
-/** A commit in the changes tab as it stands, on its strip or not yet: you stay where you are. */
+/** A commit in the changes tab as it stands, on its strip or not yet: you stay where you are. In sight, the tab is what you
+ *  are at, and keeps what it shows. */
 function commitBehind(session, sha) {
+  if ($('#chg').checkVisibility()) {
+    if (changes.commit.get(session.id) === sha) return;
+    return note($('#shead'), 'The changes tab is in use: a plain click opens the commit there');
+  }
+
   used('open:commit');
   changes.commit.set(session.id, sha);
   Object.assign(changes, { sel: null, at: 0 });
