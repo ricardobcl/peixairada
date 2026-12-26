@@ -235,7 +235,13 @@ async function loadChanges(session) {
     data = { error: error.message };
   }
 
-  if (requestId !== changes.asking || state.current !== session.id) return;
+  if (requestId !== changes.asking) return;
+
+  if (state.current !== session.id) {
+    changes.at = 0; // another chat is open: read again when this one is back, or what stands there passes for the answer
+    return;
+  }
+
   changes.data = data;
 
   if (!data.error && scope === 'uncommitted') {
