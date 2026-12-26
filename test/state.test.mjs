@@ -196,6 +196,38 @@ test('a second server on another port leaves the first one’s state alone, and 
   }
 });
 
+test('a PR’s ledger is written as it is, whatever of it changed since the last save', async () => {
+  const state = await import('../server/state.mjs');
+  const { logBoard, logEvents, noteRounds } = await import('../server/prs/ledger.mjs');
+  const [url, other] = [1, 2].map(number => `https://github.com/acme/widgets/pull/${number}`);
+  const day = Date.parse('2026-12-01T09:00:00Z');
+  const event = { id: 'push:ana:2026-12-01T08:00:00Z', k: 'push', w: 'ana', a: '2026-12-01T08:00:00Z' };
+
+  const saved = what => {
+    state.saveState();
+    assert.deepEqual(JSON.parse(readFileSync(process.env.STATE_FILE, 'utf8')).prLogs, state.prLogs, what);
+  };
+
+  writeFileSync(process.env.STATE_FILE, '{}');
+  state.loadState();
+  logEvents(url, [event]);
+  logEvents(other, [event]);
+  saved('two');
+  logEvents(url, [{ ...event, n: 3 }]);
+  saved('an event counted again, in place');
+  noteRounds(url, { you: true, at: event.a, why: 'pushed' }, true, day);
+  logBoard(url, 'let go', day);
+  saved('a round, and one more event');
+  state.prLogs[url].r[0].let = '2026-12-01T09:00:00Z';
+  state.prLogs[url].seen = '2026-12-01';
+  saved('what moves no count');
+  delete state.prLogs[other];
+  state.prLogs[other] = { ev: [], r: [], v: 1 };
+  saved('gone, and begun again');
+  state.prLogs[other] = { ev: [event] };
+  saved('one with no count');
+});
+
 test('a save that failed is tried again by itself, and one fault is said once', async () => {
   const { startTestServer, waitFor } = await import('../lib/testserver.mjs');
   const srv = await startTestServer({ env: { SAVE_AGAIN_MS: '100' } });

@@ -487,6 +487,26 @@ function saveEnded(error = null) {
   broadcast('unsaved', { why });
 }
 
+/** @type {WeakMap<object[], { v: number, text: string }>} */
+const eventTexts = new WeakMap(); // a ledger's events → their JSON as of its count, which moves with them (bumpLog)
+
+/** A ledger's JSON, its events' made again only once they changed: nearly all of the file is theirs, and every save
+ *  writes the whole of it. The rounds and the rest are read each time: a round let go twice in a second moves no count. */
+function logText(log) {
+  if (!Array.isArray(log?.ev)) return JSON.stringify(log);
+  const { ev, ...rest } = log;
+  let made = eventTexts.get(ev);
+
+  if (!made || made.v !== log.v) {
+    made = { v: log.v, text: JSON.stringify(ev) };
+    eventTexts.set(ev, made);
+  }
+
+  const others = JSON.stringify(rest).slice(1);
+
+  return `{"ev":${made.text}${others === '}' ? '' : ','}${others}`;
+}
+
 /** Written beside itself and renamed over (2026-10-03; in place before): a full disk or a kill mid-write left a
  *  truncated file, which the next boot read as no state at all. */
 export function saveState() {
@@ -549,7 +569,7 @@ export function saveState() {
     );
 
     // a PR's ledger on one line (2026-10-17): up to LOG_EV_MAX events each, a quarter fewer bytes than laid out
-    const logs = Object.entries(prLogs).map(([url, log]) => `  ${JSON.stringify(url)}: ${JSON.stringify(log)}`);
+    const logs = Object.entries(prLogs).map(([url, log]) => `  ${JSON.stringify(url)}: ${logText(log)}`);
 
     writeFileSync(
       tmp,
