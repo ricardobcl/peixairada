@@ -23,10 +23,17 @@ const STEPS = [
    CREATE VIRTUAL TABLE words USING fts5(text, content='', contentless_delete=1, tokenize='trigram case_sensitive 1');`,
 ];
 
+/** A statement that writes, its row numbers read whole: after rows leave `words`, SQLite's last one is FTS5's own, past
+ *  2^53, and every `run` would throw on it till the next insert. */
+function writes(statement) {
+  statement.setReadBigInts(true);
+  return statement;
+}
+
 const dropRows = chat => {
-  stmt('DELETE FROM words WHERE rowid IN (SELECT said FROM said WHERE chat = ?)').run(chat);
-  stmt('DELETE FROM texts WHERE said IN (SELECT said FROM said WHERE chat = ?)').run(chat);
-  stmt('DELETE FROM said WHERE chat = ?').run(chat);
+  writes(stmt('DELETE FROM words WHERE rowid IN (SELECT said FROM said WHERE chat = ?)')).run(chat);
+  writes(stmt('DELETE FROM texts WHERE said IN (SELECT said FROM said WHERE chat = ?)')).run(chat);
+  writes(stmt('DELETE FROM said WHERE chat = ?')).run(chat);
 };
 
 function dropChat(id) {
@@ -36,7 +43,7 @@ function dropChat(id) {
 
   tx(() => {
     dropRows(row.chat);
-    stmt('DELETE FROM chats WHERE chat = ?').run(row.chat);
+    writes(stmt('DELETE FROM chats WHERE chat = ?')).run(row.chat);
   });
 }
 
@@ -96,7 +103,7 @@ async function readChat(id, file) {
     }
 
     if (!row) {
-      stmt('INSERT INTO chats (id, offset, ino) VALUES (?, 0, ?)').run(id, ino);
+      writes(stmt('INSERT INTO chats (id, offset, ino) VALUES (?, 0, ?)')).run(id, ino);
       row = stmt('SELECT chat, offset, ino FROM chats WHERE id = ?').get(id);
     }
 
@@ -120,18 +127,18 @@ async function readChat(id, file) {
 
           if (!said) continue;
 
-          const { lastInsertRowid } = stmt('INSERT INTO said (chat, at, who) VALUES (?, ?, ?)').run(
+          const { lastInsertRowid } = writes(stmt('INSERT INTO said (chat, at, who) VALUES (?, ?, ?)')).run(
             row.chat,
             said.at,
             said.who,
           );
 
           // the words folded as the page folds what it compares, so the two find the same (foldText)
-          stmt('INSERT INTO texts (said, text) VALUES (?, ?)').run(lastInsertRowid, said.text);
-          stmt('INSERT INTO words (rowid, text) VALUES (?, ?)').run(lastInsertRowid, foldText(said.text));
+          writes(stmt('INSERT INTO texts (said, text) VALUES (?, ?)')).run(lastInsertRowid, said.text);
+          writes(stmt('INSERT INTO words (rowid, text) VALUES (?, ?)')).run(lastInsertRowid, foldText(said.text));
         }
 
-        stmt('UPDATE chats SET offset = ? WHERE chat = ?').run(from, row.chat);
+        writes(stmt('UPDATE chats SET offset = ? WHERE chat = ?')).run(from, row.chat);
       });
 
       await new Promise(resolve => setImmediate(resolve));
