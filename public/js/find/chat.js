@@ -69,8 +69,8 @@ function olderAsk(word) {
 
   if (older.key === key && older.before >= before) return;
   clearTimeout(older.timer);
-  Object.assign(older, { key, before, hits: [] });
-  if (!word || !before || logOf.rest) return; // a chat still being read is asked once its numbers are in (olderFill)
+  Object.assign(older, { key: logOf.rest ? '' : key, before, hits: [] }); // a chat still being read is asked once its numbers are in (olderFill)
+  if (!word || !before || logOf.rest) return;
 
   older.timer = setTimeout(async () => {
     try {
@@ -209,6 +209,7 @@ const LOG_FIND = findKind({
   take: el => find.who === 'all' || !!el.closest(LOG_WHO[find.who]),
   slow: () => state.entries.length > 400,
   more: () => olderHits().reduce((sum, [, times]) => sum + times, 0),
+  count: () => (logOf.rest && !find.hits.length ? '…' : null), // none in its end alone is not None yet
   ran: olderAsk,
 
   step(dir) {

@@ -1,6 +1,6 @@
 // A long chat opened (2026-12-25, transcript/open.mjs). What this checks: its end is drawn first and stands at its foot,
 // what the board keeps of the rest comes in over it with nothing in sight moved and nothing said twice, a chat left
-// meanwhile takes none of it, and ⌘F counts the whole chat once it is read.
+// meanwhile takes none of it, and ⌘F counts the whole chat once it is read, asked before that or after.
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { chatLines, makeFixture } from '../fixture.mjs';
@@ -20,6 +20,20 @@ const turns = id =>
     }),
   ).flat();
 
+/** The rest of a chat kept from the page until it is let come: what is done before it is in, done before it is in. */
+const HOLDS = `(() => {
+  const real = window.fetch;
+  const held = new Map();
+
+  window.__hold = id => held.set(id, Promise.withResolvers());
+  window.__let = id => held.get(id).resolve();
+
+  window.fetch = async (...args) => {
+    await held.get(/sessions\\/([^/]+)\\/entries/.exec(String(args[0]))?.[1])?.promise;
+    return real(...args);
+  };
+})()`;
+
 export const meta = { server: true, fixture: 'auto', env: { OPEN_BYTES: '200000' } };
 
 export default async function (ctx) {
@@ -28,10 +42,11 @@ export default async function (ctx) {
   const { chats } = makeFixture(ctx.fixture.dir, [
     { cwd, title: 'A long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
     { cwd, title: 'A second long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
+    { cwd, title: 'A third long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
     { cwd, title: 'A short one', prompt: 'Hello', reply: 'Hello yourself.' },
   ]);
 
-  const [long, other, short] = chats;
+  const [long, other, third, short] = chats;
   const out = {};
 
   const look = () =>
@@ -86,6 +101,25 @@ export default async function (ctx) {
   await ctx.cmd('KeyF');
   await ctx.fill('.fbox input', 'penguin');
   await ctx.waitFor(`document.querySelector('.fnum').textContent === '1 of 3'`, { what: 'the whole chat counted' });
+
+  await ctx.evaluate(
+    `document.querySelector('.fbox input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
+  );
+
+  // asked while its end alone is here: no None, and the count by itself once the rest is in
+  await ctx.evaluate(HOLDS);
+  await ctx.evaluate(`window.__hold('${third.id}')`);
+  await ctx.evaluate(`location.hash = '${third.id}'`);
+  await ctx.waitFor(`document.querySelector('#log').dataset.sid === '${third.id}'`, { what: 'the end of the third' });
+  await ctx.cmd('KeyF');
+  await ctx.fill('.fbox input', 'penguin');
+  await ctx.sleep(400);
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('.fnum').textContent`), '…', 'not None while it is read');
+  await ctx.evaluate(`window.__let('${third.id}')`);
+
+  await ctx.waitFor(`document.querySelector('.fnum').textContent === '1 of 3'`, {
+    what: 'the whole of the third counted',
+  });
 
   await ctx.evaluate(
     `document.querySelector('.fbox input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
