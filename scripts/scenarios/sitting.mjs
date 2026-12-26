@@ -12,10 +12,11 @@ const [LOOPED, READY, READY2] = ['acme/widgets#81', 'acme/widgets#72', 'acme/bra
 
 export const meta = { ...desk.meta, fixture: 'auto', fake: true };
 
-const SELECT = ring => [
+const SELECT = [
   'Which queue should the invoice webhooks go on?',
   '',
-  ...['SQS', 'Kafka topic'].map((name, index) => `${ring === index + 1 ? '❯' : ' '} ${index + 1}. ${name}`),
+  '❯ 1. SQS',
+  '  2. Kafka topic',
   '',
   'Enter to select · ↑/↓ to navigate · Esc to cancel',
 ];
@@ -134,9 +135,9 @@ export default async function (ctx) {
     await click('#home .sitgo');
     await ctx.waitFor(`!!peix.spMini('tfake')`, { what: 'its drawer read' });
 
-    await run(`((mini, screens) => { mini.ws.onmessage = null; try { mini.ws.close(); } catch { /* closed already */ } const paint = lines => { mini.xt.reset(); mini.xt.write(lines.join('\\r\\n')); };
-      mini.ws = { readyState: 1, close() {}, send: data => { const { d } = JSON.parse(data); (window.sent ||= []).push(d); paint(d === '\\r' ? ['Done.'] : screens[d]); } };
-      paint(screens[1]); })(peix.spMini('tfake'), ${JSON.stringify({ 1: SELECT(1), 2: SELECT(2) })})`);
+    await run(`((mini, select) => { mini.ws.onmessage = null; try { mini.ws.close(); } catch { /* closed already */ } const paint = lines => { mini.xt.reset(); mini.xt.write(lines.join('\\r\\n')); };
+      mini.ws = { readyState: 1, close() {}, send: data => { const { d } = JSON.parse(data); (window.sent ||= []).push(d); paint(['Done.']); } };
+      paint(select); })(peix.spMini('tfake'), ${JSON.stringify(SELECT)})`);
 
     await ctx.waitFor(`document.querySelectorAll('#sit .sito').length === 2`, { what: 'its answers' });
     assert.equal(await question(), 'Which queue should the invoice webhooks go on?');
@@ -152,7 +153,7 @@ export default async function (ctx) {
     await ctx.waitFor(`document.querySelectorAll('#sit .sito').length === 2`, { what: 'read again' });
     await press('2');
     await asks('taken, and the next one up', 'Push the rebased branch?');
-    assert.deepEqual(await run('window.sent'), ['2', '\r'], 'the number, then ⏎ onto it');
+    assert.deepEqual(await run('window.sent'), ['2'], 'the number, and no more');
 
     // ---- one a long reply ends on: the reply over it, a yes typed into the chat
     await ctx.waitFor(`/both sides renamed/.test(document.querySelector('#sit .sitsaid')?.innerText)`, {

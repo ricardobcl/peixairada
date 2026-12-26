@@ -5,12 +5,14 @@
 // `sp.asks`). The node's pill opens the panel (`#spaskp`); a digit or a click is that key on the same socket — the chat's
 // own drawer; an answer that wants words (Type something, tell Claude…) opens the chat after.
 // A screen that does not parse is shown as its text, the keys still going. A chat asking elsewhere: a pill saying where.
-const SP_ENTER_MS = 120; // between an answer's number and its ⏎: the select takes the one before the other
-
+// A number answers the one question it was pressed on, and nothing is sent after it: Claude Code takes the number alone,
+// and its next question can be up, in the same words, before a second key lands.
 const SP_OPT = /^(\s*)(?:([❯›>▶])\s*)?(\d{1,2})[.)]\s+(\S.*?)\s*$/;
 const SP_HINT = /enter to|esc to|↑\/↓|to navigate|to select|tab to|ctrl\+/i;
 
 const SP_RULE = /^[─━═╌┄╭╮╰╯┌┐└┘-]{4,}$/;
+const SP_DASH = /^╌{4,}$/;
+const SP_EDGE = /^[─▔]{4,}$/;
 const SP_WORDS = /type something|tell claude|chat about/i;
 
 /** The screen's lines, a row the terminal wrapped joined to the one before; a box's side bars off. */
@@ -29,9 +31,27 @@ const spScreen = xt => {
   return out;
 };
 
-/** Claude Code's question as its screen has it: { q, opts: [{ k, t, d }] }, or null. The last run of answers 1, 2, 3…
- *  down the screen; a description the indented lines under one; the question the lines over the first, two paragraphs
- *  at most, a tab's ☐ header and rules left out. */
+/** What a question is about, from the rule over it up: the block Claude Code draws between two ╌ lines — the command, the
+ *  diff, the address, the plan — line for line, and its title, down from the dialog's edge. `cut`: its start is off the
+ *  screen. Null where there is none, as over a question of Claude's own. */
+function spAboutOf(lines, over) {
+  let end = over;
+
+  while (end >= 0 && (!lines[end].trim() || /^─+$/.test(lines[end].trim()))) end--; // a plan's question has a rule of its own
+  if (end < 0 || !SP_DASH.test(lines[end].trim())) return null;
+  const start = lines.slice(0, end).lastIndexOf(lines[end]);
+  const title = [];
+
+  for (let row = start - 1; row >= 0 && title.length < 4 && !SP_EDGE.test(lines[row].trim()); row--) {
+    if (lines[row].trim()) title.unshift(lines[row].trim());
+  }
+
+  return { title: title.join(' · '), text: lines.slice(start + 1, end).join('\n'), cut: start < 0 };
+}
+
+/** Claude Code's question as its screen has it: { q, about, opts: [{ k, t, d }] }, or null. The last run of answers 1, 2,
+ *  3… down the screen; a description the indented lines under one; the question the lines over the first, down from the
+ *  block it is about (spAboutOf), else two paragraphs at most, a tab's ☐ header and rules left out. */
 function spAskOf(lines) {
   let start = -1;
 
@@ -64,21 +84,23 @@ function spAskOf(lines) {
   }
 
   if (opts.length < 2) return null;
-  const paras = [[]]; // from the first answer up: a paragraph's lines one sentence, two paragraphs at most
+  const paras = [[]]; // from the first answer up: a paragraph's lines one sentence
+  const over = lines.slice(0, start).findLastIndex(line => SP_RULE.test(line.trim()));
+  const about = spAboutOf(lines, over);
 
-  for (let row = start - 1, taken = 0; row >= 0 && taken < 10; row--) {
+  for (let row = start - 1, taken = 0; row > over && (about || taken < 10); row--) {
     const line = lines[row].trim();
 
     if (!line) {
       if (paras[0].length) {
-        if (paras.length === 2) break;
+        if (paras.length === 2 && !about) break;
         paras.unshift([]);
       }
 
       continue;
     }
 
-    if (SP_RULE.test(line) || SP_HINT.test(line)) break;
+    if (SP_HINT.test(line)) break;
     if (/^[☐☒✔◻■□]/.test(line)) continue;
     paras[0].unshift(line);
     taken++;
@@ -91,32 +113,21 @@ function spAskOf(lines) {
 
   return {
     q: question,
+    about,
     opts: opts.map(option => ({ k: option.k, t: option.t, d: option.d.join(' ') })),
     sel: opts.find(option => option.on)?.k || 0,
   }; // sel: the ringed one
 }
 
-// ⏎ after an answer's number only onto that answer (2026-11-24, review): the same select still up — its question and its
-// answers — with the number's answer ringed, read once xterm has parsed what came. The select gone (the number took it),
-// or another prompt in its place, gets nothing: a blind ⏎ would take that one's default, Yes. Tried a few times, the
-// screen being a round trip behind the key; never sent, the select waits for a hand.
-const SP_ENTER_TRIES = 6;
-
-function spEnter(xt, send, ask, key, attempt = 0) {
-  xt.write('', () => {
-    const now = spAskOf(spScreen(xt));
-
-    const same =
-      !!now &&
-      now.q === ask.q &&
-      now.opts.length === ask.opts.length &&
-      now.opts.every((option, index) => option.t === ask.opts[index].t);
-
-    if (!same) return;
-    if (now.sel === key) return send();
-    if (attempt < SP_ENTER_TRIES) setTimeout(() => spEnter(xt, send, ask, key, attempt + 1), SP_ENTER_MS);
-  });
-}
+/** Whether two reads of a screen are of one question: what it is about too, since the words over two commands are the same. */
+const sameAsk = (one, other) =>
+  one && other
+    ? one.q === other.q &&
+      one.about?.title === other.about?.title &&
+      one.about?.text === other.about?.text &&
+      one.opts.length === other.opts.length &&
+      one.opts.every((option, index) => option.t === other.opts[index].t)
+    : !one && !other;
 
 function spAskPill(session) {
   if (prefs.spAnswer === false || !asking(session)) return '';
@@ -185,6 +196,7 @@ function spAskDraw() {
   const rows = ask?.opts || [];
 
   panel.n = rows.length;
+  panel.keys = rows.length || (late ? 9 : 0); // nothing is pressed on a screen not read yet
 
   const html = ask
     ? (ask.q ? `<p class="spaq">${esc(ask.q)}</p>` : '') +
@@ -241,7 +253,7 @@ function spAskOpen(id, tid) {
     });
   }
 
-  sp.ask = { id, tid, at: performance.now(), sel: 0, sent: 0, n: 0 };
+  sp.ask = { id, tid, at: performance.now(), sel: 0, sent: 0, n: 0, keys: 0 };
   el.hidden = false;
   spAskRead();
   el.focus({ preventScroll: true });
@@ -262,18 +274,16 @@ function spAskClose() {
   }
 }
 
-/** An answer's key into a chat's drawer, by the small terminal its question was read from: the number moves Claude Code's
- *  select onto the answer, ⏎ takes it (2026-11-24: the number alone left it waiting) — once the screen shows it there
- *  (spEnter). One that wants words gets no ⏎, its box comes up: true, and the chat is to be opened on it. */
+/** An answer's number into a chat's drawer, by the small terminal its question was read from, where that is still the
+ *  question up: false, and nothing sent, where another has taken its place since it was drawn (`ask`). */
 function askPress(mini, ask, key) {
-  const option = ask?.opts.find(candidate => candidate.k === key);
-  const words = !!option && SP_WORDS.test(option.t);
-  const send = keys => mini.ws.readyState === 1 && mini.ws.send(JSON.stringify({ t: 'in', d: keys }));
-
-  send(String(key));
-  if (ask && !words) setTimeout(() => spEnter(mini.xt, () => send('\r'), ask, key), SP_ENTER_MS);
-  return words;
+  if (!sameAsk(spAskOf(spScreen(mini.xt)), ask)) return false;
+  mini.ws.send(JSON.stringify({ t: 'in', d: String(key) }));
+  return true;
 }
+
+/** An answer that wants words: its box comes up in the chat, which is to be opened on it. */
+const askWants = (ask, key) => SP_WORDS.test(ask?.opts.find(option => option.k === key)?.t || '');
 
 /** The answer's key into the chat's drawer; one that wants words opens the chat with the keys in its drawer. */
 function spAnswer(key) {
@@ -285,7 +295,13 @@ function spAnswer(key) {
   const ask = sp.asks.get(panel.tid)?.ask;
 
   if (mini?.ws.readyState !== 1) return note($('#spaskp'), 'Its drawer is not answering — open the chat', true);
-  const words = askPress(mini, ask, key);
+
+  if (!askPress(mini, ask, key)) {
+    spAskRead();
+    return note($('#spaskp'), 'It asks something else now: nothing was sent', true);
+  }
+
+  const words = askWants(ask, key);
   const id = panel.id;
 
   panel.sent = key;
@@ -323,7 +339,6 @@ document.addEventListener(
     }
 
     const panel = sp.ask;
-    const count = panel.n || 9;
 
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -331,7 +346,7 @@ document.addEventListener(
       return spAskClose();
     }
 
-    if (/^[1-9]$/.test(event.key) && +event.key <= count) {
+    if (/^[1-9]$/.test(event.key) && +event.key <= panel.keys) {
       event.preventDefault();
       event.stopPropagation();
       return spAnswer(+event.key);

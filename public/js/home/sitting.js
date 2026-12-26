@@ -22,7 +22,7 @@ const sit = {
   replies: new Map(), // `chat:time` → its last reply whole
   minis: new Map(),
   read: { id: '', lines: [], ask: null }, // the drawer's screen of the chat in front
-  sent: null, // an answer pressed in it, till its screen says what came of it: { one, key, q, many, says, at }
+  sent: null, // an answer pressed in it, till its screen says what came of it: { one, key, ask, says, at }
   timer: 0,
   end: 0,
 };
@@ -177,7 +177,7 @@ function sitTook(one) {
   if (took < SIT_TOOK_MS) return;
   const { ask } = sit.read;
 
-  if (ask?.q === sent.q && ask.opts.length === sent.many) {
+  if (ask && sameAsk(ask, sent.ask)) {
     if (took < SIT_TOOK_MS * SIT_TRIES) return;
     sit.wrong.set(one.key, 'It did not take the answer: open the chat.');
   }
@@ -385,14 +385,19 @@ function sitKey(one, key) {
 
   sit.wrong.delete(one.key);
 
-  if (askPress(mini, ask, key)) {
+  if (!askPress(mini, ask, key)) {
+    sitRead(); // another question in its place: that one is drawn, and nothing was sent
+    return sitDraw();
+  }
+
+  if (askWants(ask, key)) {
     sitShut(); // it wants words: its box is up in the chat
     return spAskChat(one.session.id);
   }
 
   const says = ask.opts.find(option => option.k === key).t;
 
-  sit.sent = { one, key, q: ask.q, many: ask.opts.length, says, at: performance.now() };
+  sit.sent = { one, key, ask, says, at: performance.now() };
   sitDraw();
 }
 

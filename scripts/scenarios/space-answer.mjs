@@ -5,9 +5,10 @@
 // drawer's socket. A permission prompt the same; an answer that wants words opens the chat. A chat asking in a terminal
 // elsewhere: a pill saying where, no panel. Settings › Space › Answer from the node off: no pill.
 // The drawer is a stand-in (`window.peixSpDrawer`): its xterm written by hand, its socket a recorder — what Claude Code
-// draws is the input here, and the keys sent are what is checked. A number moves its ring as Claude Code's select does,
-// and ⏎ follows only onto it (2026-11-24, review): a select the number took alone gets none. The panel's keys are its
-// own: moved to ⌘F's box, a digit is the box's. An asking node has no ✓, nor does D tick it.
+// draws is the input here, and the keys sent are what is checked: the number alone, whatever its screen shows next, or
+// the next command, asked in the same words, would be answered by a key that was not for it. A question that took the
+// place of the one drawn gets nothing. The panel's keys are its own: moved to ⌘F's box, a digit is the box's. An asking
+// node has no ✓, nor does D tick it.
 import { spawn } from 'node:child_process';
 import { makeFixture, toolLines } from '../fixture.mjs';
 
@@ -43,6 +44,25 @@ const PERM = [
   "│   2. Yes, and don't ask again for npm run migrate        │",
   '│   3. No, and tell Claude what to do differently (esc)    │',
   '╰──────────────────────────────────────────────────────────╯',
+];
+
+// …and as Claude Code 2.1.358 draws one: what it is about between two dashed lines, the same words under every command
+const command = (words, title = 'Touch a file') => [
+  '  ⎿  $ an earlier line of the chat',
+  '─'.repeat(100),
+  ' Bash command',
+  ` ${title}`,
+  '',
+  '╌'.repeat(100),
+  ...words.map(line => ` ${line}`),
+  '╌'.repeat(100),
+  '',
+  ' Do you want to proceed?',
+  ' ❯ 1. Yes',
+  "   2. Yes, and don't ask again for touch commands",
+  '   3. No',
+  '',
+  ' tab to amend · esc to cancel',
 ];
 
 export default async function (ctx) {
@@ -108,7 +128,6 @@ export default async function (ctx) {
       `(p => p && !p.hidden ? { q: p.querySelector('.spaq')?.textContent || '', opts: [...p.querySelectorAll('.spao')].map(o => [o.dataset.k, o.querySelector('span:last-child').firstChild.textContent, o.querySelector('small')?.textContent || '']) } : null)(document.querySelector('#spaskp'))`,
     );
 
-  /** The stand-in drawer's screen, drawn anew; its socket a recorder of what was typed. */
   /** The select with its ring on `answer`, as Claude Code redraws it on a number. */
   const ringOn = (lines, answer) =>
     lines.map(line => {
@@ -117,11 +136,11 @@ export default async function (ctx) {
       return match ? `${match[1]}${+match[2] === answer ? '❯ ' : '  '}${match[2]}. ${match[3]}` : line;
     });
 
-  /** The stand-in drawer's screen, drawn anew; its socket a recorder of what was typed. A number redraws it — the ring on
-   *  that answer, or (`took`) the select gone, as when the number alone takes the answer. */
-  const draw = (lines, took = false) => {
+  /** The stand-in drawer's screen, drawn anew; its socket a recorder of what was typed. A number redraws it: `next`, what
+   *  the answer led to, or the ring on that answer, a select that did not take it. */
+  const draw = (lines, next = null) => {
     const after = Object.fromEntries(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(answer => [answer, (took ? ['Done.'] : ringOn(lines, answer)).join('\r\n')]),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(answer => [answer, (next || ringOn(lines, answer)).join('\r\n')]),
     );
 
     return ctx.evaluate(`((m, first, after) => { m.ws.onmessage = null; try { m.ws.close(); } catch { /* closed already */ } const paint = s => { m.xt.reset(); m.xt.write(s); };
@@ -219,8 +238,8 @@ export default async function (ctx) {
 
     await key('Enter', 'Enter', 13);
     await ctx.waitFor(`document.querySelector('#spaskp').hidden`, { what: '⏎: answered, the panel gone' });
-    await ctx.waitFor(`(window.__sent || []).length === 2`, { what: 'its ⏎' });
-    ctx.assert.deepEqual(await sent(), ['in:2', 'in:\r'], 'the ringed answer’s number, then ⏎, on its drawer');
+    await ctx.sleep(1000);
+    ctx.assert.deepEqual(await sent(), ['in:2'], 'the ringed answer’s number alone, on its drawer');
     ctx.assert.equal(await ctx.evaluate(`peix.state().current`), null, 'a plain answer opens nothing');
 
     // a permission prompt in a box, by ⏎ on its node and a click on a row
@@ -256,8 +275,7 @@ export default async function (ctx) {
 
     await press('#spaskp .spao[data-k="1"]');
     await ctx.waitFor(`document.querySelector('#spaskp').hidden`, { what: 'a click: answered' });
-    await ctx.waitFor(`(window.__sent || []).length === 4`, { what: 'its ⏎' });
-    ctx.assert.deepEqual(await sent(), ['in:2', 'in:\r', 'in:1', 'in:\r']);
+    ctx.assert.deepEqual(await sent(), ['in:2', 'in:1']);
 
     // an answer that wants words: its key, then the chat open
     await draw(PERM);
@@ -269,22 +287,35 @@ export default async function (ctx) {
 
     ctx.assert.deepEqual(
       await sent(),
-      ['in:2', 'in:\r', 'in:1', 'in:\r', 'in:3'],
-      'an answer that wants words: its number alone, the chat opened on its box',
+      ['in:2', 'in:1', 'in:3'],
+      'an answer that wants words: the chat opened on its box',
     );
 
-    // the number took the answer alone: the select gone, no ⏎ after it — the next prompt's default is nobody's answer
-    await draw(PERM, true);
+    // the number took the first of two commands, and the second is up in the same words: nobody's answer to it
+    await draw(command(['touch first']), command(['touch second']));
     await press(`#spgrid .spt[data-id="${here.id}"] .spask`);
 
     await ctx.waitFor(`document.querySelectorAll('#spaskp .spao').length === 3`, {
-      what: 'the panel, a select that takes the number alone',
+      what: 'the panel, the first of two commands',
     });
 
-    await key('2', 'Digit2', 50);
-    await ctx.waitFor(`(window.__sent || []).length === 6`, { what: 'its number' });
+    await key('1', 'Digit1', 49);
+    await ctx.waitFor(`(window.__sent || []).length === 4`, { what: 'its number' });
     await ctx.sleep(1200);
-    ctx.assert.deepEqual((await sent()).slice(5), ['in:2'], 'its number alone: the select went with it, no ⏎');
+    ctx.assert.deepEqual((await sent()).slice(3), ['in:1'], 'one key for one question');
+
+    // …nor is a press that comes once another command has taken the place of the one drawn, before the panel says so
+    await draw(command(['touch first']));
+    await press(`#spgrid .spt[data-id="${here.id}"] .spask`);
+    await ctx.waitFor(`document.querySelectorAll('#spaskp .spao').length === 3`, { what: 'the panel, a command' });
+
+    await ctx.evaluate(
+      `new Promise(done => { const { xt } = peix.spMini('tfake'); xt.reset(); xt.write(${JSON.stringify(command(['touch second']).join('\r\n'))}, () => { document.querySelector('#spaskp .spao[data-k="1"]').click(); done(); }); })`,
+    );
+
+    await ctx.waitFor(`/something else now/.test(document.querySelector('.note')?.textContent)`, { what: 'why not' });
+    ctx.assert.equal((await sent()).length, 4, 'nothing sent to the one that was not read');
+    await key('Escape', 'Escape', 27);
 
     // the keys moved away — ⌘F's box — take the panel down, and a digit typed there is the box's
     await draw(PERM);
@@ -294,7 +325,7 @@ export default async function (ctx) {
     await ctx.waitFor(`document.querySelector('#spaskp').hidden`, { what: 'the keys in the find box: the panel down' });
     await key('2', 'Digit2', 50);
     await ctx.sleep(400);
-    ctx.assert.equal((await sent()).length, 6, 'a digit in the find box answers nothing');
+    ctx.assert.equal((await sent()).length, 4, 'a digit in the find box answers nothing');
 
     await ctx.evaluate(
       `(b => { b.value = ''; b.dispatchEvent(new Event('input')); b.blur(); })(document.querySelector('#spq'))`,
