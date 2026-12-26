@@ -1426,3 +1426,22 @@ test(
     }
   },
 );
+
+test('a terminal that cannot be started says why, and the server goes on', { timeout: 30_000 }, async () => {
+  const srv = await startTestServer({ fake: true });
+  const shut = join(tmpDir('peix-shut-'), 'shut');
+
+  mkdirSync(shut);
+  chmodSync(shut, 0o000); // there, and not to be entered
+
+  try {
+    const response = await srv.post('api/terminals', { cwd: shut, cols: 90, rows: 24 });
+
+    assert.equal(response.status, 500);
+    assert.match(response.body.error, /^could not start a terminal holder: .*EACCES/);
+    assert.deepEqual(await srv.terminals(), [], 'no drawer of it, and a server to say so');
+  } finally {
+    chmodSync(shut, 0o755);
+    await srv.stop();
+  }
+});

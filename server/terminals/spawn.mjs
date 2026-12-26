@@ -12,6 +12,7 @@ import {
   readSync,
   realpathSync,
   renameSync,
+  rmSync,
   statSync,
   unlinkSync,
   utimesSync,
@@ -448,6 +449,7 @@ async function startTerm({
   };
 
   const logFile = join(TERMS_DIR, `${id}.log`);
+  let failed = null; // the system would not start it: a folder it may not enter, a node that is gone
   let child;
 
   try {
@@ -461,6 +463,7 @@ async function startTerm({
       stdio: ['ignore', log, log],
     });
 
+    child.on('error', error => (failed = error));
     child.unref();
     closeSync(log);
   } catch (error) {
@@ -486,7 +489,13 @@ async function startTerm({
       await connectHolder(term);
       break;
     } catch (error) {
-      if (child.exitCode !== null) {
+      if (failed) {
+        rmSync(join(TERMS_DIR, `${id}.json`), { force: true });
+        rmSync(logFile, { force: true });
+        return { code: 500, error: `could not start a terminal holder: ${failed.message}` };
+      }
+
+      if (child.exitCode !== null || child.signalCode) {
         let why = '';
 
         try {
@@ -495,7 +504,10 @@ async function startTerm({
           // the holder wrote no reason: its exit code and log are said
         }
 
-        return { code: 500, error: why || `the terminal holder exited (${child.exitCode}) — see ${logFile}` };
+        return {
+          code: 500,
+          error: why || `the terminal holder exited (${child.exitCode ?? child.signalCode}) — see ${logFile}`,
+        };
       }
 
       if (Date.now() - t0 > HOLDER_START_MS) {
