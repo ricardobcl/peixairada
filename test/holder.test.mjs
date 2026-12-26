@@ -2,8 +2,8 @@
 // directly — what a page gets on attach, and how many cells a character takes there.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,7 @@ const written = (term, data) => new Promise(resolve => term.write(data, resolve)
 
 /**
  * A holder running `script` under /bin/sh, with its socket: `snap()` asks for the screen as a page attaching would,
- * `hello` is what it said first, `end()` ends it. A zsh with no rc of the user's runs it, as for a drawer.
+ * `type()` types keys, `hello` is what it said first, `end()` ends it. A zsh with no rc of the user's runs it, as for a drawer.
  * @param {string} script @param {{ env?: Record<string, string>, cols?: number, rows?: number }} [opts]
  */
 async function loneHolder(script, { env = {}, cols = 80, rows = 24 } = {}) {
@@ -87,6 +87,8 @@ async function loneHolder(script, { env = {}, cols = 80, rows = 24 } = {}) {
 
   return {
     hello,
+    dir,
+    pid: holder.pid,
     log: () => log,
     /** @returns {Promise<{ d: string, cols: number, rows: number, upto: number }>} */
     snap: () =>
@@ -95,6 +97,7 @@ async function loneHolder(script, { env = {}, cols = 80, rows = 24 } = {}) {
         sock.write(`${JSON.stringify({ t: 'snap' })}\n`);
       }),
     send: message => sock.write(`${JSON.stringify(message)}\n`),
+    type: keys => sock.write(`${JSON.stringify({ t: 'in', d: keys })}\n`),
     end: async () => {
       sock.end();
       holder.kill('SIGTERM');
@@ -148,3 +151,68 @@ for (const engine of ['ghostty', 'xterm']) {
     }
   });
 }
+
+const LINES = Array.from({ length: 80 }, (_, index) => `line ${index} of a pasted text, about forty-odd characters`);
+
+test('typed at a program that reads late: all of it arrives, in order, and the holder waits without spinning', async () => {
+  const lone = await loneHolder(`sleep 3; head -n ${LINES.length} > read.txt; echo all read`);
+
+  try {
+    lone.type(`${LINES.join('\r')}\r`);
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    const cpu = () => {
+      const time = execFileSync('/bin/ps', ['-o', 'time=', '-p', String(lone.pid)], { encoding: 'utf8' });
+
+      return time
+        .trim()
+        .split(':')
+        .reduce((sum, part) => sum * 60 + Number(part), 0);
+    };
+
+    const before = cpu();
+
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    assert.ok(cpu() - before < 0.5, `${(cpu() - before).toFixed(2)} s of CPU in 1.5 s`);
+
+    const read = await waitFor(
+      () => {
+        const text = existsSync(join(lone.dir, 'read.txt')) ? readFileSync(join(lone.dir, 'read.txt'), 'utf8') : '';
+
+        return text.split('\n').length > LINES.length && text;
+      },
+      { what: 'every line read' },
+    );
+
+    assert.equal(read, `${LINES.join('\n')}\n`);
+  } finally {
+    await lone.end();
+  }
+});
+
+test('⌃C ends a program that does not read, however much was typed at it, and none of that runs after it', async () => {
+  const lone = await loneHolder(
+    'trap "echo stopped" INT; sleep 30; sleep 0.5; IFS= read -t 1 line; echo "after: [$line]"; sleep 5',
+  );
+
+  try {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    lone.type(`${LINES.join('\r')}\r`);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    lone.type('\x03');
+
+    const screen = await waitFor(
+      async () => {
+        const { d } = await lone.snap();
+
+        return /after: \[/.test(d) && d;
+      },
+      { what: 'the program after it', timeout: 8000 },
+    );
+
+    assert.match(screen, /stopped/);
+    assert.match(screen, /after: \[\]/, 'nothing left to read');
+  } finally {
+    await lone.end();
+  }
+});
