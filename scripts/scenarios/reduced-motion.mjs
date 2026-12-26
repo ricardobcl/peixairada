@@ -1,6 +1,6 @@
 // Reduced motion (2026-09-27, night): with the system asking for less motion, the board still says everything the
 // motion said — a still glyph for a clauding row, a steady red border for a question, the dots still, no slides in
-// the list, a dialog that fades without moving. The media feature is emulated over CDP, which matchMedia sees too, so
+// the list, a dialog that fades without moving, an agent's arc a whole circle, and nothing of the stylesheet's that goes on for ever. The media feature is emulated over CDP, which matchMedia sees too, so
 // both the CSS block and drawCards' REDUCED are under test; then it is lifted, and the glyph turns again.
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
@@ -26,6 +26,9 @@ const read = ctx =>
     // the small motions of 2026-10-11 that say a state: the shimmer on clauding, the status bar's fish wagging — the
     // spinner and the shimmer the open chat's presence line's (the lane heads' glyphs are still since 2026-10-31)
     shim: (e => e ? getComputedStyle(e).display : null)(document.querySelector('#log > .presence .shim > .sw')), wag: anim(document.querySelector('#sbSwim .ft')),
+    // an agent at work, wherever its arc is drawn (2026-12-26): on a card, on the Sub-agents tab, under its round's name
+    arcs: [...document.querySelectorAll('#zzArcs .agd')].map(arc => anim(arc, '::before')),
+    endless: document.getAnimations().filter(one => one.animationName && one.effect?.getComputedTiming().iterations === Infinity).map(one => one.animationName),   // the stylesheet's: the fish's swim is the script's
     heads: [...document.querySelectorAll('#slist > .gsep.lane')].reduce((n, h) => n + h.getAnimations({ subtree: true }).filter(x => x.effect?.getComputedTiming().iterations === Infinity).length, 0),   // a count's roll is a moment, not a state
   };
 })())`,
@@ -81,6 +84,15 @@ export default async function (ctx) {
       what: 'the clauding chat open, its presence line',
     });
 
+    await ctx.evaluate(
+      `document.querySelector('#log').insertAdjacentHTML('beforebegin', '<div id="zzArcs">${[
+        '<div class="agr" data-st="run"><i class="agd"></i></div>',
+        '<div class="agsw" data-st="run"><i class="agd"></i></div>',
+        '<div class="agvt" data-st="run"><i class="agd"></i></div>',
+        '<div class="agsa"><h4 data-st="run"><i class="agd"></i></h4></div>',
+      ].join('')}</div>')`,
+    );
+
     // as it is: the glyph turns, the question pings, the spinner runs
     out.full = await read(ctx);
     ctx.assert.equal(out.full.matches, false, 'no reduced motion to start with');
@@ -94,6 +106,7 @@ export default async function (ctx) {
       'a light runs across clauding…, the fish wags its tail',
     );
 
+    ctx.assert.deepEqual(out.full.arcs, ['ring', 'ring', 'ring', 'ring'], 'an agent’s arc turns');
     ctx.assert.equal(out.full.heads, 0, "the lanes' heads move nothing (2026-10-31): their glyphs are still");
 
     // reduced: the same readings, still
@@ -123,6 +136,8 @@ export default async function (ctx) {
     );
 
     ctx.assert.equal(out.reduced.heads, 0, 'nor the heads');
+    ctx.assert.deepEqual(out.reduced.arcs, ['none', 'none', 'none', 'none'], 'an agent’s arc a circle, still');
+    ctx.assert.deepEqual(out.reduced.endless, [], 'and nothing of the stylesheet’s goes on for ever');
 
     await ctx.shot('reduced');
 
