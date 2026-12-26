@@ -50,6 +50,17 @@ export default async function (ctx) {
   await pick(MINE);
   await ctx.waitFor(`document.querySelectorAll('#ppbody textarea').length === 2`, { what: 'back' });
   assert.equal(await run(`document.querySelector('#ppbody textarea').value`), 'Right, five is what we want.');
+
+  // ⌥⌘⏎ and ⇧⌘⏎ are the board's keys, and no send of an answer half written
+  for (const chord of ['altKey', 'shiftKey']) {
+    await run(
+      `document.querySelector('#ppbody textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', metaKey: true, ${chord}: true, bubbles: true, cancelable: true }))`,
+    );
+  }
+
+  await ctx.sleep(400);
+  assert.deepEqual(calls(), [], 'neither sent it');
+  assert.equal(await run(`document.querySelector('#ppbody textarea').value`), 'Right, five is what we want.');
   await click('#ppbody [data-pp="answer"]');
   await ctx.waitFor(`document.querySelectorAll('#ppbody textarea').length === 1`, { what: 'one left to answer' });
   assert.deepEqual(calls(), [['POST', 'repos/acme/widgets/pulls/61/comments/7001/replies']]);

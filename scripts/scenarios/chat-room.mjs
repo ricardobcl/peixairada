@@ -233,6 +233,12 @@ export default async function (ctx) {
         .then(JSON.parse);
 
     await ctx.fill('#rmbox', 'yes — on it');
+
+    await ctx.evaluate(
+      `${query('#rmbox')}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', metaKey: true, altKey: true, bubbles: true, cancelable: true }))`,
+    );
+
+    ctx.assert.equal(await ctx.evaluate(`${query('#rmbox')}.value`), 'yes — on it', '⌥⌘⏎ sends nobody a draft');
     await enter('#rmbox');
 
     out.going = {

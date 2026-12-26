@@ -1122,8 +1122,11 @@ document.addEventListener(
             : 'cmd';
 
     if (!KEYMAPS[mods][event.code] || !keyLive(event.code, mods)) return;
-    if (event.code === 'Enter' && boxKeeps(event.target)) return; // a box's own ⇧⌘⏎: the changes' note sent alone
+    const boxed = event.code === 'Enter' && boxKeeps(event.target);
+
+    if (boxed && mods === 'cmdshift') return; // a box's own ⇧⌘⏎: the changes' note sent alone
     event.stopPropagation();
+    if (boxed) return event.preventDefault(); // ⌥⌘⏎ never sends a draft: to the box it would be its ⌘⏎ or ⏎
     if (event.repeat && !event.code.startsWith('Arrow')) return event.preventDefault(); // a key held down is one press — the arrows walk on
 
     // ⌘W the board did not take — one half, on the chat's tab, nothing up — is left alone (2026-10-14): in the app the

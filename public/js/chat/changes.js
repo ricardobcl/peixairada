@@ -698,7 +698,7 @@ $('#chg').addEventListener('keydown', event => {
       event.stopPropagation();
       closeComment(session);
     }
-  } else if (event.target.closest('.crev') && event.key === 'Enter' && event.metaKey) {
+  } else if (event.target.closest('.crev') && event.key === 'Enter' && event.metaKey && !event.shiftKey) {
     event.preventDefault();
     submitReview(session, event.target);
   }

@@ -414,7 +414,7 @@ $('#prs').addEventListener('keydown', event => {
   }
 
   if (typing && target.id !== 'ppq') {
-    if (event.key !== 'Enter' || !event.metaKey || event.repeat) return;
+    if (event.key !== 'Enter' || !event.metaKey || event.shiftKey || event.altKey || event.repeat) return;
     const talk = /** @type {HTMLElement} */ (target.closest('[data-talk]'));
 
     event.preventDefault();

@@ -217,6 +217,16 @@ export default async function (ctx) {
 
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#chg .crev textarea').value`), 'keep the tests green');
 
+  // ⌥⌘⏎ and ⇧⌘⏎ are the board's keys, and never submit it
+  for (const chord of ['altKey', 'shiftKey']) {
+    await ctx.evaluate(
+      `document.querySelector('#chg .crev textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', metaKey: true, ${chord}: true, bubbles: true, cancelable: true }))`,
+    );
+  }
+
+  await ctx.sleep(300);
+  ctx.assert.equal(await bar(), 'Review · 2 comments', 'the review is still here');
+
   // a range by a drag: from the + of cart.js's first removed line to its first added one — three lines, tinted as it goes
   const at = (path, side, number) =>
     `#chg .cfile[data-path="${path}"] .dl.${side === 'a' ? 'del' : 'add'}[data-${side}="${number}"]`;
