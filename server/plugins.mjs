@@ -981,7 +981,11 @@ function chatsHeard(event, said) {
     if (!plugin.follows) continue;
     const brief = shownChat(said) ? briefOf(plugin, said) : null;
 
-    if ((brief ? JSON.stringify(brief) : null) === (plugin.briefs.get(said.id) ?? null)) continue;
+    if ((brief ? JSON.stringify(brief) : null) === (plugin.briefs.get(said.id) ?? null)) {
+      plugin.owed.delete(said.id); // back as it was told, before the change in between went out
+      continue;
+    }
+
     plugin.owed.set(said.id, brief);
     chatsSoon(plugin);
   }
@@ -992,7 +996,11 @@ function chatsAll(plugin) {
   if (!plugin.follows) return;
 
   for (const brief of allBriefs(plugin)) {
-    if (JSON.stringify(brief) === plugin.briefs.get(brief.id)) continue;
+    if (JSON.stringify(brief) === plugin.briefs.get(brief.id)) {
+      plugin.owed.delete(brief.id);
+      continue;
+    }
+
     plugin.owed.set(brief.id, brief);
     chatsSoon(plugin);
   }

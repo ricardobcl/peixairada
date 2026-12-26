@@ -1,13 +1,13 @@
 // What a plugin's server part is handed beyond its words and routes (API 4, lib/pluginhost.mjs): a folder of its own in
 // the board's state folder, made the first time it is read, this user's alone; the chats, briefly — nothing of a
-// transcript but its title —, asked for and followed, a change told without a page open; its part of the setup, told as
-// it changes (API 6, ctx.onConfig).
+// transcript but its title —, asked for and followed, a change told without a page open, one taken back before it went
+// out never told (2026-12-26); its part of the setup, told as it changes (API 6, ctx.onConfig).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../scripts/fixture.mjs';
-import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const SERVER = `import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -115,6 +115,13 @@ test('plugins: the chats for its server part, briefly, asked for and followed', 
 
     assert.deepEqual(later.changed, [chat.id]);
     assert.deepEqual(later.gone, []);
+
+    // done and back within the half second its changes are gathered for: it holds what the board does
+    await srv.post(`api/sessions/${chat.id}/done`, { done: true });
+    await sleep(150);
+    await srv.post(`api/sessions/${chat.id}/done`, { done: false });
+    await sleep(1200);
+    assert.equal((await seen()).heard.at(-1).chats[0].done, false);
   } finally {
     await srv.stop();
   }
