@@ -248,11 +248,12 @@ places: [{ id: 'devices', title: 'Simulators', icon: '<rect x="4.5" y="1.5" widt
   count: () => 2, asks: () => false }]
 ```
 
-A button on the rail after the board's places, a row in the launcher. `area` is `list` — the list's column, as PRs,
-the list's bar naming it with its count and the way back to the chats — or `main`, both columns as a sheet, as Skills,
-Esc and a chat opened giving them back; `back` is asked first on Esc, and `true` says it stepped back within itself. Its
-box is the plugin's while it is open, emptied when it shuts; one place is
-open at a time, the board's or a plugin's. `icon` is a 16 px stroke drawing, SVG shapes alone. Its count is on its
+A button on the rail after the board's places, a row in the launcher. `area` is `list` — the list's column, as Find in
+every chat, the list's bar naming it with its count and the way back to the chats — or `main`, both columns as a
+sheet, as Skills, Esc and a chat opened giving them back; `back` is asked first on Esc, and `true` says it stepped
+back within itself. Its box is the plugin's while it is open, emptied when it shuts; one place is open at a time, the
+board's or a plugin's.
+`icon` is a 16 px stroke drawing, SVG shapes alone. Its count is on its
 button, red only while `asks` says something asks you; a count that is not a positive whole number (0 among them)
 is none, and draws no figure. *Settings › Plugins* has a switch a place for its button: one kept off the rail is still
 in the launcher and opened by `openPlace`, and its button is back while it is open or `asks`.
