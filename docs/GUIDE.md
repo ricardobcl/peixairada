@@ -451,7 +451,8 @@ in a fresh worktree of its own (never your checkout, never a push); what the cla
 and risks beside it, and **Run it once now**. Its page has **Run now**, **Pause**, **Edit**, **Delete** and its runs:
 what each found, and for a claude's, the transcript, the diff and **Continue in a drawer**. A run that found something
 lands where its loop says: on Home (a block, put away by its ×), as a question to you, as a card, or only in its
-history. One the Mac slept through runs once when it wakes, and says it ran late.
+history. One the Mac slept through runs once you are back (its lid shut, it wakes by itself for seconds: nothing begins
+then), and says it ran late.
 
 Claude's loops hold in the quiet hours and once the week's plan is mostly used (Settings › Loops); a time you set
 inside the quiet hours still runs. Each loop also runs at most so many times a day — Settings' number, or its own in

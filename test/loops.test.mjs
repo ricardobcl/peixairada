@@ -280,14 +280,69 @@ test('the clock: a run due runs; one slept through runs once, late; paused owes 
   assert.equal(holdOf(loop, today, { perDay: null }), null, 'no cap');
 });
 
-test('away: the Mac idle ten minutes or more, as IOKit says it through ioreg', async () => {
-  const bin = join(tmpDir('peix-ioreg-'), 'ioreg');
+/** A fake ioreg, one for the file: where a tool is, is asked once. */
+const ioreg = join(tmp, 'ioreg');
+const sayIdle = ms => writeFileSync(`${ioreg}.idle`, `  |   "HIDIdleTime" = ${ms * 1_000_000}\n`);
 
-  writeFileSync(bin, '#!/bin/sh\necho \'  |   "HIDIdleTime" = 900000000000\'\n', { mode: 0o755 });
-  process.env.IOREG_BIN = bin;
+writeFileSync(ioreg, `#!/bin/sh\ncat '${ioreg}.idle'\n`, { mode: 0o755 });
+process.env.IOREG_BIN = ioreg;
+
+test('away: the Mac idle ten minutes or more, as IOKit says it through ioreg', async () => {
+  sayIdle(900_000);
   idleMs(); // asked: the answer comes back on its own
   await waitFor(() => idleMs() === 900_000, { what: 'fifteen minutes idle read' });
   assert.equal(away(), true);
+});
+
+test('a Mac that woke by itself: nothing starts till somebody is back, and what was due then runs once, late', async ctx => {
+  const folder = tmpDir('peix-loop-lid-');
+  const rules = { quiet: null, perDay: null, usageLine: null };
+
+  const loop = {
+    id: 'lid',
+    name: 'Lid',
+    on: true,
+    when: { cron: '* * * * *' },
+    do: 'shell',
+    cwd: folder,
+    land: 'quiet',
+  };
+
+  sayIdle(3 * 3600_000);
+  setSetup({ loops: [{ ...loop, cmd: 'echo ran' }], loopRules: rules });
+  ctx.mock.timers.enable({ apis: ['Date'], now: Math.ceil(Date.now() / 60_000) * 60_000 }); // no minute ends as it is read
+
+  /** The clock at `ms` from now, the idle time read again. */
+  const after = async ms => {
+    ctx.mock.timers.setTime(Date.now() + ms);
+    idleMs(Date.now(), 0);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    ctx.mock.timers.setTime(Date.now() + 1000);
+    loopsTick();
+  };
+
+  loopsTick();
+  await after(3600_000); // an hour asleep, then ten seconds awake
+  await after(5000);
+  assert.equal(runsOf('lid').length, 0);
+  assert.equal(markOf('lid').holding.why, 'asleep');
+
+  assert.equal(
+    holdOf({ id: 'looks', do: 'goal' }, Date.now(), rules).why,
+    'asleep',
+    'a chat that looks again waits too',
+  );
+
+  await after(3600_000);
+  assert.equal(runsOf('lid').length, 0, 'the next one too');
+
+  sayIdle(0); // somebody is back
+  await after(5000);
+  await after(5000);
+  ctx.mock.timers.reset();
+  await waitFor(() => runsOf('lid').length === 1 && runsOf('lid')[0].end, { what: 'its run' });
+  assert.equal(runsOf('lid')[0].why, 'late');
+  assert.equal(markOf('lid').holding, null);
 });
 
 test('keepDraft: a chat’s cron, or its /loop’s pace, with its own words and folder, as a board loop to finish', () => {

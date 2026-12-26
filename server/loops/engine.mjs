@@ -3,9 +3,9 @@
 //
 // Due: a loop's cron says a time after where its clock last looked (`dueFrom`). One missed while the Mac slept or the
 // board was down runs once, late, and says so — never once per time missed. Held: paused (nothing owed), two failures
-// in a row (nothing owed till you resume it), the quiet hours, its cap of runs a day, or — for a loop that runs a
-// claude — the week's plan past the usage line; a held run is owed, and runs late once the hold lifts. One run per loop
-// and per folder at a time.
+// in a row (nothing owed till you resume it), a Mac that woke with nobody there, the quiet hours, its cap of runs a day,
+// or — for a loop that runs a claude — the week's plan past the usage line; a held run is owed, and runs late once the
+// hold lifts. One run per loop and per folder at a time.
 import { autoOf, LOOKS_ID, LOOKS_LINE } from '../auto.mjs';
 import { alertProject, headed, hushOf, nativeNotify } from '../notify.mjs';
 import { deskSoon } from '../prs/desk.mjs';
@@ -14,7 +14,7 @@ import { setup } from '../setup.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import { isRemoved, notificationsOn, saveState, sessions, titles } from '../state.mjs';
 import { planUsage } from '../usage.mjs';
-import { away } from './away.mjs';
+import { away, wokeAlone } from './away.mjs';
 import { morningBrief } from './brief.mjs';
 import { autoSaid, didOf } from './did.mjs';
 import { habitSaid, habitsTick } from './habits.mjs';
@@ -131,6 +131,10 @@ const runsToday = (now, loopId) => {
 export function holdOf(loop, now, rules = loopRules()) {
   if (rules.paused) return { why: 'paused', said: 'every loop is paused' };
   if (markOf(loop.id).held) return { why: 'failures', said: 'held after two failures in a row' };
+
+  if (wokeAlone()) {
+    return { why: 'asleep', said: 'the Mac woke by itself, and goes back to sleep: it runs once you are here' };
+  }
 
   if (inQuiet(rules, now) && !loop.night) {
     return { why: 'quiet', until: new Date(quietEnd(rules, now)).toISOString(), said: 'quiet hours' };
@@ -353,6 +357,8 @@ export function loopsTick(now = Date.now()) {
   if (!store.loaded) loadStore();
   const rules = loopRules();
   let changed = false;
+
+  wokeAlone(); // the time between two ticks, whether or not a loop is due
 
   if (heldAlerts.length && !inQuiet(rules, now)) {
     for (const evt of heldAlerts.splice(0)) {
