@@ -196,6 +196,95 @@ test('a second server on another port leaves the first one’s state alone, and 
   }
 });
 
+// A key saved and forgotten in loadState is gone at the next restart, and the first save after wipes it off the file.
+test('every key a save writes is read back', async () => {
+  const state = await import('../server/state.mjs');
+  const at = '2026-12-01T09:00:00.000Z';
+  const url = 'https://github.com/acme/widgets/pull/7';
+
+  const through = kept => {
+    writeFileSync(process.env.STATE_FILE, JSON.stringify(kept));
+    state.loadState();
+    state.saveState();
+    return JSON.parse(readFileSync(process.env.STATE_FILE, 'utf8'));
+  };
+
+  // each key with a value that is not what a board with no state file starts from
+  const kept = {
+    done: { one: at },
+    forGood: { one: at },
+    removed: { one: at },
+    unlinked: { two: { [url]: at } },
+    prHomes: { [url]: 'two' },
+    seen: { two: at },
+    seenSince: at,
+    driftAcks: { two: 'main→login' },
+    mutedChats: { two: at },
+    favChats: { two: at },
+    priority: ['two'],
+    snoozed: { two: { at, until: '2026-12-02T09:00:00.000Z' } },
+    woke: { two: { at, why: 'time' } },
+    waits: { two: { off: true } },
+    waitsFrom: at,
+    slack: {
+      sent: { call: { at, link: null } },
+      seen: { key: '1.2' },
+      told: { key: at },
+      away: { call: at },
+      lookedAt: at,
+    },
+    projects: { fees: { id: 'fees', name: 'Fees', cwds: ['/acme/fees'], createdAt: at } },
+    titles: { one: 'Refunds' },
+    chatLooks: { one: { color: '#aa3344' } },
+    autoIcons: true,
+    findIndex: false,
+    pinned: ['/acme/widgets'],
+    hidden: ['/acme/old'],
+    envs: { one: 'production' },
+    notifications: false,
+    gather: true,
+    tracking: Object.fromEntries(state.TRACKING_KINDS.map(kind => [kind, true])),
+    usagePoll: 15,
+    prTurns: { [url]: { key: 'review', at } },
+    prLogs: { [url]: { ev: [{ id: 'push', k: 'push', w: 'ana', a: at }], r: [], v: 1 } },
+    awake: true,
+    selfUpdate: true,
+    updated: { at, from: 'a', to: 'b', count: 1, parts: [] },
+    updateHeld: { to: 'c', why: 'it did not start', at },
+    appBuild: { pid: 1, at, done: at, ok: true },
+    updateChannel: 'main',
+    pluginAuto: true,
+    pluginNews: { 'gh:acme/tools': { from: 'a', count: 1 } },
+    worktrees: { '/acme/widgets-login': { repo: '/acme/widgets', branch: 'login', pr: null, head: 'a', at } },
+    keyEnforced: true,
+    jiraTokenSite: 'acme.example',
+    chatSeen: { 'acme/widgets#1': 'message' },
+    chatQuiet: ['acme/widgets'],
+    links: [{ k: 'merge', from: 'one', to: 'two', at }],
+    lunch: {
+      day: '2026-12-01',
+      menus: { tasca: {} },
+      went: 1,
+      snooze: 2,
+      back: 3,
+      alerted: 4,
+      looked: ['a'],
+      slacked: ['b'],
+      readAt: 5,
+    },
+  };
+
+  const fresh = through({});
+  const back = through(kept);
+
+  assert.deepEqual(Object.keys(kept), Object.keys(back), 'a key of the file’s missing here: give it a value above');
+
+  for (const key of Object.keys(kept)) {
+    assert.notDeepEqual(fresh[key], kept[key], `${key}: a value a fresh board has shows nothing`);
+    assert.deepEqual(back[key], kept[key], `${key}: saved, and not read back (loadState)`);
+  }
+});
+
 test('a PR’s ledger is written as it is, whatever of it changed since the last save', async () => {
   const state = await import('../server/state.mjs');
   const { logBoard, logEvents, noteRounds } = await import('../server/prs/ledger.mjs');
