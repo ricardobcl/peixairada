@@ -568,7 +568,7 @@ export function fold(session, line) {
 
       if (orphan) noteSpan(session, 'w', session.turnStart, session.lastActivity); // the turn as far as it went
 
-      if (!session.turnStart || session.status !== 'working' || orphan) {
+      if (!line.midTurn && (!session.turnStart || session.status !== 'working' || orphan)) {
         beginTurn(session, ts);
         session.wrapUp = null; // a grace is its turn's: a word typed mid-turn keeps it
       }

@@ -4,7 +4,8 @@
 // as it is until the whole is in and takes its place (settleRead): a tail in its stead would have lost it what is said
 // further up, a PR's home among it. The end is numbered by itself; an `entries` event then says how far those numbers
 // are from the whole's (`was`, `by`) and where what the board keeps begins (`from`), and the page puts the rest on top
-// (olderFill).
+// (olderFill). The end's first reply may be to a word further up than it reaches: how long it took is said with that
+// event too (`worked`).
 import { closeSync, openSync } from 'node:fs';
 import { StringDecoder } from 'node:string_decoder';
 import { MAX_ENTRIES, OPEN_BYTES } from '../env.mjs';
@@ -20,7 +21,7 @@ import { asideChat } from './whole.mjs';
 
 const OPEN_LEAST = 30; // entries: about a window of them; an end of big results is read from further back
 
-/** The long chats being read, by id: `{ session, end, size, rest }`. */
+/** The long chats being read, by id: `{ session, end, size, rest }`; `end.timeless`, its reply with no known start. */
 const opening = new Map();
 let turn = /** @type {Promise<any>} */ (Promise.resolve()); // one at a time: two at once would be two slices between answers
 
@@ -41,6 +42,7 @@ function endOf(session, size) {
 
       stopTimers(end);
       if (from && end.entries.length < OPEN_LEAST) continue;
+      if (from) end.timeless = timeless(end.entries);
       const first = end.entries.findIndex(entry => entry.kind === 'text');
 
       if (end.entries.length - first >= OPEN_LEAST) end.entries.splice(0, first); // where words begin: a run of tool calls is drawn as one
@@ -49,6 +51,17 @@ function endOf(session, size) {
   } finally {
     closeSync(fd);
   }
+}
+
+/** The first reply that ends a turn, unless the time it took is counted from a word of yours: its turn may have begun
+ *  further up than was read, and that time, which would be from the first line that was, is taken off. */
+function timeless(entries) {
+  const reply = entries.find(entry => entry.turnEnd);
+  const from = Date.parse(reply?.ts) - reply?.worked;
+
+  if (!reply?.worked || entries.some(entry => entry.role === 'user' && Date.parse(entry.ts) === from)) return null;
+  delete reply.worked;
+  return reply;
 }
 
 const lastOf = end => end.entries.slice(-MAX_ENTRIES);
@@ -67,6 +80,15 @@ function shiftOf(whole, end) {
   return same ? whole.entryCount - end.entryCount : null;
 }
 
+/** What the end could not say of its first reply: `{ at, ms }`, its place among the end's entries and how long it took. */
+function workedIn(whole, end) {
+  const given = lastOf(end);
+  const at = given.indexOf(end.timeless);
+  const ms = whole.entries[whole.entries.length - given.length + at]?.worked;
+
+  return at >= 0 && ms ? { at, ms } : null;
+}
+
 /** The whole of it, in the place of the chat the board had: that chat, or null when another reading took it first. */
 async function readRest({ session: was, end, size }) {
   const whole = Object.assign(newSession(was.id, was.file), {
@@ -82,11 +104,13 @@ async function readRest({ session: was, end, size }) {
   const onLine = raw => parseLine(raw, line => fold(whole, line), was.file);
   const fd = openSync(was.file, 'r');
   let by;
+  let worked = null;
 
   try {
     whole.partial = await readSliced(fd, 0, size, onLine, whole.dec);
     whole.offset = size;
     by = shiftOf(whole, end);
+    if (by !== null && end.timeless) worked = workedIn(whole, end);
     whole.reading = false; // what was written since is new to the page; its alerts are the other's, which read it too
 
     while (whole.offset < was.offset) {
@@ -122,7 +146,7 @@ async function readRest({ session: was, end, size }) {
     gen: whole.gen,
     upto: whole.entryCount,
     entries: newEntries,
-    ...(by !== null && { was: end.gen, by, from: whole.entryCount - whole.entries.length }),
+    ...(by !== null && { was: end.gen, by, from: whole.entryCount - whole.entries.length, worked }),
   });
 
   return whole;

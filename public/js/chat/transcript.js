@@ -266,6 +266,19 @@ function peerHtml(entry) {
   return `<div class="msg peer"${entry.ts ? ` data-ts="${esc(entry.ts)}"` : ''}><span class="vh">A message from another chat: </span>${peerFrom(entry, at)}<div class="bubble"><div class="text ${rendered.cls}">${rendered.html}</div></div></div>`;
 }
 
+const workedHtml = ms =>
+  ms ? `<span class="worked" title="from your last word to this reply">worked for ${workedFor(ms)}</span>` : '';
+
+/** How long a reply already drawn took, known since (sse.js). */
+function logWorked(entry, ms) {
+  entry.worked = ms;
+  tvTurnsMemo.n = -1; // the timeline says it too
+
+  $('#log')
+    .querySelector(`:scope > .msg > .turnfoot > .tcopy[data-ts="${CSS.escape(entry.ts || '')}"]:last-child`)
+    ?.after(htmlNodes(workedHtml(ms)));
+}
+
 /** `cont`: a word of Claude's after another in the same turn — no who-line again (2026-10-08). */
 function entryHtml(entry, cont = false) {
   if (entry.kind === 'text') {
@@ -274,7 +287,7 @@ function entryHtml(entry, cont = false) {
 
     const foot =
       entry.turnEnd && entry.role === 'assistant'
-        ? `<div class="turnfoot"><button class="tcopy" type="button" data-ts="${esc(entry.ts || '')}" title="Copy what Claude said this turn">${ICON.copy}<span>copy</span></button>${entry.worked ? `<span class="worked" title="from your last word to this reply">worked for ${workedFor(entry.worked)}</span>` : ''}</div>`
+        ? `<div class="turnfoot"><button class="tcopy" type="button" data-ts="${esc(entry.ts || '')}" title="Copy what Claude said this turn">${ICON.copy}<span>copy</span></button>${workedHtml(entry.worked)}</div>`
         : '';
 
     return `<div class="msg ${entry.role}${entry.look ? ' looks' : ''}${cont ? ' cont' : ''}"${entry.ts ? ` data-ts="${esc(entry.ts)}"` : ''}${cont && at ? ` title="${at}"` : ''}><div class="who"><span>${entry.look ? 'The board, in your words' : entry.role === 'user' ? 'You' : 'Claude'}</span><span>${at}</span></div><div class="bubble"><div class="text ${rendered.cls}">${rendered.html}</div></div>${entry.look ? `<div class="lookwhy">${esc(entry.look)}</div>` : ''}${foot}</div>`;

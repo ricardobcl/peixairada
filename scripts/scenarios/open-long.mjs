@@ -1,9 +1,10 @@
 // A long chat opened (2026-12-25, transcript/open.mjs). What this checks: its end is drawn first and stands at its foot,
 // what the board keeps of the rest comes in over it with nothing in sight moved and nothing said twice, a chat left
-// meanwhile takes none of it, and ⌘F counts the whole chat once it is read, asked before that or after.
+// meanwhile takes none of it, ⌘F counts the whole chat once it is read, asked before that or after, and a reply to a word
+// further up says how long it took once that is known.
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { chatLines, makeFixture } from '../fixture.mjs';
+import { chatLines, makeFixture, replyLines, toolLines } from '../fixture.mjs';
 
 const HOUR = 3_600_000;
 const TURNS = 3000;
@@ -19,6 +20,26 @@ const turns = id =>
       reply: `Reply ${turn}. ${'wide '.repeat(700)}`,
     }),
   ).flat();
+
+/** Two hours of calls to one word of yours. */
+const longTurn = id => {
+  const at = minute => new Date(Date.now() - 3 * HOUR + minute * 60_000);
+
+  return [
+    chatLines({ id, cwd, at: at(1), prompt: 'Now the big one', reply: '' })[0], // a minute before its reply
+    ...Array.from({ length: 240 }, (_, call) =>
+      toolLines({
+        id,
+        cwd,
+        name: 'Bash',
+        input: { command: 'npm test', description: `Run ${call}` },
+        result: 'wide '.repeat(5000),
+        at: at(call / 2),
+      }),
+    ).flat(),
+    ...replyLines({ id, cwd, text: 'All of it done.', at: at(121) }),
+  ];
+};
 
 /** The rest of a chat kept from the page until it is let come: what is done before it is in, done before it is in. */
 const HOLDS = `(() => {
@@ -43,10 +64,11 @@ export default async function (ctx) {
     { cwd, title: 'A long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
     { cwd, title: 'A second long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
     { cwd, title: 'A third long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
+    { cwd, title: 'A long turn', prompt: 'Start', reply: 'Started.', at, lines: longTurn },
     { cwd, title: 'A short one', prompt: 'Hello', reply: 'Hello yourself.' },
   ]);
 
-  const [long, other, third, short] = chats;
+  const [long, other, third, turn, short] = chats;
   const out = {};
 
   const look = () =>
@@ -139,5 +161,27 @@ export default async function (ctx) {
   out.other = await look();
   ctx.assert.deepEqual([out.other.twice, out.other.last], [0, `Reply ${TURNS - 1}`]);
   out.shot = await ctx.shot('long');
+
+  // a turn that began further up than its end reaches: no time under its reply that is not the turn's
+  await ctx.evaluate(`window.__worked = []; (() => {
+    const step = () => {
+      const foot = document.querySelector('#log[data-sid="${turn.id}"] > .msg:last-of-type .turnfoot')?.textContent;
+      if (foot && foot !== window.__worked.at(-1)) window.__worked.push(foot);
+      requestAnimationFrame(step);
+    };
+    step();
+  })()`);
+
+  await ctx.openChat(turn.id);
+
+  await ctx.waitFor(`document.querySelectorAll('#log > .msg:last-of-type .worked').length === 1`, {
+    what: 'how long it took',
+  });
+
+  await ctx.settle();
+  out.worked = await ctx.evaluate(`window.__worked`);
+  ctx.assert.deepEqual(out.worked.at(-1), 'copyworked for 2h 01m', 'counted from your word');
+  ctx.assert.ok(out.worked.length === 1 || out.worked[0] === 'copy', `nothing false before (${out.worked})`);
+  await ctx.shot('turn');
   return out;
 }

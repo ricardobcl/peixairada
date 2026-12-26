@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { appendFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { chatLines, makeFixture, prLinkLine, replyLines, toolLines } from '../scripts/fixture.mjs';
+import { chatLines, makeFixture, prLinkLine, replyLines, takenInLine, toolLines } from '../scripts/fixture.mjs';
 
 const cwd = '/Users/test/repo-a';
 const HOUR = 3_600_000;
@@ -118,6 +118,52 @@ test('a long chat’s end answers at once, and its numbers are told in the whole
       'and a PR named in the middle of it is the chat’s',
     );
 
+    feed.stop();
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('how long a turn took is not counted from where a long chat’s end begins', { timeout: 60_000 }, async () => {
+  const start = Date.now() - 3 * HOUR;
+  const at = minute => new Date(start + minute * 60_000);
+
+  // two hours of calls, a word of yours taken in near their end, and one reply
+  const lines = id => [
+    ...chatLines({ id, cwd, prompt: 'Now the big one', reply: 'x', at: at(0) }).slice(0, 1),
+    ...Array.from({ length: 240 }, (_, call) => [
+      ...toolLines({
+        id,
+        cwd,
+        name: 'Bash',
+        input: { command: 'npm test', description: `Run ${call}` },
+        result: 'wide '.repeat(5000),
+        at: at(call / 2),
+      }),
+      ...(call === 238 ? [takenInLine({ id, cwd, text: 'And the other', at: at(119.1) })] : []),
+    ]).flat(),
+    ...replyLines({ id, cwd, text: 'All of it done.', at: at(121) }),
+  ];
+
+  const fx = makeFixture(tmpDir('peix-fx-'), [{ cwd, title: 'Long turn', prompt: 'Start', reply: 'Started.', lines }]);
+  const srv = await startTestServer({ claudeDir: fx.dir, env: { OPEN_BYTES: '200000' } });
+
+  try {
+    const base = `api/sessions/${fx.chats[0].id}`;
+    const feed = await stream(srv);
+    const first = (await srv.api(`${base}/messages`)).body;
+    const at = first.entries.findIndex(entry => entry.turnEnd);
+
+    assert.equal(first.more, true);
+    assert.ok(first.entries.some(entry => entry.text === 'And the other'));
+    assert.equal(first.entries[at].worked, undefined, 'its start is further up: nothing said');
+    const told = await waitFor(() => feed.of('entries')[0], { what: 'the whole read' });
+    const whole = (await srv.api(`${base}/messages`)).body;
+
+    const { worked } = whole.entries.at(-1);
+
+    assert.ok(worked > 2 * HOUR, `${worked}`);
+    assert.deepEqual(told.worked, { at, ms: worked }, 'said once it is known');
     feed.stop();
   } finally {
     await srv.stop();
