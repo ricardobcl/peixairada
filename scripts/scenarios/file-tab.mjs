@@ -289,6 +289,15 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('log');
 
+  // run again into the same file, and longer: the new run alone
+  writeFileSync(
+    join(cwd, 'data/run.log'),
+    `${readFileSync(join(cwd, 'data/run.log'), 'utf8').replaceAll('info', 'pass')}12:30:01 pass at the end\n`,
+  );
+
+  await has(`view.textContent.includes('pass at the end')`, 'the new run’s end');
+  ctx.assert.ok(!(await said()).text.includes('info'), 'nothing of the old run over it');
+
   // ---- covered, no text, on a branch alone, several of a name
   await walk('.env');
   await has(`/environment file/.test(view.querySelector('.fvsay')?.textContent)`, 'the cover');

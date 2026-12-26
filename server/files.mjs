@@ -22,6 +22,7 @@ import { REVIEWS_DIR } from './worktrees.mjs';
 
 const TEXT_MAX = 2e6; // past it a file says its size, and its end is what is offered
 const END_MAX = 1e6; // the end of a log, or of a file that large
+const MARK = 4096; // the bytes before a place in a log it is known again by
 const RAW_MAX = 64e6;
 const LIST_MAX = 3000; // the names of a folder
 
@@ -253,7 +254,7 @@ async function bytesOf(real, from, to) {
   }
 }
 
-const tagOf = stats => `${stats.ino}-${stats.size}-${Math.round(stats.mtimeMs)}`;
+const tagOf = stats => `${stats.ino}-${stats.size}-${stats.mtimeMs}`; // not rounded: two writes of one size can share a millisecond
 
 /** A log's bytes, less a letter their end cuts in two: it is read while it is written, and one half letter had all of
  *  it taken for an older encoding (textIn). The next read begins with it. */
@@ -266,13 +267,29 @@ function wholeLetters(bytes) {
   return long > 1 && lead + long > bytes.length ? bytes.subarray(0, lead) : bytes;
 }
 
-/** The end of a file, from the start of a line: `skipped` bytes are before it, `end` is where it stops. */
+const markOf = bytes => createHash('sha1').update(bytes.subarray(-MARK)).digest('hex');
+
+/** The end of a file, from the start of a line: `skipped` bytes are before it, `end` is where it stops, `mark` what
+ *  stands before that. */
 async function endOf(real, stats) {
   const from = Math.max(0, stats.size - END_MAX);
   const bytes = wholeLetters(await bytesOf(real, from, stats.size));
   const cut = from ? bytes.indexOf(10) + 1 : 0;
 
-  return { bytes: bytes.subarray(cut), skipped: from + cut, end: from + bytes.length };
+  return { bytes: bytes.subarray(cut), skipped: from + cut, end: from + bytes.length, mark: markOf(bytes) };
+}
+
+/** What a log had written to it past the place a page read to, or null: it is another file by now, or the same one
+ *  written over from its start (`npm test > test.log` again), which keeps its number and may be as long. */
+async function writtenSince(real, stats, after) {
+  if (after?.ino !== String(stats.ino) || after.end >= stats.size || stats.size - after.end >= END_MAX) return null;
+  const back = Math.min(MARK, after.end);
+  const bytes = await bytesOf(real, after.end - back, stats.size);
+
+  if (markOf(bytes.subarray(0, back)) !== after.mark) return null;
+  const whole = wholeLetters(bytes);
+
+  return { text: textIn(whole.subarray(back)) || '', end: after.end - back + whole.length, mark: markOf(whole) };
 }
 
 /** @returns {Promise<FileSaid>} */
@@ -358,17 +375,17 @@ function placeOf(session, path) {
 }
 
 /**
- * What a file is, for its tab: `tag` names it as it is now, `end` and `ino` where a log's next read goes on.
+ * What a file is, for its tab: `tag` names it as it is now, `end`, `ino` and `mark` where a log's next read goes on.
  * @typedef {{ kind?: 'text' | 'more' | 'folder' | 'binary' | 'large' | 'covered', same?: boolean, path?: string,
  *   ref?: string, tag?: string, size?: number, at?: number, text?: string, why?: string, ino?: string, skipped?: number,
- *   end?: number, more?: number, before?: string, entries?: { name: string, folder: boolean, size?: number, link?: boolean }[] }} FileSaid
+ *   end?: number, mark?: string, more?: number, before?: string, entries?: { name: string, folder: boolean, size?: number, link?: boolean }[] }} FileSaid
  */
 
 /**
  * `end` asks for the file's end alone, `after` for what was written past a place in it; `seen` is the tag the page has;
  * `base` asks for its text `before` what was done to it since your last word too.
  * @param {{ session: any, path: string, ref?: string | null, said?: string | null, show?: boolean, end?: boolean,
- *   seen?: string | null, base?: boolean, after?: { ino: string, end: number } | null }} asked
+ *   seen?: string | null, base?: boolean, after?: { ino: string, end: number, mark: string } | null }} asked
  * @returns {Promise<FileSaid>}
  */
 export async function fileOf({
@@ -409,16 +426,12 @@ export async function fileOf({
   if (seen === about.tag) return { same: true };
 
   if (end) {
-    // what was written since: the same file, longer, from a whole line on
-    if (after?.ino === String(stats.ino) && after.end <= stats.size && stats.size - after.end < END_MAX) {
-      const bytes = wholeLetters(await bytesOf(real, after.end, stats.size));
+    const more = await writtenSince(real, stats, after);
 
-      return { ...about, kind: 'more', text: textIn(bytes) || '', end: after.end + bytes.length };
-    }
+    if (more) return { ...about, kind: 'more', ...more };
+    const { bytes, ...last } = await endOf(real, stats);
 
-    const last = await endOf(real, stats);
-
-    return { ...about, ino: String(stats.ino), skipped: last.skipped, end: last.end, ...shown(real, last.bytes, show) };
+    return { ...about, ino: String(stats.ino), ...last, ...shown(real, bytes, show) };
   }
 
   if (stats.size > TEXT_MAX) {

@@ -334,7 +334,7 @@ async function fileLook(tab, now = false) {
 
   const more =
     tab.end && file?.ino && !now
-      ? { ino: file.ino, from: file.end } // a log: what was written since
+      ? { ino: file.ino, from: file.end, mark: file.mark } // a log: what was written since
       : {};
 
   let given;

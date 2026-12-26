@@ -231,15 +231,12 @@ test('no text, too large, a pipe; the end of a log, then what was added to it', 
   assert.ok(end.text.length <= 1e6 && end.text.startsWith('a line'), 'from the start of a line');
   assert.equal(end.skipped + end.text.length, end.size);
   appendFileSync(big, 'one more\n');
-  const more = await ask(session, big, { end: true, seen: end.tag, after: { ino: end.ino, end: end.end } });
+  const more = await ask(session, big, { end: true, seen: end.tag, after: end });
 
   assert.deepEqual([more.kind, more.text], ['more', 'one more\n']);
   put(big, 'started again\n');
 
-  assert.equal(
-    (await ask(session, big, { end: true, after: { ino: end.ino, end: more.end } })).text,
-    'started again\n',
-  );
+  assert.equal((await ask(session, big, { end: true, after: { ...end, ...more } })).text, 'started again\n');
 
   // read while a letter is half written: the letter waits, and what is there reads as it is
   for (const letter of ['ç', '✓', '🐟']) {
@@ -249,9 +246,21 @@ test('no text, too large, a pipe; the end of a log, then what was added to it', 
 
     assert.equal(cut.text, 'instalação ');
     appendFileSync(log, bytes.subarray(-1));
-    const rest = await ask(session, log, { end: true, seen: cut.tag, after: { ino: cut.ino, end: cut.end } });
+    const rest = await ask(session, log, { end: true, seen: cut.tag, after: cut });
 
     assert.deepEqual([rest.kind, rest.text, rest.end], ['more', letter, bytes.length]);
+  }
+
+  // run again into the same file, as long as before or longer: the new run alone, never its end under the old one
+  const run = (word, count) => `${`${word} a check\n`.repeat(count)}${word} at the end\n`;
+  const log = put(join(repo, 'src/test.log'), run('FAIL', 400));
+  const first = await ask(session, log, { end: true });
+
+  for (const count of [400, 420]) {
+    writeFileSync(log, run('pass', count));
+    const again = await ask(session, log, { end: true, seen: first.tag, after: first });
+
+    assert.deepEqual([again.ino, again.kind, again.text], [first.ino, 'text', run('pass', count)]);
   }
 
   const older = put(join(repo, 'src/older.log'), Buffer.from('instala\xe7\xe3o\n', 'latin1'));
