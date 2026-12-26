@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
@@ -382,6 +382,24 @@ test('staleSweep: a worktree whose work landed and a branch merged two weeks bac
     );
 
     assert.match(swept.said, /1 worktree can go, 1 merged branch\. 1 older branch not merged, kept\./);
+    assert.equal(swept.report, undefined);
+
+    // a file git ignores, or one never added whatever the config says: no button for its tree, and why (2026-12-26)
+    const landed = join(co, '.claude', 'worktrees', 'landed');
+    const trees = async () => (await staleSweep()).items.filter(item => item.kind === 'tree').length;
+
+    writeFileSync(join(root, 'ignored'), '.env\n');
+    git(co, 'config', 'core.excludesFile', join(root, 'ignored'));
+    writeFileSync(join(landed, '.env'), 'KEY=mine\n');
+    assert.equal(await trees(), 0);
+    assert.match((await staleSweep()).report, /landed · landed: files git ignores, only there: \.env$/);
+    await assert.rejects(sweepAct(swept.items[0]), /kept: files git ignores, only there: \.env/, 'one offered before');
+    rmSync(join(landed, '.env'));
+    git(co, 'config', 'status.showUntrackedFiles', 'no');
+    writeFileSync(join(landed, 'notes.md'), 'never added\n');
+    assert.equal(await trees(), 0);
+    await assert.rejects(sweepAct(swept.items[0]), /kept: changes not committed/);
+    rmSync(join(landed, 'notes.md'));
 
     // …and as its loop runs it: a run that went well, on Home
     const run = startRun(
@@ -559,6 +577,7 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
     mkdirSync(repo);
     execFileSync('git', ['init', '-q', '-b', 'main', repo]);
     writeFileSync(join(repo, 'a.js'), 'a\n');
+    writeFileSync(join(repo, '.gitignore'), '*.log\n');
     git('add', '.');
     git('commit', '-qm', 'base');
     git('config', 'diff.external', '/usr/bin/true'); // a diff tool and prefixes of the user's: none of the patch's
@@ -594,6 +613,12 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
 
     assert.equal(empty.diff?.gone, true, JSON.stringify(empty));
     assert.ok(!existsSync(empty.tree), 'an empty tree let go');
+
+    await put('api/loops/fixer', { prompt: 'WRITE run.log' });
+    const ignored = await ended((await srv.post('api/loops/fixer/run', {})).body.run.id);
+
+    assert.deepEqual(ignored.diff, { files: 0, plus: 0, minus: 0, gone: false });
+    assert.ok(existsSync(join(ignored.tree, 'run.log')), 'what git ignores is in no diff: its tree kept');
 
     // the composer's Run it once: no loop of the setup's
     const tried = await ended(

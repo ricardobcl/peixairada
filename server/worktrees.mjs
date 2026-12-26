@@ -25,6 +25,7 @@ import { statusOf } from './sessions.mjs';
 import { tildePath } from './setup.mjs';
 import { saveState, sessions, titles, worktreesMade } from './state.mjs';
 import { terms } from './terminals/terms.mjs';
+import { treeHolds } from './tree-holds.mjs';
 
 // ---- the editor at a branch: a working tree per branch (2026-10-13) -------------------------------------------------
 // A PR's branch on disk without moving the branch under the chats of the folder: the tree that has it already — the
@@ -456,9 +457,8 @@ const busyIn = tree =>
 
 /** Why a tree the board made stays — null when nothing holds it: a chat or a drawer in it, another branch out in it
  *  than the one it was made for (or, detached, another commit — 2026-10-14: a `git switch -c` there after the merge is
- *  new work), a change not committed, a commit no remote has (beyond the one it was made at). Untracked files and
- *  submodules are asked for whatever the config says (2026-10-14): status.showUntrackedFiles=no hid a file never
- *  added, and `worktree remove` took it. */
+ *  new work), a change not committed or a file only there (treeHolds), a commit no remote has (beyond the one it was
+ *  made at). */
 async function keepWorktree(path, rec) {
   if (busyIn(path)) return 'a chat or a drawer is in it';
 
@@ -469,19 +469,9 @@ async function keepWorktree(path, rec) {
     return `it is on ${on || head?.slice(0, 7)} now`;
   }
 
-  const st = (
-    await gitOut(path, [
-      '--no-optional-locks',
-      'status',
-      '--porcelain',
-      '--untracked-files=normal',
-      '--ignore-submodules=none',
-    ])
-  )
-    .split('\n')
-    .filter(line => line && !(rec.linked && line === '?? node_modules'));
+  const holds = await treeHolds(path, rec.repo, rec.linked);
 
-  if (st.length) return 'changes not committed';
+  if (holds) return holds;
 
   if (head !== rec.head && (await gitOr(path, ['rev-list', '--max-count=1', 'HEAD', '--not', '--remotes'], 'x'))) {
     return 'commits not pushed';
@@ -559,6 +549,7 @@ async function ownCommits(path) {
 export const WT_SWEEP_MS = Number(process.env.WT_SWEEP_MS || 10 * 60_000);
 export let wtSweptAt = 0;
 let wtSweeping = false;
+const keptSaid = new Map(); // a tree whose work is done and stays → why, as last logged: once, not at every sweep
 
 export async function sweepWorktrees() {
   if (wtSweeping) return [];
@@ -569,7 +560,16 @@ export async function sweepWorktrees() {
 
   const drop = async (path, rec, why) => {
     try {
-      if (await keepWorktree(path, rec)) return;
+      const kept = await keepWorktree(path, rec);
+
+      if (kept) {
+        if (keptSaid.get(path) !== kept) {
+          console.log(`[peixairada] worktree ${tildePath(path)} kept, though ${why}: ${kept}`);
+        }
+
+        keptSaid.set(path, kept);
+        return;
+      }
 
       if (rec.linked) {
         try {
@@ -581,6 +581,7 @@ export async function sweepWorktrees() {
 
       await gitOut(rec.repo, ['-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', path]); // git's own check reads that config too
       delete worktreesMade[path];
+      keptSaid.delete(path);
       changed = true;
       gone.push(path);
       console.log(`[peixairada] worktree ${tildePath(path)} removed — ${why}, nothing in it`);

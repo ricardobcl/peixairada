@@ -5,11 +5,11 @@
 // (⌥⌘N's new worktree): where it is already, a tree out shared only when asked, and its tree removed once the PR opened
 // from it is merged or its commits are on origin's main. Temp repos throughout: a bare origin with PRs as GitHub keeps
 // them (refs/pull/<n>/head), a checkout of it that reads as acme/widgets.
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { tmpDir } from '../lib/testserver.mjs';
 
@@ -63,7 +63,7 @@ execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin], { env });
 execFileSync('git', ['init', '-q', '-b', 'main', seed], { env });
 writeFileSync(join(seed, 'package.json'), '{ "name": "widgets" }\n');
 writeFileSync(join(seed, 'package-lock.json'), '{ "lockfileVersion": 3 }\n');
-writeFileSync(join(seed, '.gitignore'), 'node_modules/\n');
+writeFileSync(join(seed, '.gitignore'), 'node_modules/\n.env\n*.sqlite\n*.log\n.eslintcache\n');
 writeFileSync(join(seed, 'a.js'), 'a\n');
 git(seed, 'add', '.');
 git(seed, 'commit', '-qm', 'base');
@@ -93,6 +93,7 @@ const fork = branch('fork-main', 23, 'f.js', { pushBranch: false });
 
 branch('feat/old', 24, 'o.js');
 branch('feat/d', 25, 'd.js');
+branch('feat/e', 26, 'e.js');
 
 execFileSync(
   'git',
@@ -295,6 +296,47 @@ test('a tree on another branch, or detached at another commit, than it was made 
     [branchPath, reviewPath].sort(),
     'back where they were made: removed',
   );
+});
+
+test('a tree with a file git ignores and nowhere else is kept, and why is logged once; what a command makes again, or the main tree has, goes with it (2026-12-26)', async () => {
+  const pr = state => setPrInfo(url(26), state, 'E', null, Date.now(), undefined, false, null, null, refs('feat/e'));
+
+  pr('open');
+  const { path } = await ensureWorktree({ cwd: co, pr: url(26) });
+
+  const put = (file, text) => {
+    mkdirSync(dirname(join(path, file)), { recursive: true });
+    writeFileSync(join(path, file), text);
+  };
+
+  put('.env', 'KEY=mine\n');
+  put('dev.sqlite', 'rows');
+  put('logs/run.log', 'ran\n');
+  put('.eslintcache', '[]');
+  put('node_modules/x/.env', 'a package’s own');
+  assert.equal(git(path, 'status', '--porcelain'), '', 'nothing git would refuse for');
+  pr('merged');
+  const log = mock.method(console, 'log', () => {});
+  const said = () => log.mock.calls.map(call => String(call.arguments[0])).filter(line => line.includes(' kept, '));
+
+  assert.deepEqual(await sweepWorktrees(), [], 'kept');
+  assert.deepEqual(await sweepWorktrees(), []);
+  assert.ok(['.env', 'dev.sqlite', 'logs/run.log'].every(file => existsSync(join(path, file))));
+  assert.equal(said().length, 1, 'said once');
+
+  assert.match(
+    said()[0],
+    /kept, though its PR is merged: files git ignores, only there: \.env, dev\.sqlite, logs\/run\.log$/,
+  );
+
+  rmSync(join(path, 'dev.sqlite'));
+  rmSync(join(path, 'logs'), { recursive: true });
+  writeFileSync(join(co, '.env'), 'KEY=main\n');
+  assert.deepEqual(await sweepWorktrees(), [], 'an .env of its own, changed since it was copied');
+  writeFileSync(join(co, '.env'), 'KEY=mine\n');
+  assert.deepEqual(await sweepWorktrees(), [path], 'the main tree has the same one: removed');
+  log.mock.restore();
+  assert.ok(existsSync(join(co, '.env')));
 });
 
 test("the folder's own branch switched only when nothing else works there — said, not done", async () => {

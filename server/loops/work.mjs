@@ -9,6 +9,7 @@ import { gitOr, gitOut } from '../changes.mjs';
 import { privateDir } from '../key.mjs';
 import { saveState, worktreesMade } from '../state.mjs';
 import { drawerEnv } from '../terminals/terms.mjs';
+import { treeHolds } from '../tree-holds.mjs';
 import { ensureWorktree } from '../worktrees.mjs';
 import { LOOPS_DIR, runPids } from './store.mjs';
 
@@ -264,8 +265,7 @@ async function keepDiff(tree, base, runId) {
     const rows = stat.split('\n').filter(Boolean);
 
     if (!rows.length) {
-      await letTreeGo(tree);
-      return { files: 0, plus: 0, minus: 0, gone: true };
+      return { files: 0, plus: 0, minus: 0, gone: await letTreeGo(tree) };
     }
 
     writeFileSync(runFile(runId, 'diff'), text.slice(0, DIFF_MAX), { mode: 0o600 });
@@ -284,18 +284,24 @@ async function keepDiff(tree, base, runId) {
   }
 }
 
-/** A run's tree that holds nothing: removed as the sweep would, and its branch with it — git's own checks stand. */
+/** A run's tree with nothing in its diff: removed as the sweep would, and its branch with it — git's own checks stand,
+ *  and a file git ignores that is only there keeps it (treeHolds). Whether it went. */
 async function letTreeGo(tree) {
   const rec = worktreesMade[tree];
 
-  if (!rec) return;
+  if (!rec) return false;
 
   try {
-    await gitOut(rec.repo || tree, ['worktree', 'remove', tree]);
+    const holds = await treeHolds(tree, rec.repo || tree);
+
+    if (holds) throw new Error(holds);
+    await gitOut(rec.repo || tree, ['-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', tree]);
     delete worktreesMade[tree];
     saveState();
     if (rec.branch && rec.repo) await gitOr(rec.repo, ['branch', '-d', '--', rec.branch]);
+    return true;
   } catch (error) {
     console.error(`[peixairada] a loop's empty worktree kept — ${error.message}`);
+    return false;
   }
 }
