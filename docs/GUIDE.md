@@ -45,10 +45,10 @@ setup file, and how the pictures are made.
   launcher's *Asking you* lists them too. Back after a while, a line over the fish says what changed while you were
   out.
 - 🎣 **Gone fishing** — a quiet you choose, from the status bar's right-click or the launcher: questions still ring,
-  the rest waits 25 minutes and arrives as one. Red on the status bar only ever means a chat is asking you (a failed
-  update or a chat-room error is amber, with a !); while you fish, a chip beside it says till when, as it does for
-  notifications off, and a click on it ends the quiet it names. Settings › Appearance has a trial for the
-  fish's lane: your day as its seabed.
+  the rest waits 25 minutes and arrives as one line; a plugin's notifications then come each by itself. Red on the
+  status bar only ever means a chat is asking you (a failed update or a chat-room error is amber, with a !); while you
+  fish, a chip beside it says till when, as it does for notifications off, and a click on it ends the quiet it names.
+  Settings › Appearance has a trial for the fish's lane: your day as its seabed.
 - 📌 **Pinned** — the pin under the pointer on a card, faint over its state's circle, pins the chat; from then on the
   pin stays there, filled. On the list a pinned chat leads its lane — asking, clauding, ready or done, as it does — the
   pinned in your order and a reply moving none of them, the rest under them by last word. The list bar's pin and count (📌 7, beside *Chats*), **⌥⌘U** or + Filter's *Pinned only* show the pinned alone, in
@@ -438,8 +438,9 @@ board's run while no chat does, and hand you a result only when there is one. Th
 one on, and cost no tokens:
 **Morning catch** (weekdays 08:45: what merged overnight, the PRs at your move, the chats asking you, how much of the
 week's plan is left), **Stale sweep** (Fridays 17:00: worktrees whose work landed, merged branches untouched for two
-weeks, shells idle for days — a button each, nothing goes on its own) and **Asking while you're out** (a chat that has
-waited on you a quarter of an hour while the Mac sat idle: one more notification).
+weeks, shells idle for days — a button each, nothing goes on its own; a worktree with something only there is named with
+why it stays, and has no button) and **Asking while you're out** (a chat that has waited on you a quarter of an hour
+while the Mac sat idle: one more notification).
 
 **＋**, then **Edit by hand** writes one as a sentence of menus: *When it is a weekday, 09:00, in widgets, a claude
 reads and reports, and leaves it on Home*. It can be a command, a claude that only reads, or a claude that fixes things
