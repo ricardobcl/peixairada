@@ -380,6 +380,63 @@ test(
   },
 );
 
+test('one PR GitHub always gives up on holds back no other (2026-12-26)', { timeout: 60_000 }, async () => {
+  const dir = tmpDir('peix-heavy-');
+  const prs = join(dir, 'prs.json');
+  const numbers = Array.from({ length: 28 }, (_, index) => index + 1);
+  const pull = number => `https://github.com/acme/widgets/pull/${number}`;
+  const few = [31, 32, 33];
+
+  writeFileSync(
+    prs,
+    JSON.stringify(
+      Object.fromEntries(
+        [...numbers, ...few].map(number => [`acme/widgets#${number}`, { state: 'OPEN', title: `PR ${number}` }]),
+      ),
+    ),
+  );
+
+  const at = new Date();
+
+  const fx = makeFixture(join(dir, 'claude'), [
+    { cwd: '/Users/test/widgets', prompt: `Look at ${numbers.map(pull).join(' ')}`, reply: 'Looked.', at },
+  ]);
+
+  // three of a chat's own, the bad one in the first half: nothing else to say whose trouble it is
+  const own = makeFixture(join(dir, 'few'), [
+    { cwd: '/Users/test/widgets', prompt: `Look at ${few.map(pull).join(' ')}`, reply: 'Looked.', at },
+  ]);
+
+  const check = async (claudeDir, all, bad) => {
+    const srv = await startTestServer({
+      claudeDir,
+      env: { FAKEGH_PRS: prs, FAKEGH_HEAVY: bad.map(number => `acme/widgets#${number}`).join(',') },
+    });
+
+    try {
+      const known = async () =>
+        (await srv.api('api/sessions')).body.sessions[0].prs.filter(pr => pr.state).map(pr => pr.number);
+
+      const good = all.filter(number => !bad.includes(number));
+
+      await waitFor(async () => (await known()).length === good.length, { what: 'every other PR', timeout: 15_000 });
+      await waitFor(() => /GitHub gives up on/.test(srv.logText()), { what: 'the one it gives up on said' });
+
+      assert.deepEqual(
+        (await known()).sort((one, two) => one - two),
+        good,
+      );
+
+      assert.doesNotMatch(srv.logText(), /pr status: gh: HTTP 502/, 'nothing paused');
+    } finally {
+      await srv.stop();
+    }
+  };
+
+  await check(fx.dir, numbers, [24]); // 28 first, by when it was named
+  await check(own.dir, few, [33]);
+});
+
 // A PR's step, and what blocks its merge (2026-12-14): the look asks GitHub for the merge state, the queue and its own
 // stack with the rest; who wrote last in each open thread is a second look, for a PR of yours with threads open
 test(

@@ -59,7 +59,7 @@ const PR_TTL_ERROR_MS = 60 * 60_000; // a PR we cannot see (private, deleted, no
 // Twenty a call (2026-10-14): in a call of forty, GitHub answered a PR's timeline asked by type from hours before —
 // the force-pushes since gone, no error said — and a call of twenty of the same PRs did not.
 const PR_BATCH = 20;
-const PR_SMALL = 5; // a batch of these that fails is GitHub's trouble, not the batch's
+const PR_SMALL = 5; // a batch of these that GitHub gives up on is no longer too much at once
 
 export const prStatus = new Map(); // url -> { state, title, turn, step, review, merge, stack, people, checkedAt, … }
 const prQueue = new Set();
@@ -69,6 +69,11 @@ let prBusy = false;
 
 let prAsking = new Set(); // the batch gh is being asked about now: a sweep or a mention meanwhile waits for it
 let prSplit = []; // halves of a batch GitHub refused as a whole, asked before the queue (2026-10-14)
+
+// A small batch GitHub gave up on, till another's answer says whose trouble it was (2026-12-26): one PR it always gives up
+// on held back every PR asked with it or after it, sweep after sweep. `prHeavy`: the PRs of one that was the batch's own.
+let prAside = null;
+const prHeavy = new Set();
 
 let prPause = 0;
 let prPauseUntil = 0; // gh failing as a whole (offline, rate-limited): the polls back off, 1 min doubling to 30
@@ -192,7 +197,8 @@ export function queuePr(url, ttl = PR_TTL_MS) {
 }
 
 /** Whether a look at this PR is asked for and not answered yet. */
-export const prAsked = url => prQueue.has(url) || prAsking.has(url) || prSplit.some(half => half.includes(url));
+export const prAsked = url =>
+  prQueue.has(url) || prAsking.has(url) || !!prAside?.includes(url) || prSplit.some(half => half.includes(url));
 
 /** Whatever a chat's header and card will show, refreshed if it has aged out. */
 export function queueSessionPrs(session) {
@@ -383,8 +389,27 @@ export function keepTurns() {
   saveState();
 }
 
+/** GitHub answers others: the batch set aside is asked again in halves, down to the PR it gives up on — let be as one it
+ *  would not show, and asked an hour later. */
+function splitAside() {
+  const batch = prAside;
+
+  prAside = null;
+  if (!batch) return;
+
+  if (batch.length > 1 || !prHeavy.has(batch[0])) {
+    for (const url of batch) prHeavy.add(url);
+    prSplit.push(...[batch.slice(0, batch.length >> 1), batch.slice(batch.length >> 1)].filter(half => half.length));
+    return;
+  }
+
+  console.error(`[peixairada] pr status: GitHub gives up on ${batch[0]} — asked again in an hour`);
+  setPrInfo(batch[0], null, null, undefined, Date.now(), undefined, true);
+}
+
 function drainPrQueue() {
-  if (prBusy || (!prQueue.size && !prSplit.length)) return;
+  if (prBusy) return;
+  if (!prQueue.size && !prSplit.length) return void prHeavy.clear();
   const bin = ghBin();
 
   if (!bin) {
@@ -467,6 +492,17 @@ function drainPrQueue() {
         return drainPrQueue();
       }
 
+      if (!data && !prAside && /\bHTTP 50[024]\b/.test(stderr)) {
+        // a few, and still: one of them, or GitHub away? The next batch says, or its own halves where none is left
+        const others = prQueue.size || prSplit.length;
+
+        if (others || batch.length > 1 || prHeavy.has(batch[0])) {
+          prAside = batch;
+          if (!others) splitAside();
+          return drainPrQueue();
+        }
+      }
+
       if (!data) {
         // Nothing learned — offline, rate-limited, a timeout. What the cards show stands (until 2026-09-28 every PR in
         // the batch lost its state and title), the rest of the queue is dropped, and the polls back off.
@@ -480,6 +516,8 @@ function drainPrQueue() {
 
         prQueue.clear();
         prSplit = [];
+        prAside = null;
+        prHeavy.clear();
         prPause = Math.min(prPause ? prPause * 2 : 60_000, 30 * 60_000);
         prPauseUntil = Date.now() + prPause;
         return;
@@ -496,8 +534,9 @@ function drainPrQueue() {
         tookLook(url, pr, me);
       });
 
+      splitAside();
       keepTurns();
-      if (prQueue.size || prSplit.length) drainPrQueue();
+      drainPrQueue();
     },
   );
 }

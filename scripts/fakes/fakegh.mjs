@@ -19,6 +19,7 @@
 // exit 1; an absolute path fails it only while that file is there (its text the error), so a test turns it on and off
 // under a running server.
 // FAKEGH_MANY (2026-12-22): a look at more PRs than this fails as one GitHub gave up on at ten seconds, a 502.
+// FAKEGH_HEAVY (2026-12-26): PRs, `owner/repo#n` by comma, it always gives up on: a look holding one is that 502 too.
 // FAKEGH_NO_FIELDS (2026-12-14): the fields this GitHub has not got, by name and comma — a look that asks for one is
 // refused whole, as GitHub refuses a query it cannot validate: `errors` with `locations`, no `data`, exit 1.
 //   `repo clone <owner/name> <dir> [-- --progress]` (2026-10-09): no network — the folder made at once, as git makes it,
@@ -289,7 +290,13 @@ if (cmd === 'repo' && sub === 'clone') {
     process.exit(1);
   }
 
-  if ((arg.match(/ pullRequest\(number: /g) || []).length > Number(process.env.FAKEGH_MANY || Infinity)) {
+  const asked = [...arg.matchAll(/ repository\(owner: "([^"]+)", name: "([^"]+)"\) \{ pullRequest\(number: (\d+)\)/g)];
+  const heavy = new Set((process.env.FAKEGH_HEAVY || '').split(','));
+
+  if (
+    asked.length > Number(process.env.FAKEGH_MANY || Infinity) ||
+    asked.some(([, owner, name, number]) => heavy.has(`${owner}/${name}#${number}`))
+  ) {
     console.error('gh: HTTP 502');
     process.exit(1);
   }
