@@ -15,7 +15,8 @@ import { resultText, snippet } from './transcript/text.mjs';
 // (2026-09-21). The transcript says all of it: the tool_result of the call
 // carries the task's id ("Monitor started (task bs6h9ok2c, expires in 30m…", "Command running in background with
 // ID: b3b928ii6"), and every event and the end arrive as `<task-notification>` user lines — synthetic for the
-// transcript, read here for their `<task-id>` and the `<status>` that ends one. Nothing is polled: a task that
+// transcript, read here for their `<task-id>` and the `<status>` that ends one —, or, taken in mid-turn, as the same
+// words in a `queued_command` attachment (2026-12-26). Nothing is polled: a task that
 // outlives the claude that started it (`live.startedAt`) or its own expiry is simply not running any more.
 /** @type {[RegExp, string][]} */
 const TASK_ID_RE = [
@@ -76,9 +77,8 @@ export function startTask(session, res, ts) {
  * Whether the background commands are still running, asked of the machine rather than of the transcript: the harness
  * spawns each with its output redirected to `tasks/<id>.output` and holds that file open until it exits, so `lsof`
  * on the file answers plainly (measured: two holders while it runs, none the moment it ends). This is what the
- * transcript cannot do — a completion notice delivered to a chat that is *mid-turn* never becomes a line in the
- * file, and the task would otherwise sit on the card until TASK_MAX_MS (the board's own chat wore one for half an
- * hour, 2026-09-21). Only for the first seconds is it unasked: the file exists before the process has opened it.
+ * transcript cannot do — a command's end is not always written to it, and the task would otherwise sit on the card until
+ * TASK_MAX_MS (the board's own chat wore one for half an hour, 2026-09-21). Only for the first seconds is it unasked: the file exists before the process has opened it.
  * One `lsof` for every file the board is watching, per poll (2026-09-27): it reads every process on the Mac, 0.9 s of
  * wall here, and one run per task per poll timed out eight times in the log. `-F n` names each file someone holds;
  * a file it does not name is held by nobody. Names are compared resolved — a task's file under /var is /private/var

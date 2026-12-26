@@ -721,10 +721,19 @@ export function fold(session, line) {
     }
 
     case 'attachment': {
-      const peer = !line.isSidechain && peerOf(line);
+      if (line.isSidechain) return false;
+      const peer = peerOf(line); // a message taken in mid-turn (2026-10-31)
 
-      return peer ? notePeer(session, peer, ts) : false;
-    } // a message taken in mid-turn (2026-10-31)
+      if (peer) return notePeer(session, peer, ts);
+      const taken = line.attachment;
+
+      // a task's or an agent's notice taken in mid-turn (2026-12-26): what it says, and no turn of its own
+      if (taken?.type !== 'queued_command' || taken.commandMode !== 'task-notification') return false;
+      const text = textOf(taken.prompt).trim();
+      const ended = noteAgentNotices(session, text, ts);
+
+      return noteTaskEvent(session, text, ts) || ended;
+    }
 
     case 'queue-operation':
       return notePeerQueue(session, line, ts);

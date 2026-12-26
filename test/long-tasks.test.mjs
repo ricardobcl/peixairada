@@ -1,6 +1,7 @@
 // A background command that runs for hours (2026-11-04): it stays while the machine says it runs, whatever its age, and
 // one that started past the tail the boot read is found by the registry's `shell` — pure functions of server.mjs, with a
-// fake lsof (findBin keeps the first path it finds, so the one script answers as `says` tells it).
+// fake lsof (findBin keeps the first path it finds, so the one script answers as `says` tells it). A monitor's end taken
+// in mid-turn, an attachment and no user line, ends it as well, and an agent's says how it ended.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -33,7 +34,7 @@ process.env.NOTIFY = 'off';
 process.env.LSOF_BIN = lsof;
 process.env.TAIL_BYTES = '4000';
 const srv = await import('../server.mjs');
-const { summary, pruneTasks, findTasks, sweepTasks, indexFile, sessions } = srv;
+const { summary, pruneTasks, findTasks, sweepTasks, indexFile, sessions, fold } = srv;
 
 const HOUR = 3600_000;
 const at = ago => new Date(Date.now() - ago).toISOString();
@@ -221,4 +222,47 @@ test('the registry says shell and the tail names no task: the chat is read whole
   findTasks();
   assert.equal(sessions.get(s0.id), s1, 'shell with nothing to find: read once, not every poll');
   leave(s1);
+});
+
+test('a notice taken in mid-turn, an attachment: the monitor goes, a failed agent is said', () => {
+  const file = write('midturn', [
+    ...started('mon9', 60_000, output('mon9')),
+    { type: 'user', message: { role: 'user', content: 'go on' }, timestamp: at(40_000), cwd: '/tmp/repo' },
+  ]);
+
+  const session = read(file, 'busy');
+  const { turnStart } = session;
+
+  const taken = (prompt, more = {}) =>
+    fold(session, {
+      type: 'attachment',
+      attachment: { type: 'queued_command', commandMode: 'task-notification', prompt, ...more },
+      timestamp: at(30_000),
+      cwd: '/tmp/repo',
+    });
+
+  assert.deepEqual(ids(session), ['mon9']);
+
+  taken('<task-notification>\n<task-id>mon9</task-id>\n<event>3 of 5 green</event>\n</task-notification>');
+  assert.equal(summary(session).tasks[0].last, '3 of 5 green');
+
+  // as a prompt that was typed is, it can come in blocks
+  taken([
+    {
+      type: 'text',
+      text: '<task-notification>\n<task-id>mon9</task-id>\n<status>completed</status>\n</task-notification>',
+    },
+  ]);
+
+  assert.deepEqual(ids(session), [], 'its end');
+
+  taken(
+    '<task-notification>\n<task-id>a1</task-id>\n<tool-use-id>toolu_1</tool-use-id>\n<status>failed</status>\n<summary>Agent "read the logs" failed: no such file</summary>\n</task-notification>',
+  );
+
+  assert.deepEqual(session.agentFail, { what: 'read the logs', why: 'no such file' });
+  assert.equal(session.agentEnds.get('toolu_1').status, 'failed');
+  assert.deepEqual([session.turnStart, session.woke || null], [turnStart, null], 'no turn of its own');
+  clearTimeout(session.notifyTimer);
+  leave(session);
 });

@@ -12,8 +12,8 @@
 //     general-purpose; `fork` is a mode, kept as a type), `description` what it was asked; its result's `toolUseResult`
 //     (`agentType`, `agentId`, `resolvedModel`, and run in the foreground `totalTokens`, `totalDurationMs`,
 //     `totalToolUseCount`); a background run's totals in the `<usage>` of the `<task-notification>` it sends the chat
-//     (`<subagent_tokens>…` or `subagent_tokens: …` lines). A notice delivered mid-turn never becomes a line, so a run
-//     with neither is summed from its own transcript: its last call's tokens, its tool calls, its first and last moment.
+//     (`<subagent_tokens>…` or `subagent_tokens: …` lines). One taken in mid-turn is an attachment, not read here, so
+//     a run with neither is summed from its own transcript: its last call's tokens, its tool calls, its first and last moment.
 //   · the agents the model was told of: `agent_listing_delta` attachments — `addedTypes` with their `addedLines`,
 //     `builtInTypes` (Claude Code's own), `removedTypes` —, folded per chat; an initial one starts it over.
 // Read once whole, then from where it stopped as a file grows (a file that shrank is read again); a line no marker

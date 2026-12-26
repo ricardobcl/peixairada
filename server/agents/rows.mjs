@@ -14,8 +14,8 @@ import { cleanPrompt, snippet, textOf } from '../transcript/text.mjs';
 // from what Claude Code writes beside the chat: the .meta.json (`description`, `name`, `agentType`, `toolUseId`, `finished`,
 // `stoppedByUser`, `worktreeBranch`, `worktreePath`, `model`), the transcript's last lines (mateLast) and first (agentBorn),
 // and, for how one ended, the `<task-notification>` it sends the chat (noteAgentNotices): its `status`, and in its summary
-// the reason a `failed` one gives, or that it `is waiting on its own background work`. One delivered mid-turn never becomes a
-// line (as a task's, sweepTasks), so `finished` in the meta is what ends it then, and a row says done.
+// the reason a `failed` one gives, or that it `is waiting on its own background work`. One taken in mid-turn
+// is an attachment's (fold); with none written, `finished` in the meta is what ends it, and a row says done.
 // Only the last round shows: the agents out at one time, a new round being one that starts after all before it ended. A failure
 // from a round before stays with it (`old`), for the page to keep until the chat is opened (seenAt), and so does one still
 // out, silent since: it is `run` till its file, its meta or its notice says it ended, or the chat's claude quits; the page
