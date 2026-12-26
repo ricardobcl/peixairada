@@ -2,9 +2,19 @@
 // A chat in a drawer here, as its screen: an xterm of its own, attached read-only — it never sends a resize, so the
 // PTY keeps the size the chat's own view gave it. Space reads a question off one (`spAskOf`, a hidden host); the
 // overview's tiles (⌥⌘A) were these too, until 2026-12-12.
-/** A drawer drawn small in `host`, one per terminal and surface (`reg`), kept across redraws — a redraw moves it in. */
+// Its size is what the server says of the PTY, with the screen and as another page changes it (`snap`, `size`): the
+// board's own word of it is as old as the chat's last news.
+const MINI_AGAIN_MS = 1000; // after its socket dropped, before a redraw opens another
+
+/** A drawer drawn small in `host`, one per terminal and surface (`reg`), kept across redraws — a redraw moves it in, and
+ *  makes it anew where its socket dropped: a server started again. */
 function mountMini(reg, host, term) {
   let mini = reg.get(term.id);
+
+  if (mini?.ws.readyState > 1 && performance.now() - (mini.lostAt || 0) > MINI_AGAIN_MS) {
+    dropMini(reg, term.id);
+    mini = null;
+  }
 
   if (!mini) {
     const el = document.createElement('div');
@@ -34,24 +44,39 @@ function mountMini(reg, host, term) {
     ws.binaryType = 'arraybuffer';
 
     ws.onmessage = event => {
-      if (typeof event.data !== 'string') xt.write(new Uint8Array(event.data));
-      else if (JSON.parse(event.data).t === 'clear') xt.write('', () => xt.clear());
+      if (typeof event.data !== 'string') return xt.write(new Uint8Array(event.data));
+      const message = JSON.parse(event.data);
+
+      // each after what came before it is drawn
+      if (message.t === 'clear') xt.write('', () => xt.clear());
+      else if (message.t === 'snap' || message.t === 'size') xt.write('', () => xt.resize(message.cols, message.rows));
     };
 
-    mini = { xt, ws, el, cols: xt.cols, rows: xt.rows };
-    reg.set(term.id, mini);
-  }
+    const made = { xt, ws, el, lostAt: 0 };
 
-  if (term.cols && term.rows && (term.cols !== mini.cols || term.rows !== mini.rows)) {
-    mini.xt.resize(term.cols, term.rows);
-    mini.cols = term.cols;
-    mini.rows = term.rows;
+    ws.onclose = () => {
+      made.lostAt = performance.now();
+      doubtServer(); // as a drawer's own socket: whatever answers next proves itself before the key goes to it
+    };
+
+    reg.set(term.id, (mini = made));
   }
 
   if (mini.el.parentElement !== host) host.append(mini.el);
   mini.used = true;
 
   return mini;
+}
+
+function dropMini(reg, id) {
+  const mini = reg.get(id);
+
+  mini.ws.onmessage = null;
+  mini.ws.onclose = null;
+  mini.ws.close();
+  mini.xt.dispose();
+  mini.el.remove();
+  reg.delete(id);
 }
 
 /** The minis a redraw did not use: their sockets closed, their xterms gone. All of them with `all`. */
@@ -62,11 +87,7 @@ function sweepMinis(reg, all = false) {
       continue;
     }
 
-    mini.ws.onmessage = null;
-    mini.ws.close();
-    mini.xt.dispose();
-    mini.el.remove();
-    reg.delete(id);
+    dropMini(reg, id);
   }
 }
 

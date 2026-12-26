@@ -169,6 +169,14 @@ export function attachTermSocket(req, socket, head) {
         term.cols = cols;
         term.rows = rows;
         holderSend(term, { t: 'resize', cols, rows });
+        const size = JSON.stringify({ t: 'size', cols, rows });
+
+        // a page that only reads this drawer (mountMini) follows its size, after a snapshot it still waits for
+        for (const other of term.clients) {
+          if (other === ws || other.readyState !== 1) continue;
+          if (other.hold) other.hold.push({ seq: Infinity, buf: size });
+          else other.send(size);
+        }
       } else if (msg.t === 'clear') holderSend(term, { t: 'clear' });
     });
 
