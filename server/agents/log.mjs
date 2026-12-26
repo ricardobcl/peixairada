@@ -17,7 +17,7 @@ import { cut, resultText, summarizeToolInput, SYNTHETIC_RE, textOf, toolResultSn
 const agentLogs = new Map(); // a transcript → its log, entries and all
 const AGENT_LOGS = 6;
 const digests = new Map(); // a transcript → its log without its entries
-const DIGESTS = 400;
+const DIGESTS = 4000; // more than one chat has: the list reads its agents a few an answer, and one let go is read again
 const SLICE = 1 << 20; // a few ms of reading and folding
 
 const EDITS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);

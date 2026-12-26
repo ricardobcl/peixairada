@@ -172,6 +172,30 @@ test('all of them, past the 40 a summary carries', { timeout: 30_000 }, async ()
   }
 });
 
+test('of a run of hundreds all are read, a few an answer', { timeout: 60_000 }, async () => {
+  const { claude, dir, chat } = setup(
+    Array.from({ length: 450 }, (_, index) => ({
+      id: `a${index}`,
+      asked: `Job ${index}`,
+      ago: (1000 - index) * MIN,
+      quiet: (999 - index) * MIN,
+      steps: ['Look'],
+      said: 'Done.',
+    })),
+  );
+
+  const srv = await startTestServer({ claudeDir: dir, env: { AGENT_DIGEST_MS: '10' } });
+
+  try {
+    const { agents } = await listOf(srv, chat.id);
+
+    assert.deepEqual([agents.length, agents.filter(agent => agent.tools !== 1)], [450, []]);
+  } finally {
+    await srv.stop();
+    claude.kill();
+  }
+});
+
 test('a team is of no round; what a teammate told the chat', { timeout: 30_000 }, async () => {
   const { claude, dir, chat } = setup([]);
 
