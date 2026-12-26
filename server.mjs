@@ -66,7 +66,7 @@ export { opinionOf, opinionPrompt, opinionsOn } from './server/prs/opinion.mjs';
 export { dropTies, noteHeld, settleTie, settleTies } from './server/prs/ties.mjs';
 export { moveTurn, prChecks, prPeople, prRefs, prTurn, pruneLogs, waiveTurn } from './server/prs/turn.mjs';
 export { ghRepoOf } from './server/repos.mjs';
-export { newSession, projectDir, projectInput, summary } from './server/sessions.mjs';
+export { homeOf, newSession, projectDir, projectInput, summary } from './server/sessions.mjs';
 export { autoOf, cleanAuto, cleanRule } from './server/auto.mjs';
 export { cleanSetup, setSetup } from './server/setup.mjs';
 export { agentUsage, scanSkills } from './server/skills-usage.mjs';

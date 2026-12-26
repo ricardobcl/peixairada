@@ -8,7 +8,7 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { boardKey } from '../key.mjs';
 import { addLink, agentText, placeholder } from '../links.mjs';
 import { loadRegistry } from '../registry.mjs';
-import { summary } from '../sessions.mjs';
+import { homeOf, summary } from '../sessions.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
 import { putBackOnBoard, removedMarks, removeHolds, removing, sessions } from '../state.mjs';
@@ -79,7 +79,7 @@ export async function shellRoute(req, res, url, path) {
     const body = await jsonBody(req);
 
     const spec = {
-      cwd: session.live?.cwd || session.cwd,
+      cwd: homeOf(session),
       sessionId: session.id,
       cols: body.cols,
       rows: body.rows,
@@ -306,7 +306,7 @@ export async function terminalRoutes(req, res, url, path) {
     const result = await spawnOnce(`${session.id}:claude`, async () => {
       mine = true;
       return spawnTerm({
-        cwd: session.live?.cwd || session.cwd,
+        cwd: homeOf(session),
         sessionId: session.id,
         cols: body.cols,
         rows: body.rows,
@@ -327,7 +327,7 @@ export async function terminalRoutes(req, res, url, path) {
     if (!session) return json(res, 404, { error: 'unknown session' });
     if (!session.file) return json(res, 409, { error: 'nothing in it to branch yet' });
 
-    const cwd = session.live?.cwd || session.cwd;
+    const cwd = homeOf(session);
     const newId = randomUUID();
 
     placeholder(newId, cwd, session.id);
@@ -351,7 +351,7 @@ export async function terminalRoutes(req, res, url, path) {
 
     if (!log) return json(res, 404, { error: 'no such agent' });
 
-    const cwd = session.live?.cwd || session.cwd;
+    const cwd = homeOf(session);
     const newId = randomUUID();
 
     const prompt = agentText({

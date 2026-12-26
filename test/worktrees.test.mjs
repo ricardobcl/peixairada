@@ -27,6 +27,7 @@ const {
   worktreeBases,
   ensureWorktree,
   folderBack,
+  homeOf,
   linkModules,
   newSession,
   prRefs,
@@ -363,6 +364,22 @@ test("a chat in a worktree inside the repo is the repo's, with the branch it is 
 
   plain.cwd = co;
   assert.deepEqual([summary(plain).project, summary(plain).worktree], ['widgets', null]);
+});
+
+test('the folder a chat is in: its claude’s; ended, the worktree it was in, else where it started', () => {
+  const chat = (cwd, startedIn, live = null) =>
+    homeOf(Object.assign(newSession(randomUUID(), null), { cwd, startedIn, live }));
+
+  const src = join(wt('feat-new'), 'src');
+
+  assert.equal(chat(src, co, { cwd: tmp }), tmp, 'its claude’s word, while there is one');
+  assert.equal(chat(join(co, 'src'), co), co, 'a cd below it');
+  assert.equal(chat(tmp, co), co, 'nor one elsewhere');
+  assert.equal(chat(src, co), wt('feat-new'), 'a worktree of the repo, whole');
+  assert.equal(chat(src, src), src, 'started below its top: there');
+  assert.equal(chat(join(src, 'deep'), src), src);
+  assert.equal(chat(co, join(tmp, 'moved-since')), co, 'the folder it started in is gone: where its shell was');
+  assert.equal(chat(co, null), co);
 });
 
 test("a new chat's branch: where it is already, and a tree that has it out shared only when asked", async () => {

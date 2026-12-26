@@ -231,6 +231,21 @@ export function statusOf(session) {
 export const WT_IN = /\/\.claude\/worktrees\/([^/]+)(?:\/.*)?$/;
 export const projectDir = cwd => (cwd ? cwd.replace(WT_IN, '') : cwd);
 
+/** The folder a chat is in, and is resumed in: its claude's, as the registry says it; that one ended, the worktree inside a
+ *  repo it was last in, else the folder it started in (2026-12-26). `cwd` is its shell's, which a `cd` moves: a chat of
+ *  `widgets` that went into `packages/api` was one of project `api` once its claude ended. */
+export function homeOf(session) {
+  const { cwd, startedIn } = session;
+
+  if (session.live?.cwd) return session.live.cwd;
+  if (!startedIn || startedIn === cwd) return cwd;
+  const match = WT_IN.exec(cwd || '');
+  const tree = match && `${cwd.slice(0, match.index)}/.claude/worktrees/${match[1]}`;
+
+  if (tree && !`${startedIn}/`.startsWith(`${tree}/`)) return tree;
+  return existsSync(startedIn) || !existsSync(cwd) ? startedIn : cwd; // moved or deleted since: where its shell was
+}
+
 function worktreeOf(session, cwd) {
   const match = WT_IN.exec(cwd || '');
 
@@ -282,7 +297,7 @@ export function summary(session, ti = null) {
     ? ti.get(session.id) || NO_TERMS
     : { term: termOf(session), shell: shellOf(session), shells: shellsOf(session) };
 
-  const cwd = session.live?.cwd || session.cwd;
+  const cwd = homeOf(session);
   const look = lookOf(session, titleOf(session, prT)); // its icon, and its title less an icon taken off it (round XXXIV)
 
   return {
@@ -389,11 +404,11 @@ export function summary(session, ti = null) {
     // its folder not there, and the repo a clone would bring it back from (2026-10-09; the resume bar says so before
     // the resume clones it), or the worktree a resume makes again, the folder it starts in (2026-10-19, `back`) — asked
     // of a chat with no claude only: one running has its folder
-    ...(!session.alive && session.cwd && !existsSync(session.cwd)
+    ...(!session.alive && cwd && !existsSync(cwd)
       ? {
           folderMissing: true,
-          cloneRef: cloneFor(session.cwd, session.startedIn)?.ref || null,
-          back: folderBack(session.cwd, session.startedIn),
+          cloneRef: cloneFor(cwd, session.startedIn)?.ref || null,
+          back: folderBack(cwd, session.startedIn),
         }
       : {}),
     ...(said => said && { x: said })(pluginSummary(session)), // what the plugins say of it, `{<name>: …}` (2026-11-27)

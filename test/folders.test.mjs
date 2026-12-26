@@ -230,6 +230,41 @@ test(
   },
 );
 
+test('a cd is no move: its claude ended, a chat is in the folder it started in, and resumes there', async () => {
+  const repo = join(realpathSync(tmpDir('peix-cd-')), 'widgets');
+  const below = join(repo, 'packages', 'api');
+  const id = randomUUID();
+
+  mkdirSync(below, { recursive: true });
+
+  const fx = makeFixture(tmpDir('peix-fx-'), [
+    {
+      id,
+      cwd: repo,
+      prompt: 'the api',
+      reply: 'On it.',
+      lines: chatLines({ id, cwd: below, prompt: 'b', reply: 'c' }),
+    },
+  ]);
+
+  const srv = await startTestServer({ claudeDir: fx.dir, fake: true });
+
+  try {
+    const sum = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === id);
+
+    assert.deepEqual([(await sum()).cwd, (await sum()).project], [repo, 'widgets']);
+    assert.equal((await srv.post(`api/sessions/${id}/terminal`, { cols: 100, rows: 30 })).status, 201);
+    const live = await waitFor(async () => (one => one.alive && one.live)(await sum()), { what: 'the chat resumed' });
+
+    assert.equal(live.cwd, repo);
+    assert.equal((await srv.post(`api/sessions/${id}/shell`, { cols: 100, rows: 30 })).status, 201);
+    assert.equal((await srv.terminals()).find(term => term.shell).cwd, repo, 'its zsh too');
+  } finally {
+    for (const { id: term } of await srv.terminals()) await srv.api(`api/terminals/${term}`, { method: 'DELETE' });
+    await srv.stop();
+  }
+});
+
 // A chat's worktree removed with its repo there (2026-10-19; "Could not resume this chat … a worktree since removed?"
 // before): the resume makes the tree again at its path, on the chat's branch, and the chat runs there; a folder gone
 // inside a checkout resumes in the nearest folder left, writing on in the transcript it has. The fake claude finds a
@@ -267,12 +302,9 @@ test(
       const sum = async id => (await srv.api('api/sessions')).body.sessions.find(session => session.id === id);
 
       for (const id of [moved, long]) {
-        const { cwd, folderMissing, cloneRef, back } = await sum(id);
+        const { cwd, folderMissing } = await sum(id);
 
-        assert.deepEqual(
-          { cwd, folderMissing, cloneRef, back },
-          { cwd: beside, folderMissing: true, cloneRef: null, back: { home: root } },
-        );
+        assert.deepEqual([cwd, folderMissing], [root, undefined], 'it is in the folder it started in, which is there');
       }
 
       assert.deepEqual(
@@ -285,7 +317,6 @@ test(
 
       assert.equal(resumed.status, 201, JSON.stringify(resumed.body));
       made.push(resumed.body.terminal.id);
-      assert.deepEqual(resumed.body.back, { from: beside, cwd: root });
 
       await waitFor(
         async () => {

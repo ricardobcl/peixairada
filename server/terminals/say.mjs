@@ -1,6 +1,7 @@
 // The board's own words into a chat (2026-12-23): typed into the drawer it runs in, or given to a claude resumed for
 // them. Never into a claude that is not this board's, nor over a draft of yours, nor into a dialog (typeAlone).
 import { existsSync } from 'node:fs';
+import { homeOf } from '../sessions.mjs';
 import { typeAlone } from './socket.mjs';
 import { spawnOnce, spawnTerm } from './spawn.mjs';
 import { termOf } from './terms.mjs';
@@ -21,7 +22,7 @@ export function cannotSay(session) {
     return session.live?.entrypoint === 'claude-vscode' ? 'it runs in VS Code' : 'it runs outside the board';
   }
 
-  return term || existsSync(session.live?.cwd || session.cwd || '') ? null : 'its folder is gone';
+  return term || existsSync(homeOf(session) || '') ? null : 'its folder is gone';
 }
 
 /** Words typed into the chat, in its drawer or in one it is resumed in: `{ error }` for why they did not go, else
@@ -32,7 +33,7 @@ export async function sayTo(session, text) {
   if (term) return { error: await typeAlone(term, forClaude(text), true) };
 
   const spawned = await spawnOnce(`${session.id}:claude`, () =>
-    spawnTerm({ cwd: session.live?.cwd || session.cwd, sessionId: session.id, prompt: text }),
+    spawnTerm({ cwd: homeOf(session), sessionId: session.id, prompt: text }),
   );
 
   return spawned.code === 201 ? { term: spawned.terminal.id } : { error: spawned.error || 'it could not be resumed' };
