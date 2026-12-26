@@ -1,7 +1,8 @@
 // A long chat opened (2026-12-25, transcript/open.mjs). What this checks: its end is drawn first and stands at its foot,
 // what the board keeps of the rest comes in over it with nothing in sight moved and nothing said twice, a chat left
 // meanwhile takes none of it, ⌘F counts the whole chat once it is read, asked before that or after, and a reply to a word
-// further up says how long it took once that is known.
+// further up says how long it took once that is known. Of two matches of ⇧⌘F opened one after the other, each up in a long
+// chat, the second is the one you land on.
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { chatLines, makeFixture, replyLines, toolLines } from '../fixture.mjs';
@@ -10,8 +11,8 @@ const HOUR = 3_600_000;
 const TURNS = 3000;
 const cwd = realpathSync(tmpdir());
 
-const turns = id =>
-  Array.from({ length: TURNS }, (_, turn) =>
+const turns = (id, many = TURNS) =>
+  Array.from({ length: many }, (_, turn) =>
     chatLines({
       id,
       cwd,
@@ -65,10 +66,18 @@ export default async function (ctx) {
     { cwd, title: 'A second long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
     { cwd, title: 'A third long one', prompt: 'Start', reply: 'Started.', at, lines: turns },
     { cwd, title: 'A long turn', prompt: 'Start', reply: 'Started.', at, lines: longTurn },
+    ...['One', 'Another'].map(title => ({
+      cwd,
+      title,
+      prompt: 'Start',
+      reply: 'Started.',
+      at,
+      lines: id => turns(id, 1200),
+    })),
     { cwd, title: 'A short one', prompt: 'Hello', reply: 'Hello yourself.' },
   ]);
 
-  const [long, other, third, turn, short] = chats;
+  const [long, other, third, turn, one, another, short] = chats;
   const out = {};
 
   const look = () =>
@@ -183,5 +192,31 @@ export default async function (ctx) {
   ctx.assert.deepEqual(out.worked.at(-1), 'copyworked for 2h 01m', 'counted from your word');
   ctx.assert.ok(out.worked.length === 1 || out.worked[0] === 'copy', `nothing false before (${out.worked})`);
   await ctx.shot('turn');
+
+  // two matches up in long chats, the second pressed before the first chat was in: its message is the one lit
+  await ctx.evaluate(
+    `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', bubbles: true, cancelable: true, metaKey: true, shiftKey: true }))`,
+  );
+
+  await ctx.fill('#everybox input', 'penguin');
+  const hitIn = chat => `document.querySelectorAll('#saidl .evhit[data-chat="${chat.id}"]')[1]`; // the older of its two
+
+  await ctx.waitFor(`${hitIn(one)} && ${hitIn(another)}`, { what: 'the matches in both', timeout: 30_000 });
+  for (const chat of [one, another]) await ctx.evaluate(`window.__hold('${chat.id}')`);
+
+  for (const chat of [one, another]) {
+    await ctx.evaluate(`${hitIn(chat)}.click()`);
+    await ctx.waitFor(`document.querySelector('#log').dataset.sid === '${chat.id}'`, { what: 'the end of it' });
+    await ctx.sleep(400); // its whole told, its rest asked for
+  }
+
+  for (const chat of [one, another]) {
+    await ctx.evaluate(`window.__let('${chat.id}')`);
+    await ctx.sleep(400);
+  }
+
+  const lit = `[...(CSS.highlights.get('findnow') || [])][0]?.startContainer.parentElement.closest('.msg').textContent`;
+
+  await ctx.waitFor(`/Question 10 about the penguin/.test(${lit})`, { what: 'the second match lit' });
   return out;
 }
