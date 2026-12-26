@@ -422,6 +422,10 @@
   color: var(--muted);
   text-align: center;
 }
+#chg .cempty .cbtn {
+  display: block;
+  margin: 12px auto 0;
+}
 #chg .cempty.sm {
   padding: 10px 16px;
   text-align: left;

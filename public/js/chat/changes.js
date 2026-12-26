@@ -18,6 +18,7 @@ const changes = {
   note: null,
   pr: new Map(),
   commit: /** @type {Map<string, string>} */ (new Map()),
+  own: /** @type {Map<string, string>} */ (new Map()),
   message: null,
   edit: null,
   drawn: null,
@@ -26,7 +27,7 @@ const changes = {
   wide: false,
   files: /** @type {DiffFile[]} */ ([]),
   blocks: /** @type {DiffBlock[]} */ ([]),
-}; // pr: chat → the PR its PR scope shows; commit: chat → the one commit it shows, message: that one's, as a file of the find's; edit: a review's open box (2026-10-28); drawn, print: what renderChanges drew last, whose and what; files, blocks: its lines (diff.js)
+}; // pr: chat → the PR its PR scope shows; commit: chat → the one commit it shows, message: that one's, as a file of the find's; own: chat → the scope its tab alone is on; edit: a review's open box (2026-10-28); drawn, print: what renderChanges drew last, whose and what; files, blocks: its lines (diff.js)
 
 // The PR scope (2026-10-13): one of the chat's PRs as GitHub shows it — read from origin's refs into the object store,
 // or GitHub's own diff when the folder is not that repo's checkout — whatever branch the folder has out.
@@ -41,20 +42,20 @@ const prOfScope = session => {
   );
 };
 
-const scopeOf = session =>
-  changes.commit.has(session.id)
-    ? 'commit'
-    : changes.scope === 'pr' && !prOfScope(session)
-      ? 'uncommitted'
-      : changes.scope;
+// The scope you pick in the menu is every chat's from then on; one a press asked for (a PR's diff, the header's count) is
+// that chat's tab's alone, till it is closed or another is picked in it.
+const scopeOf = session => {
+  if (changes.commit.has(session.id)) return 'commit';
+  const scope = changes.own.get(session.id) || changes.scope;
+
+  return scope === 'pr' && !prOfScope(session) ? 'uncommitted' : scope;
+};
 
 /** The PR scope on this PR — the tab opened or brought forward. */
 function openPrDiff(session, url) {
   changes.pr.set(session.id, url);
-  changes.scope = prefs.changesScope = 'pr';
-  savePrefs();
   changes.sel = null;
-  hotDiff();
+  hotDiff('pr');
 }
 
 /**
@@ -82,6 +83,7 @@ const SCOPES = {
 
 function setScope(session, scope) {
   changes.commit.delete(session.id);
+  changes.own.delete(session.id);
   changes.scope = prefs.changesScope = scope;
   savePrefs();
   changes.sel = null;
@@ -145,6 +147,14 @@ function wantDiffStat(session) {
       diffStats.set(session.id, { ...stat, at: Date.now() });
 
       if (was?.add !== stat.add || was?.del !== stat.del) renderHead(state.sessions.get(session.id));
+
+      if (
+        was?.files !== stat.files &&
+        [changes.id, state.current].every(id => id === session.id) &&
+        $('#chg .cempty')
+      ) {
+        renderChanges(session); // it says how many there are
+      }
     });
 }
 
@@ -152,20 +162,23 @@ const diffChip = session => {
   const stat = diffStats.get(session.id);
 
   return stat && (stat.add || stat.del)
-    ? `<button class="hdiff" id="diffBtn" title="${stat.files} file${stat.files === 1 ? '' : 's'} changed in its folder, not committed — click or ⌥⌘D for the diff"><span class="a">+${rn(`add:${session.id}`, stat.add)}</span><span class="d">−${rn(`del:${session.id}`, stat.del)}</span></button>`
+    ? `<button class="hdiff" id="diffBtn" title="${stat.files} file${stat.files === 1 ? '' : 's'} changed in its folder, not committed — click for the diff"><span class="a">+${rn(`add:${session.id}`, stat.add)}</span><span class="d">−${rn(`del:${session.id}`, stat.del)}</span></button>`
     : '';
 };
 
 $('#shead').addEventListener('click', event => {
-  if (event.target.closest('#diffBtn')) hotDiff();
+  if (event.target.closest('#diffBtn')) hotDiff('uncommitted');
 });
 
-function hotDiff() {
+/** The open chat's changes, as its tab stands, else in the scope you picked last; `scope`: in that one. */
+function hotDiff(scope = '') {
   const session = state.sessions.get(state.current);
 
   if (!session) return noChat();
   if (!session.cwd) return note($('#shead'), 'No folder known for this chat', true);
   changes.commit.delete(session.id);
+  if (scope) changes.own.set(session.id, scope);
+  else if (!changesOpen.has(session.id)) changes.own.delete(session.id);
   showChanges(session);
 }
 
@@ -430,11 +443,17 @@ function renderChanges(session) {
             ? 'nothing different from its base'
             : 'nothing changed — the tree is clean');
 
+    const rest = data && !data.error && sc === 'turn' ? diffStats.get(session.id)?.files || 0 : 0;
+
+    const others = rest
+      ? `<button class="cbtn" data-scope="uncommitted">${rest} file${rest === 1 ? '' : 's'} not committed: show ${rest === 1 ? 'it' : 'them'}</button>`
+      : '';
+
     changes.files = changes.blocks = [];
 
     main.innerHTML = data?.commit
       ? `<div class="cdiff">${messageHtml(data.commit)}<div class="cempty">${esc(words)}</div></div>`
-      : `<div class="cempty">${esc(words)}</div>`;
+      : `<div class="cempty">${esc(words)}${others}</div>`;
 
     messageKept(main);
     changesHead(session);
@@ -584,6 +603,9 @@ $('#chg').addEventListener('click', event => {
   const fileButton = event.target.closest('.cf');
 
   if (fileButton) return goToFile(fileButton.dataset.path);
+  const other = event.target.closest('[data-scope]');
+
+  if (other) return hotDiff(other.dataset.scope);
 
   const plus = event.target.closest('.dlp');
   const num = event.shiftKey && event.target.closest('.dl:not(.hunk, .meta) :is(.na, .nb)');

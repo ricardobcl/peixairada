@@ -1,7 +1,8 @@
 // A PR's diff in the changes tab (2026-10-13). A chat in a checkout of acme/widgets on main, with an edit not committed,
 // names three PRs: #14 (its branch checked out nowhere), #15 (checked out in a worktree under .claude/worktrees/) and
-// acme/gadgets#16 (another repo). What this checks: each PR row says where its branch lives; Diff on #14 opens the tab
-// on the PR scope with the PR's own files — read from origin's refs, the folder's branch, tree and refs untouched;
+// acme/gadgets#16 (another repo). What this checks: a last turn that edited nothing says how many files are not committed
+// and shows them at a press; each PR row says where its branch lives; Diff on #14 opens the tab on the PR scope with the
+// PR's own files, in that chat alone — read from origin's refs, the folder's branch, tree and refs untouched;
 // the scope's PR #14 ▾ lists the chat's PRs with their branches and where they are; #16 picked comes from GitHub's
 // diff (the fake gh's); and the folder's own scopes are as they were.
 import { execFileSync } from 'node:child_process';
@@ -185,6 +186,16 @@ export default async function (ctx) {
     'the rows the harness reads, one each',
   );
 
+  // its last turn edited nothing: what is not committed is a press away, and is no scope of every chat's
+  await ctx.key('KeyD');
+  await ctx.waitFor(`document.querySelector('#chg .cempty [data-scope]')`, { what: 'the files not committed' });
+  out.empty = await ctx.evaluate(`document.querySelector('#chg .cempty').innerText.replace(/\\s+/g, ' ')`);
+  ctx.assert.equal(out.empty, 'nothing edited in its last turn 1 file not committed: show it');
+  await ctx.settle();
+  await ctx.shot('0-empty-turn');
+  await ctx.evaluate(`document.querySelector('#chg .cempty [data-scope]').click()`);
+  await ctx.waitFor(`document.querySelector('#chg .cf')?.dataset.path === 'README.md'`, { what: 'the README' });
+
   // Diff on #14: the tab, on the PR scope, the PR's two files — read from origin, the folder left as it was
   await ctx.evaluate(`document.querySelector('#prlist .pract[data-pract="diff"][data-url="${prUrl(14)}"]').click()`);
   const files = () => ctx.evaluate(`[...document.querySelectorAll('#chg .cf')].map(b => b.dataset.path).join()`);
@@ -215,7 +226,7 @@ export default async function (ctx) {
     'no Commit… or Push: those are the folder’s',
   );
 
-  ctx.assert.equal((await ctx.peix('prefs()')).changesScope, 'pr', 'the scope remembered');
+  ctx.assert.equal((await ctx.peix('prefs()')).changesScope, 'turn', 'the scope of every chat as it was');
 
   const now = {
     head: git(repo, 'rev-parse', 'HEAD'),

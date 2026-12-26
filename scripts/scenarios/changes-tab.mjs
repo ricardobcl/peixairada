@@ -1,7 +1,8 @@
 // The changes tab (2026-10-10). A chat whose folder is a git repo with a branch, an edited file, another edited file
 // and an untracked one; its last turn edited the first. What this checks: the header's +n −n says the uncommitted size
-// and a click on it opens the tab (⌥⌘D the same), beside the chat, the column split; the turn's scope shows the one file
-// it edited, uncommitted shows all three (the new one as added), the files list scrolls to a file; a note on a line goes
+// and a click on it opens the tab on just that, beside the chat, the column split, the scope you picked last left as it
+// is; ⌥⌘D opens it on that one: the turn's scope shows the one file it edited, uncommitted, picked in the menu and
+// remembered, all three (the new one as added); the files list scrolls to a file; a note on a line goes
 // into the chat's claude in its drawer as a prompt; Commit… types `git commit -v` into the chat's zsh, unrun; and the
 // tab's ⌥⌘W closes it.
 import { execFileSync } from 'node:child_process';
@@ -97,9 +98,18 @@ export default async function (ctx) {
   ctx.assert.deepEqual(out.halves, ['chat', 'changes'], 'the chat on the left, its changes on the right');
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#chg').closest('.gbody').id`), 'gbodyB');
 
-  // this turn: the one file it edited
   const files = () => ctx.evaluate(`[...document.querySelectorAll('#chg .cf')].map(b => b.dataset.path)`);
+  const scope = () => ctx.evaluate(`document.querySelector('#chg [data-bar="scope"]').textContent.trim()`);
 
+  ctx.assert.deepEqual([await scope(), (await files()).length], ['uncommitted', 3], 'what the +n −n counts');
+  ctx.assert.equal((await ctx.peix('prefs()')).changesScope, 'turn', 'a press on it picks no scope for every chat');
+
+  // closed, then by its key, in the scope of every chat — this turn: the one file it edited
+  await ctx.evaluate(`document.querySelector('#ptabsB .ptab[data-tab="changes"] .x').click()`);
+  await ctx.waitFor(`document.querySelector('#chg').hidden`, { what: 'the tab closed' });
+  await ctx.key('KeyD');
+  await ctx.waitFor(`document.querySelectorAll('#chg .cf').length === 1`, { what: 'the changes by ⌥⌘D' });
+  ctx.assert.equal(await scope(), 'this turn');
   ctx.assert.deepEqual(await files(), ['src/cart.js'], 'the turn’s own edit');
   ctx.assert.match(await ctx.evaluate(`document.querySelector('#chg .tbt').textContent`), /feat\/tax/);
 
