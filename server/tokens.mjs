@@ -335,13 +335,18 @@ export function scanTokens(refill = false) {
   setImmediate(next); // not inside the request that turned it on (2026-12-02, the review)
 }
 
-/** Every chat with replies, as the board shows it now: a title or a folder that changed while nothing was written. */
+/** Every chat with replies, as the board shows it now: a title or a folder that changed while nothing was written. Not
+ *  kept, it is logged: each is noted again with its next reply. */
 function noteAllChats() {
   if (!keepsChats()) return;
 
-  tx(() => {
-    for (const { chat } of stmt('SELECT DISTINCT chat FROM replies').all()) noteChat(chat);
-  });
+  try {
+    tx(() => {
+      for (const { chat } of stmt('SELECT DISTINCT chat FROM replies').all()) noteChat(chat);
+    });
+  } catch (error) {
+    console.error(`[peixairada] chats not noted — ${error.message}`);
+  }
 }
 
 /** Settings › Usage changed (2026-12-01): tokens turned on read what was written meanwhile — the transcripts keep it,

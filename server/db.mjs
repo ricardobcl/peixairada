@@ -154,7 +154,12 @@ export function tx(fn) {
     conn.exec('COMMIT');
     return out;
   } catch (error) {
-    conn.exec('ROLLBACK');
+    try {
+      conn.exec('ROLLBACK');
+    } catch {
+      // a full disk: SQLite took it back itself, and `error` says why
+    }
+
     throw error;
   }
 }

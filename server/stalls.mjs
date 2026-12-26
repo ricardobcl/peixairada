@@ -93,5 +93,18 @@ export function watchStalls() {
   }, LOOK_MS).unref();
 }
 
-/** setInterval, each run of it timed by its function's name. */
-export const every = (fn, ms) => setInterval(() => held(fn.name, fn), ms);
+/** setInterval, each run of it timed by its function's name. One that throws, or whose promise does, is logged — the same
+ *  words once — and runs again at its time: no clock ends the server. */
+export function every(fn, ms) {
+  let said = '';
+
+  return setInterval(async () => {
+    try {
+      await held(fn.name, fn);
+      said = '';
+    } catch (error) {
+      if (String(error) !== said) console.error(`[peixairada] ${fn.name}:`, error);
+      said = String(error);
+    }
+  }, ms);
+}

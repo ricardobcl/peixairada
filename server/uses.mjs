@@ -59,8 +59,18 @@ export function noteUses(uses) {
   return good.length;
 }
 
-/** One of the server's own. */
-export const countUse = (what, times = 1) => noteUses([{ what, place: 'else', times, failed: 0 }]);
+let notCounted = ''; // why the last count of the server's own was not kept, said once
+
+/** One of the server's own, counted beside what matters more — a line of a chat, a clock: a failure is logged. */
+export function countUse(what, times = 1) {
+  try {
+    noteUses([{ what, place: 'else', times, failed: 0 }]);
+    notCounted = '';
+  } catch (error) {
+    if (error.message !== notCounted) console.error(`[peixairada] a use not counted — ${error.message}`);
+    notCounted = error.message;
+  }
+}
 
 /** Each thing's counts over the last `days`, the most used first, and the first day there is a count of. */
 export function usesSince(days = 14) {

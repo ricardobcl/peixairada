@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 
@@ -151,6 +153,37 @@ test('the server’s own: where a yes came from, and how many chats ask, work an
     assert.ok(!Object.keys(rest).some(what => !what.startsWith('now:')), 'and nothing else');
     assert.equal((await srv.api('api/tracking')).body.kept.uses, 2, 'the looks are not presses');
   } finally {
+    await srv.stop();
+  }
+});
+
+test('a yes that cannot be counted is in the chat all the same', async () => {
+  const dir = tmpDir('peix-uses-lock-');
+  const cwd = tmpDir('peix-uses-cwd-');
+  const claudeDir = join(dir, 'claude');
+  const { chats } = makeFixture(claudeDir, [{ cwd, title: 'Refunds', prompt: 'look', reply: 'Should I open the PR?' }]);
+  const [{ id, file }] = chats;
+  const srv = await startTestServer({ dir, keep: true, claudeDir, env: { COUNT_NOW_MS: '600000' } });
+  const other = new DatabaseSync(join(dir, 'db', 'board.db'));
+
+  try {
+    await srv.api('api/tracking', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ uses: true }),
+    });
+
+    other.exec('BEGIN IMMEDIATE'); // no other may write
+    const line = { type: 'user', uuid: randomUUID(), sessionId: id, cwd, timestamp: new Date().toISOString() };
+
+    appendFileSync(file, `${JSON.stringify({ ...line, message: { role: 'user', content: 'yes' } })}\n`);
+    await waitFor(() => /not counted|could not be folded/.test(srv.logText()), { what: 'the count refused' });
+    const { sessions } = (await srv.api('api/sessions')).body;
+
+    assert.equal(sessions.find(session => session.id === id).lastPrompt, 'yes');
+    assert.match(srv.logText(), /a use not counted — database is locked/);
+  } finally {
+    other.close();
     await srv.stop();
   }
 });

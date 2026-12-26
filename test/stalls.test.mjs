@@ -3,7 +3,8 @@
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { held, routeName, stallWords } from '../server/stalls.mjs';
+import { every, held, routeName, stallWords } from '../server/stalls.mjs';
+import { waitFor } from '../lib/testserver.mjs';
 
 const busy = ms => {
   for (const until = performance.now() + ms; performance.now() < until;);
@@ -63,4 +64,31 @@ test('a request is named by its path’s words alone', () => {
   );
 
   assert.equal(routeName('POST', '/api/x/acme/Some%20File.txt/more/words'), 'POST /api/x/acme/…');
+});
+
+test('a clock that throws, or whose promise does, runs again at its time and says so once', async context => {
+  const { mock } = context.mock.method(console, 'error', () => {});
+  let times = 0;
+
+  const breaks = () => {
+    if (++times < 4) throw new Error('no');
+  };
+
+  const breaksLater = async () => {
+    await null;
+    throw new Error('not yet');
+  };
+
+  const clocks = [every(breaks, 5), every(breaksLater, 5)];
+
+  try {
+    await waitFor(() => times > 5, { every: 10, what: 'the clock going on' });
+  } finally {
+    clocks.forEach(clearInterval);
+  }
+
+  assert.deepEqual(mock.calls.map(call => call.arguments.map(String).join(' ')).sort(), [
+    '[peixairada] breaks: Error: no',
+    '[peixairada] breaksLater: Error: not yet',
+  ]);
 });
