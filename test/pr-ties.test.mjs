@@ -14,16 +14,18 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import './env.mjs';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { makeFixture, prLinkLine, replyLines, toolLines } from '../scripts/fixture.mjs';
+import { chatLines, makeFixture, prLinkLine, replyLines, toolLines } from '../scripts/fixture.mjs';
 
 const {
   prTitle,
   dropTies,
   doneMarks,
   forGoodMarks,
+  forgetRef,
   initPrStore,
   isDone,
   newSession,
+  noteHeld,
   notePr,
   notePrs,
   openDb,
@@ -233,6 +235,43 @@ test('a strong tie holds through a shorter read', () => {
   assert.deepEqual(tieOf(again, url), ['works', true], 'taken off the chat, the kept tie went with it');
 });
 
+test('what a chat made its own, and by what name, is kept with its ties', () => {
+  const [first, last, short] = [51, 52, 53].map(pull);
+  const long = chat('own');
+
+  notePr(long, first, isoAt(9), null);
+  notePr(long, last, isoAt(10), null);
+  notePr(long, first, isoAt(11), 'claude'); // the first it opened is the last it spoke of
+  notePr(long, short, isoAt(12), 'user', 'repo'); // widgets#53, as you wrote it
+  settleTies();
+
+  // the boot, its two ends naming none
+  const again = newSession(long.id, null);
+
+  again.cwd = long.cwd;
+  again.lastActivity = long.lastActivity;
+  noteHeld(again);
+  sessions.set(again.id, again);
+  settleTies();
+
+  const order = mark =>
+    again.prs
+      .filter(pr => pr[mark] != null)
+      .sort((one, two) => one[mark] - two[mark])
+      .map(pr => pr.url);
+
+  assert.deepEqual(order('linked'), [first, last], 'the two it opened, in that order');
+  assert.deepEqual(order('named'), [short], 'the one you named');
+  assert.equal(again.prs.find(pr => pr.url === short).ref, 'repo', 'still a short name, no PR until GitHub says so');
+  assert.equal(summary(again).prs.length, 2);
+
+  forgetRef(short); // GitHub has none there
+  const third = newSession(long.id, null);
+
+  noteHeld(third);
+  assert.deepEqual(third.prs.map(pr => pr.url).sort(), [first, last], 'let go for good');
+});
+
 test('three PRs the chat never touched, in one reply of Claude’s, are a listing', () => {
   const report = chat('report');
   const own = pull(20);
@@ -430,6 +469,119 @@ test('a PR named between the two ends of a long chat is on it after a restart', 
     assert.deepEqual(await homes(other.id), []);
     assert.equal(after.snooze?.pr, worked, 'still snoozed: its PR did not leave it');
     assert.equal(after.wokeWhy ?? null, null);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('a long chat is titled the same after a restart', { timeout: 60_000 }, async () => {
+  const dir = tmpDir('peix-ties-title-');
+  const cwd = join(dir, 'ledger');
+  const at = new Date(Date.now() - 3600_000);
+  const minutes = count => new Date(at.getTime() + count * 60_000);
+  const filler = id => Array.from({ length: 40 }, () => replyLines({ id, cwd, text: 'Adding them up.', at })).flat();
+  const says = (id, text, when) => replyLines({ id, cwd, text, at: when });
+
+  const opens = (id, number, when) => [
+    prLinkLine({ id, url: pull(number), at: when }),
+    ...says(id, `Opened ${pull(number)}.`, when),
+  ];
+
+  const asks = (id, prompt, when) =>
+    chatLines({ id, cwd, prompt, reply: 'Looking at it.', at: when }).filter(
+      line => line.type === 'user' || line.type === 'assistant',
+    );
+
+  const middle = lines => id => [
+    ...filler(id),
+    ...lines(id),
+    ...filler(id),
+    { type: 'ai-title', sessionId: id, aiTitle: 'Its own title' },
+  ];
+
+  const prs = join(dir, 'prs.json');
+  const numbers = [61, 62, 63, 64, 65, 66, 67];
+
+  writeFileSync(
+    prs,
+    JSON.stringify(
+      Object.fromEntries(numbers.map(number => [`acme/ledger#${number}`, { state: 'OPEN', title: `PR ${number}` }])),
+    ),
+  );
+
+  const chats = makeFixture(dir, [
+    // it opened two, and spoke of the first last
+    {
+      cwd,
+      prompt: 'tidy the ledger',
+      reply: 'On it.',
+      at,
+      lines: middle(id => [
+        ...opens(id, 61, minutes(1)),
+        ...opens(id, 62, minutes(2)),
+        ...says(id, `Back to ${pull(61)}.`, minutes(3)),
+      ]),
+    },
+    // it opened three: its own title
+    {
+      cwd,
+      prompt: 'tidy the books',
+      reply: 'On it.',
+      at,
+      lines: middle(id => [63, 64, 65].flatMap((number, index) => opens(id, number, minutes(index)))),
+    },
+    // you named one, and nothing was done to it
+    { cwd, prompt: 'tidy', reply: 'On it.', at, lines: middle(id => asks(id, `now check ${pull(66)}`, minutes(1))) },
+    // you named one, and Claude reviewed it
+    {
+      cwd,
+      prompt: 'tidy up',
+      reply: 'On it.',
+      at,
+      lines: middle(id => [
+        ...asks(id, `review ${pull(67)}`, minutes(1)),
+        ...toolLines({
+          id,
+          cwd,
+          name: 'Bash',
+          input: { command: `gh pr review ${pull(67)} --approve` },
+          result: 'Approved',
+          at: minutes(2),
+        }),
+      ]),
+    },
+  ]).chats;
+
+  const srv = await startTestServer({
+    claudeDir: dir,
+    env: { TAIL_BYTES: '4096', HEAD_BYTES: '2048', FAKEGH_PRS: prs },
+  });
+
+  try {
+    const now = async () => {
+      const { sessions: all } = (await srv.api('api/sessions')).body;
+
+      return chats.map(({ id }) => {
+        const session = all.find(entry => entry.id === id);
+
+        return [session.title, session.prs.filter(pr => pr.home && pr.title).length];
+      });
+    };
+
+    const want = [
+      ['PR 61', 2],
+      ['Its own title', 3],
+      ['PR 66', 1],
+      ['PR 67', 1],
+    ];
+
+    const same = async () => JSON.stringify(await now()) === JSON.stringify(want);
+
+    for (const { id } of chats) await srv.api(`api/sessions/${id}/messages`); // opened: read whole
+    await waitFor(same, { what: 'their titles, read whole' });
+    await srv.restart();
+    await waitFor(async () => (await now()).every(([, count]) => count), { what: 'their PRs back on them' });
+    await waitFor(same, { what: 'the same titles' }).catch(async () => assert.deepEqual(await now(), want));
   } finally {
     await srv.stop();
   }

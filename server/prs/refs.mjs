@@ -7,6 +7,7 @@ import { ghRepoOf } from '../repos.mjs';
 import { boardConfig } from '../setup.mjs';
 import { schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
+import { dropTies } from './ties.mjs';
 
 // ---- …and the short ways of naming one (2026-10-06) ----------------------------------------------------------------
 // `#12` is the chat's own repo's PR; `widgets#12` the setup's org's — the root's holding a checkout of that name, else
@@ -145,6 +146,7 @@ export function forgetRef(url) {
 
     if (at >= 0) {
       session.prs.splice(at, 1);
+      dropTies(session.id, url); // nor does a restart put it back
       schedulePush(session);
     }
   }

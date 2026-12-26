@@ -1,6 +1,7 @@
 // Which chat a PR lives on (2026-12-14): each chat's hold on a PR is a tie, the strongest is the PR's home.
 import { dbOpen, stmt } from '../db.mjs';
 import { askOpinion, dropOpinions, opinionChats, opinionOf } from './opinion.mjs';
+import { notePr } from './mentions.mjs';
 import { shownPr } from './refs.mjs';
 import { ghRepoOf } from '../repos.mjs';
 import { schedulePush } from '../sse.mjs';
@@ -21,47 +22,56 @@ import { forgotten, indexing, prHomes, sessions, snoozed } from '../state.mjs';
 // equals: the home is the chat a move un-ticks, raises, alerts and titles (isDone, wordAt, notifyPr, prTitle), and the
 // page calls no other. A PR only ever named or mentioned still has a home — the chat that said it last —, or nothing on
 // the board would say its move. `pr.tie` and `pr.home` ride each chat's own PR entry into its summary.
-// What a chat did is read from its transcript, and the boot reads only a long one's two ends: the strong ties, once
-// seen, are kept in the board's database (`pr_ties`) and hold through a restart, until the PR is taken off the chat —
-// the PR put back on a chat whose two ends do not name it (heldPrs, 2026-12-25).
+// What a chat did is read from its transcript, and the boot reads only a long one's two ends: every tie past a mention,
+// once seen, is kept in the board's database (`pr_ties`) and holds through a restart, until the PR is taken off the chat
+// — the PR put back on a chat whose two ends do not name it (noteHeld, 2026-12-25), as the chat's own where it was, in
+// the order it made them so (`linked`, `named`: what titles it, prTitle), and by the short name it had (`ref`).
 export const TIES = ['mentioned', 'named', 'works', 'owns']; // the weakest first
 
 const strength = tie => TIES.indexOf(tie);
-const kept = new Map(); // `${chat}\n${url}` → { tie, at }: the strong ties seen, as the database keeps them
+const kept = new Map(); // `${chat}\n${url}` → { tie, at, ref, linked, named }: the ties seen, as the database keeps them
 const keyOf = (id, url) => `${id}\n${url}`;
 
 export const TIES_STEP =
   'CREATE TABLE pr_ties (chat TEXT NOT NULL, url TEXT NOT NULL, tie TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (chat, url))';
 
+export const TIES_OWN_STEP =
+  'ALTER TABLE pr_ties ADD COLUMN ref TEXT; ALTER TABLE pr_ties ADD COLUMN linked INTEGER; ALTER TABLE pr_ties ADD COLUMN named INTEGER';
+
 /** The kept ties into memory: from the boot once the table is there, before the transcripts are read. */
 export function loadTies() {
   kept.clear();
 
-  for (const row of stmt('SELECT chat, url, tie, at FROM pr_ties').all()) {
-    if (strength(row.tie) >= strength('works')) kept.set(keyOf(row.chat, row.url), { tie: row.tie, at: row.at });
+  for (const { chat, url, ...row } of stmt('SELECT chat, url, tie, at, ref, linked, named FROM pr_ties').all()) {
+    if (strength(row.tie) >= strength('named')) kept.set(keyOf(chat, url), row);
   }
 }
 
-/** A strong tie seen: kept if it is stronger than what was — never at a look's cost, a failure is logged. */
-function keepTie(id, url, tie, at) {
+/** A tie past a mention seen: kept, the stronger of it and what was, with the PR's marks as the chat numbers them now —
+ *  never at a look's cost, a failure is logged. */
+function keepTie(id, pr, tie, at) {
+  if (strength(tie) < strength('named')) return;
+  const { url, ref } = pr;
   const was = kept.get(keyOf(id, url));
+  const now = was && strength(was.tie) >= strength(tie) ? { tie: was.tie, at: was.at } : { tie, at };
+  const row = { ...now, ref, linked: pr.linked ?? was?.linked ?? null, named: pr.named ?? was?.named ?? null };
 
-  if (strength(tie) < strength('works') || (was && strength(was.tie) >= strength(tie))) return;
-  kept.set(keyOf(id, url), { tie, at });
+  if (was && Object.keys(row).every(key => row[key] === was[key])) return;
+  kept.set(keyOf(id, url), row);
   if (!dbOpen()) return;
 
   try {
     stmt(
-      'INSERT INTO pr_ties (chat, url, tie, at) VALUES (?, ?, ?, ?) ON CONFLICT (chat, url) DO UPDATE SET tie = excluded.tie, at = excluded.at',
-    ).run(id, url, tie, at);
+      'INSERT INTO pr_ties (chat, url, tie, at, ref, linked, named) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (chat, url) DO UPDATE SET tie = excluded.tie, at = excluded.at, ref = excluded.ref, linked = excluded.linked, named = excluded.named',
+    ).run(id, url, row.tie, row.at, row.ref, row.linked, row.named);
   } catch (error) {
     console.error(`[peixairada] a PR's tie not kept — ${error.message}`);
   }
 }
 
-/** The PRs the board holds a chat to by its own record, the oldest first: its strong ties, those you made it the home of,
+/** The PRs the board holds a chat to by its own record, the oldest first: its kept ties, those you made it the home of,
  *  the one its snooze waits on. A long transcript's two ends may name none of them. */
-export function heldPrs(id) {
+function heldPrs(id) {
   /** @type {Map<string, string | null>} */
   const held = new Map();
 
@@ -73,6 +83,21 @@ export function heldPrs(id) {
   }
 
   return [...held].sort(([, one], [, two]) => (Date.parse(one) || 0) - (Date.parse(two) || 0));
+}
+
+/** Those PRs on a chat read by its two ends, after the first and before the second: a mention each, and what the chat
+ *  made its own marked so, in the order it did. */
+export function noteHeld(session) {
+  const tieFor = url => kept.get(keyOf(session.id, url));
+
+  for (const [url, at] of heldPrs(session.id)) notePr(session, url, at, 'claude', tieFor(url)?.ref);
+
+  for (const mark of ['linked', 'named']) {
+    const own = session.prs.filter(pr => tieFor(pr.url)?.[mark] != null);
+
+    own.sort((one, two) => tieFor(one.url)[mark] - tieFor(two.url)[mark]);
+    for (const pr of own) pr[mark] ??= ++session.prSeq;
+  }
 }
 
 /** A PR taken off a chat, or a chat gone: what was kept of it goes too. `url` null: every PR of the chat's. */
@@ -135,7 +160,7 @@ export function settleTie(url, refs = undefined, repoOf = ghRepoOf) {
     let tie = tieEvidence(session, pr, refs ?? pr.refs, repoOf);
     const was = kept.get(keyOf(session.id, url));
 
-    keepTie(session.id, url, tie, touchedPr(session, pr) || Date.now());
+    keepTie(session.id, pr, tie, touchedPr(session, pr) || Date.now());
     if (was && strength(was.tie) > strength(tie)) tie = was.tie;
 
     holds.push({
