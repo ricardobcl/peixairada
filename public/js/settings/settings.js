@@ -21,6 +21,7 @@ const settingsOpen = (on = true) => {
   dlg.showModal();
   $('#sq').focus();
   repostPane();
+  dlg.querySelector('.stabs .on').scrollIntoView({ block: 'nearest' }); // in a low window the panes' names scroll
   loadJira();
   loadEditors();
   cardLabShow(!$('#spList').hidden);
@@ -90,6 +91,8 @@ function settingsTab(tab) {
     button.setAttribute('aria-selected', String(button === chosen));
     button.tabIndex = button === chosen ? 0 : -1;
   });
+
+  chosen.scrollIntoView({ block: 'nearest' });
 
   settingsFind();
   $('#sbody').scrollTop = 0;

@@ -13,7 +13,7 @@
      The class is still `pop`: every row inside is styled as `.pop …`. */
 #settings {
   width: min(820px, 94vw);
-  height: min(600px, 88vh);
+  height: min(620px, 88vh); /* its sidebar whole; in a lower window the panes' names scroll */
   padding: 0;
   border: 0;
   border-radius: var(--r-5);
@@ -77,7 +77,12 @@
 #settings .stabs {
   display: grid;
   gap: 1px;
-}
+  min-height: 0;
+  margin: -4px -10px 0;
+  padding: 4px 10px;
+  scroll-padding: 4px;
+  overflow-y: auto;
+} /* the sidebar's whole width and a little over: what scrolls cuts off, and a name's focus ring is outside it */
 #settings .stabs button {
   display: flex;
   align-items: center;

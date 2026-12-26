@@ -330,6 +330,61 @@ export default async function (ctx) {
     'the pane last shown again, its tab lit, the box with the keys',
   );
 
+  // the sidebar (2026-12-26): whole in a window high enough; in the app's lowest its panes' names scroll, by the wheel and
+  // the arrows, between the search box and the foot, which stay
+  const side = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify((() => {
+          const dlg = document.querySelector('#settings'), tabs = dlg.querySelector('.stabs'), frame = dlg.getBoundingClientRect(), list = tabs.getBoundingClientRect();
+          const inside = (el, r) => (b => b.top >= r.top && b.bottom <= r.bottom)(el.getBoundingClientRect());
+          return { over: tabs.scrollHeight - tabs.clientHeight, dialog: dlg.scrollTop, search: inside(dlg.querySelector('.sfind'), frame), foot: inside(dlg.querySelector('#tourBtn'), frame),
+            seen: [...tabs.children].filter(b => inside(b, list)).map(b => b.dataset.tab) };
+        })())`,
+      )
+      .then(JSON.parse);
+
+  const high = await side();
+
+  ctx.assert.deepEqual(
+    [high.over, high.dialog, high.search, high.foot],
+    [0, 0, true, true],
+    'whole, nothing to scroll',
+  );
+
+  await ctx.cmd('Comma');
+
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 760,
+    height: 520,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  await ctx.cmd('Comma');
+  await ctx.settle();
+  out.low = await side();
+  ctx.assert.ok(out.low.over > 0 && out.low.search && out.low.foot, 'the search box and the foot in sight');
+  ctx.assert.ok(out.low.seen.includes('system'), 'the pane in front is, in the list');
+  await ctx.shot('4-low', { x: 0, y: 0, width: 760, height: 520 });
+
+  const at = await ctx.evaluate(
+    `(r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))(document.querySelector('#settings .stabs').getBoundingClientRect())`,
+  );
+
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY: -900 });
+  await ctx.waitFor(`document.querySelector('#settings .stabs').scrollTop === 0`, { what: 'the wheel, up' });
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY: 900 });
+  await ctx.waitFor(`document.querySelector('#settings .stabs').scrollTop > 0`, { what: 'the wheel, down' });
+
+  // ↑ from the first goes round to the last
+  await ctx.evaluate(
+    `document.querySelector('#stGeneral').focus(); document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))`,
+  );
+
+  const last = await side();
+
+  ctx.assert.ok(last.seen.includes('about') && last.search && last.dialog === 0, 'About, and the dialog has not moved');
   await ctx.cmd('Comma');
   return out;
 }
