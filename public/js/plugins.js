@@ -279,7 +279,8 @@ async function extStartChat(name, { cwd, task = null, prompt = '', send = false 
   return started?.terminal && prompt ? extTyped(name, started, prompt, send) : started || null;
 }
 
-/** Words typed into a chat just started, once its claude is up and waits on nothing. */
+/** Words typed into a chat just started, once its claude is up and waits on nothing. With words of yours in its prompt by
+ *  then they go on a line after those, and are not sent: ⏎ would send both. */
 async function extTyped(name, started, prompt, send) {
   const termId = started.terminal.id;
   const until = Date.now() + 180_000;
@@ -299,9 +300,12 @@ async function extTyped(name, started, prompt, send) {
   }
 
   await extSleep(400); // its box drawn before the words come
-  const why = await drawerType(chat, prompt, send, { empty: send });
+  let why = await drawerType(chat, prompt, send, { empty: send });
+  const after = send && /draft of yours/.test(why || ''); // the server's word for it (DRAFT, terminals/socket.mjs)
 
+  if (after) why = await drawerType(chat, `\n${prompt}`, false);
   if (why) note($('#shead'), `${name}: the words were not typed — ${why}`, true);
+  else if (after) note($('#shead'), `${name}: typed after your own words, not sent — ⏎ sends both`);
   return { ...started, sessionId: chat.id };
 }
 
