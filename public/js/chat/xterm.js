@@ -1066,12 +1066,19 @@ function showDrawer(tm, on) {
 }
 
 /** Its xterm emptied for a drawer's screen. What the last one had still to be parsed outlives a reset, and would be drawn
- *  into this one: a second goes behind it, and the screen on its way is written after both. */
+ *  into this one: a second goes behind it, and the screen on its way is written after both. A reset leaves the height of
+ *  a row at 0 until the next frame, by which a scroll or a wheel event before that is divided: every draw threw after the
+ *  one, the other made arrow keys without end. So it is measured at once. */
 function emptyScreen(tm) {
   const { xt } = tm;
 
-  xt.reset();
-  if (queueHead(xt)) xt.write('', () => xt.reset());
+  const empty = () => {
+    xt.reset();
+    xt._core.viewport?.syncScrollArea?.(true);
+  };
+
+  empty();
+  if (queueHead(xt)) xt.write('', empty);
 }
 
 function attachTerm(tm, term) {

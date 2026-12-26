@@ -1,5 +1,6 @@
 // A half has one xterm, and every drawer attached there is written into it. What this checks, two chats' zshs in the one
-// column and one left for the other: what the first had still to be parsed is not drawn into the second.
+// column and one left for the other: what the first had still to be parsed is not drawn into the second; and a scroll or
+// a wheel event as the terminal changes hands leaves it drawing, its place a number.
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -45,4 +46,26 @@ export default async function (ctx) {
   await ctx.sleep(800);
   ctx.assert.equal(await inIt('OTHER CHAT'), 0, 'none of the first’s log in the other’s terminal');
   ctx.assert.ok(await inIt(`this is ${chats[0].slice(0, 4)}`), 'and its own words there');
+
+  // ---- a scroll event before the next frame, as the browser sends when the new drawer is taller
+  const place = await ctx.evaluate(`(() => {
+    ${click(chats[1])};
+    const xt = window.peix.xt(0);
+    xt.element.querySelector('.xterm-viewport').dispatchEvent(new Event('scroll'));
+    return { at: String(xt.buffer.active.viewportY), row: xt._core.viewport._currentRowHeight };
+  })()`);
+
+  ctx.assert.equal(place.at, '0', 'its place a number');
+  ctx.assert.ok(place.row > 0, 'a row has its height, for the wheel too');
+  await ctx.waitFor(`window.peix.term(0).ws === 1`, { what: 'the first’s zsh again' });
+  await ctx.type('echo "still" drawn');
+
+  await ctx.waitFor(`window.peix.screen(0).some(row => row.trim() === 'still drawn')`, {
+    what: 'what is typed, drawn',
+  });
+
+  ctx.assert.deepEqual(
+    ctx.exceptions.filter(error => /loadCell|undefined/.test(String(error))),
+    [],
+  );
 }
