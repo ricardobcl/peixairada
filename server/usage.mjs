@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { dbOpen, dbWhyNot, dropValue, keepValue, keptValue, migrate, stmt, tx } from './db.mjs';
 import { tracked, usagePollMin } from './state.mjs';
 import { CLAUDE_DIR, execFileP } from './env.mjs';
+import { OFFLINE_MS } from './offline.mjs';
 
 // ---- Claude plan usage, for the chat list's footer: the numbers `/usage` shows in the CLI --------------
 // GET https://api.anthropic.com/api/oauth/usage with Claude Code's own OAuth token (the CLI's endpoint and
@@ -320,7 +321,6 @@ let askFails = 0;
 let refusals = 0; // of those, the ones the endpoint answered: only they double the wait
 let usageAsk = null;
 const RETRY_MAX_MS = 60 * 60_000; // a Retry-After is honoured up to an hour
-const OFFLINE_RETRY_MS = 60_000; // no network: asked again this often
 
 const retryAt = () => (askAfter > Date.now() ? { retryAt: new Date(askAfter).toISOString() } : {});
 
@@ -386,7 +386,7 @@ function noteAnswer({ code, body, retryMs, said, offline }) {
   // no network (2026-12-02): asked again a minute on, every minute, so the numbers are back as soon as it is — a call
   // that never left the Mac costs the endpoint nothing, and doubles nothing
   const backOff = offline
-    ? Math.min(OFFLINE_RETRY_MS, usagePollMs())
+    ? Math.min(OFFLINE_MS, usagePollMs())
     : Math.min(30 * 60_000, usagePollMs() * 2 ** Math.min(Math.max(refusals, 1) - 1, 4));
 
   askAfter = now + Math.min(RETRY_MAX_MS, Math.max(backOff, retryMs || 0));

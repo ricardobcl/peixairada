@@ -6,7 +6,7 @@
 //     yours and near its merge: its base moves without a word of the PR's.
 //   · On a clock of its own only while a page is there to see it or PRs are read early (DESK_MS), at the place's opening when the last is a
 //     minute old, at a press of ↻. A read that fails changes nothing: it is said, with the time of the last good one, and
-//     the next waits twice as long.
+//     the next waits twice as long — a minute, with no network.
 // What was read is kept in the database, so the place has its list as it opens after a restart. Rows are rows.mjs'.
 import { dbOpen, migrate, stmt, tx } from '../db.mjs';
 import { ghQuery } from './gh.mjs';
@@ -17,6 +17,7 @@ import { prAsked, prStatus, queuePr } from './status.mjs';
 import { homeChat } from './ties.mjs';
 import { setTurnsDirty, unwaiveTurn, waiveTurn } from './turn.mjs';
 import { claudeOn, deskOver } from '../loops/goals/desk.mjs';
+import { offline, OFFLINE_MS, slept } from '../offline.mjs';
 import { ghRepoOf } from '../repos.mjs';
 import { summary } from '../sessions.mjs';
 import { boardConfig, boardCwds, setup } from '../setup.mjs';
@@ -167,9 +168,11 @@ async function read() {
       if (!desk.at) deskSoon();
     }
   } catch (error) {
+    const noNet = offline(error.message);
+
+    if (!noNet || desk.error !== error.message) console.error(`[peixairada] PRs: ${error.message}`);
     desk.error = error.message;
-    desk.pause = Math.min(Math.max(desk.pause * 2, DESK_MS), PAUSE_MAX_MS);
-    console.error(`[peixairada] PRs: ${error.message}`);
+    desk.pause = noNet ? Math.min(OFFLINE_MS, DESK_MS) : Math.min(Math.max(desk.pause * 2, DESK_MS), PAUSE_MAX_MS);
     return;
   }
 
@@ -196,8 +199,12 @@ async function read() {
   keepDesk();
 }
 
+let tickedAt = 0;
+
 /** On a clock, while a page is there to see it. */
 export function deskTick(now = Date.now()) {
+  if (slept(tickedAt, now)) desk.pause = 0;
+  tickedAt = now;
   deskOver();
   if (!DESK_MS || indexing || desk.reading) return;
   earlyTick(now);

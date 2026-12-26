@@ -24,6 +24,7 @@ import {
   THREAD_FIELDS,
   turnsDirty,
 } from './turn.mjs';
+import { offline, OFFLINE_MS, slept } from '../offline.mjs';
 import { schedulePush } from '../sse.mjs';
 import { forgotten, isDone, prLogs, prTurns, saveState, sessions } from '../state.mjs';
 import { looksFirst } from '../waits.mjs';
@@ -76,7 +77,9 @@ let prAside = null;
 const prHeavy = new Set();
 
 let prPause = 0;
-let prPauseUntil = 0; // gh failing as a whole (offline, rate-limited): the polls back off, 1 min doubling to 30
+let prPauseUntil = 0; // gh failing as a whole (rate-limited, away): the polls back off, 1 min doubling to 30; offline, 1 min
+let prOffline = false; // the last call found no network: said once in the log
+let prSweptAt = 0;
 
 let prMore = true; // PR_MORE asked for, until a GitHub that has not got its fields refuses a PR for it (2026-12-14)
 const thQueue = new Set(); // the PRs whose threads' second look is due (threadsDue)
@@ -182,7 +185,11 @@ export function duePrs(list, now = Date.now()) {
 
 /** On the registry poll, and once at boot. */
 export function sweepPrs() {
-  if (Date.now() < prPauseUntil) return;
+  const now = Date.now();
+
+  if (slept(prSweptAt, now)) prPause = prPauseUntil = 0;
+  prSweptAt = now;
+  if (now < prPauseUntil) return;
   for (const url of duePrs(sessions.values())) queuePr(url, 0); // 0: duePrs has judged it already
 }
 
@@ -506,23 +513,25 @@ function drainPrQueue() {
       if (!data) {
         // Nothing learned — offline, rate-limited, a timeout. What the cards show stands (until 2026-09-28 every PR in
         // the batch lost its state and title), the rest of the queue is dropped, and the polls back off.
-        console.error(
-          '[peixairada] pr status:',
-          String(stderr || err?.message || 'no data')
-            .trim()
-            .split('\n')[0]
-            .slice(0, 200),
-        );
+        const why = String(stderr || err?.message || 'no data')
+          .trim()
+          .split('\n')[0]
+          .slice(0, 200);
 
+        const noNet = offline(why);
+
+        if (!noNet || !prOffline) console.error('[peixairada] pr status:', why);
+        prOffline = noNet;
         prQueue.clear();
         prSplit = [];
         prAside = null;
         prHeavy.clear();
-        prPause = Math.min(prPause ? prPause * 2 : 60_000, 30 * 60_000);
-        prPauseUntil = Date.now() + prPause;
+        if (!noNet) prPause = Math.min(prPause ? prPause * 2 : 60_000, 30 * 60_000);
+        prPauseUntil = Date.now() + (noNet ? OFFLINE_MS : prPause);
         return;
       }
 
+      prOffline = false;
       prPause = 0;
       prPauseUntil = 0; // back: the sweeps poll again at once, not when a pause of up to 30 min would have run out
       const me = data.viewer?.login || null;

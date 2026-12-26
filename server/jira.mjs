@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { execFileP } from './env.mjs';
+import { offline, OFFLINE_MS, slept } from './offline.mjs';
 import { prEvery } from './prs/status.mjs';
 import { jiraSite, setup } from './setup.mjs';
 import { schedulePush } from './sse.mjs';
@@ -132,6 +133,7 @@ export let jiraPauseUntil = 0;
 let ticketTimer = null;
 let ticketBusy = false;
 let jiraPause = 0;
+let jiraSweptAt = 0;
 let jiraError = null;
 let jiraMe = null;
 let jiraProjectsAt = 0;
@@ -170,7 +172,11 @@ export function queueTicket(key, ttl = TICKET_TTL_MS) {
 
 /** On the registry poll and at boot: the site's projects (hourly), then the tickets due a look. */
 export async function sweepTickets() {
-  if (!setup.jira || Date.now() < jiraPauseUntil) return;
+  const now = Date.now();
+
+  if (slept(jiraSweptAt, now)) jiraPause = jiraPauseUntil = 0;
+  jiraSweptAt = now;
+  if (!setup.jira || now < jiraPauseUntil) return;
 
   if (Date.now() - jiraProjectsAt > 60 * 60_000) {
     jiraProjectsAt = Date.now();
@@ -183,9 +189,9 @@ export async function sweepTickets() {
       jiraProjects = keys;
     } catch (error) {
       if (gen !== jiraGen) return;
-      jiraProjectsAt = Date.now() - 55 * 60_000;
+      jiraProjectsAt = offline(error.message) ? 0 : Date.now() - 55 * 60_000; // again in five minutes, or with the next sweep
       return jiraFailed(error);
-    } // again in five minutes
+    }
   }
 
   for (const key of dueTickets(sessions.values())) queueTicket(key, 0);
@@ -343,8 +349,10 @@ function jiraFailed(error) {
 
   jiraError = error.message;
   if (!error.quiet && was !== jiraError) console.error('[peixairada] jira:', error.message);
-  jiraPause = Math.min(jiraPause ? jiraPause * 2 : 60_000, 30 * 60_000);
-  jiraPauseUntil = Date.now() + jiraPause;
+  const noNet = offline(error.message);
+
+  if (!noNet) jiraPause = Math.min(jiraPause ? jiraPause * 2 : 60_000, 30 * 60_000);
+  jiraPauseUntil = Date.now() + (noNet ? OFFLINE_MS : jiraPause);
   ticketQueue.clear();
 }
 
