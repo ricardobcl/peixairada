@@ -39,19 +39,21 @@ function sendOpen(session) {
   const why = sendWhy(session);
 
   if (why) return note($('#shead'), `Not to ${session.title}: ${why}`, true);
-  ho.gen++;
-  Object.assign(ho, { mode: 'send', ids: [session.id] });
+  hoFor('send', [session.id]);
+  const kept = ho.kept.get(hoKey());
+
+  ho.kept.delete(hoKey());
   $('#hoText').disabled = false;
   $('#hoGo').disabled = false;
   $('#hoTitle').textContent = 'Send to';
   $('#hoChats').innerHTML = hoChat(session);
   const textArea = $('#hoText');
 
-  textArea.value = '';
+  textArea.value = kept || '';
   textArea.rows = 4;
   textArea.placeholder = 'For its Claude — what you would type in its drawer';
   $('#hoWhere').hidden = true;
-  hoSay(sendSay(session));
+  hoSay(`${kept ? 'What you wrote before, which was not sent. ' : ''}${sendSay(session)}`);
   $('#hoKeys').innerHTML = '<kbd>⏎</kbd>send<kbd>⇧⏎</kbd>a new line<kbd>esc</kbd>';
   $('#hoGo').textContent = 'Send';
   hoShow();
@@ -104,6 +106,46 @@ async function sendTo(s0, text) {
   if (no) throw new Error(`Not sent: ${no}`);
 }
 
+/** What the box asks for, done: the box shut once it is, or why not said in it, over your words. You can shut it, or open
+ *  it for another chat, while a drawer comes up: it is then no longer this ask's to shut, and a failure is a note, your
+ *  words kept for the next time you open it for the same. Whether it was done. */
+async function hoAsk(saying, about, ask) {
+  const { gen } = ho;
+  const key = hoKey();
+  const text = $('#hoText').value;
+  const mine = () => gen === ho.gen && $('#handoff').open;
+
+  ho.busy = true;
+  $('#hoGo').disabled = true;
+  hoSay(saying);
+
+  try {
+    await ask(text);
+    if (mine()) $('#handoff').close();
+    return true;
+  } catch (error) {
+    if (mine()) hoSay(error.message, true);
+    else {
+      ho.kept.set(key, text);
+
+      note(
+        $('#handoff').open ? $('#hoTitle') : hoCard(about),
+        `To “${about.title}”: ${error.message} — your words are back when you open its box again`,
+        true,
+      );
+    }
+
+    return false;
+  } finally {
+    if (gen === ho.gen) {
+      ho.busy = false;
+      $('#hoGo').disabled = false;
+    }
+  }
+}
+
+const hoCard = session => document.querySelector(`#slist > .card[data-id="${CSS.escape(session.id)}"]`) || $('#shead');
+
 async function hoGo() {
   if (ho.busy || $('#hoText').disabled) return;
   const text = $('#hoText').value;
@@ -130,24 +172,12 @@ async function hoGo() {
   const session = state.sessions.get(ho.ids[0]);
 
   if (!session) return hoSay('That chat is gone from the board', true);
-  ho.busy = true;
-  $('#hoGo').disabled = true;
-  hoSay(drawerOf(session) ? 'Sending…' : 'Opening its drawer…');
 
-  try {
-    await sendTo(session, text);
-    $('#handoff').close();
+  const sent = await hoAsk(drawerOf(session) ? 'Sending…' : 'Opening its drawer…', session, words =>
+    sendTo(session, words),
+  );
 
-    note(
-      document.querySelector(`#slist > .card[data-id="${CSS.escape(session.id)}"]`) || $('#shead'),
-      `Sent to ${session.title}`,
-    );
-  } catch (error) {
-    hoSay(error.message, true);
-  } finally {
-    ho.busy = false;
-    $('#hoGo').disabled = false;
-  }
+  if (sent && !$('#handoff').open) note(hoCard(session), `Sent to ${session.title}`);
 }
 
 $('#hoGo').onclick = hoGo;

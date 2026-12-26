@@ -4,7 +4,15 @@
 // handed to `claude --resume` as its first prompt, which Claude Code sends once it is up (spawnTerm's `prompt`). A chat
 // live in iTerm or VS Code is out of reach, as for everything else on the board; one asking you would take the words
 // for its answer. Only what you typed is ever sent — nothing a chat said, nothing the board received.
-const ho = { mode: null, ids: [], busy: false, gen: 0 }; // the box's: send, merge or fold, the chats, an ask under way, which opening
+const ho = { mode: null, ids: [], busy: false, gen: 0, kept: new Map() }; // the box's: send, merge or fold, the chats, an ask under way, which opening; the words of an ask that failed with the box shut, by hoKey
+
+const hoKey = () => `${ho.mode}:${ho.ids.join()}`;
+
+/** The box taken for these chats: an ask still under way from before has no more say in it. Answers which opening it is. */
+function hoFor(mode, ids) {
+  Object.assign(ho, { mode, ids, busy: false });
+  return ++ho.gen;
+}
 
 /** Why the board cannot send to this chat, or null. */
 function sendWhy(session) {
@@ -134,9 +142,12 @@ async function mergeOpen(ids) {
   const list = ids.map(id => state.sessions.get(id)).filter(Boolean);
 
   if (list.length < 2) return note($('#shead'), 'Two chats at least to merge', true);
-  const gen = ++ho.gen;
 
-  Object.assign(ho, { mode: 'merge', ids: list.map(session => session.id) });
+  const gen = hoFor(
+    'merge',
+    list.map(session => session.id),
+  );
+
   $('#hoTitle').textContent = `Merge ${list.length} chats into a new chat`;
 
   $('#hoChats').innerHTML = list
@@ -226,9 +237,8 @@ async function foldOpen(source, target) {
   const no = foldFromWhy(source) || sendWhy(target);
 
   if (no) return note($('#shead'), `Not folded: ${no}`, true);
-  const gen = ++ho.gen;
+  const gen = hoFor('fold', [source.id, target.id]);
 
-  Object.assign(ho, { mode: 'fold', ids: [source.id, target.id] });
   $('#hoTitle').textContent = 'Fold one chat into another?';
 
   $('#hoChats').innerHTML =
