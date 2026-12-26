@@ -1,8 +1,10 @@
 // A reply the Mac cut off (2026-12-24, server/pickup.mjs): which errors are one, then a server with the fake claude. It
 // goes on by itself once somebody is back at the Mac and the network answers, in sight first and marked as the board's;
-// Not now, a word of yours or a draft leaves it; any other error is yours; so is the fourth in a row.
+// Not now, a word of yours or a draft leaves it; any other error is yours; so is the fourth in a row. What it cannot go
+// on with calls you: a draft in the prompt, a chat outside the board's drawers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
@@ -39,6 +41,32 @@ test('which errors cut a reply off', () => {
     null,
   );
 });
+
+/** The board's alerts of a chat, from now on. */
+async function alertsOf(srv, id) {
+  const stop = new AbortController();
+  const got = [];
+  const res = await fetch(`${srv.url}events?key=${srv.key}`, { signal: stop.signal });
+
+  (async () => {
+    let held = '';
+
+    for await (const chunk of res.body.pipeThrough(new TextDecoderStream())) {
+      const events = (held + chunk).split('\n\n');
+
+      held = events.pop();
+
+      for (const event of events) {
+        const [, data] = /^event: alert\ndata: (.*)$/.exec(event) || [];
+        const alert = data && JSON.parse(data);
+
+        if (alert?.sessionId === id) got.push(alert);
+      }
+    }
+  })().catch(() => {}); // closed, or the server gone
+
+  return { got, close: () => stop.abort() };
+}
 
 async function board({ hold = '1500' } = {}) {
   const dir = tmpDir('peix-pickup-');
@@ -210,12 +238,48 @@ test('a connection lost: once the network answers; never for Not now, a draft, t
     await new Promise(done => ws.addEventListener('open', done, { once: true }));
     ws.send(JSON.stringify({ t: 'in', d: 'half a thought' }));
     await sleep(300);
+    const alerts = await alertsOf(srv, chat.id);
+
     stops(LOST);
     await until('not over a draft', session => session.foot?.cut && !session.foot.cut.waits);
     await sleep(900);
     assert.equal(typed().length, 1);
+
+    assert.deepEqual(
+      alerts.got.map(alert => alert.quiet),
+      [false],
+      'it calls you',
+    );
+
+    alerts.close();
     ws.close();
   } finally {
     await close();
+  }
+});
+
+test('cut off in VS Code, out of the board’s reach: it calls you', async () => {
+  const dir = tmpDir('peix-pickup-');
+  const claude = spawn('/bin/sleep', ['60']);
+
+  const {
+    chats: [chat],
+  } = makeFixture(join(dir, 'claude'), [
+    { cwd: dir, title: 'One', prompt: 'a', reply: 'b', live: { pid: claude.pid, entrypoint: 'claude-vscode' } },
+  ]);
+
+  const srv = await startTestServer({ claudeDir: join(dir, 'claude') });
+
+  try {
+    const alerts = await alertsOf(srv, chat.id);
+    const lines = apiErrorLines({ id: chat.id, cwd: dir, text: LOST });
+
+    appendFileSync(chat.file, `${lines.map(line => JSON.stringify(line)).join('\n')}\n`);
+    await waitFor(() => alerts.got.length, { what: 'its alert' });
+    assert.deepEqual([alerts.got[0].kind, alerts.got[0].quiet], ['reply', false]);
+    alerts.close();
+  } finally {
+    claude.kill();
+    await srv.stop();
   }
 });

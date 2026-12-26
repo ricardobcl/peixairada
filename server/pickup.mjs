@@ -60,12 +60,14 @@ const drop = (session, pick) => {
   schedulePush(session);
 };
 
+/** Whether it can go on by itself: in a drawer here, with none of your words in its prompt. */
+const reachable = session => !!drawerOf(session) && !drawerOf(session).draft;
+
 /** Whether a chat still stands where it was cut, with nothing of yours in the way. */
 const stands = (session, pick) =>
   session.stopped?.at === pick.mark &&
   statusOf(session) === 'idle' &&
-  !!drawerOf(session) &&
-  !drawerOf(session).draft &&
+  reachable(session) &&
   !isRemoved(session) &&
   !forgotten(session);
 
@@ -119,8 +121,10 @@ function tick() {
     const session = sessions.get(id);
 
     if (!session) picks.delete(id);
-    else if (!stands(session, pick)) drop(session, pick);
-    else if (!on() || loopRules().paused) {
+    else if (!stands(session, pick)) {
+      drop(session, pick);
+      if (session.stopped?.at === pick.mark && !reachable(session)) queueNotify(session, 'reply'); // cut off still, and yours
+    } else if (!on() || loopRules().paused) {
       drop(session, pick);
       queueNotify(session, 'reply');
     } else if (slept && pick.goes) {
@@ -152,6 +156,7 @@ export function turnOver(session) {
   if (!stopped) return void tries.delete(session.id);
   if (!stopped.cut || !on() || loopRules().paused || (tries.get(session.id) || 0) >= TRIES) return;
   if (hiddenRun(session.id) || startedByClaude(session.id) || isRemoved(session)) return;
+  if (!reachable(session)) return; // its error calls you, as any
 
   picks.set(session.id, {
     id: randomUUID(),
