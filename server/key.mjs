@@ -134,7 +134,7 @@ export function keyWant(req, url) {
     keylessSaid = true;
 
     console.log(
-      `[peixairada] answered ${req.method} ${url.pathname} with no key — not required until the app's page brings it, or Settings › Board says so`,
+      `[peixairada] answered ${req.method} ${url.pathname} with no key — not required until the app's page brings it, or Settings › Updates & access says so`,
     );
   }
 

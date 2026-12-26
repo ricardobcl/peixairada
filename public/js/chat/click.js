@@ -1,7 +1,7 @@
 // ---- a press on a link (2026-12-24) ---------------------------------------------------------------------------------
 // The same wherever the link is: the transcript, a terminal, a card. A click opens a file, a GitHub page or a page of
 // this Mac beside the chat; ⌘-click opens it on a tab behind, and you stay where you are; ⌥-click opens it outside, in
-// your editor or your browser. Any other site goes where Settings › Links says. A link at rest under the pointer says so.
+// your editor or your browser. Any other site goes where Settings › General › Links says. A link at rest under the pointer says so.
 /** Where the press this runs in sends what it opens: 'beside', 'behind' or 'out'. ⇧⌘ comes to the front, as a click. */
 function wayOf(event = window.event) {
   if (!(event instanceof MouseEvent)) return 'beside';

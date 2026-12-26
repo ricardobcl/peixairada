@@ -34,7 +34,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   untested.
 - (2026-12-12) A disabled button keeps the system's tooltip (it gets no pointer events).
 
-- (2026-12-05) Opening a long chat for the first time reads its whole transcript; reading the tail first is still to do.
 - (2026-12-03) Token counts by day or project are shown nowhere (`/api/tokens/days` has no page); the week's split by
   product isn't kept over time.
 - (2026-12-01) The usage endpoint's own rate limit is unknown; failures are logged to learn it.
@@ -59,13 +58,14 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-11-01) A web page's bottom corners are square on the chat sheet; rounding them is the shell's job.
 - (2026-10-17) The board chat has no anonymous participants. If wanted: a keyed lane (device keypair, room secret in an
   invite link, signed, encrypted messages on free Nostr relays), or a Cloudflare Durable Object for history and bans.
-- (2026-10-15) With the page open for hours, WebKit memory still grows ~6 MB a minute on a busy board; cause unknown.
+- (2026-10-15) With the page open for hours, WebKit memory grew ~6 MB a minute on a busy board; cause unknown. Not seen
+  again (2026-12-26): a newer headless WebKit was flat over 3 000 session events; an open chat at work grows ~40 KB a
+  step, most of it let go at a switch. To close it: one `npm run perf` with the screen unlocked.
 - (2026-10-14) Left from the whole-board review: xterm's `onBinary` isn't byte-safe; the drawer snapshot lacks DECSCUSR;
   the worktree guard and sweep miss trees deleted by hand and editors open on a tree; ⌘R on a page can reload the wrong
   one; `drawer-switch` and `pr-turn` are flaky under load.
 - (2026-10-14) A `Bash(scripts/worktree.sh:*)` allow rule, so worktree cleanup skips the auto-mode classifier, is the
   user's to add.
-- (2026-10-13) The app's Restart Server reloads `/`, so it lands on home instead of the open chat.
 - (2026-10-13) Branch drift is not reported for a chat resumed after its folder moved, or for an outside move within an
   hour of the chat's own branch command.
 - (2026-10-13) Perf: opening a chat restyles the whole board once; something repaints at rest; a perf run's 1.0–1.2 GB
@@ -272,9 +272,9 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-14) The people on the chats' PRs are faces in the status bar, folded behind GitHub's mark at first, beside +
   Filter's rows. They are the list's, as its bar is: a face narrows the list alone, and they are away while Space
   or Skills has its place.
-- (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late;
-  only you start a loop (one is offered, 2026-12-24); two failures in a row tell you once and hold it. The three that
-  cost no tokens start off. Runs a day are each loop's, Settings' or its own (2026-12-16).
+- (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late,
+  when somebody is back at it (2026-12-26); only you start a loop (one is offered, 2026-12-24); two failures in a row
+  tell you once and hold it. The three that cost no tokens start off. Runs a day are each loop's, Settings' or its own (2026-12-16).
 - (2026-12-14) Loops with a goal: never merge; nothing sent unasked but a clean environment rebase, a nudge you approved
   and what you let go by the outbox; one chat a PR through every round; drafts and your own PRs passed by; no card, a
   row a loop.
@@ -330,9 +330,9 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-13) Under `~/.claude` the board writes only your own skills (`~/.claude/skills/<name>/`) and agents
   (`~/.claude/agents/`): never `synced/` (claude.ai's sync rewrites it), a plugin's or an old command, and never a
   settings file there. A move or copy home and a plugin install are a chat you watch.
-- (2026-12-14) What the list's bar holds, its project and its person, narrows the list alone: Space shows every chat,
-  as it shows no project or person to let go of, and its own `#project` chip narrows it. A project picked in Space
-  leaves it for the list, as a filter does.
+- (2026-12-14) What the list's bar holds, its project and its person, narrows the list alone: Space shows every chat
+  but a snoozed one, which only its search finds, as it shows no project or person to let go of, and its own `#project`
+  chip narrows it. A project picked in Space leaves it for the list, as a filter does.
 - (2026-12-12) A skill is edited in a text field over a coloured copy, not a code editor, so undo, input methods and
   dictation are the browser's own. A save never goes over a change made since it was opened; untouched, the editor
   takes the new text.
