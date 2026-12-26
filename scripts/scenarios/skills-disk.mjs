@@ -1,9 +1,10 @@
 // Skills against what is on disk, and its box (2026-12-26). What this checks: a skill's page and an agent's are read
 // again as Skills opens, so a chat that rewrote the file meanwhile shows in its text, its header and its files; the
-// box's best match leads, its group too, and ⏎ opens it; accents don't count, there or in the chat picker.
-import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+// box's best match leads, its group too, and ⏎ opens it; accents don't count, there or in the chat picker; what is typed
+// while a save is on its way is still to save.
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpDir } from '../../lib/testserver.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 import { makeFixture } from '../fixture.mjs';
 
 export const meta = { server: true, fixture: 'auto', prefs: { skView: 'write', skForm: false } };
@@ -85,6 +86,50 @@ export default async function (ctx) {
   await toggle(true);
   await says('New prompt.', 'the prompt as rewritten');
   await press('#skhd [data-kind="skills"]');
+
+  // ---- typed while a save is on its way ----
+  const notes = join(skill('notes'), 'SKILL.md');
+  const onDisk = () => readFileSync(notes, 'utf8');
+  const field = `document.querySelector('#skpage .skedstack textarea')`;
+  const saved = () => run(`document.querySelector('#skpage [data-ed="save"]').disabled`);
+
+  const writeOn = words =>
+    run(
+      `(area => { area.focus(); area.setSelectionRange(area.value.length, area.value.length); document.execCommand('insertText', false, ${JSON.stringify(words)}); })(${field})`,
+    );
+
+  await row(skill('notes'));
+  await press('#skpage [data-act="edit"]');
+  await ctx.waitFor(`${field}?.value.includes('New steps')`, { what: 'the editor' });
+
+  await run(
+    `(real => { window.fetch = async (url, options) => { const answer = await real(url, options); if (options?.method === 'PUT') await new Promise(done => setTimeout(done, 600)); return answer; }; })(window.fetch)`,
+  );
+
+  for (const { button, first, then } of [
+    { button: false, first: 'one', then: 'two' },
+    { button: true, first: 'three', then: 'four' },
+  ]) {
+    await writeOn(` ${first}`);
+
+    if (button) await press('#skpage [data-ed="save"]');
+    else {
+      await run(
+        `${field}.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', metaKey: true, bubbles: true, cancelable: true }))`,
+      );
+    }
+
+    await waitFor(() => onDisk().includes(first), { what: `“${first}”, saved` });
+    await writeOn(` ${then}`);
+    await ctx.sleep(900);
+    ctx.assert.equal(await run(`${field}?.value.trimEnd().endsWith(' ${then}')`), true, 'still in the editor');
+    ctx.assert.equal(await saved(), false, 'and still to save');
+    ctx.assert.ok(!onDisk().includes(then));
+  }
+
+  await press('#skpage [data-ed="save"]');
+  await waitFor(() => onDisk().includes(' four'), { what: 'the last words, saved' });
+  await ctx.waitFor(`!${field}`, { what: 'the page again' });
 
   // ---- the box ----
   const rows = () => run(`[...document.querySelectorAll('#sklist .skrow .skn')].map(name => name.textContent)`);

@@ -1293,7 +1293,7 @@ function skEdFindClose(doc) {
 }
 
 // ---- save, cancel, a change on disk ----------------------------------------------------------------------------------
-/** ⌘S (`stay`) or Save (back to reading). True once the disk has it. */
+/** ⌘S (`stay`) or Save (back to reading, unless you wrote on meanwhile). True once the disk has it. */
 async function skEdSave(stay) {
   const doc = ske.doc;
 
@@ -1309,17 +1309,19 @@ async function skEdSave(stay) {
     return true;
   }
 
+  const sent = doc.buf; // what is typed while it is on its way is not saved with it
+
   doc.saving = true;
   skEdPaint(doc);
 
   try {
     const [route, which] = doc.kind.put(doc);
-    const out = await api('PUT', route, { ...which, text: doc.buf, base: doc.base.hash });
+    const out = await api('PUT', route, { ...which, text: sent, base: doc.base.hash });
 
-    doc.base = doc.disk = { text: doc.buf, hash: out.hash };
+    doc.base = doc.disk = { text: sent, hash: out.hash };
     doc.savedAt = Date.now();
     doc.flash = '';
-    skDraftSet(doc.file, null);
+    skDraftNow(doc);
   } catch (error) {
     if (error.status === 409 && error.body?.hash) {
       doc.clash = { text: unCr(error.body.text || ''), hash: error.body.hash };
@@ -1332,7 +1334,7 @@ async function skEdSave(stay) {
 
   if (doc.main) doc.kind.saved();
 
-  if (!stay && ske.doc === doc) skEdStop(doc);
+  if (!stay && doc.buf === sent && ske.doc === doc) skEdStop(doc);
   return true;
 }
 
