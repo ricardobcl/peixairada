@@ -22,22 +22,27 @@ const turns = (id, many = TURNS) =>
     }),
   ).flat();
 
-/** Two hours of calls to one word of yours. */
+/** Two hours of calls to one word of yours, a word of Claude's before each. */
 const longTurn = id => {
   const at = minute => new Date(Date.now() - 3 * HOUR + minute * 60_000);
 
   return [
     chatLines({ id, cwd, at: at(1), prompt: 'Now the big one', reply: '' })[0], // a minute before its reply
-    ...Array.from({ length: 240 }, (_, call) =>
-      toolLines({
-        id,
-        cwd,
-        name: 'Bash',
-        input: { command: 'npm test', description: `Run ${call}` },
-        result: 'wide '.repeat(5000),
-        at: at(call / 2),
-      }),
-    ).flat(),
+    ...Array.from({ length: 240 }, (_, call) => {
+      const [said] = replyLines({ id, cwd, text: `At run ${call}.`, at: at(call / 2) });
+
+      return [
+        { ...said, message: { ...said.message, stop_reason: 'tool_use' } },
+        ...toolLines({
+          id,
+          cwd,
+          name: 'Bash',
+          input: { command: 'npm test', description: `Run ${call}` },
+          result: 'wide '.repeat(5000),
+          at: at(call / 2),
+        }),
+      ];
+    }).flat(),
     ...replyLines({ id, cwd, text: 'All of it done.', at: at(121) }),
   ];
 };
@@ -191,6 +196,17 @@ export default async function (ctx) {
   out.worked = await ctx.evaluate(`window.__worked`);
   ctx.assert.deepEqual(out.worked.at(-1), 'copyworked for 2h 01m', 'counted from your word');
   ctx.assert.ok(out.worked.length === 1 || out.worked[0] === 'copy', `nothing false before (${out.worked})`);
+
+  // …and it is one turn all the way up: Claude is named at its head alone, none of its words the first of another
+  await ctx.waitFor(`document.querySelector('#log > .msg.assistant .text').textContent.trim() === 'Started.'`, {
+    what: 'the whole of it drawn',
+  });
+
+  out.heads = await ctx.evaluate(
+    `[...document.querySelectorAll('#log > .msg.assistant:not(.cont)')].map(el => el.querySelector('.text').textContent.trim())`,
+  );
+
+  ctx.assert.deepEqual(out.heads, ['Started.', 'At run 0.'], 'who spoke, said once a turn');
   await ctx.shot('turn');
 
   // two matches up in long chats, the second pressed before the first chat was in: its message is the one lit

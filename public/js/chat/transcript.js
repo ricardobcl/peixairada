@@ -699,6 +699,17 @@ function logOlder(entries) {
   Object.assign(logView, { run: [], group: null, drawnRun: 0, lastWho: null, dayKey: today });
   drawEntries(entries, frag => log.insertBefore(frag, first));
 
+  // where the two meet inside a turn of Claude's, its next word below goes on from the last one here
+  const next = state.entries.find(entry => ['text', 'interrupt', 'compact', 'peer'].includes(entry.kind));
+
+  if (logView.lastWho === 'assistant' && next?.kind === 'text' && next.role === 'assistant') {
+    let el = first;
+
+    while (el && !el.matches('.msg')) el = el.nextElementSibling;
+    el?.classList.add('cont');
+    el?.setAttribute('title', el.querySelector('.who > :last-child').textContent);
+  }
+
   // where the two meet, the day said once
   if (day === logView.dayKey) dayLine?.remove();
   else if (dated && !dayLine) {
