@@ -16,6 +16,7 @@ const lp = {
   runsOf: new Map(), // a loop's runs as last fetched, oldest first, by its id
   delArmed: null, // the loop whose Delete was pressed once
   compose: null, // the composer, while it has the page: { id: the loop edited or null, draft, tried: a run's id }
+  composeKept: null, // …and a new loop half written in it, while you look elsewhere
   // the goal loops' (goals.js, goal-box.js)
   box: null, // the box a loop is said in, while it has the page
   boxKept: null, // …and what you had typed in it, while you look elsewhere
@@ -25,7 +26,7 @@ const lp = {
   acting: new Map(), // an answer on its way: a thing's id → the choice
   wrong: new Map(), // what came back wrong of one
   noteEdit: null, // the note being changed
-  noteDrafts: new Map(),
+  noteDrafts: new Map(), // …and what you wrote of each, `<loop>:<note>`, a new one's too
   // the pages opened beside them, in the app (lpOpenPage)
   pages: [], // { key: `lp:<url>`, label }, in the order opened
   page: null, // the one in front, or null: the loop's own page
@@ -337,7 +338,7 @@ function loopsToggle() {
 /** Loops open on one loop, and one of its runs. */
 function loopsAt(loopId, runId = null) {
   lgBoxAside();
-  lp.compose = null;
+  lcAside();
   lp.sel = loopId;
   lp.run = runId;
   lp.view = null;
@@ -359,7 +360,7 @@ function lpSelect(id) {
   if (id && find.on && find.kind === LOOPS_FIND) findShut(); // its box narrows the sentences alone
   lp.sel = id;
   lp.page = null; // a loop picked is its page, in front
-  lp.compose = null;
+  lcAside();
   lgBoxAside();
   lpDraw();
   page.scrollTop = id ? 0 : lpSelect.top;
@@ -387,7 +388,7 @@ hear('board:drawn', () => {
 function lpBack() {
   if (lp.page) lpShowPage(null);
   else if (lp.compose) {
-    lp.compose = null;
+    lcAside();
     $('#lppage')._drawn = null;
     lpPageDraw();
   } else if (lp.box) lgBoxClose();

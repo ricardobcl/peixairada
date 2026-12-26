@@ -75,8 +75,10 @@ function lgField(name, value) {
   }
 
   if (kind === 'note') {
-    if (value !== undefined) lp.noteDrafts.set(id, value);
-    return lp.noteDrafts.get(id) ?? lpLoop(lp.sel)?.work?.notes.find(note => note.id === id)?.text ?? '';
+    const key = `${lp.sel}:${id}`; // every loop has a box for a new one: each its own words
+
+    if (value !== undefined) lp.noteDrafts.set(key, value);
+    return lp.noteDrafts.get(key) ?? lpLoop(lp.sel)?.work?.notes.find(note => note.id === id)?.text ?? '';
   }
 
   const item = lgItem(id);
@@ -445,7 +447,7 @@ function lgPage(loop) {
             html: `<p class="lpnone lgnone">${loop.work.looking ? 'Looking…' : 'Nothing found yet.'}</p>`,
           },
         ]),
-    { key: 'notes', html: lgNotesHtml(loop) },
+    { key: `notes:${loop.id}`, html: lgNotesHtml(loop) },
   ];
 }
 
@@ -606,17 +608,18 @@ async function lgOpenChat(loopId, item, el) {
   }
 }
 
-async function lgSaveNotes(loop, notes, el) {
+/** A loop's notes with one of them (`id`, or `new`) added, changed or forgotten: what you write in the others stays. */
+async function lgSaveNotes(loop, notes, id, el) {
   try {
     await api('PUT', `/api/loops/${encodeURIComponent(loop.id)}/notes`, { notes });
-    lp.noteEdit = null;
-    lp.noteDrafts.clear();
+    if (lp.noteEdit === id) lp.noteEdit = null;
+    lp.noteDrafts.delete(`${loop.id}:${id}`);
     await lpLoad();
 
     // the box for a new one, empty again
     const box = /** @type {HTMLInputElement} */ ($('#lppage [data-f="note:new"]'));
 
-    if (box) box.value = '';
+    if (box && id === 'new' && lp.sel === loop.id) box.value = '';
   } catch (error) {
     note(el, `Not saved: ${error.message}`, true);
   }
@@ -686,6 +689,7 @@ $('#lppage').addEventListener('click', event => {
     return lgSaveNotes(
       loop,
       loop.work.notes.filter(one => one.id !== id),
+      id,
       button,
     );
   }
@@ -718,6 +722,7 @@ $('#lppage').addEventListener('submit', event => {
     lgSaveNotes(
       loop,
       id === 'new' ? [...notes, { text }] : notes.map(one => (one.id === id ? { ...one, text } : one)),
+      id,
       form,
     );
   }

@@ -8,7 +8,7 @@ const LG_PR = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 function lgBox(loop = null, say = '') {
   const { id, name, goal, args, cwd, when, night, perDay, say: yours } = loop || {};
 
-  lp.compose = null;
+  lcAside();
 
   lp.box = (!loop && !say && lp.boxKept) || {
     id: id || null,

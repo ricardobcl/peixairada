@@ -58,9 +58,12 @@ function lpCompose(loop, draft = null) {
   const cwd =
     from.cwd || (prefs.project !== ALL && prefs.project.startsWith('/') ? prefs.project : lcFolders(null)[0] || '');
 
-  lp.box = null;
+  const kept = !loop && !draft && lp.composeKept;
 
-  lp.compose = {
+  lp.box = null;
+  if (kept) lp.composeKept = null;
+
+  lp.compose = kept || {
     id: loop?.id || null,
     name: from.name || '',
     blanks: lcWhen(from.when),
@@ -79,6 +82,14 @@ function lpCompose(loop, draft = null) {
   $('#lpAll').hidden = false;
   lcDraw();
   $('#lcName')?.focus();
+}
+
+/** The composer gives the page to something else: a new loop half written is there again at the next By hand. */
+function lcAside() {
+  const draft = lp.compose;
+
+  if (draft && !draft.id && (draft.prompt.trim() || draft.cmd.trim() || draft.name.trim())) lp.composeKept = draft;
+  lp.compose = null;
 }
 
 /** The composer drawn whole: when it opens, a menu changes or a recipe fills it — never while a box is typed in, so
