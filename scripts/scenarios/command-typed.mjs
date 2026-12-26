@@ -100,6 +100,39 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`window.peix.xt().hasSelection()`), false);
   await keys('\x03', 1);
 
+  // the keys the board sends itself: ⌘→ leaves the blank as it is, and the next letter is only a letter; a composed @ fills it
+  const board = init =>
+    ctx.evaluate(
+      `document.querySelector('#termBodyB textarea').dispatchEvent(new KeyboardEvent('keydown', ${JSON.stringify({ bubbles: true, cancelable: true, ...init })}))`,
+    );
+
+  for (const [init, then, what] of [
+    [
+      { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, metaKey: true },
+      `'<file name>'/x -l "<other>"X`,
+      'at the end',
+    ],
+    [{ key: '@', code: 'Digit2', keyCode: 50, altKey: true }, 'wc -c @X/x -l "<other>"', 'in the blank’s place'],
+  ]) {
+    await press(1);
+    await ctx.waitFor(`window.peix.xt().getSelection() === "'<file name>'"`, { what: 'the blank selected' });
+    await board(init);
+    ctx.assert.equal(await ctx.evaluate(`window.peix.xt().hasSelection()`), false, 'no longer selected');
+    await ctx.sleep(200);
+    await keys('X', 1);
+    await says(then, what);
+    await keys('\x03', 1);
+    await ctx.sleep(300);
+  }
+
+  // a file dropped on the zsh is typed over it too
+  await press(1);
+  await ctx.waitFor(`window.peix.xt().getSelection() === "'<file name>'"`, { what: 'the blank selected' });
+  await ctx.evaluate(`window.peixDrop(['/tmp/a file.txt'])`);
+  await says(`wc -c '/tmp/a file.txt' /x -l "<other>"`, 'the file in the blank’s place');
+  await keys('\x03', 1);
+  await ctx.sleep(300);
+
   // and run as it is: a wrong name, no redirect
   await press(1);
   await ctx.waitFor(`window.peix.xt().getSelection() === "'<file name>'"`, { what: 'the blank selected again' });

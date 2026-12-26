@@ -28,7 +28,7 @@ function attachPaths(paths) {
 
   if (tm) {
     focusGroup(tm.g);
-    termSend(tm, tm.kind === 'shell' ? `${paths.map(shellWord).join(' ')} ` : text);
+    termSend(tm, tm.kind === 'shell' ? overBlank(tm, `${paths.map(shellWord).join(' ')} `) : text);
     tm.xt.focus();
     return true;
   }

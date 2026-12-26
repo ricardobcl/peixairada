@@ -45,7 +45,7 @@ function ensureXterm(tm) {
 
     if (event.key === 'Enter' && event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
-      if (event.type === 'keydown') termSend(tm, '\x1b\r');
+      if (event.type === 'keydown') termSend(tm, overBlank(tm, '\x1b\r'));
       return false;
     }
 
@@ -58,7 +58,7 @@ function ensureXterm(tm) {
       (ALT_COMPOSES.test(event.code) || ALT_ASCII.test(event.key))
     ) {
       event.preventDefault();
-      if (event.type === 'keydown') termSend(tm, event.key);
+      if (event.type === 'keydown') termSend(tm, overBlank(tm, event.key));
       return false;
     }
 
@@ -72,7 +72,7 @@ function ensureXterm(tm) {
 
     if (edit) {
       event.preventDefault();
-      if (event.type === 'keydown') termSend(tm, edit);
+      if (event.type === 'keydown') termSend(tm, overBlank(tm, edit));
       return false;
     }
 

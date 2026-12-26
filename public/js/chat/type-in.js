@@ -137,6 +137,7 @@ function overBlank(tm, data) {
 
   tm.blank = null;
   if (id !== tm.id) return data;
+  tm.xt.clearSelection(); // xterm's own at a key it sends, not at one the board does
   if (data === '\x7f') return '\x7f'.repeat(word.length);
   return /^(?:[^\x00-\x1f\x7f]|\x1b\[200~)/.test(data) ? '\x7f'.repeat(word.length) + data : data;
 }
