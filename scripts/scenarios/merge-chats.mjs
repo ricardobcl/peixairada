@@ -1,7 +1,7 @@
 // Merge with… (2026-10-31, round XIV's I4): two or more chats into a new one. What this checks: a card's menu opens the
 // picker with that chat taken in, ⏎ takes another in, the first row goes on; the box holds the handoff the server wrote
 // from both transcripts, the folder the first chat's; your words added to it, ⌘⏎ starts a new chat in a drawer with it
-// as its first prompt — the column on it at once —; the old chats stay as they were, each tied to the new one (no word
+// as its first prompt — the column on it at once —, and one refused leaves the box as it was, why said in it —; the old chats stay as they were, each tied to the new one (no word
 // on a card since 2026-12-18), and the new chat's ··· lists where it came from.
 export const meta = { server: true, fake: true, fixture: 'auto' };
 const sid = JSON.stringify;
@@ -77,6 +77,31 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('2-box');
   await ctx.evaluate(`(t => { t.value += '\\n\\nKeep it short.'; })(document.querySelector('#hoText'))`);
+
+  // ---- refused once: the box stays, your words in it ----
+  await ctx.evaluate(`(() => {
+    const real = window.fetch;
+    window.fetch = async (url, options) => {
+      if (!String(url).endsWith('/api/terminals') || options?.method !== 'POST') return real(url, options);
+      window.fetch = real;
+      return new Response(JSON.stringify({ error: 'its folder is not there' }), { status: 409, headers: { 'content-type': 'application/json' } });
+    };
+  })()`);
+
+  await enter('#hoText', ', metaKey: true');
+
+  await ctx.waitFor(`document.querySelector('#hoSay.err')?.textContent === 'its folder is not there'`, {
+    what: 'why it did not start, in the box',
+  });
+
+  ctx.assert.deepEqual(
+    await ctx.evaluate(
+      `[document.querySelector('#handoff').open, document.querySelector('#hoText').value.endsWith('Keep it short.'), document.querySelector('#hoGo').disabled]`,
+    ),
+    [true, true, false],
+    'the box open, your words in it, Start there to press again',
+  );
+
   await enter('#hoText', ', metaKey: true');
 
   // ---- the new chat: a drawer, the handoff its first prompt, tied both ways ----

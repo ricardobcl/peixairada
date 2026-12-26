@@ -145,8 +145,9 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
 // over SSE, at which point the pane switches to it. `task` names a launcher of the folder's Taskfile (newChatIn).
 // `more` (2026-10-31, a merge): `{prompt, from}` — the handoff you started, and the chats it merges — the server picks
 // the new chat's id and says it, so the column opens on it at once. What the server answered once the chat started,
-// else nothing (2026-12-10, for the merge's ticks).
-async function newChat(cwd, task = null, more = null) {
+// else nothing (2026-12-10, for the merge's ticks). `up`, for a box that asked and stays open meanwhile: called once the chat
+// has started, before the column moves; why it did not is then thrown, the box's to say.
+async function newChat(cwd, task = null, more = null, up = null) {
   const words = pick.words; // what the picker was opened with (2026-12-24): the chat's first prompt
 
   pick.words = '';
@@ -173,11 +174,15 @@ async function newChat(cwd, task = null, more = null) {
     );
   } catch (error) {
     // in the column with nothing else in it, never over the transcript of the chat that is open, or behind its drawer
-    if (box?.isConnected || !state.current) {
+    if (box?.isConnected || (!state.current && !up)) {
       $('#log').innerHTML = `<div class="empty">Could not start a chat: ${esc(error.message)}</div>`;
-    } else note($('#shead'), `Could not start a chat in ${folderName(cwd)}: ${error.message}`, true);
+    } else if (!up) note($('#shead'), `Could not start a chat in ${folderName(cwd)}: ${error.message}`, true);
+
+    if (up) throw error;
     return;
   }
+
+  up?.();
 
   // cloned while another chat was opened: the new one is on the list, and the open chat keeps its column and its drawer
   if (box && !box.isConnected) {
@@ -197,6 +202,7 @@ async function newChat(cwd, task = null, more = null) {
   renderBoard();
   attachTerm(curTerm(), started.terminal);
   if (words && task) void extTyped('New chat', started, words, true); // a launcher takes no first prompt
+  saidBack(started.back); // a merged chat's folder that was gone
   if (started.sessionId) openSession(started.sessionId); // an id the board picked: no registry to wait on
   return started;
 }

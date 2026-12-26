@@ -433,6 +433,24 @@ test(
         { what: 'the chat resumed in its tree' },
       );
 
+      // a copy of it and a chat it is merged into start there as well, the tree gone once more
+      const starts = {
+        branch: () => srv.post(`api/sessions/${inTree.id}/branch`, {}),
+        merge: () => srv.post('api/terminals', { cwd: tree, prompt: 'go on', from: [inGone.id, inTree.id] }),
+      };
+
+      for (const [what, ask] of Object.entries(starts)) {
+        for (const id of made.splice(0)) await srv.api(`api/terminals/${id}`, { method: 'DELETE' });
+        await waitFor(async () => !(await sum(inTree.id)).alive, { what: 'nothing running in the tree' });
+        git(repo, 'worktree', 'remove', '--force', tree);
+        const started = await ask();
+
+        assert.equal(started.status, 201, `${what}: ${JSON.stringify(started.body)}`);
+        made.push(started.body.terminal.id);
+        assert.deepEqual([started.body.back?.made, started.body.back?.cwd], [true, tree], what);
+        assert.equal((await sum(started.body.sessionId)).cwd, tree);
+      }
+
       assert.match(srv.logText(), /worktrees\/lunch is gone — its worktree made again, on lunch/);
       const goneResume = await srv.post(`api/sessions/${inGone.id}/terminal`, { cols: 100, rows: 30 });
 

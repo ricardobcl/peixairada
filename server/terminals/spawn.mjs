@@ -289,6 +289,7 @@ async function startTerm({
   prompt = null,
   newId = null,
   fork = null,
+  of = null,
   attach = null,
   claudePid = null,
   agent = null,
@@ -334,9 +335,11 @@ async function startTerm({
   // a chat's own folder gone from a repo that is there is put back, or the chat starts in what is left of it (2026-10-19)
   let back = null;
 
-  const chat = sessionId && sessions.get(sessionId);
+  const whose = sessionId || fork || of; // `of`: the chat a new one takes its folder from
 
-  if (sessionId && !existsSync(cwd) && !cloneUnder(cwd) && !cloneFor(cwd, chat?.startedIn)) {
+  const chat = whose && sessions.get(whose);
+
+  if (whose && !existsSync(cwd) && !cloneUnder(cwd) && !cloneFor(cwd, chat?.startedIn)) {
     back = await putBack(cwd, chat);
 
     if (back) {

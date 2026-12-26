@@ -17,7 +17,8 @@ async function branchChat(session) {
   await openSession(result.sessionId);
 
   if (state.current === result.sessionId) {
-    note($('#shead'), `A branch of “${session.title}” — that one goes on as it was`);
+    if (result.back) saidBack(result.back);
+    else note($('#shead'), `A branch of “${session.title}” — that one goes on as it was`);
   }
 }
 
@@ -108,29 +109,36 @@ async function sendTo(s0, text) {
 
 /** What the box asks for, done: the box shut once it is, or why not said in it, over your words. You can shut it, or open
  *  it for another chat, while a drawer comes up: it is then no longer this ask's to shut, and a failure is a note, your
- *  words kept for the next time you open it for the same. Whether it was done. */
+ *  words kept for the next time you open it for the same. `ask` gets the words, and `done`, for one that is as good as
+ *  done before it ends: the words are where they go, and the box is shut. Whether it was done. */
 async function hoAsk(saying, about, ask) {
   const { gen } = ho;
   const key = hoKey();
   const text = $('#hoText').value;
   const mine = () => gen === ho.gen && $('#handoff').open;
+  let landed = false;
+
+  const done = () => {
+    landed = true;
+    if (mine()) $('#handoff').close();
+  };
 
   ho.busy = true;
   $('#hoGo').disabled = true;
   hoSay(saying);
 
   try {
-    await ask(text);
-    if (mine()) $('#handoff').close();
+    await ask(text, done);
+    done();
     return true;
   } catch (error) {
     if (mine()) hoSay(error.message, true);
     else {
-      ho.kept.set(key, text);
+      if (!landed) ho.kept.set(key, text);
 
       note(
         $('#handoff').open ? $('#hoTitle') : hoCard(about),
-        `To “${about.title}”: ${error.message} — your words are back when you open its box again`,
+        `${about ? `To “${about.title}”: ` : ''}${error.message}${landed ? '' : ' — your words are back when you open its box again'}`,
         true,
       );
     }
@@ -144,7 +152,8 @@ async function hoAsk(saying, about, ask) {
   }
 }
 
-const hoCard = session => document.querySelector(`#slist > .card[data-id="${CSS.escape(session.id)}"]`) || $('#shead');
+const hoCard = session =>
+  (session && document.querySelector(`#slist > .card[data-id="${CSS.escape(session.id)}"]`)) || $('#shead');
 
 async function hoGo() {
   if (ho.busy || $('#hoText').disabled) return;
@@ -156,17 +165,20 @@ async function hoGo() {
     const cwd = $('#hoCwd').value;
     const from = ho.ids.slice();
 
-    $('#handoff').close();
-    if (await newChat(cwd, null, { prompt: text, from })) mergedDone(from);
-    return;
+    return hoAsk('Starting it…', null, async (words, done) => {
+      await newChat(cwd, null, { prompt: words, from }, done);
+      mergedDone(from);
+    });
   }
 
   if (ho.mode === 'fold') {
     const [source, target] = ho.ids.map(id => state.sessions.get(id));
 
     if (!source || !target) return hoSay('A chat of the two is gone from the board', true);
-    $('#handoff').close();
-    return foldGo(source, target, text).catch(error => note($('#shead'), error.message, true));
+
+    return hoAsk(drawerOf(target) ? 'Typing it in…' : 'Opening its drawer…', target, (words, done) =>
+      foldGo(source, target, words, done),
+    );
   }
 
   const session = state.sessions.get(ho.ids[0]);

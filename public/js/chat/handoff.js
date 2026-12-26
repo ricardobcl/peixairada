@@ -185,8 +185,13 @@ async function hoFill(gen, kind) {
   const textArea = $('#hoText');
 
   $('#hoGo').disabled = true; // nothing to confirm until it is there to read (2026-11-02)
+  const kept = ho.kept.get(hoKey()); // yours from the last time, which came to nothing
+
+  ho.kept.delete(hoKey());
 
   try {
+    if (kept) return void (textArea.value = kept);
+
     const data = await api(
       'GET',
       `/api/handoff?kind=${kind}&ids=${ho.ids
@@ -263,8 +268,9 @@ async function foldOpen(source, target) {
   await hoFill(gen, 'fold');
 }
 
-/** The fold itself: the chat it goes into opened, its drawer up, the words typed unsent; then the tie and the tick. */
-async function foldGo(a0, b0, text) {
+/** The fold itself: the chat it goes into opened, its drawer up, the words typed unsent (`typed` told); then the tie and
+ *  the tick. */
+async function foldGo(a0, b0, text, typed) {
   const source = state.sessions.get(a0.id) || a0;
   const no = foldFromWhy(source) || sendWhy(state.sessions.get(b0.id) || b0);
 
@@ -274,6 +280,7 @@ async function foldGo(a0, b0, text) {
 
   if (!drawerOf(target)) {
     await termAction(target);
+    if (drawer.err && state.current === target.id) throw new Error(`“${target.title}” did not come up: ${drawer.err}`);
 
     if (!(await drawerReady(target.id))) {
       throw new Error(`“${target.title}” did not come up — nothing typed, “${source.title}” as it was`);
@@ -287,6 +294,7 @@ async function foldGo(a0, b0, text) {
   const unt = await drawerType(state.sessions.get(target.id) || target, text, false);
 
   if (unt) throw new Error(`Not typed into “${target.title}”: ${unt} — “${source.title}” as it was`);
+  typed();
   if (state.current === target.id) focusTerm();
   await api('POST', `/api/sessions/${source.id}/fold`, { into: target.id });
   // for good (2026-12-10): its work, PRs and all, goes on in the other — a move on one of them brought it back

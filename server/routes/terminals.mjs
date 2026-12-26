@@ -246,13 +246,15 @@ export async function terminalRoutes(req, res, url, path) {
     const newId = randomUUID();
 
     placeholder(newId, cwd);
-    const result = await spawnTerm({ cwd, cols: body.cols, rows: body.rows, prompt, newId, agent });
+    const of = from.find(id => cwd === (sessions.get(id).live?.cwd || sessions.get(id).cwd)) || null; // whose folder it is
+    const result = await spawnTerm({ cwd, cols: body.cols, rows: body.rows, prompt, newId, agent, of });
 
     if (result.code !== 201) {
       sessions.delete(newId);
       return json(res, result.code, result);
     }
 
+    if ('back' in result) sessions.get(newId).cwd = result.back.cwd;
     for (const id of from) addLink('merge', id, newId);
     return json(res, result.code, { ...result, sessionId: newId });
   }
@@ -338,6 +340,7 @@ export async function terminalRoutes(req, res, url, path) {
       return json(res, result.code, result);
     }
 
+    if ('back' in result) sessions.get(newId).cwd = result.back.cwd;
     addLink('branch', session.id, newId);
     return json(res, result.code, { ...result, sessionId: newId });
   }
