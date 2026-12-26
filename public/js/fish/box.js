@@ -1,7 +1,8 @@
 // ---- the fish's box (2026-12-24) --------------------------------------------------------------------------------------
 // Over the list's foot, the list's width and at most half its height: the chat beside it is never covered. It opens at
 // once with the keys in it, on what waits, and under that is your one lasting talk with it (talk.js). Esc, its × or a
-// press elsewhere puts it away and gives the keys back to what had them; what you were writing stays in it.
+// press elsewhere puts it away and gives the keys back to what had them, and so does a key that takes them elsewhere;
+// what you were writing stays in it.
 const FISH_EDGE = 8;
 
 const fishBox = $('#fishBox');
@@ -198,6 +199,12 @@ document.addEventListener(
   },
   true,
 );
+
+// …nor does it stay up once the keys went elsewhere by themselves: a hotkey, a chat opened. A dialog may give them back.
+document.addEventListener('focusin', event => {
+  if (!fishy.open || /** @type {Element} */ (event.target).closest('#fishBox, .fhit, [data-fish], dialog')) return;
+  fishShut(false);
+});
 
 // ---- Settings › General › The fish -----------------------------------------------------------------------------------
 function fishSetDraw() {

@@ -146,6 +146,34 @@ export default async function (ctx) {
   await act('shut');
   assert.equal(await open(), false, 'its ×');
 
+  // …a key that takes them elsewhere puts it away too, what you wrote kept; a dialog gives them back to it
+  const hotkey = async letter => {
+    const more = {
+      key: letter.toLowerCase(),
+      code: `Key${letter}`,
+      windowsVirtualKeyCode: letter.charCodeAt(0),
+      modifiers: 5,
+    };
+
+    await ctx.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...more });
+    await ctx.send('Input.dispatchKeyEvent', { type: 'keyUp', ...more });
+  };
+
+  await click('.fishseg');
+  await ctx.send('Input.insertText', { text: 'half a word' });
+  await hotkey('K');
+  await ctx.waitFor(`document.querySelector('dialog[open]')`, { what: 'the picker' });
+  await press('Escape');
+  await ctx.waitFor(`!document.querySelector('dialog[open]')`, { what: 'it gone' });
+  assert.equal(await open(), true, 'a dialog over it leaves it');
+  assert.equal(await focus(), 'fishAsk');
+  await hotkey('Y');
+  await ctx.waitFor(`document.querySelector('#main').classList.contains('prs')`, { what: 'PRs' });
+  await ctx.waitFor(`document.querySelector('#fishBox').hidden`, { what: 'the box put away' });
+  await press('Escape');
+  await ctx.waitFor(`!document.querySelector('#main').classList.contains('prs')`, { what: 'PRs left' });
+  await run(`document.querySelector('#fishAsk').value = ''`);
+
   // ---- Never for PRs, and its undo
   await click('.fishseg');
   await act('never');
