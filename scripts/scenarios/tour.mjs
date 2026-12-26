@@ -227,7 +227,7 @@ export default async function (ctx) {
   );
 
   ctx.assert.ok(
-    by('new').shut && by('new').pic.includes('＋ new chat on a new branch'),
+    by('new').shut && by('new').pic.includes('＋ new chat in a new worktree'),
     'a new chat: no part, a picker drawn small',
   );
 

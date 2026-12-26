@@ -63,7 +63,7 @@ const TOUR = [
     at: () => ($('#slist > .card') ? $('#slist') : $('#sessions')),
     title: 'The one waiting for you is on top',
     text: () =>
-      `${prefs.listHidden ? 'Hidden for now — <kbd>⌥⌘B</kbd>, or the rail’s list switch, brings it back. ' : $('#slist > .card') ? '' : 'Empty for now — <kbd>⌥⌘N</kbd> starts a chat. '}Every chat sorts into lanes by what it needs: <b>Asking you</b>, <b>Clauding</b>, <b>Ready</b>, then <b>Idle</b> and <b>Done</b>, folded. In each lane the newest word leads; a lane’s head folds it.`,
+      `${prefs.listHidden ? 'Hidden for now — <kbd>⌥⌘B</kbd>, or the rail’s list switch, brings it back. ' : $('#slist > .card') ? '' : 'Empty for now — <kbd>⌥⌘N</kbd> starts a chat. '}Every chat sorts into lanes by what it needs: <b>Asking you</b>, <b>Clauding</b>, <b>Watching</b>, <b>Ready</b>, then <b>Idle</b> and <b>Done</b>, folded. In each lane the newest word leads; a lane’s head folds it.`,
   },
   {
     id: 'card',
@@ -71,7 +71,7 @@ const TOUR = [
     at: tourCard,
     title: 'A card is a chat',
     text: () =>
-      'Its edge says what it is doing without opening it: a light running round while Claude works, a slow one while a monitor watches, red pings while it asks you something. Its PRs sit at the top right. <b>✓</b> ticks it done; a right-click has the rest.',
+      'You see what it is doing without opening it: its glyph turns while Claude works, a light goes slowly round the card while a monitor watches, its edge pings red while it asks you something. Its PRs sit at the top right. <b>✓</b> ticks it done; a right-click has the rest.',
   },
   {
     id: 'rail',
@@ -79,7 +79,7 @@ const TOUR = [
     at: () => onScreen($('#rail')),
     title: 'Places, down the left',
     text: () =>
-      'The fish on top is <b>Home</b> — what wants you; it turns belly-up while the server is not answering —, then every chat, <b>PRs</b> (<kbd>⌥⌘Y</kbd>), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place), the list (<kbd>⌥⌘B</kbd>) and the properties, and at the foot <kbd>⌥⌘L</kbd> and the settings, About their last part.',
+      'The fish on top is <b>Home</b> — what wants you; it turns belly-up while the server is not answering —, then every chat, <b>PRs</b> (<kbd>⌥⌘Y</kbd>), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place) and the list (<kbd>⌥⌘B</kbd>), and at the foot <kbd>⌥⌘L</kbd> and the settings, About their last part.',
   },
   {
     id: 'find',
@@ -94,9 +94,9 @@ const TOUR = [
     mid: true,
     title: 'A new chat, anywhere',
     text: () =>
-      '<kbd>⌥⌘N</kbd> asks where — nowhere in particular, the project in view, another, any repo in your folders, or one to clone — then offers its open chats, or a new one: in the folder, or <b>on a new branch</b>, in a worktree of its own. Claude starts in a terminal on the board, and the chat has its card at once. <kbd>⌥⌘O</kbd> goes straight to your quick project.',
+      '<kbd>⌥⌘N</kbd> asks where — nowhere in particular, the project in view, another, any repo in your folders, or one to clone — then offers its open chats, or a new one: in the folder, or <b>in a new worktree</b>, on a branch of its own. Claude starts in a terminal on the board, and the chat has its card at once. <kbd>⌥⌘O</kbd> goes straight to your quick project.',
     pic: () =>
-      `<div class="tmock"><div class="hd"><kbd>⌥⌘N</kbd> › widgets</div><div class="r on">＋ new chat</div><div class="r">＋ new chat on a new branch<small>a worktree</small></div><div class="r"><i style="--c: var(--idle)"></i>Fix the checkout retry<small>ready</small></div><div class="r"><i style="--c: var(--working)"></i>Bump the SDK<small>clauding</small></div></div>`,
+      `<div class="tmock"><div class="hd"><kbd>⌥⌘N</kbd> › widgets</div><div class="r on">＋ new chat</div><div class="r">＋ new chat in a new worktree<small>a branch of its own</small></div><div class="r"><i style="--c: var(--idle)"></i>Fix the checkout retry<small>ready</small></div><div class="r"><i style="--c: var(--working)"></i>Bump the SDK<small>clauding</small></div></div>`,
   },
   {
     id: 'chat',
@@ -217,7 +217,7 @@ const TOUR = [
     at: () => onScreen($('#sbar')),
     title: 'The machine, at the foot',
     text: () =>
-      'On the left what waits on you: who is asking — a click lists them, longest wait first — and the quiet you are in, notifications off, fishing or Focus. Then the people on your chats’ PRs — GitHub’s mark unfolds their faces, and a face narrows the list to that person’s chats — and the fish, which swims faster the more Claude is at work, and answers questions about the board once Settings, General has it on. On the right the machine: a clone or an update under way, the Mac’s CPU and memory, your plan’s limits window by window, the cup that keeps the Mac awake, and the clock.',
+      'On the left what waits on you: who is asking — a click lists them, longest wait first — and the quiet you are in: notifications off, or gone fishing. Then the people on your chats’ PRs — GitHub’s mark unfolds their faces, and a face narrows the list to that person’s chats — and the fish, which swims faster the more Claude is at work, and answers questions about the board once Settings, General has it on. On the right the machine: a clone or an update under way, the Mac’s CPU and memory, your plan’s limits window by window, the cup that keeps the Mac awake, and the clock.',
   },
   {
     id: 'keys',

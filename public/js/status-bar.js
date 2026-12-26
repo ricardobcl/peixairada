@@ -615,8 +615,8 @@ setInterval(() => {
 
 // A mute shows (2026-11-01, round XIX's S7; an inhibit must be unmistakable, as the FAA has it), and every quiet with it
 // (2026-12-14, the proposal's quiet): one chip, right after the questions, for whatever keeps the board from calling you
-// — notifications off (a slash through the menu bar's fish too), gone fishing (its sign stays in the lane), Focus —,
-// the strongest named, the others counted and in its tooltip. A click ends the one it names, as each ends anywhere.
+// — notifications off (a slash through the menu bar's fish too), or gone fishing (its sign stays in the lane) —,
+// the stronger named, the other counted and in its tooltip. A click ends the one it names, as each ends anywhere.
 // Notifications off says how long past the first hour and nods once as each hour turns, so one left on by accident
 // gets noticed.
 const QUIET = {
