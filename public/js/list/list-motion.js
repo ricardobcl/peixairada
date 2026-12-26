@@ -165,9 +165,10 @@ const setHtml = (el, html) => {
 };
 
 /** setHtml a child at a time (2026-10-14): `htmls` are the box's children, each one element's markup; a child whose
- *  markup is what it was keeps its node, so a line that moves on its own redraws nothing beside it. */
+ *  markup is what it was keeps its node, so a line that moves on its own redraws nothing beside it. Whether any was new. */
 function setKids(el, htmls) {
   const tpl = document.createElement('template');
+  let drew = el.children.length > htmls.length;
 
   htmls.forEach((html, index) => {
     const child = el.children[index];
@@ -177,11 +178,13 @@ function setKids(el, htmls) {
     const node = tpl.content.firstElementChild;
 
     node._drawn = html;
+    drew = true;
     if (child) child.replaceWith(node);
     else el.append(node);
   });
 
   while (el.children.length > htmls.length) el.lastElementChild.remove();
+  return drew;
 }
 
 const OTHERS_SQUARES = 8;

@@ -374,7 +374,11 @@ const tvLaneHtml = (lanes, cells) =>
     })
     .join('');
 
-const tvHm = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+// one formatter a drawing, for its hundreds of rows: a toLocaleTimeString each was 7 ms of it in WebKit
+const tvHm = ms => {
+  tv.clock ||= new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
+  return Number.isFinite(ms) ? tv.clock.format(ms) : '';
+};
 
 const tvWork = ms =>
   ms < 60_000
@@ -787,6 +791,7 @@ function renderTimeline(session) {
     tv.bar = tabBar(el.querySelector('.tvbar'), {}, 'timeline');
   }
 
+  tv.clock = null; // the Mac's time zone, as it is now
   const model = tvModel(session);
   const sc = tvScope(session, model);
   const rows = tvRows(session, model, sc);
@@ -807,34 +812,38 @@ function renderTimeline(session) {
     ),
   );
 
-  let html = '';
+  const htmls = []; // a row each: a step of the chat draws the last one or two, not the hundreds before them
   let day = null;
 
   rows.forEach((row, index) => {
     const rowDay = dayOf(row.ms);
 
     if (rowDay !== day && (day !== null || rowDay !== 'Today')) {
-      html += `<div class="tvday"><b>${esc(rowDay)}</b></div>`;
+      htmls.push(`<div class="tvday"><b>${esc(rowDay)}</b></div>`);
     }
 
     day = rowDay;
-    html += tvRowHtml(session, model, sc, row, tvLaneHtml(lanes, cells[index]), faces);
+    htmls.push(tvRowHtml(session, model, sc, row, tvLaneHtml(lanes, cells[index]), faces));
   });
 
   if (!rows.length) {
-    html = `<div class="tvnone">${!sc.you && !sc.claude && !sc.on.size ? 'Nothing in the narrow — ⌥-click a chip for everything in play' : model.turns.length || model.prs.length ? 'Nothing here yet' : 'No messages yet'}</div>`;
+    htmls.push(
+      `<div class="tvnone">${!sc.you && !sc.claude && !sc.on.size ? 'Nothing in the narrow — ⌥-click a chip for everything in play' : model.turns.length || model.prs.length ? 'Nothing here yet' : 'No messages yet'}</div>`,
+    );
   }
 
   // a ledger that let its oldest go (it keeps 150 a PR): the rest is GitHub's
   const old = model.prs.filter(pr => sc.on.has(pr.url) && model.led.get(pr.url)?.older);
 
   if (old.length) {
-    html = `<div class="tvold">${old.map(pr => `<button type="button" class="tvgh" data-u="${esc(pr.url)}">older on ${pchip(session, pr)} — on GitHub ↗</button>`).join('')}</div>${
-      html
-    }`;
+    htmls.unshift(
+      `<div class="tvold">${old.map(pr => `<button type="button" class="tvgh" data-u="${esc(pr.url)}">older on ${pchip(session, pr)} — on GitHub ↗</button>`).join('')}</div>`,
+    );
   }
 
-  html += tvNowHtml(session, model, sc);
+  const now = tvNowHtml(session, model, sc);
+
+  if (now) htmls.push(now);
 
   const list = el.querySelector('.tvl');
   const lw = `${Math.max(1, lanes.length) * 14}px`;
@@ -844,7 +853,7 @@ function renderTimeline(session) {
 
   if (list.style.getPropertyValue('--lw') !== lw) list.style.setProperty('--lw', lw);
 
-  if (setHtml(list, html) || list._sid !== session.id) {
+  if (setKids(list, htmls) || list._sid !== session.id) {
     fillAges(list);
     if (stick) list.scrollTop = list.scrollHeight;
     else if (lit) tvLight(list, lit);

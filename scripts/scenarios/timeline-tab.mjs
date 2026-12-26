@@ -6,7 +6,7 @@
 // the column; the rows — your prompts, each turn as one line with what it did to a PR, the PRs' events between them —
 // in order with a lane per PR in play (the merged one only mentioned stays out); the Now bar; a turn clicked shows it
 // in the transcript in the other half.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -770,5 +770,20 @@ export default async function (ctx) {
 
   await ctx.shot('3-narrow');
   await ctx.send('Emulation.clearDeviceMetricsOverride');
+
+  // what comes in draws from the chat's last line on, whose lane goes on down: the rows before it are those that were there
+  await ctx.evaluate(
+    `{ const all = [...document.querySelectorAll('#tv .tvr')]; window.rowsWere = all.slice(0, all.findLastIndex(row => row.matches('.cl'))); }`,
+  );
+
+  you((now - Date.now()) / 60_000, `What is left on ${PR(482)}?`);
+  appendFileSync(join(dir, `${id}.jsonl`), `${JSON.stringify(lines.at(-1))}\n`);
+  await until(`/What is left/.test([...document.querySelectorAll('#tv .tvr.you')].at(-1)?.textContent)`, 'its row');
+
+  out.kept = await ctx
+    .evaluate(`JSON.stringify([window.rowsWere.length, window.rowsWere.filter(row => row.isConnected).length])`)
+    .then(JSON.parse);
+
+  assert.ok(out.kept[0] > 2 && out.kept[1] === out.kept[0], `the rows before it stay: ${out.kept}`);
   return out;
 }
