@@ -168,8 +168,10 @@ test(
       assert.deepEqual(
         [meanwhile.status, meanwhile.body.clone?.ref],
         [409, 'acme/widgets'],
-        "the folder is there from git's first moment, and still not a checkout: the spawn waits on the clone",
+        'the spawn waits on the clone',
       );
+
+      assert.ok(!existsSync(join(root, 'widgets')), 'nothing by its name till it is whole');
 
       const [ra, rb] = await Promise.all([firstClone, secondClone]);
 
@@ -218,6 +220,31 @@ test(
       );
 
       assert.ok(!existsSync(join(root, 'no-such-repo')), 'nothing left behind');
+
+      // a folder somebody else makes while git runs is theirs, whether the clone would have gone well or not (2026-12-26)
+      for (const [name, error] of /** @type {[string, RegExp][]} */ ([
+        ['gadgets', /^not moved to .*gadgets: something is there since$/],
+        ['no-such-late', /Could not resolve to a Repository/],
+      ])) {
+        const asked = srv.post('api/clone', { name });
+
+        await waitFor(() => readdirSync(root).some(entry => entry.startsWith(`.${name}.cloning-`)), {
+          what: `${name} cloning`,
+        });
+
+        mkdirSync(join(root, name));
+        writeFileSync(join(root, name, 'notes.md'), 'mine\n');
+        const { status, body } = await asked;
+
+        assert.deepEqual([status, readdirSync(join(root, name))], [502, ['notes.md']]);
+        assert.match(body.error, error);
+      }
+
+      assert.deepEqual(
+        readdirSync(root).filter(entry => entry.startsWith('.')),
+        [],
+        'no folder of the clones’ own left',
+      );
 
       await waitFor(() => events.some(event => event.ref === 'acme/no-such-repo' && event.done && event.error), {
         what: 'the failure said on the stream',

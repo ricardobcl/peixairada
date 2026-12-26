@@ -1,13 +1,13 @@
 // The roots' folders: where the repos live, the first run's guess at them, and cloning one that is not there
 // yet.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { findBin } from './bins.mjs';
 import { gitTopOf } from './drift.mjs';
 import { WT_IN } from './sessions.mjs';
-import { boardConfig } from './setup.mjs';
+import { boardConfig, tildePath } from './setup.mjs';
 import { broadcast } from './sse.mjs';
 import { sessions } from './state.mjs';
 import { termEnv } from './terminals/terms.mjs';
@@ -247,9 +247,10 @@ export async function putBack(cwd, session) {
   return { cwd: at, tree: restored.path, branch: restored.branch, made: restored.made };
 }
 
-// The clones under way, by the folder each is cloning into (2026-10-09): a second ask for one joins it — the folder is
-// there from git's first moment, and was "already there" to a second ask, which started claude in half a checkout —
-// and git's own progress (`--progress`: it writes none into a pipe otherwise) goes out as `clone` events, the page's
+// The clones under way, by the folder each is for (2026-10-09): a second ask for one joins it. Each is made in a hidden
+// folder of its own beside it, moved to its name once git is done (2026-12-26): a checkout by its name is a whole one,
+// whatever ended the server meanwhile, and a clone that failed removes that folder alone, never one made under the name
+// while git ran. Git's own progress (`--progress`: it writes none into a pipe otherwise) goes out as `clone` events, the page's
 // bar. The phases are weighted into one number: receiving the objects is most of a clone.
 export const clones = new Map(); // dir → { ref, dir, phase, percent, at, waiters }
 export const cloneUnder = cwd => [...clones.keys()].some(dir => cwd === dir || cwd.startsWith(dir + sep));
@@ -283,8 +284,7 @@ function cloneProgress(clone, chunk) {
 /** `gh repo clone <org>/<name>` into a root — gh because it is already how the board asks GitHub about PRs, it knows
  *  the account's protocol, and it says plainly when there is no such repo. `rootDir` names the root; without it, the
  *  one root with an org, if there is only one. A folder that is already there is handed back as it is (the page
- *  carries straight on into the new-chat flow with it); a clone that failed leaves nothing behind, so the next try is
- *  not told the folder exists. */
+ *  carries straight on into the new-chat flow with it); a clone that failed leaves nothing of its own behind. */
 export function cloneRepo(name, rootDir, done) {
   if (!REPO_NAME.test(name || '')) return done({ code: 400, error: `"${name}" is not a repository name` });
   const roots = boardConfig().roots.filter(entry => entry.org);
@@ -316,11 +316,16 @@ export function cloneRepo(name, rootDir, done) {
 
   if (!bin) return done({ code: 503, error: 'gh not found — set GH_BIN to its path, or clone it by hand' });
 
+  let own;
+
   try {
     mkdirSync(root.dir, { recursive: true });
+    own = mkdtempSync(join(root.dir, `.${name}.cloning-`));
   } catch (error) {
     return done({ code: 500, error: `${root.dir}: ${error.message}` });
   }
+
+  const making = join(own, name);
 
   console.log(`[peixairada] clone ${ref} → ${cwd}`);
   const clone = { ref, dir: cwd, phase: null, percent: 0, at: 0, waiters: [done] };
@@ -343,28 +348,37 @@ export function cloneRepo(name, rootDir, done) {
 
   const child = execFile(
     bin,
-    ['repo', 'clone', ref, cwd, '--', '--progress'],
+    ['repo', 'clone', ref, making, '--', '--progress'],
     { cwd: root.dir, env: termEnv(), timeout: CLONE_MS, maxBuffer: 16e6 },
     (err, _out, stderr) => {
-      if (!err) {
+      let taken = null;
+
+      try {
+        if (!err) renameSync(making, cwd); // refused over a file, or a folder with anything in it
+      } catch (error) {
+        taken = `not moved to ${tildePath(cwd)}: ${existsSync(cwd) ? 'something is there since' : error.message}`;
+      }
+
+      try {
+        rmSync(own, { recursive: true, force: true });
+      } catch (error) {
+        console.error(`[peixairada] clone ${ref}: ${own} left behind — ${error.message}`);
+      }
+
+      if (!err && !taken) {
         console.log(`[peixairada] cloned ${ref}`);
         return finish({ code: 200, cwd, cloned: true });
       }
 
-      // half a checkout is no checkout: the next try clones again
-      try {
-        if (existsSync(cwd)) rmSync(cwd, { recursive: true, force: true });
-      } catch (error) {
-        console.error(`[peixairada] clone ${ref}: half a checkout left in ${cwd} — ${error.message}`);
-      }
-
       // execFile's callback error carries no output of its own: gh says why on stderr ("could not find any repository…").
       const why =
+        taken ||
         String(stderr || err.message)
           .split(/[\r\n]+/)
           .map(line => line.trim())
           .filter(line => line && !/^(?:remote: )?[A-Z][a-z]+(?: [a-z]+)?:\s+\d+%/.test(line))
-          .pop() || 'clone failed';
+          .pop() ||
+        'clone failed';
 
       console.error(`[peixairada] clone ${ref}: ${why}`);
       finish({ code: 502, error: why });
