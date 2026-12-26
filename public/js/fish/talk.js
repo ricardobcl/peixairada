@@ -66,20 +66,25 @@ function fishAnswered() {
 
 const FISH_TRIES = ['Who is waiting on me?', 'What should I look at first?', 'Where do I change what rings?'];
 
+/** A chat by the title its card has: its Claude is told of none that is only your own words. */
+const fishChatName = (id, name) => state.sessions.get(id)?.title || name;
+
 function fishMsgHtml(one) {
   const { show, propose } = one;
 
   const go = show
-    ? `<button type="button" class="fbgo" data-fb="go" data-kind="${esc(show.kind)}" data-id="${esc(show.id)}">Open ${esc(show.name)}</button>`
+    ? `<button type="button" class="fbgo" data-fb="go" data-kind="${esc(show.kind)}" data-id="${esc(show.id)}">Open ${esc(show.kind === 'chat' ? fishChatName(show.id, show.name) : show.name)}</button>`
     : '';
 
   return `<div class="fbm ${one.role}${one.bad ? ' bad' : ''}" data-msg="${esc(one.id)}"><p>${esc(one.text)}</p>${propose ? fishProposeHtml(one) : go}</div>`;
 }
 
 function fishProposeHtml({ id, propose }) {
+  const chat = esc(fishChatName(propose.chat, propose.name));
+
   const to =
     propose.end !== 'started' && propose.chat
-      ? `To “${esc(propose.name)}”${propose.where ? ` in ${esc(propose.where)}` : ''}`
+      ? `To “${chat}”${propose.where ? ` in ${esc(propose.where)}` : ''}`
       : `A new chat${propose.name ? ` in ${esc(propose.name)}` : ', in no folder'}`;
 
   const path = propose.cwd || state.sessions.get(propose.chat)?.cwd || '';
@@ -93,7 +98,7 @@ function fishProposeHtml({ id, propose }) {
     : no && `Not sent: ${no.why}`;
 
   const go = propose.chat
-    ? `Send ${no?.now ? 'anyway ' : ''}to “${esc(propose.name)}”`
+    ? `Send ${no?.now ? 'anyway ' : ''}to “${chat}”`
     : `Start it${propose.name ? ` in ${esc(propose.name)}` : ''}`;
 
   const open = (propose.end ? propose.end !== 'dropped' : no?.now)

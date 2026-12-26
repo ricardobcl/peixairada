@@ -266,6 +266,13 @@ export default async function (ctx) {
   await answered('It would be this.');
   assert.match(await text(`#fishBox ${last} .no`), /^It begins with “!”/);
 
+  assert.ok(
+    await run(
+      `(said => [...document.querySelectorAll('#slist > .card')].some(card => said.startsWith('To “' + window.peix.session(card.dataset.id).title + '” in ')))(document.querySelector('#fishBox ${last} .fbp b').textContent)`,
+    ),
+    'a chat goes by its card’s title, one that is only your first words too',
+  );
+
   assert.deepEqual(
     JSON.parse(
       await run(`JSON.stringify([...document.querySelectorAll('#fishBox ${last} .btn')].map(btn => btn.textContent))`),
