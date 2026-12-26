@@ -748,7 +748,8 @@ export function copySkill(fromDir, cwd) {
 
   if (sizeOf(skill.dir) > COPY_MAX) return { code: 413, error: 'over 20 MB: copy it by hand' };
   mkdirSync(dirname(dir), { recursive: true });
-  cpSync(skill.dir, dir, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
+  // one that is a link to its folder: the folder, not the link, which is of use on this Mac alone (2026-12-26)
+  cpSync(realpathSync(skill.dir), dir, { recursive: true, errorOnExist: true, force: false, verbatimSymlinks: true });
   return { code: 201, dir, name: skill.name };
 }
 

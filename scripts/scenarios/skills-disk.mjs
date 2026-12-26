@@ -1,8 +1,9 @@
 // Skills against what is on disk, and its box (2026-12-26). What this checks: a skill's page and an agent's are read
 // again as Skills opens, so a chat that rewrote the file meanwhile shows in its text, its header and its files; the
 // box's best match leads, its group too, and ⏎ opens it; accents don't count, there or in the chat picker; what is typed
-// while a save is on its way is still to save.
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+// while a save is on its way is still to save; the New skill box names the project it writes in, one taken off the list
+// too, and keeps the name typed as you choose where.
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 import { makeFixture } from '../fixture.mjs';
@@ -171,6 +172,44 @@ export default async function (ctx) {
   );
 
   await run(`document.querySelector('#pick').close()`);
+
+  // ---- a new one, from a chat whose project was taken off the list ----
+  const chat = await run(
+    `window.peix.sessions().find(session => session.cwd === ${JSON.stringify(repo)} && /cart/.test(session.title || '')).id`,
+  );
+
+  await ctx.openChat(chat);
+  await ctx.key('KeyN');
+  await ctx.waitFor(`!!document.querySelector('#picklist .pkx[data-key="${repo}"]')`, { what: 'its project’s ×' });
+  await press(`#picklist .pkx[data-key="${repo}"]`);
+  await ctx.waitFor(`!document.querySelector('#picklist .pkx[data-key="${repo}"]')`, { what: 'it, off the list' });
+  await run(`document.querySelector('#pick').close()`);
+  await toggle(true);
+  await press('#skNew');
+  await press('#sknew [data-mode="blank"]');
+  ctx.assert.equal(await run(`document.querySelector('#sknewdir').value`), repo, 'where it goes');
+  await ctx.fill('#sknewname', 'where-am-i');
+  await ctx.fill('#sknewdesc', 'Says where it is');
+  await press('#sknew [data-where="yours"]');
+  await press('#sknew [data-mode="describe"]');
+  await press('#sknew [data-mode="blank"]');
+  await press('#sknew [data-where="project"]');
+
+  ctx.assert.deepEqual(
+    await run(`['#sknewname', '#sknewdesc', '#sknewdir'].map(sel => document.querySelector(sel).value)`),
+    ['where-am-i', 'Says where it is', repo],
+    'what was typed, kept',
+  );
+
+  await ctx.settle();
+  await ctx.shot('new');
+  await press('#sknewgo');
+  await waitFor(() => existsSync(join(skill('where-am-i'), 'SKILL.md')), { what: 'it, where the box said' });
+  await ctx.waitFor(`!document.querySelector('#sknew').open`, { what: 'the box gone' });
+  await press('#skNew');
+  await press('#sknew [data-mode="blank"]');
+  ctx.assert.equal(await run(`document.querySelector('#sknewname').value`), '', 'the next one has no name yet');
+  await run(`document.querySelector('#sknew').close()`);
 
   return { ok: true };
 }

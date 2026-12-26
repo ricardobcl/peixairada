@@ -7,7 +7,17 @@
 // folder not on the board), a skill begun, a copy. The marketplaces' offer from their clones.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir } from '../lib/testserver.mjs';
 import { makeFixture, skillLines, skillListingLine } from '../scripts/fixture.mjs';
@@ -415,6 +425,23 @@ test(
         404,
         'only a skill the board knows',
       );
+
+      // one that is a link to its folder: its files, and a link inside it as it is
+      const away = join(tmpDir(), 'linked');
+
+      mkdirSync(away, { recursive: true });
+      writeFileSync(join(away, 'SKILL.md'), '---\nname: linked\ndescription: Kept elsewhere\n---\n\n# Linked\n');
+      writeFileSync(join(away, 'steps.md'), 'one\n');
+      symlinkSync('steps.md', join(away, 'again.md'));
+      symlinkSync(away, join(claudeDir, 'skills', 'linked'));
+      const linked = await srv.post('api/skills/copy', { dir: join(claudeDir, 'skills', 'linked'), cwd: other });
+      const there = join(other, '.claude', 'skills', 'linked');
+
+      assert.equal(linked.status, 201, linked.body.error);
+      assert.ok(!lstatSync(there).isSymbolicLink(), 'a folder of its own');
+      assert.equal(readFileSync(join(there, 'steps.md'), 'utf8'), 'one\n');
+      assert.equal(readlinkSync(join(there, 'again.md')), 'steps.md');
+      rmSync(join(claudeDir, 'skills', 'linked'));
 
       // ---- the gallery ----
       const offer = await srv.api('api/skills/gallery');

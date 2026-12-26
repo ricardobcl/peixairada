@@ -5,7 +5,7 @@
 // A copy or a move home and a plugin installed are each a chat started with its words, which you watch and approve. And
 // a skill's use as a line of its own in the transcript (renderLog), its page a click away. A new agent the same three
 // ways, from the Agents tab and the card's "Make an agent from it…": the box asks by kind (`skn.kind`, SKN_KIND).
-const skn = { mode: 'describe', where: 'project', dir: null, chat: null, kind: 'skill' };
+const skn = { mode: 'describe', where: 'project', dir: null, chat: null, kind: 'skill', name: '' };
 
 /** What the new box says for each kind. */
 const SKN_KIND = {
@@ -41,6 +41,8 @@ function skNewHtml() {
   const folders = projectList()
     .filter(project => !project.custom && project.key.startsWith('/'))
     .map(project => project.key);
+
+  if (skn.dir && !folders.includes(skn.dir)) folders.unshift(skn.dir); // taken off the list: still where it goes
 
   const chats = [...state.sessions.values()]
     .filter(
@@ -84,9 +86,12 @@ function skNewHtml() {
 function skNewDraw() {
   const box = $('#sknew');
   const words = box.querySelector('textarea')?.value;
+  const nameOf = () => /** @type {HTMLInputElement | null} */ (box.querySelector('#sknewname'));
 
+  skn.name = nameOf()?.value ?? skn.name;
   box.innerHTML = skNewHtml();
-  if (words) box.querySelector('textarea').value = words; // what was typed outlives a switch of how
+  if (words) box.querySelector('textarea').value = words; // what was typed outlives a switch of how, or of where
+  if (nameOf()) nameOf().value = skn.name;
   (box.querySelector('textarea:not([disabled]), input:not([disabled])') || box.querySelector('#sknewgo'))?.focus();
 }
 
@@ -98,6 +103,8 @@ function skNewOpen({ mode = 'describe', chat = null, kind = sk.on && skaOn() ? '
   skn.mode = mode;
   skn.chat = chat || state.current || null;
   skn.where = 'project';
+  skn.name = '';
+  $('#sknewname')?.remove(); // the last one's
 
   skn.dir = from?.cwd
     ? projDir(from.cwd)
