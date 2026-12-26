@@ -18,6 +18,13 @@ test('plugins: the APIs a board loads, read from its file as another board’s c
 
   assert.deepEqual(rangeOf(text), { min: PLUGIN_API_MIN, max: PLUGIN_API });
   assert.equal(Number(/EXT_API = (\d+);/.exec(page)[1]), PLUGIN_API, "the page's half says the same");
+
+  assert.match(
+    readFileSync(join(ROOT, 'docs', 'PLUGINS.md'), 'utf8').replace(/\s+/g, ' '),
+    new RegExp(`This board is at ${PLUGIN_API} and loads what asks for ${PLUGIN_API_MIN} to ${PLUGIN_API};`),
+    'and so does the guide to writing one',
+  );
+
   assert.equal(rangeOf('export const PLUGIN_API = 8;'), null, 'a board from before the range says none');
 
   for (let api = PLUGIN_API_MIN; api <= PLUGIN_API; api++) assert.equal(apiWhy(api), null);

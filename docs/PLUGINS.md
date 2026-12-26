@@ -29,8 +29,8 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 
 - `name`: a-z, 0-9 and `-`, 32 at most. It names its routes (`/api/x/<name>/`), its socket (`/x/<name>/`), its settings
   in the setup file (`x.<name>`), its tabs' keys and its places'.
-- `api`: the least plugin API it needs, the newest whose hooks it uses. This board is at 10 and loads what asks for 3 to
-  10; Settings says what a refused one asked for. An update whose tip asks for more than the board has is held back, the
+- `api`: the least plugin API it needs, the newest whose hooks it uses. This board is at 12 and loads what asks for 3 to
+  12; Settings says what a refused one asked for. An update whose tip asks for more than the board has is held back, the
   version you have left running. A newer hook it can do without is asked for by its name (`if (acme.pageIn)`), its `api`
   left as it is.
 - `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
