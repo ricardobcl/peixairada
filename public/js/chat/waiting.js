@@ -139,15 +139,14 @@ window.peixPaneLoad = (key, what, value) => {
 
   const front = session ? placeOf(session).indexOf(key) : -1;
 
-  // the page is on screen from now on: the keys go to it if they were waiting on it, not from where you took them
-  if (front >= 0 && front === focusG && (what === 'up' || (what === 'done' && load && !load.up))) {
-    const on = document.activeElement;
+  // the page is on screen from now on, or its failure is: the keys go to it if they were waiting on it, not from where you
+  // took them
+  const on = document.activeElement;
+  const waited = front >= 0 && front === focusG && (!on || on === document.body || !!on.closest('.gwait'));
 
-    if (!on || on === document.body || on.closest('.gwait')) post({ type: 'nav', what: 'keys', key });
-  }
-
+  if (waited && (what === 'up' || (what === 'done' && load && !load.up))) post({ type: 'nav', what: 'keys', key });
   placeWaits();
-  if (front >= 0 && front === focusG && what === 'failed') focusTerm();
+  if (waited && what === 'failed') focusTerm();
 };
 
 /** What a half's tab waits for: its words, its icon and what can be done. Null for a tab that waits for nothing. */

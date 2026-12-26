@@ -1,7 +1,8 @@
 // A tab is there at the press and says what it waits for (2026-12-24): a shell, vim, VS Code Web, a page. Quick ones say
 // nothing (300 ms); a slow one names what is on its way, and after three seconds how long, with Cancel. A failure stays
 // on its tab with the reason and Retry; a shell cancelled as it starts is ended when it comes. A page's load is the
-// shell's word (peixPaneLoad): its line on the tab, the same words, and its keys only while nothing else has them.
+// shell's word (peixPaneLoad): its line on the tab, the same words, and its keys, its failure's too, only while nothing
+// else has them.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { waitFor } from '../../lib/testserver.mjs';
@@ -154,6 +155,18 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#ptabsB .ptab.on .pload').style.opacity === '0'`, {
     what: 'the line gone',
   });
+
+  // one that fails while you write elsewhere leaves you there, its pane the one you were in before
+  await load('start', false);
+  await ctx.evaluate(`document.querySelector('#ptabsB .ptab.on').click()`);
+  ctx.assert.equal((await ctx.peix('state()')).focusG, 1);
+  await ctx.evaluate(`document.querySelector('#gbar [data-bar="find"]').click()`);
+  await ctx.waitFor(`document.activeElement?.matches('#flist input')`, { what: 'Find a chat' });
+  await load('failed', { why: 'It took too long.', back: false });
+  await ctx.waitFor(`!!document.querySelector('.gwait.failed')`, { what: 'its failure' });
+  ctx.assert.ok(await ctx.evaluate(`document.activeElement.matches('#flist input')`), 'the keys still in Find a chat');
+  await ctx.evaluate(`document.activeElement.blur()`);
+  await load('start', false);
 
   // one that failed: the reason, Retry asks the shell again, and with the keys on it the page has them once it is there
   await load('failed', { why: 'Could not connect to the server.', back: false });
