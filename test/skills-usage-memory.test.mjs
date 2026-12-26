@@ -25,13 +25,15 @@ const CHUNK = 4 * MB; // as server/skills-usage.mjs reads
 setFlagsFromString('--expose-gc');
 const collect = runInNewContext('gc');
 
-/** The memory outside V8's heap, in bytes, once nothing unreachable is left in it. */
-function externalHeld() {
+/** The memory outside V8's heap, and in it, in bytes, once nothing unreachable is left. */
+function held() {
   /./.test('.'); // the engine remembers the last string a regex ran on: this one, not the scan's last line
   collect();
   collect(); // the first one's buffers are freed by the second
 
-  return process.memoryUsage().external;
+  const { external, heapUsed } = process.memoryUsage();
+
+  return { external, heapUsed };
 }
 
 test('the pass over the transcripts keeps none of their text in memory', async () => {
@@ -57,7 +59,7 @@ test('the pass over the transcripts keeps none of their text in memory', async (
         reply: 'shipped',
         at,
         lines: id => [
-          skillListingLine({ id, cwd, skills: [['release-the-storefront', 'Ship the storefront to production']], at }),
+          skillListingLine({ id, cwd, skills: [['release-the-storefront', 'Ship it '.repeat(MB)]], at }),
           agentListingLine({ id, cwd, agents: [['general-purpose', 'Researches']], builtin: ['general-purpose'], at }),
           ...skillLines({ id, cwd, skill: 'release-the-storefront', dir: '/Users/test/skills/release', at }),
           ...skillLines({
@@ -98,10 +100,12 @@ test('the pass over the transcripts keeps none of their text in memory', async (
   // …a sub-agent's last moment in another chunk than its first, itself long enough to be kept outside the heap
   for (const path of subs) assert.ok(statSync(path).size > CHUNK + 2 * MB, 'a sub-agent of two chunks');
 
-  const before = externalHeld();
+  const before = held();
 
   await scanSkills();
-  const kept = (externalHeld() - before) / MB;
+  const after = held();
+  const kept = (after.external - before.external) / MB;
+  const words = (after.heapUsed - before.heapUsed) / MB;
   const runs = agentUsage().runs.filter(run => run.type === 'fork');
 
   assert.deepEqual(
@@ -111,4 +115,5 @@ test('the pass over the transcripts keeps none of their text in memory', async (
   );
 
   assert.ok(kept < 1, `${kept.toFixed(1)} MB of the transcripts' text is still held`);
+  assert.ok(words < 4, `${words.toFixed(1)} MB more in the heap: a listing is held whole for the words kept of it`);
 });

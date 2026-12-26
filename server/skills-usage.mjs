@@ -27,17 +27,9 @@ import { CLAUDE_DIR, PROJECTS_DIR } from './env.mjs';
 
 const CHUNK = 4 * 1024 * 1024;
 
-const MARKS = [
-  '"name":"Skill"',
-  'Base directory for this skill',
-  '<command-name>/',
-  '"skill_listing"',
-  '"name":"Agent"',
-  '"name":"Task"',
-  '"agent_listing_delta"',
-  '"totalTokens"',
-  '<task-notification>',
-];
+// one expression, not a search for each: they are looked for in gigabytes (markedLines)
+const MARKS =
+  /"name":"(?:Skill|Agent|Task)"|Base directory for this skill|<command-name>\/|"skill_listing"|"agent_listing_delta"|"totalTokens"|<task-notification>/g;
 
 const BASE_RE = /^Base directory for this skill:\s*(\S[^\n]*)/;
 const COMMAND_RE = /<command-name>\/([^<\s]+)<\/command-name>/;
@@ -147,7 +139,7 @@ function listingOf(attachment, at, cwd) {
 
     if (!match) continue;
     chars[match[1]] = line.length;
-    words[match[1]] = match[2].slice(0, 300);
+    words[match[1]] = detachedCopy(match[2].slice(0, 300));
   }
 
   for (const name of Array.isArray(attachment.names) ? attachment.names : []) chars[name] ??= name.length + 4;
@@ -155,7 +147,6 @@ function listingOf(attachment, at, cwd) {
 }
 
 function noteLine(file, text) {
-  if (!MARKS.some(mark => text.includes(mark))) return;
   let line;
 
   try {
@@ -289,6 +280,20 @@ function noteLine(file, text) {
   file.events.push({ name, dir, at, chat: file.chat, how: 'you', cwd, id: null });
 }
 
+/** The lines a mark stands in, each decoded by itself: nearly all of a transcript is in none, and is only looked through.
+ *  `bytes`: the same lines as latin1, so a place in it is a place in `lines`. */
+function* markedLines(lines, bytes) {
+  for (let from = 0, mark; ;) {
+    MARKS.lastIndex = from;
+    mark = MARKS.exec(bytes);
+    if (!mark) return;
+    const end = bytes.indexOf('\n', mark.index);
+
+    from = end < 0 ? bytes.length : end;
+    yield lines.toString('utf8', bytes.lastIndexOf('\n', mark.index) + 1, from);
+  }
+}
+
 /** A sub-agent's .meta.json, read until it is there: its type and the call that started it. */
 async function readMeta(path, file) {
   try {
@@ -325,21 +330,19 @@ async function readOn(path, file, size) {
         continue;
       }
 
-      const text = chunk.subarray(0, end).toString('utf8');
+      const lines = chunk.subarray(0, end);
+      const bytes = lines.toString('latin1'); // a character a byte: what is looked for in it is all ASCII
 
       rest = chunk.subarray(end + 1);
 
-      for (const line of text.split('\n')) {
-        if (!file.first && line.includes('"timestamp":"')) {
-          const first = /"timestamp":"([^"]+)"/.exec(line)?.[1];
+      if (!file.first) {
+        const first = /"timestamp":"([^"]+)"/.exec(bytes)?.[1];
 
-          if (first) file.first = detachedCopy(first);
-        }
-
-        if (file.sub) noteOwnLine(file, line);
-        noteLine(file, line);
+        if (first) file.first = detachedCopy(first);
       }
 
+      if (file.sub) for (const line of bytes.split('\n')) noteOwnLine(file, line);
+      for (const line of markedLines(lines, bytes)) noteLine(file, line);
       if (file.own.last) file.own.last = detachedCopy(file.own.last);
     }
 
