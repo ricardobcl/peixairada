@@ -3,9 +3,10 @@
 // asked for. Numbered as the chat's are (entryCount), so the page's oldest one is a place in this list.
 import { closeSync, fstatSync, openSync } from 'node:fs';
 import { StringDecoder } from 'node:string_decoder';
+import { TAIL_BYTES } from '../env.mjs';
 import { newSession } from '../sessions.mjs';
 import { fold } from './fold.mjs';
-import { parseLine, readSliced, stopTimers } from './read.mjs';
+import { parseLine, readLines, readSliced, stopTimers } from './read.mjs';
 import { drawnText, foldText } from './text.mjs';
 
 const HOLD_MS = 10 * 60_000;
@@ -24,6 +25,30 @@ export const asideChat = session =>
     firstUuid: 'aside',
     live: session.live,
   });
+
+/** A chat's last words, `[text, ts, by]` each, as the boot reads them, read once more beside the one the board holds and up
+ *  to what it has read: for a plugin, where they were not kept as they were said (plugins.mjs, readBack). */
+export function lastWords(session) {
+  const fd = openSync(session.file, 'r');
+
+  try {
+    for (let back = TAIL_BYTES; ; back *= 2) {
+      const from = Math.max(0, session.offset - back);
+      const end = Object.assign(asideChat(session), { heldWords: [] });
+      let skip = from > 0; // it starts mid-line
+
+      readLines(fd, from, session.offset, raw => {
+        if (skip) skip = false;
+        else parseLine(raw, line => fold(end, line), session.file);
+      });
+
+      stopTimers(end);
+      if (end.heldWords.length || !from) return end.heldWords;
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
 
 async function readWhole(session) {
   const whole = asideChat(session);

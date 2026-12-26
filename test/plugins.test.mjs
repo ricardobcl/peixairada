@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, chmodSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
-import { chatLines, makeFixture } from '../scripts/fixture.mjs';
+import { chatLines, makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
 import { PLUGIN_API, PLUGIN_API_MIN } from '../lib/plugin-range.mjs';
 import { alive, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
@@ -354,6 +354,68 @@ test('plugins: started again, one has the words of the chats read before it', { 
     assert.equal((await srv.post('api/plugins/restart', { dir: join(plugs, 'hello') })).status, 200);
     assert.notEqual(await pid(), was);
     await waitFor(async () => (await ids()) === 'HELLO-42,HELLO-7', { what: 'the words the boot read' });
+  } finally {
+    await srv.stop();
+  }
+});
+
+// With no plugin named the words are let go as they are read (noteText): the first one added found nothing on the cards
+// there, till each chat spoke again or the board restarted (2026-12-26).
+test('plugins: the first one a running board is given has the words said before it', { timeout: 60_000 }, async () => {
+  const plugs = realpathSync(tmpDir('peix-plugs-'));
+  const claudeDir = tmpDir('peix-plugfix-');
+  const dir = tmpDir('peix-');
+  const cwd = realpathSync(tmpDir('peix-plugcwd-'));
+  const at = new Date(Date.now() - 3600_000);
+
+  plugin(join(plugs, 'hello'), { name: 'hello', api: 8, server: 'server.mjs' }, { 'server.mjs': HELLO_SERVER });
+
+  const {
+    chats: [chat, long],
+  } = makeFixture(claudeDir, [
+    { cwd, prompt: 'what broke in HELLO-42?', reply: 'HELLO-7' },
+    {
+      cwd,
+      prompt: 'and HELLO-43?',
+      reply: 'HELLO-8',
+      lines: id => toolLines({ id, cwd, name: 'Bash', input: { command: 'cat' }, result: 'x'.repeat(40_000), at }),
+    },
+  ]);
+
+  const srv = await startTestServer({ dir, claudeDir, env: { TAIL_BYTES: '8192' } }); // less than the last result
+  const setup = named => writeFileSync(join(dir, 'config.json'), JSON.stringify(named ? { plugins: [plugs] } : {}));
+
+  const says = text =>
+    appendFileSync(
+      chat.file,
+      `${replyLines({ id: chat.id, cwd, text, at: new Date() })
+        .map(line => JSON.stringify(line))
+        .join('\n')}\n`,
+    );
+
+  const read = async () => (await srv.api('api/sessions')).body.sessions;
+  const ids = async id => (await read()).find(entry => entry.id === id).x?.hello?.ids.join();
+
+  try {
+    says('HELLO-9 too');
+    await waitFor(async () => /HELLO-9/.test(JSON.stringify(await read())), { what: 'a reply before any plugin' });
+    setup(true);
+    await waitFor(async () => (await ids(chat.id)) === 'HELLO-42,HELLO-7,HELLO-9', { what: 'all its words' });
+
+    await waitFor(async () => (await ids(long.id)) === 'HELLO-43,HELLO-8', {
+      what: 'a long chat’s, past its last result',
+    });
+
+    // off the setup, a word missed, and named again
+    setup(false);
+    await waitFor(async () => (await srv.api('api/x/hello/env')).status === 404, { what: 'it gone' });
+    says('and HELLO-10');
+    await waitFor(async () => /HELLO-10/.test(JSON.stringify(await read())), { what: 'a reply meanwhile' });
+    setup(true);
+
+    await waitFor(async () => (await ids(chat.id)) === 'HELLO-42,HELLO-7,HELLO-9,HELLO-10', {
+      what: 'the one said meanwhile, too',
+    });
   } finally {
     await srv.stop();
   }

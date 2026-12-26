@@ -32,12 +32,14 @@ import { askReader, endReader } from './plugin-reader.mjs';
 import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { loginEnv } from './shell-env.mjs';
 import { broadcast, overhear, schedulePush } from './sse.mjs';
+import { held } from './stalls.mjs';
 import { mutedChats, notificationsOn, pluginAuto, pluginNews, sessions, snoozed } from './state.mjs';
 import { launchersFor, launcherWhy } from './terminals/launchers.mjs';
 import { typeTerm } from './terminals/socket.mjs';
 import { spawnTerm } from './terminals/spawn.mjs';
 import { cleanEnv, terms } from './terminals/terms.mjs';
 import { forClaude } from './terminals/typable.mjs';
+import { lastWords } from './transcript/whole.mjs';
 
 export const PLUGIN_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 export const PLUGINS_MAX = 20; // entries in the setup's list
@@ -312,7 +314,9 @@ async function startPlugin(plugin) {
       `[peixairada] plugin ${plugin.name}${plugin.version ? ` ${plugin.version}` : ''} from ${tildePath(plugin.dir)}`,
     );
 
-    if (plugin.texts && booted) replayWords(plugin);
+    if (plugin.texts && booted) {
+      hearKept(plugin).catch(error => console.error(`[peixairada] plugin ${plugin.name}: the chats' words:`, error));
+    }
   } catch (thrown) {
     if (thrown?.manifest) Object.assign(plugin, thrown.manifest, { server: null, page: null, css: null });
     refuse(plugin, thrown);
@@ -1179,26 +1183,32 @@ function beat() {
 
 // ---- the chats' words -----------------------------------------------------------------------------------------------
 const kept = new Map(); // a chat → its last words, [text, ts, by], for a plugin started after them
+let missed = false; // …let go with no plugin named: read again for the first there is (readBack)
+let back = Promise.resolve(); // …that reading, once there was one
 
 /** Every word of a chat's, to the plugins that read them (beside noteTickets): from the transcript's fold. A null text
  *  is the chat read whole again, whatever was in it (indexFile). With a plugin named, a chat's last words are kept too,
- *  for one that starts later (replayWords). */
+ *  for one that starts later (replayWords); with none they are not, some 23 MB of them on a board of 318 chats. */
 export function noteText(session, text, ts, by) {
-  if (!pluginEntries().length || session.aside) return; // `aside`: words they have had (transcript/whole.mjs)
-
   if (session.heldWords) {
     session.heldWords.push([text, ts, by]);
     return;
   } // a transcript being read: told together at its end (settleRead), after the word that it was read again
+
+  if (session.aside) return; // words they have had (transcript/whole.mjs)
+
+  if (!pluginEntries().length) {
+    missed = true;
+    kept.clear();
+    return;
+  }
 
   if (text === null) kept.delete(session.id);
   else {
     const list = kept.get(session.id) || [];
 
     list.push([text, ts, by]);
-    let long = list.reduce((sum, [said]) => sum + said.length, 0);
-
-    while (list.length > KEPT_WORDS || (long > KEPT_LONG && list.length > 1)) long -= list.shift()[0].length;
+    keepLast(list);
     kept.set(session.id, list);
   }
 
@@ -1209,7 +1219,46 @@ export function noteText(session, text, ts, by) {
   }
 }
 
-/** A plugin started after the transcripts were read: each chat's last words, as if it had been there. */
+/** Those of a chat's words there is room for: the last. */
+function keepLast(list) {
+  let long = list.reduce((sum, [said]) => sum + said.length, 0);
+
+  while (list.length > KEPT_WORDS || (long > KEPT_LONG && list.length > 1)) long -= list.shift()[0].length;
+}
+
+/** The chats' last words read again, a chat a turn: what the board let go while its setup named no plugin, for the first
+ *  one added, whose cards said nothing till each chat spoke again or the board restarted (2026-12-26). */
+async function readBack() {
+  for (const id of [...sessions.keys()]) {
+    const session = sessions.get(id);
+
+    if (!session?.file) continue; // gone meanwhile, or no transcript yet
+
+    try {
+      const list = held("a chat's last words, for a plugin", () => lastWords(session));
+
+      keepLast(list);
+      kept.set(id, list);
+    } catch (error) {
+      console.error(`[peixairada] ${session.file}: its last words, for a plugin: ${error.message}`);
+    }
+
+    await new Promise(resolve => setImmediate(resolve));
+  }
+}
+
+/** A plugin started once the transcripts were read is told what was said before it. */
+async function hearKept(plugin) {
+  if (missed) {
+    missed = false;
+    back = readBack();
+  }
+
+  await back;
+  if (plugin.texts) replayWords(plugin); // off again meanwhile: nothing to tell
+}
+
+/** Each chat's last words, as if it had been there. */
 function replayWords(plugin) {
   for (const [id, list] of kept) {
     const session = sessions.get(id);
