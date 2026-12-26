@@ -311,6 +311,10 @@
   padding: 0;
   justify-content: center;
 }
+#fishGo:disabled {
+  opacity: 0.45; /* it is still on your last question */
+  cursor: default;
+}
 /* last, over what each is while it shows */
 #fishBox[hidden],
 #fishBox [hidden] {
