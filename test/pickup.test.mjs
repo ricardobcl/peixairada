@@ -237,7 +237,7 @@ test('a connection lost: once the network answers; never for Not now, a draft, t
 
     await new Promise(done => ws.addEventListener('open', done, { once: true }));
     ws.send(JSON.stringify({ t: 'in', d: 'half a thought' }));
-    await sleep(300);
+    await sleep(900); // the alert of the reply before it out, too
     const alerts = await alertsOf(srv, chat.id);
 
     stops(LOST);
