@@ -351,7 +351,7 @@ export function takeActs(session) {
 
     if (!url || (!prTurns[url] && !session.prs.some(pr => pr.url === url))) continue; // a PR of the chat's, or one with a turn: not an issue's number
     act.url = url;
-    tiesSoon(); // a hand on it: the chat works on the PR (ties.mjs)
+    if (!session.reading) tiesSoon(); // a hand on it: the chat works on the PR (ties.mjs)
     if (act.x === 'checkout') continue; // no event of the PR's: nothing was said on it
 
     const ev = {

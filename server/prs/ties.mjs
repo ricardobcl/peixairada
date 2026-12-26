@@ -249,7 +249,8 @@ export function settleTies() {
 let soon = null;
 
 /** …a moment on, once for however many changes: a mention, an act, a branch, a tick for good. Not while the boot reads —
- *  it settles them all when it is done. */
+ *  it settles them all when it is done —, nor for a chat being read whole (`reading`, its callers'): the read lets the
+ *  server answer between its slices, and every PR of every chat was settled in most of them; settleRead does it once. */
 export function tiesSoon() {
   if (indexing || soon) return;
 

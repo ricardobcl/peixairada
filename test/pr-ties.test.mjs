@@ -295,6 +295,49 @@ test('a PR taken off, then named by you again, is on its chat after a restart, a
   assert.equal(prHomes[url], long.id);
 });
 
+test('a chat being read settles no ties until it is read', async () => {
+  const { setIndexing } = await import('../server/state.mjs');
+  const { takeActs } = await import('../server/prs/acts.mjs');
+  const { noteBranch } = await import('../server/drift.mjs');
+  const url = pull(55);
+  const long = chat('reading');
+
+  setPrInfo(url, 'merged', 'Merged'); // nothing of it to ask GitHub
+  setIndexing(false);
+
+  /** Whether the ties are settled a moment after `change`. */
+  const settles = async change => {
+    long.prs = [];
+    change();
+    if (!long.prs.length) long.prs.push({ url, tie: null });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return !!long.prs[0].tie;
+  };
+
+  const act = () => {
+    long.prs = [{ url, ref: null }];
+    long.prActs = [{ x: 'checkout', num: 55, repo: 'acme/ledger', id: 'a', at: isoAt(9) }];
+    takeActs(long);
+  };
+
+  const changes = [
+    () => notePr(long, url, isoAt(9), 'claude'),
+    act,
+    () => noteBranch(long, { gitBranch: `ledger-${++seq}`, cwd: long.cwd }, isoAt(9)),
+  ];
+
+  try {
+    for (const [index, change] of changes.entries()) {
+      long.reading = true;
+      assert.equal(await settles(change), false, `reading: ${index}`);
+      long.reading = false;
+      assert.equal(await settles(change), true, `read: ${index}`);
+    }
+  } finally {
+    setIndexing(true);
+  }
+});
+
 test('three PRs the chat never touched, in one reply of Claude’s, are a listing', () => {
   const report = chat('report');
   const own = pull(20);

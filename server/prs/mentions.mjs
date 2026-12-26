@@ -219,7 +219,7 @@ export function notePr(session, url, ts, by, ref = null) {
     (session.prsGone ||= new Map()).set(out.url, out);
   }
 
-  tiesSoon(); // whose it is may have changed with it (ties.mjs)
+  if (!session.reading) tiesSoon(); // whose it is may have changed with it (ties.mjs)
   if (!indexing) queuePr(clean); // at boot this would ask GitHub about every PR in every transcript
 }
 

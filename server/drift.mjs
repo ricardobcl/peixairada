@@ -173,7 +173,7 @@ export function noteBranch(session, line, ts) {
   if (session.branches.at(-1)?.name !== branch) {
     session.branches.push({ name: branch, at: ts });
     if (session.branches.length > BRANCHES_MAX) session.branches.shift();
-    tiesSoon(); // on a PR's head, the chat owns it (prs/ties.mjs)
+    if (!session.reading) tiesSoon(); // on a PR's head, the chat owns it (prs/ties.mjs)
   }
 
   if (branch === 'HEAD') return; // detached, mostly mid-rebase: where it lands is what counts
