@@ -8,7 +8,7 @@ import { saveState, worktreesMade } from '../state.mjs';
 import { killTerm } from '../terminals/spawn.mjs';
 import { terms } from '../terminals/terms.mjs';
 import { busyIn, processFolders, processIn, treeHolds } from '../tree-holds.mjs';
-import { removeTree } from '../worktrees.mjs';
+import { removeTree, unpushed } from '../worktrees.mjs';
 
 const DAY_MS = 86_400_000;
 const BRANCH_DAYS = 14; // a branch nobody committed to for this long
@@ -36,6 +36,13 @@ const prDone = (repo, branch) => {
 
   return null;
 };
+
+/** Why a tree whose work is done stays, null when nothing holds it: what is only there, commits its PR never had, a
+ *  process in it. */
+const treeHeld = async ({ path, main, pr }, processes = processFolders) =>
+  (await treeHolds(path, main)) ||
+  (pr && (await unpushed(path, pr)) ? 'commits not pushed' : null) ||
+  processIn(path, processes);
 
 /**
  * Every repo the board knows: its worktrees whose branch landed or whose PR is done, with no chat at work in them and
@@ -70,9 +77,9 @@ export async function staleSweep(now = Date.now()) {
 
       if (!pr && !landed) continue;
 
-      const holds = await treeHolds(tree.path, main)
-        .then(why => why || processIn(tree.path, processes))
-        .catch(error => `could not be told: ${error.message.split('\n')[0]}`);
+      const holds = await treeHeld({ path: tree.path, main, pr: pr?.url }, processes).catch(
+        error => `could not be told: ${error.message.split('\n')[0]}`,
+      );
 
       if (holds) {
         kept.push(`- ${plain(`${tildePath(tree.path)} · ${tree.branch}`)}: ${plain(holds)}`);
@@ -84,6 +91,7 @@ export async function staleSweep(now = Date.now()) {
         repo,
         main,
         path: tree.path,
+        pr: pr?.url,
         branch: tree.branch,
         why: pr ? `its PR is ${pr.state}` : `its commits are on ${trees.dflt}`,
         said: `${tildePath(tree.path)} · ${tree.branch}`,
@@ -153,7 +161,7 @@ export async function staleSweep(now = Date.now()) {
 export async function sweepAct(item) {
   if (item.kind === 'tree') {
     if (busyIn(item.path)) throw new Error('a chat is at work in it now');
-    const holds = (await treeHolds(item.path, item.main)) || (await processIn(item.path));
+    const holds = await treeHeld(item);
 
     if (holds) throw new Error(`kept: ${holds}`);
     await removeTree(item.main, item.path);

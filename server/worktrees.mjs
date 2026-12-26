@@ -477,6 +477,16 @@ export const treeOf = path => {
   }
 };
 
+/** Whether a tree has commits that are on no branch of a remote's, nor in its PR's as GitHub has it: a PR merged by squash
+ *  or rebase puts others on main, and its own branch is gone from origin, and from here once a fetch prunes, while GitHub
+ *  keeps the PR's head (2026-12-26). A head this checkout never had tells nothing: they count as not pushed. */
+export async function unpushed(path, pr) {
+  const past = (...tips) => gitOr(path, ['rev-list', '--max-count=1', 'HEAD', '--not', '--remotes', ...tips], 'x');
+  const head = pr && prStatus.get(pr)?.refs?.headOid;
+
+  return !!(await past()) && !(head && !(await past(head)));
+}
+
 /** Why a tree the board made stays — null when nothing holds it: a chat or a drawer in it, another branch out in it
  *  than the one it was made for (or, detached, another commit — 2026-10-14: a `git switch -c` there after the merge is
  *  new work), a change not committed or a file only there (treeHolds), a commit no remote has (beyond the one it was
@@ -495,9 +505,7 @@ async function keepWorktree(path, rec) {
 
   if (holds) return holds;
 
-  if (head !== rec.head && (await gitOr(path, ['rev-list', '--max-count=1', 'HEAD', '--not', '--remotes'], 'x'))) {
-    return 'commits not pushed';
-  }
+  if (head !== rec.head && (await unpushed(path, rec.pr))) return 'commits not pushed';
 
   return processIn(path);
 }

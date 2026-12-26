@@ -105,6 +105,7 @@ branch('feat/old', 24, 'o.js');
 branch('feat/d', 25, 'd.js');
 branch('feat/e', 26, 'e.js');
 branch('feat/f', 27, 'f.js');
+branch('feat/g', 28, 'g.js');
 
 execFileSync(
   'git',
@@ -129,8 +130,8 @@ const wt = name => join(real, '.claude', 'worktrees', name);
 const review = name => join(realpathSync(tmp), 'reviews', name); // a fork's PR: outside the repo (2026-11-06)
 const url = number => `https://github.com/acme/widgets/pull/${number}`;
 
-const refs = (head, fork = false) =>
-  prRefs({ headRefName: head, baseRefName: 'main', headRefOid: null, isCrossRepository: fork });
+const refs = (head, fork = false, oid = null) =>
+  prRefs({ headRefName: head, baseRefName: 'main', headRefOid: oid, isCrossRepository: fork });
 
 const folder = () => ({
   head: git(co, 'rev-parse', 'HEAD'),
@@ -390,6 +391,35 @@ test('a tree is kept while a live chat has moved into it, or a process of any ki
     rmSync(`${process.env.LSOF_BIN}.real`);
     sessions.delete(session.id);
   }
+});
+
+test('a PR merged by squash, its branch gone from origin: its tree goes when GitHub had its commits, and stays for one it never had (2026-12-26)', async () => {
+  const pr = (state, oid) =>
+    setPrInfo(url(28), state, 'G', null, Date.now(), undefined, false, null, null, refs('feat/g', false, oid));
+
+  pr('open', null);
+  const { path } = await ensureWorktree({ cwd: co, pr: url(28) });
+
+  const commit = file => {
+    writeFileSync(join(path, file), `${file}\n`);
+    git(path, 'add', '.');
+    git(path, 'commit', '-qm', file);
+    return git(path, 'rev-parse', 'HEAD');
+  };
+
+  const pushed = commit('g2.js');
+
+  git(path, 'push', '-q', 'origin', 'feat/g', 'feat/g:refs/pull/28/head');
+  commit('g3.js');
+  git(origin, 'update-ref', '-d', 'refs/heads/feat/g');
+  git(co, 'fetch', '-q', '--prune', 'origin');
+  pr('merged', pushed);
+  assert.deepEqual(await sweepWorktrees(), [], 'a commit GitHub never had');
+  git(path, 'reset', '-q', '--hard', pushed);
+  pr('merged', 'a'.repeat(40));
+  assert.deepEqual(await sweepWorktrees(), [], 'the PR’s head is not here to compare with');
+  pr('merged', pushed);
+  assert.deepEqual(await sweepWorktrees(), [path], 'all of it was the PR’s: removed');
 });
 
 test("the folder's own branch switched only when nothing else works there — said, not done", async () => {
