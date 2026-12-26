@@ -32,7 +32,9 @@ const pp = {
   busy: new Map(), // address → what is being done
   said: new Map(), // address → { text, back? } what came of it
   wrong: new Map(), // address → why it did not
-  since: new Map(), // address → the commit you were reading when it moved
+  since: new Map(), // address → the commit you were reading when it moved, the oldest till you have done something on it
+  moved: new Set(), // address: it moved in front of you, and the first yes to it is not taken (ppHeld)
+  pushed: new Set(), // address: Claude's fix just pushed from here, which is no news
   sure: null, // { url, at }: the merge at its second press
   shows: new Set(), // address|part: what is folded out in a PR
 };

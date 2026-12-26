@@ -82,16 +82,41 @@ async function ppRead(url, now = false) {
 
   if (pp.looks.get(url)?.asking !== asking) return; // a later one is on its way
   pp.looks.set(url, next);
+  if (had.data && next.data) ppMoved(url, had.data, next.data);
 
   // what it was read for: a check's last lines, what changed since you looked
   if (next.data) {
     for (const check of ppFailing(next.data).slice(0, 1)) if (check.job) void ppLog(url, check.job);
     if (ppSince(url, next.data)) void ppDiff(url, ppSince(url, next.data));
     else if (next.data.row?.group === 'merge') void ppDiff(url);
+    if (url === pp.sel && pp.view === 'diff') void ppDiff(url);
   }
 
   if (url === pp.sel) ppDraw();
 }
+
+/** A look over another you had in front of you: a merge at its second press is asked anew when GitHub would not have it
+ *  now, or when a commit came in; that one is said, the one you were reading kept, and your next yes held (ppHeld). */
+function ppMoved(url, had, look) {
+  const came = look.head !== had.head;
+
+  if (pp.sure?.url === url && (came || look.merge.why)) pp.sure = null;
+  if (!came || (look.pusher === look.me && pp.pushed.delete(url))) return;
+  if (!ppSince(url, look)) pp.since.set(url, had.head); // after a review of yours, all there is since it stands
+  pp.moved.add(url);
+}
+
+/** Who pushed, begun as a sentence: yours may be another chat's Claude's. */
+const ppCame = look => (look.pusher === look.me ? 'A push of yours came in' : `${look.pusher} pushed`);
+
+const ppChanged = look =>
+  `This is what ${look.pusher === look.me ? 'a push of yours' : esc(look.pusher)} changed while you were reading:`;
+
+/** That it moved, where nothing else on the page says so. */
+const ppCamePart = (url, look) =>
+  pp.moved.has(url)
+    ? [{ key: 'came', html: `<p class="ppwrong" role="status">${esc(ppCame(look))} while you were reading.</p>` }]
+    : [];
 
 const ppFailing = look => look.checks.filter(check => check.s === 'fail');
 
@@ -355,6 +380,7 @@ function ppReviewReady(row, look, claude) {
     : found;
 
   const body = [
+    ...(stale ? [] : ppCamePart(row.url, look)),
     ppLead(lead),
     ...(ask.body
       ? [
@@ -565,6 +591,7 @@ function ppClaude(row, look, claude) {
 
   return {
     body: [
+      ...ppCamePart(row.url, look),
       ppLead(failed ? `Claude’s ${claude.kind} did not finish.` : ticks(esc(ask.q))),
       ...(failed
         ? [{ key: 'why', html: `<p class="ppquiet">${ticks(esc(ask.q.replace(/ Try again\?$/, '')))}</p>` }]
@@ -668,14 +695,23 @@ function ppReview(row, look) {
   const yes = /^(?:APPROVED|DISMISSED)$/.test(look.reviewed?.state || '');
 
   if (since) {
-    const lead = pp.since.get(row.url)
-      ? `This is what ${author} changed while you were reading:`
+    const reading = pp.since.has(row.url);
+
+    const lead = reading
+      ? ppChanged(look)
       : yes
         ? `${author} pushed after you approved${look.reviewed.state === 'DISMISSED' ? ', so GitHub took your approval back' : ''}. This is all that changed since:`
         : `${author} pushed after your review. This is all that changed since:`;
 
     return {
-      body: [ppLead(lead), ppDiffPart(row.url, since), ppFacts(look), ...ppRestPart(row, look)],
+      body: [
+        ...(reading ? [] : ppCamePart(row.url, look)),
+        ppLead(lead),
+        ppDiffPart(row.url, since),
+        ...(reading && !look.reviewed && look.body.trim() ? [ppText('body', look.body)] : []), // you may not have read it all
+        ppFacts(look),
+        ...ppRestPart(row, look),
+      ],
       foot: yes
         ? ppApproveBtn(row, `Approve ${ppShort(row)} again`, true) + ppReviewBtn(row, 'Review with Claude', false)
         : ppReviewBtn(row, 'Review with Claude') + ppApproveBtn(row, `Approve ${ppShort(row)}`),
@@ -708,6 +744,7 @@ function ppReview(row, look) {
 
 function ppMerge(row, look) {
   const { method, why, signed } = look.merge;
+  const since = ppSince(row.url, look);
   const yes = `${esc(ppCap(row.why))}`;
   const sure = pp.sure?.url === row.url;
   const busy = pp.busy.get(row.url) === 'merge';
@@ -715,11 +752,12 @@ function ppMerge(row, look) {
   return {
     body: [
       ppLead(
-        why && !signed
+        (why && !signed
           ? `${yes}. ${esc(why)}`
-          : `${yes}${look.checks.length ? ', and its checks pass' : ''}.${signed || pp.wrong.has(row.url) ? '' : ' Nothing is in its way.'}`,
+          : `${yes}${look.checks.length ? ', and its checks pass' : ''}.${signed || since || pp.wrong.has(row.url) ? '' : ' Nothing is in its way.'}`) +
+          (since ? ` ${ppChanged(look)}` : ''),
       ),
-      ppDiffPart(row.url),
+      ppDiffPart(row.url, since),
       ...ppRestPart(row, look),
     ],
     foot: signed
@@ -863,7 +901,12 @@ function ppDrawPr() {
 
   setHtml($('#pphead'), ppHeadHtml(row, look));
 
-  const parts = pp.view === 'diff' ? (look ? [ppDiffPart(row.url, '', Infinity)] : []) : page?.body || [];
+  const parts =
+    pp.view === 'diff'
+      ? look
+        ? [...ppCamePart(row.url, look), ppDiffPart(row.url, '', Infinity)]
+        : []
+      : page?.body || [];
 
   if (wrong) parts.unshift({ key: 'wrong', html: `<p class="ppwrong" role="alert">${esc(wrong)}</p>` });
 

@@ -1,15 +1,25 @@
 // ---- what you press on a PR (2026-12-22) ------------------------------------------------------------------------------
 // Each press is one call to the board's server (POST /api/prs/<name>), with the commit you were reading: the server asks
-// GitHub first, and a PR that moved is refused, nothing sent. A press is said while it goes, once it is done and when it
-// is not, on the PR itself. A merge takes two: its button says how it goes, the second press where. What a no leaves
-// stands: your words, what you dropped.
+// GitHub first, and a PR that moved is refused, nothing sent. One the board read again by itself is drawn as it is now,
+// so the page refuses too: the first yes after it moved is not taken. A press is said while it goes, once it is done and
+// when it is not, on the PR itself. A merge takes two: its button says how it goes, the second press where. What a no
+// leaves stands: your words, what you dropped.
 const PP_SURE_MS = 500; // the second press is another one: a key held on the first is not
+const PP_YES = /^(?:approve|post|merge)$/; // what says yes, or no, to the code itself
+
+/** Whether a yes to a PR is held back: it moved in front of you, and the press may have been for what was there. */
+function ppHeld(url) {
+  if (!pp.moved.delete(url)) return false;
+  pp.wrong.set(url, `${ppCame(ppLook(url))} while you were reading, so nothing was sent.`);
+  ppDraw();
+  return true;
+}
 
 /** One thing asked of the server for a PR: what it answered, or null once its no is on the page. */
 async function ppAct(row, act, body = {}, busy = act) {
   const { url } = row;
 
-  if (pp.busy.has(url)) return null;
+  if (pp.busy.has(url) || (PP_YES.test(act) && ppHeld(url))) return null;
   const head = ppLook(url)?.head || row.head;
 
   pp.busy.set(url, busy);
@@ -24,7 +34,7 @@ async function ppAct(row, act, body = {}, busy = act) {
     pp.wrong.set(url, error.message);
 
     if (error.body?.moved) {
-      if (head && !ppLook(url)?.claude) pp.since.set(url, head); // what came in under you is shown, and nothing else
+      if (head && !ppLook(url)?.claude && !pp.since.has(url)) pp.since.set(url, head); // what came in under you is shown, and nothing else
       pp.looks.delete(url);
     }
   }
@@ -33,6 +43,8 @@ async function ppAct(row, act, body = {}, busy = act) {
 
   if (out) {
     pp.since.delete(url);
+    pp.moved.delete(url);
+    if (out.pushed && ppLook(url)?.head === head) pp.pushed.add(url);
     const now = ppRow(url);
 
     // Claude begun, or stopped: said at once, the rest as it is read
@@ -59,6 +71,7 @@ function ppPick(url, { show = true } = {}) {
     pp.sure = null;
     pp.said.delete(pp.sel); // read, and left
     pp.wrong.delete(pp.sel);
+    pp.moved.delete(pp.sel); // it is there as it moved when you come back
   }
 
   pp.sel = url;
@@ -93,6 +106,7 @@ async function ppDo(url) {
 }
 
 function ppSure(row) {
+  if (ppHeld(row.url)) return;
   pp.sure = { url: row.url, at: Date.now() };
   ppDraw();
   /** @type {HTMLElement} */ ($('#ppfoot .btn.main'))?.focus({ preventScroll: true });
@@ -206,6 +220,8 @@ const PP_ACTS = {
 
   async alwaysyes(row) {
     const { claude } = ppLook(row.url);
+
+    if (claude.kind !== 'fix' && ppHeld(row.url)) return;
 
     try {
       await alwaysGive();

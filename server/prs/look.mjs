@@ -255,6 +255,13 @@ export async function signedHere(url) {
   }
 }
 
+/** Who pushed to a PR last, off its timeline; a commit no account is tied to is its author's. Pure. */
+export function pusherOf(pr) {
+  const last = pr.pushes?.nodes?.at(-1);
+
+  return last?.actor?.login || last?.commit?.author?.user?.login || pr.author?.login || 'someone';
+}
+
 /** GitHub's whole answer for one PR, its row refreshed by it. */
 export async function readPr(url) {
   const { owner, name, number } = parts(url);
@@ -306,6 +313,7 @@ export async function lookPr(url) {
     del: pr.deletions,
     files: pr.changedFiles,
     head: pr.headRefOid,
+    pusher: pusherOf(pr),
     branch: pr.headRefName,
     base: pr.baseRefName,
     created: pr.createdAt,

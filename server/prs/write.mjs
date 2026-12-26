@@ -12,7 +12,7 @@ import { unsigned } from '../loops/goals/review.mjs';
 import { claudeLetGo, claudeWaits } from '../loops/goals/desk.mjs';
 import { deskSoon } from './desk.mjs';
 import { ghQuery, ghSend } from './gh.mjs';
-import { checksOf, mergeWhy, methodOf, parts, signedOnly } from './look.mjs';
+import { checksOf, mergeWhy, methodOf, parts, pusherOf, signedOnly } from './look.mjs';
 import { queuePr } from './status.mjs';
 import { PR_MORE } from './turn.mjs';
 
@@ -68,8 +68,7 @@ async function fresh(url, head) {
   }
 
   if (pr.headRefOid !== head) {
-    const [last] = pr.pushes?.nodes || [];
-    const by = last?.actor?.login || last?.commit?.author?.user?.login || pr.author?.login || 'Someone';
+    const by = pusherOf(pr);
 
     throw refuse(`${by} pushed while you were reading, so nothing was sent.`, { moved: true, by });
   }
