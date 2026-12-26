@@ -7,13 +7,16 @@
 //   · A reply's is answered in words, typed into the chat (`/api/sessions/:id/say`), refused when it went on since.
 //   · A loop's and the PRs place's are goals.js's: the same markup, drafts and calls.
 //   · Two PRs or more with nothing left to say are approved in one press, each by its own call.
+// A question that comes up by itself takes no number for a moment: a key pressed twice answered it unread.
 // Not now leaves a question for this page's life, or till it is another one; a loop's or a PR's is left with the board.
 const SIT_END_MS = 1500; // how long the last line stands before you are back
 const SIT_TOOK_MS = 700; // for Claude Code to show what an answer led to
 const SIT_TRIES = 6;
+const SIT_NEW_MS = 500; // for a question that came up by itself to be seen before a number answers it
 
 const sit = {
-  at: '', // the question in front, by its key
+  at: '', // the question in front, by its key…
+  mark: '', // …and its own mark: a chat asks another by the same key
   done: [], // what you answered in this sitting: { key, from, said }
   going: new Map(), // answered, not said yet by the board: key → the answer
   left: new Map(), // Not now: key → the question's own mark
@@ -23,6 +26,8 @@ const sit = {
   minis: new Map(),
   read: { id: '', lines: [], ask: null }, // the drawer's screen of the chat in front
   sent: null, // an answer pressed in it, till its screen says what came of it: { one, key, ask, says, at }
+  fresh: false, // the one in front came up by itself, its answers not drawn yet…
+  freshAt: 0, // …and when they were
   timer: 0,
   end: 0,
 };
@@ -153,8 +158,10 @@ function sitRead() {
   if (term) {
     const mini = mountMini(sit.minis, spMiniHost(), term);
     const lines = spScreen(mini.xt);
+    const ask = spAskOf(lines);
 
-    sit.read = { id: session.id, lines, ask: spAskOf(lines) };
+    if (sit.read.id === session.id && sit.read.ask && ask && !sameAsk(sit.read.ask, ask)) sit.fresh = true;
+    sit.read = { id: session.id, lines, ask };
   } else sit.read = { id: '', lines: [], ask: null };
 
   // …and of those you passed by, so going back to one reads no screen anew
@@ -204,6 +211,10 @@ function sitGone() {
 }
 
 // ---- drawing it ------------------------------------------------------------------------------------------------------------
+/** The buttons 1 to 9 press, in order. */
+const sitAnswers = () =>
+  /** @type {NodeListOf<HTMLButtonElement>} */ ($('#sit').querySelectorAll('.sito, .lgbs:not(.quiet) > .btn'));
+
 const sitMany = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 function sitQuestionHtml(one) {
@@ -275,7 +286,9 @@ function sitDraw() {
   clearTimeout(sit.end);
   const one = sitNow(all) || all[0];
 
+  if (one.key !== sit.at || one.mark !== sit.mark) sit.fresh = true;
   sit.at = one.key;
+  sit.mark = one.mark;
   if (one.session && !asking(one.session)) void sitReply(one.session);
 
   lgKids(box, [
@@ -283,6 +296,11 @@ function sitDraw() {
     { key: `q:${one.key}`, html: sitQuestionHtml(one) },
     { key: 'foot', html: sitFootHtml(one, all) },
   ]);
+
+  if (sit.fresh && sitAnswers().length) {
+    sit.fresh = false;
+    sit.freshAt = performance.now();
+  }
 
   if (!$('#sit').contains(document.activeElement)) $('#sit').focus({ preventScroll: true });
   fillAges(box);
@@ -292,17 +310,21 @@ function sitDraw() {
 // ---- answering ---------------------------------------------------------------------------------------------------------------
 const sitDid = (one, said) => sit.done.push({ key: one.key, from: one.item?.title || one.from, said });
 
-/** To the next question from one, answered or not: the one after it in the line, round to the first. */
-function sitNext(one, way = 1) {
+/** To the next question from one: the one after it in the line, round to the first. `way`, by J (1) or K (-1); else it is
+ *  answered or left, and the next one comes up by itself. */
+function sitNext(one, way = 0) {
   const all = sitAll();
   const keys = all.map(each => each.key);
   const at = keys.indexOf(one.key);
 
   const after =
-    at >= 0 ? all[(at + way + all.length) % all.length] : all.find(each => each.since >= one.since) || all[0];
+    at >= 0 ? all[(at + (way || 1) + all.length) % all.length] : all.find(each => each.since >= one.since) || all[0];
 
   sit.at = after?.key || '';
+  sit.mark = after?.mark || '';
   sit.sent = null;
+  sit.fresh = !way;
+  sit.freshAt = 0;
   $('#sit').focus({ preventScroll: true });
   $('#sitBody').scrollTop = 0;
   sitRead();
@@ -330,7 +352,12 @@ async function sitSend(one, said, send) {
   }
 
   sit.going.delete(one.key);
-  if (why && sitOn()) sit.at = one.key;
+
+  if (why && sitOn()) {
+    sit.at = one.key;
+    sit.fresh = true;
+  }
+
   sitDraw();
   homeSoon();
 }
@@ -410,7 +437,12 @@ function sitOpen(from = '') {
   if (dlg.open) return;
   sit.done = [];
   sit.wrong.clear();
-  sit.at = (from && all.find(one => one.key === from || one.loop === from)?.key) || all[0]?.key || '';
+  sit.fresh = false;
+  sit.freshAt = 0;
+  const first = (from && all.find(one => one.key === from || one.loop === from)) || all[0];
+
+  sit.at = first?.key || '';
+  sit.mark = first?.mark || '';
   if (inApp) post({ type: 'focus' });
   dlg.showModal();
   repostPane();
@@ -526,12 +558,8 @@ $('#sit').addEventListener('keydown', event => {
 
   if (!/^[1-9]$/.test(event.key)) return;
   event.preventDefault();
-
-  const answers = /** @type {NodeListOf<HTMLButtonElement>} */ (
-    $('#sit').querySelectorAll('.sito, .lgbs:not(.quiet) > .btn')
-  );
-
-  answers[Number(event.key) - 1]?.click();
+  if (performance.now() - sit.freshAt < SIT_NEW_MS) return;
+  sitAnswers()[Number(event.key) - 1]?.click();
 });
 
 /** What Claude has ready in the PRs place, as Home's rows. */

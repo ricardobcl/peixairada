@@ -1,6 +1,7 @@
 // What becomes of an answer in the sitting (home/sitting.js): the chat stops asking, or was answered elsewhere, and the
-// next question comes up, whichever the board hears first, its screen or its registry. The drawers are stand-ins, as in
-// sitting.mjs; the registry is each chat's own file, written as Claude Code writes it.
+// next question comes up, whichever the board hears first, its screen or its registry. A number pressed twice answers one
+// question, the next one being up in the same frame. The drawers are stand-ins, as in sitting.mjs; the registry is each
+// chat's own file, written as Claude Code writes it.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,6 +38,17 @@ export default async function (ctx) {
   };
 
   try {
+    // one whose last reply ends on a question, its Yes a 1 too: the second in the line
+    makeFixture(ctx.fixture.dir, [
+      {
+        cwd: ctx.fixture.chats[0].cwd,
+        title: 'Rebase the export branch',
+        prompt: 'rebase it',
+        reply: 'It is rebased.\n\nPush the rebased branch?',
+        at: new Date(now - 1_970_000),
+      },
+    ]);
+
     const { chats } = makeFixture(
       ctx.fixture.dir,
       NAMES.map((title, index) => ({
@@ -84,10 +96,10 @@ export default async function (ctx) {
       });
     };
 
-    const inFront = (index, what) =>
-      ctx.waitFor(`document.querySelector('#sit .sith .sitw')?.innerText.includes(${JSON.stringify(NAMES[index])})`, {
-        what,
-      });
+    const inFront = (name, what) =>
+      ctx.waitFor(`document.querySelector('#sit .sith .sitw')?.innerText.includes(${JSON.stringify(name)})`, { what });
+
+    const seen = () => ctx.sleep(600); // a question that came up by itself, looked at before it is answered
 
     await run(
       `window.peixSpDrawer = ${JSON.stringify(Object.fromEntries(chats.map((chat, index) => [chat.id, { id: `t${index}`, exited: null, cols: 100, rows: 30 }])))}`,
@@ -95,30 +107,40 @@ export default async function (ctx) {
 
     await ctx.key('Digit0');
 
-    await ctx.waitFor(`document.querySelector('#home .sitgo')?.innerText === 'Answer the 4 that ask you'`, {
-      what: 'four, on Home',
+    await ctx.waitFor(`document.querySelector('#home .sitgo')?.innerText === 'Answer the 5 that ask you'`, {
+      what: 'five, on Home',
     });
 
     await run(`document.querySelector('#home .sitgo').click()`);
 
     // ---- answered, and the chat goes on before its screen is looked at again: the next question
-    await inFront(0, 'the longest wait');
+    await inFront(NAMES[0], 'the longest wait');
     await drawn(0, prompt('mv queue jobs'), { 1: ['Done.'] });
     await press('1');
     register(0, 'busy');
-    await inFront(1, 'the next one, its registry first');
+    await inFront('Rebase the export branch', 'the next one, its registry first');
+
+    // ---- the number again, at once: no answer to the one that just came up; J moves all the same
+    await press('1');
+    await ctx.sleep(300);
     assert.match(await run(`document.querySelector('#sit .sitf').innerText`), /Rename the queue: Yes/);
+    assert.equal(await run(`document.querySelector('#sit .sitq').innerText`), 'Push the rebased branch?');
+    await press('j');
+    await inFront(NAMES[1], 'J moves at once');
 
     // ---- answered elsewhere while it is in front
     register(1, 'busy');
-    await inFront(2, 'the next one, that one answered elsewhere');
+    await inFront('Rebase the export branch', 'the next one, that one answered elsewhere');
 
     // ---- the last: what you answered, once each, and back where you were
+    await run(`document.querySelector('#sit [data-sit="left"]').click()`);
+    await inFront(NAMES[2], 'Not now, and on');
     await press('j');
-    await inFront(3, 'J moves');
+    await inFront(NAMES[3], 'J moves');
     register(3, 'busy');
-    await inFront(2, 'back to the one left');
+    await inFront(NAMES[2], 'back to the one left');
     await drawn(2, prompt('drop index old'), { 2: ['Done.'] });
+    await seen();
     await press('2');
     register(2, 'busy');
     await ctx.waitFor(`/That’s all of them/.test(document.querySelector('#sit').innerText)`, { what: 'the end' });

@@ -28,6 +28,7 @@ export default async function (ctx) {
   const click = selector => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
 
   const press = async key => {
+    if (/\d/.test(key)) await ctx.sleep(600); // a question that came up by itself is looked at before it is answered
     await ctx.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
     await ctx.send('Input.dispatchKeyEvent', { type: 'keyUp', key });
   };
