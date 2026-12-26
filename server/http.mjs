@@ -103,9 +103,16 @@ export const server = createServer(async (req, res) => {
       });
     } // its body unread: the socket goes
 
-    if (req.method !== 'GET' && path !== '/api/update' && path !== '/api/chat/watch' && !path.endsWith('/seen')) {
+    // something done on the board: no update until it rests. A reply shown, and the paths and commits it names looked up,
+    // are the page's own doing
+    if (
+      req.method !== 'GET' &&
+      path !== '/api/update' &&
+      path !== '/api/chat/watch' &&
+      !/\/(?:seen|paths|commits)$/.test(path)
+    ) {
       setLastTouchAt(Date.now());
-    } // something done on the board (a reply shown is the page's own doing): no update until it rests
+    }
 
     const name = routeName(req.method, path);
 

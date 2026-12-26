@@ -224,7 +224,9 @@ function updateSay(update) {
         off: tried
           ? `${fresh}: <code>${shortSha(update.up)}</code> was tried and not kept — <b>Update now</b> tries it again`
           : `${fresh} — <b>Update now</b> ${update.rewritten ? 'follows it' : 'takes them'}`,
-        busy: `${fresh} — pulled once nothing has been done on the board for ${Math.round(update.quiet / 60_000)} min`,
+        busy: update.waits
+          ? `${fresh} — not pulled by itself while ${esc(update.waits)}`
+          : `${fresh} — pulled once nothing has been done on the board for ${Math.round(update.quiet / 60_000)} min`,
         plugins: `${fresh}, not taken by itself`,
       }[update.why] || `<code>${shortSha(update.head)}</code>${update.checkedAt ? '' : ' · not looked yet'}`;
   }
@@ -373,7 +375,7 @@ function updSeg() {
     changes: canPull(update) ? '' : ' · changes here',
     diverged: ' · diverged',
     unsigned: ' · not signed',
-    busy: ' · once you rest',
+    busy: update.waits ? ' · waiting' : ' · once you rest',
     plugins: ' · turns plugins off',
   }[update.why]; // off, the default: new commits are the news, not the switch (2026-10-13); changes here, unless a click pulls over them (2026-10-15)
 

@@ -24,6 +24,8 @@ import { RANGE_FILE, rangeOf } from '../lib/plugin-range.mjs';
 import { versionFrom } from '../lib/version.mjs';
 import { execFileP, PKG, ROOT, STATE_FILE } from './env.mjs';
 import { canRun, findBin } from './bins.mjs';
+import { CLAUDE_DO } from './loops/model.mjs';
+import { allRuns } from './loops/store.mjs';
 import { leftOutBy } from './plugins.mjs';
 import { pidAlive } from './registry.mjs';
 import { boardConfig, tildePath } from './setup.mjs';
@@ -84,7 +86,8 @@ export function setLastTouchAt(at) {
 } // for the modules that write it: an import is read-only
 
 // `steps`/`step`: what the update under way does and where it is (the status bar's progress); `failed`: its error, when the
-// update itself went wrong — not a look that could not reach the remote; `building`: the app's rebuild running; `app`: the
+// update itself went wrong — not a look that could not reach the remote; `waits`: what a `busy` one waits for, when it is
+// not for you to rest (atWork); `building`: the app's rebuild running; `app`: the
 // installed app against the checkout (readApp), and `appWhy` why it is not being rebuilt (appWhyNot).
 export const upd = {
   busy: null,
@@ -93,6 +96,7 @@ export const upd = {
   error: null,
   failed: null,
   why: null,
+  waits: null,
   pending: [],
   steps: null,
   step: -1,
@@ -632,6 +636,14 @@ function whyNot(asked, apply) {
   return null;
 }
 
+/** What a restart would cut short, in words, or null: a loop's command or claude, which ends with this server. A goal's
+ *  round does not — the next server takes it up (adoptRound). An update nobody asked for waits for it. */
+function atWork() {
+  const run = allRuns().find(one => !one.end && (one.do === 'shell' || CLAUDE_DO.has(one.do)));
+
+  return run ? `the loop “${run.name}” is running` : null;
+}
+
 /** Why the app is not to be rebuilt now, or null (2026-10-14) — pure. `pull`: a pull taken now or once the board rests
  *  brings it along (applyUpdate). Alone: *update now* (`apply`), or the switch on and the board at rest — and by the clock
  *  never twice for one source (`tried`): a build that failed, or left the app as it was (a stamp of changes never
@@ -704,6 +716,13 @@ export async function checkUpdate({ asked = false, apply = false } = {}) {
     upd.checkedAt = new Date().toISOString();
     upd.app = upd.checkout ? await readApp() : null;
     upd.why = whyNot(asked, apply);
+    upd.waits = upd.why || asked || apply ? null : atWork();
+
+    if (upd.waits) {
+      upd.why = 'busy';
+      updRetry = setTimeout(checkUpdate, UPDATE_QUIET_MS + 1000);
+    }
+
     if (upd.why === 'current') upd.failed = null;
     upd.appWhy = appWhyNot(asked, apply, !upd.why || upd.why === 'busy');
     if (upd.appWhy === 'busy') updRetry = setTimeout(checkUpdate, quietLeft() + 1000);

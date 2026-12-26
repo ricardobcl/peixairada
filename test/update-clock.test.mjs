@@ -100,3 +100,72 @@ test(
     }
   },
 );
+
+test(
+  'on its own, it waits for a loop’s run, which a restart would end — and not for what the open page asks by itself',
+  { timeout: 90_000 },
+  async () => {
+    const testProject = project();
+    const dir = tmpDir('peix-');
+    const over = join(dir, 'over');
+
+    writeFileSync(join(dir, 'state.json'), JSON.stringify({ selfUpdate: true }));
+
+    writeFileSync(
+      join(dir, 'config.json'),
+      JSON.stringify({
+        loops: [
+          {
+            id: 'slow',
+            name: 'Slow',
+            when: { cron: '0 9 1 1 *' },
+            do: 'shell',
+            cmd: `until [ -f '${over}' ]; do sleep 0.2; done; echo done`,
+            cwd: dir,
+          },
+        ],
+      }),
+    );
+
+    const srv = await startTestServer({
+      dir,
+      env: { ...testProject.env, UPDATE_EVERY_MS: '400', UPDATE_QUIET_MS: '2500' },
+    });
+
+    let open = true;
+
+    // the paths and commits a chat at work names, looked up as they are drawn
+    const page = (async () => {
+      while (open) {
+        for (const what of ['paths', 'commits']) await srv.post(`api/sessions/none/${what}`, {});
+        await new Promise(done => setTimeout(done, 300));
+      }
+    })();
+
+    try {
+      const from = testProject.head();
+
+      const { run } = (await srv.post('api/loops/slow/run', {})).body;
+      const to = testProject.push({ 'public/index.html': `${PAGE}<!-- a -->\n` });
+
+      const st = await waitFor(
+        async () => {
+          const status = (await srv.api('api/update')).body;
+
+          return (status.waits || testProject.head() === to) && status;
+        },
+        { timeout: 25_000, what: 'what it waits for' },
+      );
+
+      assert.deepEqual([st.why, st.waits, testProject.head()], ['busy', 'the loop “Slow” is running', from]);
+      writeFileSync(over, '');
+      await waitFor(() => testProject.head() === to, { timeout: 25_000, what: 'taken once the loop ended' });
+
+      assert.equal((await srv.api(`api/loops/runs/${run.id}`)).body.run.ok, true, 'and the run went to its end');
+    } finally {
+      open = false;
+      await page;
+      await srv.stop();
+    }
+  },
+);
