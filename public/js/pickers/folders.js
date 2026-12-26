@@ -539,11 +539,11 @@ function pickRender(keep = false) {
     const hx = project =>
       pick.mode !== 'new'
         ? ''
-        : `<button class="pkx" data-key="${esc(project.key)}" title="Take ${esc(project.name)} off the board — every picker stops listing it; its chats stay under ALL and the settings (⌘,) put it back">✕</button>`;
+        : `<button class="pkx" tabindex="-1" data-key="${esc(project.key)}" title="Take ${esc(project.name)} off the board — every picker stops listing it; its chats stay under ALL and the settings (⌘,) put it back">✕</button>`;
 
     const ed = project =>
       pick.mode === 'project' && project.custom
-        ? `<button class="pked" data-id="${esc(project.id)}" title="Edit ${esc(project.name)} — its name and folders">✎</button>`
+        ? `<button class="pked" tabindex="-1" data-id="${esc(project.id)}" title="Edit ${esc(project.name)} — its name and folders">✎</button>`
         : '';
 
     // A pinned project leads both lists and says so (pinProject); in ⌥⌘P the word is its switch, and an unpinned row's
@@ -552,7 +552,7 @@ function pickRender(keep = false) {
       project.key === ALL
         ? ''
         : pick.mode === 'project'
-          ? `<button type="button" class="cur pkpin" data-key="${esc(project.key)}" aria-pressed="${!!project.pinned}" title="${esc(project.pinned ? `Unpin ${project.name} — back among the rest` : `Pin ${project.name} — first here and in ⌥⌘N`)}">${project.pinned ? 'pinned' : 'pin'}</button>`
+          ? `<button type="button" class="cur pkpin" tabindex="-1" data-key="${esc(project.key)}" aria-pressed="${!!project.pinned}" title="${esc(project.pinned ? `Unpin ${project.name} — back among the rest` : `Pin ${project.name} — first here and in ⌥⌘N`)}">${project.pinned ? 'pinned' : 'pin'}</button>`
           : project.pinned
             ? '<span class="cur">pinned</span>'
             : '';
@@ -906,6 +906,7 @@ $('#picklist').addEventListener('click', event => {
     event.stopPropagation();
     hideProject(hide.dataset.key);
     pickRender();
+    $('#pickq').focus();
     return;
   }
 

@@ -22,7 +22,9 @@ writeFileSync(
   `gitdir: ${join(ORG_DIR, 'widgets-api', '.git', 'worktrees', 'widgets-api-fix')}\n`,
 );
 
-export const meta = { server: true, fixture: 'auto', env: { ORG_DIR, ORG: 'acme' } };
+// At real speed: at the tests' 10×, a picker opened again while it shuts now and then has no box for a moment in Chrome,
+// and takes no keys (2026-12-27)
+export const meta = { server: true, realMotion: true, fixture: 'auto', env: { ORG_DIR, ORG: 'acme' } };
 
 const type = (ctx, text) => ctx.fill('#pickq', text);
 
@@ -192,12 +194,23 @@ export default async function (ctx) {
   });
 
   out.beforeHide = (await rows(ctx)).map(row => row.name);
+
+  // ⇥ from the box never lands on a row's ✕: it shows under the pointer or on the row selected alone
+  for (let step = 0; step < 4; step++) {
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      await ctx.send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    }
+
+    ctx.assert.equal(await ctx.evaluate(`document.activeElement.matches('.pkx, .pked, .pkpin')`), false, 'no ✕');
+  }
+
   await ctx.evaluate(`document.querySelector('#picklist .pkrow.folder .pkx').click()`);
 
   await ctx.waitFor(`[...document.querySelectorAll('#picklist .pkrow.folder')].length === 2`, {
     what: 'the row gone from the list',
   });
 
+  ctx.assert.equal(await ctx.evaluate(`document.activeElement.id`), 'pickq', 'the box has the keys after it');
   out.afterHide = (await rows(ctx)).map(row => row.name);
   out.hidden = await ctx.peix('state().hidden');
   await ctx.shot('hidden-row');
