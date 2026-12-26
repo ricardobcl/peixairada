@@ -42,6 +42,8 @@ export const store = {
   handing: {},
   /** @type {Record<string, { n: number, told?: boolean }>} your plain yeses in a row, by what and where (outbox.mjs) */
   yes: {},
+  /** @type {Record<string, string>} chat → the reply whose question is yours, whatever yes stands (standing.mjs) */
+  left: {},
   /** What you repeat by hand (habits.mjs): the offer that stands, the day of the last, each kind's last time, and what
    *  you said never to. @type {{ now: any, day: number, last: Record<string, number>,
    *    never: { kind: string, words?: string, at: string }[] }} */
@@ -71,6 +73,7 @@ export function loadStore() {
     store.gone = read?.gone && typeof read.gone === 'object' ? read.gone : {};
     store.handing = read?.handing && typeof read.handing === 'object' ? read.handing : {};
     store.yes = read?.yes && typeof read.yes === 'object' ? read.yes : {};
+    store.left = read?.left && typeof read.left === 'object' ? read.left : {};
     store.once = Array.isArray(read?.once) ? read.once : [];
     const { now = null, day = 0, last = {}, never = [] } = read?.habits || {};
 

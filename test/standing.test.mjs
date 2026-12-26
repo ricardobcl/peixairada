@@ -299,6 +299,12 @@ test('what takes it back: Stop, a push to the PR, its end, a word of yours', asy
     await until('the head moved', session => session.foot?.ask);
     assert.deepEqual(await outbox(), []);
 
+    // …and over a restart, which reads the question again: yours it stays
+    await srv.restart();
+    await until('up again', session => session.alive && session.prs[0]?.state === 'open' && session.foot?.ask);
+    await sleep(600);
+    assert.deepEqual(await outbox(), []);
+
     // a draft begun in its prompt
     await next('once more');
     const ws = new WebSocket(srv.ws(`api/terminals/${term}/ws`));

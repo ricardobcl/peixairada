@@ -8,14 +8,15 @@
 //   · While the loops are paused nothing goes, and what the Mac slept past waits its whole time again.
 //   · It is typed as what it is (typedText): the transcript says who said yes, Claude that it covers this alone, and
 //     nothing counts it as a word of yours. The turn it begins calls you back only with another question (notify.mjs).
-// Held in memory: after a restart the question is read again, and waits its whole time again.
+// Held in memory: after a restart the question is read again, and waits its whole time again. One given back to you, or
+// answered, stays so over it (the store's `left`).
 import { randomUUID } from 'node:crypto';
 import { asksToSend } from './asks-send.mjs';
 import { alwaysOf } from './auto.mjs';
 import { startedByClaude } from './links.mjs';
 import { loopRules, newRunId, sayLoops } from './loops/engine.mjs';
 import { reaches, ruleOff } from './loops/outbox.mjs';
-import { addRun, hiddenRun, store } from './loops/store.mjs';
+import { addRun, hiddenRun, saveStore, store } from './loops/store.mjs';
 import { queueNotify } from './notify.mjs';
 import { prKey, prMatch } from './prs/mentions.mjs';
 import { refsIn, shownPr } from './prs/refs.mjs';
@@ -37,8 +38,13 @@ const HEARD_MS = Number(process.env.STANDING_HEARD_MS || 10 * 60_000); // for Gi
 
 /** @type {Map<string, Held>} */
 const held = new Map(); // chat → its yes, on its way
-/** @type {Map<string, string>} */
-const left = new Map(); // chat → the reply whose question is yours, whatever stands
+
+/** Out of the outbox for good: that reply's question is answered, or yours to answer. */
+function leave(id, one) {
+  held.delete(id);
+  store.left[id] = one.mark;
+  saveStore(true); // at once: a restart reads the question again
+}
 
 const open = pr => pr && ['open', 'draft'].includes(pr.state || '');
 
@@ -143,7 +149,7 @@ export function takeUp(session, now = Date.now()) {
 
   if (had?.mark === session.lastReplyAt) return true;
   if (indexing || !store.loaded || !rulesOf().length) return false;
-  if (left.get(session.id) === session.lastReplyAt || !answerable(session)) return false;
+  if (store.left[session.id] === session.lastReplyAt || !answerable(session)) return false;
   const sends = sendsInChat(session);
   const rules = sends && covering(session, sends);
 
@@ -170,8 +176,7 @@ export function takeUp(session, now = Date.now()) {
 
 /** Out of the outbox: the question is yours. `why` says what came in its way, and calls you as a question does. */
 function back(session, one, why = '') {
-  held.delete(session.id);
-  left.set(session.id, one.mark);
+  leave(session.id, one);
 
   if (why) {
     console.log(`[peixairada] chat ${session.id}: not answered for you — ${why}`);
@@ -206,8 +211,7 @@ async function goes(session, one) {
     return no;
   }
 
-  held.delete(session.id);
-  left.set(session.id, one.mark);
+  leave(session.id, one);
   const at = new Date().toISOString();
 
   for (const rule of one.rules) {
@@ -281,7 +285,7 @@ export async function standingTick() {
     }
   }
 
-  for (const id of left.keys()) if (!sessions.has(id)) left.delete(id);
+  for (const id of Object.keys(store.left)) if (!sessions.has(id)) delete store.left[id];
   arm();
 }
 
