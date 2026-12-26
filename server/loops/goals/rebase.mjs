@@ -7,7 +7,7 @@
 import { existsSync } from 'node:fs';
 import { gitOr, gitOut, GIT_NET, originDefault } from '../../changes.mjs';
 import { tildePath } from '../../setup.mjs';
-import { alertAsk } from './engine.mjs';
+import { alertAsk, takesTurn } from './engine.mjs';
 import { everyLoop, holdOf, newRunId, sayLoops } from '../engine.mjs';
 import { intoOutbox } from '../outbox.mjs';
 import { addRun, saveStore } from '../store.mjs';
@@ -159,7 +159,8 @@ async function rebase(loop, item, pr, need) {
     patchItem(loop.id, item, { tree: path, branch });
 
     if (!(await plainly(path, pr.base))) {
-      return queueRound(loop.id, item, 'news', tellOf(item, pr.base), `${why}.`);
+      // a loop kept off and tried: the conflict is still the one thing it was tried on
+      return queueRound(loop.id, item, loop.on ? 'news' : 'hand', tellOf(item, pr.base), `${why}.`);
     }
 
     const head = await headOf(path);
@@ -207,6 +208,7 @@ export const rebased = {
 
       if (item.news?.head !== need) patchItem(loop.id, item, { news: { at: now, why: [whyOf(need)], head: need } });
       if (now - item.news.at < SETTLE_MS || holdOf(loop, now)) continue;
+      if (!takesTurn(loop)) return;
       atIt.add(item.id);
 
       rebase(loop, item, pr, need).finally(() => {

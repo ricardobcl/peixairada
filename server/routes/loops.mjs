@@ -20,7 +20,7 @@ import {
 import { habitRunsSaid } from '../loops/did.mjs';
 import { habitOver, habitSaid } from '../loops/habits.mjs';
 import { weekOf } from '../loops/week.mjs';
-import { forgetLoop, LOOPS_DIR, patchRun, runById, runsOf, saveStore, store } from '../loops/store.mjs';
+import { forgetLoop, LOOPS_DIR, markOf, patchRun, runById, runsOf, saveStore, store } from '../loops/store.mjs';
 import { cleanLoop, cleanRules, cronWords, inQuiet, nextDue } from '../loops/model.mjs';
 import { goalRoutes } from './goals.mjs';
 import { lookNow, stopLoop, tryOne } from '../loops/goals/engine.mjs';
@@ -322,7 +322,10 @@ export async function loopRoutes(req, res, url, path) {
       const failed = saveLoops(boardLoops().map(one => (one.id === loop.id ? changed : one)));
 
       if (failed) return json(res, failed.code, { error: failed.error });
-      if (changed.on && !loop.on) loopFresh(loop.id); // turned on: nothing it missed is owed
+      if (changed.on && !loop.on) {
+        loopFresh(loop.id);
+      } // turned on: nothing it missed is owed
+      else markOf(loop.id).tryOne = undefined; // Try one round was of the loop as it was
       return json(res, 200, { ok: true, loop: changed });
     }
 

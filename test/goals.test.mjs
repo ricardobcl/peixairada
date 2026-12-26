@@ -1054,6 +1054,86 @@ test('your own PRs, rebased: never one with work of yours GitHub does not have, 
   }
 });
 
+test('Try one round is one: a loop kept off acts once, then never again, nor on a mark an older board left', async () => {
+  const { cwd, tip } = repo();
+  const names = ['one', 'two', 'three'];
+
+  for (const name of names) branch(cwd, name, `${name}.txt`, 'b\n');
+
+  const moves = text => {
+    writeFileSync(join(cwd, 'a.txt'), text);
+    git(cwd, 'commit', '-qam', 'main moves');
+    git(cwd, 'push', '-q', 'origin', 'main');
+  };
+
+  const red = { commits: { nodes: [{ commit: { statusCheckRollup: { state: 'FAILURE' } } }] } };
+
+  const prs = more =>
+    Object.fromEntries(
+      names.map((name, index) => [
+        `acme/widgets#${14 + index}`,
+        pr({ author: { login: 'me' }, baseRefName: 'main', headRefName: name, headRefOid: tip(name), ...more }),
+      ]),
+    );
+
+  moves('main\n');
+  const was = names.map(tip);
+  const dir = tmpDir('peix-goal-try-');
+
+  /** The same board begun again, stopped whatever came of it. */
+  const during = async (more, work) => {
+    const bd = await board({ prs: prs(more), dir, keep: true, env: { ORG_DIR: join(cwd, '..') } });
+
+    try {
+      return await work(bd);
+    } finally {
+      await bd.srv.stop();
+    }
+  };
+
+  const tried = async (bd, goal) =>
+    (await bd.srv.post('api/loops', { loop: { do: 'goal', goal, args: {} }, once: true })).body.loop.id;
+
+  const rebase = await during({ mergeStateStatus: 'BEHIND' }, async bd => {
+    const id = await tried(bd, 'rebase');
+
+    await waitFor(async () => (await bd.items(id)).some(item => /^Rebased on main/.test(item.said)), { what: 'one' });
+
+    // main moves again, and nothing is pressed
+    moves('main again\n');
+    await sleep(1500);
+    const touched = (await bd.items(id)).filter(item => item.said !== 'Nothing in its way.');
+
+    assert.equal(touched.length, 1, touched.map(item => item.said).join(' · '));
+    return id;
+  });
+
+  // tried with nothing in the way of any of them: over all the same
+  const mine = await during({ mergeStateStatus: 'CLEAN' }, async bd => {
+    const id = await tried(bd, 'mine');
+
+    await waitFor(async () => (await bd.items(id)).length === 3, { what: 'its PRs' });
+    await sleep(1200);
+    bd.tell('prs', prs(red));
+    await sleep(1200);
+    assert.equal(bd.rounds().length, 0);
+    return id;
+  });
+
+  // …nor by the mark of a board that never took it off
+  const kept = join(dir, 'loops.json');
+  const store = JSON.parse(readFileSync(kept, 'utf8'));
+
+  for (const id of [rebase, mine]) store.marks[id].tryOne = true;
+  writeFileSync(kept, JSON.stringify(store));
+
+  await during({ ...red, mergeStateStatus: 'BEHIND' }, async bd => {
+    await sleep(1500);
+    assert.equal(bd.rounds().length, 0);
+    assert.ok(names.filter((name, index) => tip(name) !== was[index]).length <= 1, 'one of them was pushed, at most');
+  });
+});
+
 test('environment branches: a clean one pushed by itself, a judged one on your word, a stale one asked about, builds watched', async () => {
   const { cwd, tip } = repo();
 

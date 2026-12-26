@@ -20,8 +20,9 @@ import { deskAlert, deskFix, deskReview } from './desk.mjs';
 import { envs } from './envs.mjs';
 import { errors } from './errors.mjs';
 import { addDrops, addNotes, clearWork, goalOf, itemOf, patchItem, pruneItems, queueRound } from './items.mjs';
-import { endsItself, goalFacts, goalSentence, TEMPLATES } from './kinds.mjs';
+import { endsItself, goalFacts, goalSentence, prParts, TEMPLATES } from './kinds.mjs';
 import { mine } from './mine.mjs';
+import { prNow } from './prs.mjs';
 import { rebased } from './rebase.mjs';
 import { onePr, repoPrsKind, slackPrs } from './reviews.mjs';
 import { adoptRound, runRound, stopRound } from './round.mjs';
@@ -31,6 +32,7 @@ import { threads } from './threads.mjs';
 export const AT_ONCE = Number(process.env.LOOP_AT_ONCE || 2);
 const LIST_MS = Number(process.env.LOOP_LIST_MS || 5 * 60_000); // a repo's open PRs, listed this often
 const ENDED_MS = 3 * 86_400_000; // a loop that ended by itself stays this long
+const TRY_MS = 3600_000; // Try one round waits this long for something to work on
 
 /** @typedef {import('../model.mjs').Loop} Loop */
 /** @typedef {import('./items.mjs').Item} Item */
@@ -118,13 +120,35 @@ function lookDue(loop, goal, mark, now) {
 
 // ---- the clock's turn of one loop -------------------------------------------------------------------------------------
 
+/** Whether a loop kept off is being tried (`tryOne`): from the press until it acts on something, or finds nothing to. */
+const tried = (loop, now = Date.now()) => !loop.on && now - (markOf(loop.id).tryOne || 0) < TRY_MS;
+
+/** A tried loop's look is over and nothing it found needs anything: every PR read, none with news that settles. */
+const nothingToTry = (loop, goal) =>
+  !looking.has(loop.id) &&
+  goal.items.every(item =>
+    item.state === 'work'
+      ? item.run || item.hold === 'open'
+      : item.state !== 'wait' || (!item.news && (!prParts(item.url || '') || prNow(item.url))),
+  );
+
+/** Whether a loop may act on a thing it found: one that is on; one being tried, on this one and no other. */
+export function takesTurn(loop) {
+  if (loop.on) return true;
+  const trying = tried(loop);
+
+  markOf(loop.id).tryOne = undefined;
+  saveStore();
+  return trying;
+}
+
 export function goalTick(loop, now = Date.now()) {
   const goal = goalOf(loop.id);
   const mark = markOf(loop.id);
 
   if (mark.dueFrom == null) mark.dueFrom = now; // new to the board: its clock starts now; a list is looked at at once (lookDue)
 
-  if ((loop.on || mark.tryOne) && !goal.ended) kindOf(loop).watch?.(loop, goal, now);
+  if ((loop.on || tried(loop, now)) && !goal.ended) kindOf(loop).watch?.(loop, goal, now);
 
   if (loop.on && !goal.ended) {
     if (lookDue(loop, goal, mark, now)) {
@@ -141,6 +165,7 @@ export function goalTick(loop, now = Date.now()) {
   }
 
   startWaiting(loop, goal, now);
+  if (mark.tryOne && (!tried(loop, now) || nothingToTry(loop, goal))) mark.tryOne = undefined;
   if (endsItself(loop)) endIfDone(loop, goal, now);
   pruneItems(loop.id, now);
 }
@@ -185,7 +210,7 @@ function startWaiting(loop, goal, now) {
   for (const item of line) {
     const yours = BY_HAND.has(item.next.why);
 
-    const trying = !yours && !loop.on && markOf(loop.id).tryOne;
+    const trying = !yours && tried(loop, now);
     const early = item.next.why === 'early'; // the PRs place's, which has no switch of its own (prs/early.mjs)
 
     if (!yours && !trying && !early && (!loop.on || goal.ended)) continue;
@@ -212,7 +237,7 @@ function startWaiting(loop, goal, now) {
       continue;
     }
 
-    if (trying) markOf(loop.id).tryOne = false; // Try one round: this one, and the loop stays off
+    if (trying) takesTurn(loop); // Try one round: this one, and the loop stays off
     startRound(loop, goal, item);
   }
 }
@@ -483,7 +508,7 @@ function addDropWords(loopId, item, words) {
 
 /** Try one round: a loop kept off, that looks once and works on the first thing it finds. */
 export function tryOne(loop) {
-  markOf(loop.id).tryOne = true;
+  markOf(loop.id).tryOne = Date.now();
   lookNow(loop);
   goalTick(loop);
 }
