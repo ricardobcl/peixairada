@@ -1,6 +1,6 @@
 // A yes can be the last time it asks (2026-12-23, server/loops/outbox.mjs): what a standing yes covers; a loop's question
 // answered with one, and the next of its kind waiting in the outbox, sent by itself, or stopped — the yes off with it and
-// the thing a question again; the yes changed, switched and taken back from Loops, and what it sent; Send now; what GitHub refuses, a question again; nothing sent while every loop is paused;
+// the thing a question again; the yes changed, switched and taken back from Loops, and what it sent; Send now; what GitHub refuses, a question again; nothing sent while every loop is paused, nor at a time the Mac slept past;
 // Stop on the next one, or a pause, while one is being sent; one the board was restarted in the middle of asks; one whose loop
 // was switched off or told to ask, or whose author pushed, does not go;
 // five plain yeses, one offer; and the PRs place's own reviews, by the same road.
@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import './env.mjs';
-import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { movedClock, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const { alwaysFor, cleanRule, loopStore, noteYes, reaches, sendsOf } = await import('../server.mjs');
 
@@ -249,6 +249,32 @@ test('sent now, and nothing while every loop is paused', async () => {
     assert.equal((await bd.srv.post(`api/outbox/${out.id}/send`, {})).status, 200, 'but your own press goes');
     assert.equal(bd.posted(), 1);
     await bd.inState(id, 'wait');
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('a time the Mac slept past is not one it goes at: it has its whole wait again, in sight', async () => {
+  const clock = movedClock();
+  const bd = await board({ OUTBOX_MINUTE_MS: '60000', ...clock.env });
+
+  try {
+    await bd.srv.post('api/always', { what: 'changes', where: 'acme', hold: 5 });
+    const id = await bd.review(12);
+
+    await bd.inState(id, 'out');
+    const goes = async () => Date.parse((await bd.loops()).outbox[0]?.goes);
+    const first = await goes();
+
+    clock.on(7); // two minutes past it
+    const next = await waitFor(async () => ((await goes()) > first ? goes() : null), { what: 'its wait again' });
+
+    assert.ok(next - first >= 7 * 60_000, 'the five minutes from when the Mac woke');
+    await sleep(400);
+    assert.equal(bd.posted(), 0);
+    clock.on(5);
+    await bd.inState(id, 'wait');
+    assert.equal(bd.posted(), 1);
   } finally {
     await bd.srv.stop();
   }

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import './env.mjs';
-import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { movedClock, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 
 const { asksToSend, cleanRule, lookIn, lookText, typedIn, typedText } = await import('../server.mjs');
@@ -162,7 +162,7 @@ const theirs = (more = {}) => ({
   ...more,
 });
 
-async function board({ minute = '1200' } = {}) {
+async function board({ minute = '1200', env = {} } = {}) {
   const dir = tmpDir('peix-standing-');
   const cwd = tmpDir('peix-standing-cwd-');
   const prs = join(dir, 'prs.json');
@@ -186,6 +186,7 @@ async function board({ minute = '1200' } = {}) {
       REGISTRY_POLL_MS: '300',
       WAITS_TICK_MS: '100',
       OUTBOX_MINUTE_MS: minute,
+      ...env,
     },
   });
 
@@ -330,6 +331,31 @@ test('what takes it back: Stop, a push to the PR, its end, a word of yours', asy
     await until('merged', session => session.foot?.ask);
     assert.equal(typed().length, 1);
     assert.ok(chat.id);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('a yes the Mac slept past is not typed as it wakes: it has its whole wait again', async () => {
+  const clock = movedClock();
+  const { srv, until, outbox, says, typed } = await board({ minute: '60000', env: clock.env });
+
+  try {
+    await srv.post('api/always', { what: 'approve', where: 'acme/widgets', hold: 5, chats: true });
+    await sleep(20);
+    says(ASKS);
+    await until('it stands', session => session.foot?.yes);
+    const goes = async () => Date.parse((await outbox())[0]?.goes);
+    const first = await goes();
+
+    clock.on(7); // two minutes past it
+    const next = await waitFor(async () => ((await goes()) > first ? goes() : null), { what: 'its wait again' });
+
+    assert.ok(next - first >= 7 * 60_000, 'the five minutes from when the Mac woke');
+    await sleep(400);
+    assert.equal(typed().length, 0);
+    clock.on(5);
+    await waitFor(() => typed().length === 1, { what: 'typed at its new time' });
   } finally {
     await srv.stop();
   }

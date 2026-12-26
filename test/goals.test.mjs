@@ -10,7 +10,7 @@ import { createServer as createSocket } from 'node:net';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { movedClock, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture } from '../scripts/fixture.mjs';
 
 const tmp = tmpDir('peix-goals-');
@@ -1882,38 +1882,14 @@ test('a chat begun to review a PR says so; one at work is handed over as its tur
   }
 });
 
-/** A server's clock a test moves: `on(minutes)`, from a weekday's noon, where nobody's weekend holds a ping. */
-function movedClock() {
-  const file = join(tmpDir('peix-goal-clock-'), 'clock.mjs');
-  const at = join(file, '..', 'at');
+/** A weekday's noon, where nobody's weekend holds a ping. */
+function tuesdayNoon() {
   const noon = new Date();
 
   noon.setHours(12, 0, 0, 0);
   do noon.setDate(noon.getDate() + 1);
   while (noon.getDay() !== 2);
-  let ahead = noon.getTime() - Date.now();
-  const set = () => writeFileSync(at, String(ahead));
-
-  set();
-
-  writeFileSync(
-    file,
-    `import { readFileSync } from 'node:fs';
-    const Real = Date;
-    const now = () => Real.now() + Number(readFileSync(${JSON.stringify(at)}, 'utf8') || 0);
-    globalThis.Date = class extends Real {
-      constructor(...given) { super(...(given.length ? given : [now()])); }
-      static now() { return now(); }
-    };`,
-  );
-
-  return {
-    env: { NODE_OPTIONS: `--import=${file}` },
-    on: minutes => {
-      ahead += minutes * 60_000;
-      set();
-    },
-  };
+  return noon.getTime();
 }
 
 const SEND = 'mcp__claude_ai_Slack__slack_send_message';
@@ -1944,7 +1920,7 @@ const sends = (channel_id, message, more) => ({
 });
 
 test('a review chased: one person refused is no second message to the other, and a ping that may have gone is counted', async () => {
-  const clock = movedClock();
+  const clock = movedClock(tuesdayNoon());
   const bd = await board({ prs: MINE, plan: [WORDS], env: clock.env });
 
   const said = async (id, find) => (await bd.inState(id, 'wait', item => find.test(item.said))).said;
