@@ -516,13 +516,17 @@ $('#lppage').addEventListener('submit', event => {
   if (say) void lgRead();
 });
 
-// ↑↓ go from one sentence to the next
+// ↑↓ go from one sentence to the next; from the page itself, which has the keys as it opens, to the first or the last
 $('#lppage').addEventListener('keydown', event => {
   const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  const page = event.target === event.currentTarget;
 
-  if (!step || !(/** @type {HTMLElement} */ (event.target).matches('.lpwk'))) return;
+  if (!step || !(page || /** @type {HTMLElement} */ (event.target).matches('.lpwk'))) return;
   const rows = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#lppage .lpwk')]);
-  const next = rows[rows.indexOf(/** @type {HTMLElement} */ (event.target)) + step];
+
+  if (!rows.length) return;
+
+  const next = page ? rows.at(step > 0 ? 0 : -1) : rows[rows.indexOf(/** @type {HTMLElement} */ (event.target)) + step];
 
   event.preventDefault();
   next?.focus();

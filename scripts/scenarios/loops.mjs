@@ -57,6 +57,20 @@ export default async function (ctx) {
     'two of the board’s that nobody wanted stand behind ＋',
   );
 
+  // the page has the keys as it opens: ↓ is the first sentence, ↑ from the page the last
+  const arrow = async key => {
+    await ctx.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key });
+    await ctx.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key });
+    return ctx.evaluate(`document.activeElement?.closest('.lps')?.dataset.id ?? document.activeElement?.id`);
+  };
+
+  assert.equal(await ctx.evaluate(`document.activeElement?.id`), 'lppage');
+  await ctx.shot('keys');
+  assert.equal(await arrow('ArrowDown'), 'looks');
+  assert.equal(await arrow('ArrowDown'), 'pickup');
+  await ctx.evaluate(`${sel('#lppage')}.focus()`);
+  assert.equal(await arrow('ArrowUp'), 'morning-catch');
+
   assert.equal(await lineOf('morning-catch'), 'Off');
 
   // a blank changed is kept at once, a switch too; off again it says since when
