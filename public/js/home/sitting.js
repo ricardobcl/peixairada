@@ -4,7 +4,8 @@
 // its answers numbered: 1 to 9 answer, J and K move, esc leaves. An answer goes while the next question is up; one that did
 // not go comes back with why, or, while you write to another, waits in the line for you, the head saying so. After the last
 // you are where you were: it is a dialog over that.
-//   · A chat's own question is read off its drawer's screen and answered by its key, as Space's node does (space/ask.js).
+//   · A chat's own question is read off its drawer's screen and answered by its key, as Space's node does (space/ask.js);
+//     one that takes several answers is read here and answered in the chat.
 //   · A reply's is answered in words, typed into the chat (`/api/sessions/:id/say`), refused when it went on since.
 //   · A loop's and the PRs place's are goals.js's: the same markup, drafts and calls.
 //   · Two PRs or more with nothing left to say are approved in one press, each by its own call.
@@ -111,8 +112,19 @@ function sitDialogHtml(one) {
 
   const said = askWords(session);
   const question = (read && ask?.q) || said;
+  const whole = plainText(session.ask?.text || '');
 
-  return `${read && ask ? askAboutHtml(ask) : ''}<p class="sitq">${esc(question)}</p>${question !== said && session.ask?.text && !question.includes(session.ask.text) ? `<p class="sitn">${esc(said)}</p>` : ''}${read && ask ? `<div class="sitos">${answers}</div>` : read && lines.length ? `<pre class="sitpre">${esc(lines.join('\n').trim().split('\n').slice(-18).join('\n'))}</pre>` : '<p class="sitn">Reading its screen…</p>'}<div class="lgbs quiet">${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}</div>`;
+  // the transcript has the first of two questions alone: its words only where the screen has the end of them
+  const more =
+    question !== said && !plainText(question).includes(whole) && whole.includes(plainText(question.split('\n').at(-1)));
+
+  const top = `${read && ask ? askAboutHtml(ask) : ''}<p class="sitq">${esc(question)}</p>${more ? `<p class="sitn">${esc(said)}</p>` : ''}`;
+
+  if (read && ask?.many) {
+    return `${top}${askManyHtml(ask, 'sitpre')}<div class="lgbs">${sitBtn('open', 'Open the chat', { main: true })}${sitBtn('left', 'Not now')}</div>`;
+  }
+
+  return `${top}${read && ask ? `<div class="sitos">${answers}</div>` : read && lines.length ? `<pre class="sitpre">${esc(lines.join('\n').trim().split('\n').slice(-18).join('\n'))}</pre>` : '<p class="sitn">Reading its screen…</p>'}<div class="lgbs quiet">${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}</div>`;
 }
 
 /** The one a reply ends on: the reply over it, a yes where that answers it, and your own words. */

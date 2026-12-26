@@ -1199,6 +1199,10 @@ main.notch #space.npad .sphd {
   color: var(--muted);
   font-size: var(--fs-xs);
 }
+#spaskp .spapren {
+  margin: 8px 2px 0;
+  color: var(--muted);
+}
 #spaskp .spaty {
   padding: 0;
   border: 0;

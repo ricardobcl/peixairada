@@ -6,13 +6,15 @@
 // own drawer; an answer that wants words (Type something, tell Claude…) opens the chat after.
 // A screen that does not parse is shown as its text, the keys still going. A chat asking elsewhere: a pill saying where.
 // A number answers the one question it was pressed on, and nothing is sent after it: Claude Code takes the number alone,
-// and its next question can be up, in the same words, before a second key lands.
+// and its next question can be up, in the same words, before a second key lands. But where it takes several answers a
+// number only ticks one and nothing here submits them: that question is read here and answered in the chat (`many`).
 const SP_OPT = /^(\s*)(?:([❯›>▶])\s*)?(\d{1,2})[.)]\s+(\S.*?)\s*$/;
 const SP_HINT = /enter to|esc to|↑\/↓|to navigate|to select|tab to|ctrl\+/i;
 
 const SP_RULE = /^[─━═╌┄╭╮╰╯┌┐└┘-]{4,}$/;
 const SP_DASH = /^╌{4,}$/;
 const SP_EDGE = /^[─▔]{4,}$/;
+const SP_TICKED = /^\[.\]\s/u;
 const SP_WORDS = /type something|tell claude|chat about/i;
 
 /** The screen's lines, a row the terminal wrapped joined to the one before; a box's side bars off. */
@@ -130,10 +132,15 @@ function spAskOf(lines) {
   return {
     q: question,
     about,
+    many: opts.some(option => SP_TICKED.test(option.t)),
     opts: opts.map(option => ({ k: option.k, t: option.t, d: option.d.join(' ') })),
     sel: opts.find(option => option.on)?.k || 0,
   }; // sel: the ringed one
 }
+
+/** The answers of a question that takes several, as the chat has them ticked: read here, pressed there. */
+const askManyHtml = (ask, cls) =>
+  `<pre class="${cls}">${esc(ask.opts.map(option => option.t).join('\n'))}</pre><p class="${cls}n">It takes several answers: tick them in the chat, and submit them there.</p>`;
 
 /** Whether two reads of a screen are of one question: what it is about too, since the words over two commands are the same. */
 const sameAsk = (one, other) =>
@@ -209,14 +216,16 @@ function spAskDraw() {
   const ask = read?.ask;
 
   const late = !ask && performance.now() - panel.at > 1500;
-  const rows = ask?.opts || [];
+  const rows = ask && !ask.many ? ask.opts : [];
 
   panel.n = rows.length;
   panel.keys = rows.length || (late ? 9 : 0); // nothing is pressed on a screen not read yet
+  panel.many = !!ask?.many;
 
   const html = ask
     ? askAboutHtml(ask) +
       (ask.q ? `<p class="spaq">${esc(ask.q)}</p>` : '') +
+      (ask.many ? askManyHtml(ask, 'spapre') : '') +
       rows
         .map(
           (option, index) =>
@@ -227,7 +236,7 @@ function spAskDraw() {
       ? `<pre class="spapre">${esc((read?.lines || []).join('\n').replace(/\s+$/, '').split('\n').slice(-16).join('\n'))}</pre>`
       : '<p class="spaq">Reading its screen…</p>';
 
-  const foot = `<div class="spaf"><button type="button" class="spaty">Type an answer…</button><span>${ask ? `<kbd>1–${rows.length}</kbd> answer · ` : late ? '<kbd>1–9</kbd> · ' : ''}<kbd>esc</kbd></span></div>`;
+  const foot = `<div class="spaf"><button type="button" class="spaty">${ask?.many ? 'Open the chat' : 'Type an answer…'}</button><span>${ask?.many ? '<kbd>⏎</kbd> · ' : ask ? `<kbd>1–${rows.length}</kbd> answer · ` : late ? '<kbd>1–9</kbd> · ' : ''}<kbd>esc</kbd></span></div>`;
   const had = el.contains(document.activeElement);
 
   setHtml(el, `<p class="spah">Asking you</p>${html}${foot}`);
@@ -270,7 +279,7 @@ function spAskOpen(id, tid) {
     });
   }
 
-  sp.ask = { id, tid, at: performance.now(), sel: 0, sent: 0, n: 0, keys: 0 };
+  sp.ask = { id, tid, at: performance.now(), sel: 0, sent: 0, n: 0, keys: 0, many: false };
   el.hidden = false;
   spAskRead();
   el.focus({ preventScroll: true });
@@ -381,10 +390,10 @@ document.addEventListener(
       return spAskDraw();
     }
 
-    if (event.key === 'Enter' && panel.n) {
+    if (event.key === 'Enter' && (panel.n || panel.many)) {
       event.preventDefault();
       event.stopPropagation();
-      return spAnswer(panel.sel + 1);
+      return panel.many ? spAskChat(panel.id) : spAnswer(panel.sel + 1);
     }
   },
   true,

@@ -142,6 +142,7 @@ export default async function (ctx) {
 
     await ctx.waitFor(`document.querySelectorAll('#sit .sito').length === 2`, { what: 'its answers' });
     assert.equal(await question(), 'Which queue should the invoice webhooks go on?');
+    assert.equal(await run(`document.querySelector('#sit .sitn')`), null, 'not the transcript’s, which is another one');
     assert.match(await text('#sit .sith'), /^6 ask you\s+.*Queue for the webhooks/);
     await ctx.settle();
     await ctx.shot('dialog');

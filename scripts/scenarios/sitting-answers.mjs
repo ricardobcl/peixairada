@@ -26,6 +26,23 @@ const prompt = command => [
   ' esc to cancel',
 ];
 
+/** A question that takes several answers, as Claude Code 2.1.358 draws it. */
+const SEVERAL = [
+  '─'.repeat(90),
+  ' Ask · Regions',
+  '',
+  ' Which regions?',
+  '',
+  ' ❯ 1. [✔] Europe',
+  '      This is Europe',
+  '   2. [ ] Asia',
+  '      This is Asia',
+  '   3. [ ] Type something else',
+  '      Submit',
+  '',
+  ' ↑/↓ to navigate · space to toggle · esc to cancel',
+];
+
 export default async function (ctx) {
   const { assert } = ctx;
   const run = js => ctx.evaluate(js);
@@ -90,7 +107,7 @@ export default async function (ctx) {
     };
 
     /** A chat's stand-in drawer once the sitting has it up: `lines` drawn, a key recorded and answered by `after`'s. */
-    const drawn = async (index, lines, after = {}) => {
+    const drawn = async (index, lines, after = {}, answers = 2) => {
       await ctx.waitFor(`!!peix.spMini('t${index}')`, { what: `${NAMES[index]}: its drawer read` });
 
       await run(`((mini, first, after) => { mini.ws.onmessage = null; try { mini.ws.close(); } catch { /* closed already */ }
@@ -98,9 +115,12 @@ export default async function (ctx) {
         mini.ws = { readyState: 1, close() {}, send: data => { const { d } = JSON.parse(data); (window.sent ||= []).push('t${index}:' + d); if (after[d]) paint(after[d]); } };
         paint(first); })(peix.spMini('t${index}'), ${JSON.stringify(lines)}, ${JSON.stringify(after)})`);
 
-      await ctx.waitFor(`document.querySelectorAll('#sit .sito').length === 2`, {
-        what: `${NAMES[index]}: its answers`,
-      });
+      await ctx.waitFor(
+        `document.querySelectorAll('#sit .sito, #sit .lgbs:not(.quiet) > .btn').length === ${answers}`,
+        {
+          what: `${NAMES[index]}: its answers`,
+        },
+      );
     };
 
     const inFront = (name, what) =>
@@ -204,6 +224,23 @@ export default async function (ctx) {
 
     await press('j');
     await inFront(NAMES[3], 'J moves');
+
+    // ---- one that takes several answers: read here, ticked and submitted in the chat, so no number goes to it
+    await drawn(3, SEVERAL);
+    await ctx.waitFor(`document.querySelector('#sit .sitpre')`, { what: 'its answers to read' });
+    await ctx.settle();
+    await ctx.shot('several');
+
+    assert.deepEqual(
+      await run(
+        `[document.querySelector('#sit .sitq').innerText, document.querySelector('#sit .sitpre').innerText, [...document.querySelectorAll('#sit .lgbs > .btn')].map(button => button.innerText)]`,
+      ),
+      ['Which regions?', '[✔] Europe\n[ ] Asia\n[ ] Type something else', ['Open the chat', 'Not now']],
+    );
+
+    await press('3');
+    await ctx.sleep(300);
+    assert.deepEqual(await run('window.sent'), ['t0:1'], 'nothing ticked');
     register(3, 'busy');
     await inFront(NAMES[2], 'back to the one left');
     await drawn(2, prompt('drop index old'), { 2: ['Done.'] });

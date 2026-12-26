@@ -408,7 +408,7 @@ export default async function (ctx) {
     await ctx.waitFor(`document.querySelectorAll('#spaskp .spao').length === 3`, { what: 'the panel, a command' });
 
     await ctx.evaluate(
-      `new Promise(done => { const { xt } = peix.spMini('tfake'); xt.reset(); xt.write(${JSON.stringify(command(['touch second']).join('\r\n'))}, () => { document.querySelector('#spaskp .spao[data-k="1"]').click(); done(); }); })`,
+      `new Promise(done => { peix.spMini('tfake').xt.write(${JSON.stringify(`\x1bc${command(['touch second']).join('\r\n')}`)}, () => { document.querySelector('#spaskp .spao[data-k="1"]')?.click(); done(); }); })`,
     );
 
     await ctx.waitFor(`/something else now/.test(document.querySelector('.note')?.textContent)`, { what: 'why not' });
@@ -432,6 +432,45 @@ export default async function (ctx) {
     ctx.assert.equal((await sent()).length, 4, 'nothing sent into your message');
     ctx.assert.equal(await ctx.evaluate(`document.querySelector('#spaskp').hidden`), false, 'nor is it answered');
     await key('Escape', 'Escape', 27);
+
+    // one that takes several answers: a number only ticks one, so it is read here, and ⏎ opens the chat
+    await draw([
+      '─'.repeat(100),
+      ' Ask · Regions',
+      '',
+      ' Which regions?',
+      '',
+      ' ❯ 1. [ ] Europe',
+      '      This is Europe',
+      '   2. [✔] Asia',
+      '      This is Asia',
+      '   3. [ ] Type something else',
+      '      Submit',
+      '',
+      ' ↑/↓ to navigate · space to toggle · esc to cancel',
+    ]);
+
+    await press(`#spgrid .spt[data-id="${here.id}"] .spask`);
+    await ctx.waitFor(`document.querySelector('#spaskp .spapre')`, { what: 'its answers to read' });
+
+    ctx.assert.deepEqual(
+      await ctx.evaluate(
+        `[document.querySelector('#spaskp .spaq').innerText, document.querySelector('#spaskp .spapre').innerText, document.querySelectorAll('#spaskp .spao').length]`,
+      ),
+      ['Which regions?', '[ ] Europe\n[✔] Asia\n[ ] Type something else', 0],
+    );
+
+    await ctx.settle();
+    await ctx.shot('space-answer-several');
+    await key('1', 'Digit1', 49);
+    await ctx.sleep(600);
+    ctx.assert.equal((await sent()).length, 4, 'nothing ticked');
+    ctx.assert.equal(await ctx.evaluate(`document.querySelector('#spaskp').hidden`), false, 'nor is it answered');
+    await key('Enter', 'Enter', 13);
+
+    await ctx.waitFor(`document.querySelector('#spaskp').hidden && peix.state().current === '${here.id}'`, {
+      what: '⏎: its chat',
+    });
 
     // the keys moved away — ⌘F's box — take the panel down, and a digit typed there is the box's
     await draw(PERM);

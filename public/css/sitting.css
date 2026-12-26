@@ -125,6 +125,11 @@
   overflow-x: auto;
   font-size: var(--fs-xs);
 }
+#sit .sitpren {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
 #sit .sitos {
   display: grid;
   gap: 6px;
