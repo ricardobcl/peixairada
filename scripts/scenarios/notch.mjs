@@ -237,5 +237,55 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(await ctx.evaluate(`window.peix.state().fill`), false);
+
+  // The list at its widest on a laptop's screen: it gives way, and the chat's least and the properties stay in the window
+  // (2026-12-26), lifted round a 14" one's housing too; the splitter still sizes it
+  const size = (width, height) =>
+    ctx
+      .send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+      .then(() => ctx.settle());
+
+  const spread = () =>
+    ctx
+      .evaluate(
+        `JSON.stringify((() => { const right = sel => { const box = document.querySelector(sel).getBoundingClientRect(); return box.width && Math.round(box.right); };
+          return { over: document.querySelector('#main').scrollWidth - document.querySelector('#main').clientWidth, chat: right('#chat') <= innerWidth, props: right('#props') <= innerWidth, propsShown: right('#props') > 0,
+            list: Math.round(document.querySelector('#sessions').getBoundingClientRect().width), kept: window.peix.prefs().sessionsWidth }; })())`,
+      )
+      .then(JSON.parse);
+
+  const pull = async to => {
+    const grip = await ctx.evaluate(
+      `(box => ({ x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) }))(document.querySelector('#splitter').getBoundingClientRect())`,
+    );
+
+    await ctx.drag(grip, { x: to, y: grip.y });
+    await ctx.settle();
+  };
+
+  await size(1512, 900);
+  await pull(1400);
+  out.wide1512 = await spread();
+  await fill(true, { top: 32, left: 663, right: 849 });
+  out.wideNotch = await spread();
+  await fill(false, null);
+  await size(1280, 800);
+  out.wide1280 = await spread();
+  await ctx.shot('5-wide-list');
+  await size(900, 600);
+  out.wide900 = await spread();
+
+  for (const at of ['wide1512', 'wideNotch', 'wide1280', 'wide900']) {
+    const { over, chat, props } = out[at];
+
+    ctx.assert.deepEqual({ over, chat, props }, { over: 0, chat: true, props: true }, `${at}: all in the window`);
+  }
+
+  ctx.assert.ok(out.wide1512.propsShown && out.wide1280.propsShown, 'the properties beside the chat at both');
+  ctx.assert.equal(out.wide1280.kept, out.wide1512.kept, 'the width you gave it is kept');
+  await size(1512, 900);
+  await pull(500);
+  out.pulled = await spread();
+  ctx.assert.ok(out.pulled.list < 470 && out.pulled.list === out.pulled.kept, 'and the splitter takes it back');
   return out;
 }

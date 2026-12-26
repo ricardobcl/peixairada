@@ -11,12 +11,14 @@ main {
   min-height: 0;
   min-width: 0;
 }
-/* 300 px at the narrowest (260 until the head became one row: below 300 the project's name had no room left) */
+/* 300 px at the narrowest (260 until the head became one row: below 300 the project's name had no room left). Its width
+     is yours, and it gives way before the chat's least and the properties do: a list dragged wide on one screen stays
+     inside a smaller one. */
 #sessions {
   width: 380px;
   min-width: 300px;
   max-width: 60vw;
-  flex: none;
+  flex: 0 1 auto;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   min-height: 0;
