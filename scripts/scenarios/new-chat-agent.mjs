@@ -204,8 +204,9 @@ export default async function (ctx) {
     await ctx.fill('#pickq', 'storefront');
     await press('Enter');
 
-    await ctx.waitFor(`document.querySelector('#picklist .pkrow.new .pkag')`, {
-      what: '＋ with its chip',
+    // the agents and the folder's git are two answers, in either order
+    await ctx.waitFor(`document.querySelector('#picklist .pkrow.new:has(.pkag) .pkline .cur')`, {
+      what: '＋ with its chip and its branch',
       timeout: 10000,
     });
   };
@@ -250,6 +251,17 @@ export default async function (ctx) {
   );
 
   ctx.assert.deepEqual(out.k, ['@reviewer'], `⌥⌘K finds it by its agent: ${JSON.stringify(out.k)}`);
+
+  // shut, and ⌥⌘N in the same breath: the close is heard with the picker open again, and its answers still land
+  const noRow = `document.querySelector('#picklist .pkrow.nofolder')`;
+
+  await evaluate(`(() => { document.querySelector('#pick').close(); window.peixKey('KeyN', 'altcmd'); })()`);
+
+  await ctx.waitFor(`${noRow}?.querySelector('.pkag')`, {
+    what: 'the chip, right after another picker',
+    timeout: 5000,
+  });
+
   await evaluate(`document.querySelector('#pick').close()`);
 
   // A1: ⌥⌘N's ＋ ends its line with the chip, as Claude ▾; the foot says @
@@ -462,8 +474,6 @@ export default async function (ctx) {
 
   // ⌥⌘N's chat in no folder: its row ends with the chip too; @ lists yours, the plugin's and Claude Code's under it alone;
   // ⏎ takes one and puts no folder first again, ⏎ there starts it as it; the next ⌥⌘N starts on it
-  const noRow = `document.querySelector('#picklist .pkrow.nofolder')`;
-
   await ctx.key('KeyN');
 
   await ctx.waitFor(`document.querySelector('#pick').open && ${noRow}?.querySelector('.pkag')`, {

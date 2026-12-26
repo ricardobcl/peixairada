@@ -988,6 +988,7 @@ $('#pickscope').addEventListener('click', event => {
 });
 
 $('#pick').addEventListener('close', () => {
+  if ($('#pick').open) return; // open again by the time this is heard: pickOpen has set it up, and waits for its answers
   pick.gen++;
   pick.cloning = false;
   pick.words = ''; // left: newChat has taken them by now, or nothing will
