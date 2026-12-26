@@ -99,7 +99,7 @@ function lcTriedDraw() {
   setHtml(
     slot,
     tried
-      ? `<b>Run once:</b> ${tried.end ? `<span class="${tried.ok ? '' : 'err'}">${esc(tried.said || '')}</span>${tried.report ? `<div class="lpreport text">${md(tried.report, tried.cwd).html}</div>` : ''}${tried.diff?.files ? `<p class="lpdiffstat">${tried.diff.files} file${tried.diff.files === 1 ? '' : 's'} changed in <code>${esc(tried.branch || '')}</code></p>` : ''}` : 'running…'}`
+      ? `<b>Run once:</b> ${tried.end ? `<span class="${tried.ok ? '' : 'err'}">${esc(tried.said || '')}</span>${tried.report ? `<div class="lpreport text md">${md(tried.report, tried.cwd).html}</div>` : ''}${tried.diff?.files ? `<p class="lpdiffstat">${tried.diff.files} file${tried.diff.files === 1 ? '' : 's'} changed in <code>${esc(tried.branch || '')}</code></p>` : ''}` : 'running…'}`
       : '',
   );
 }

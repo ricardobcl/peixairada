@@ -535,6 +535,9 @@ main.prs > #prs {
 #prs .pptext {
   max-width: 74ch;
 }
+:is(#prs .text, #pphead h2) {
+  overflow-wrap: break-word; /* not `anywhere`: a table's columns would break in the middle of their words */
+}
 #prs .text > :first-child {
   margin-top: 0;
 }

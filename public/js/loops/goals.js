@@ -184,7 +184,7 @@ function lgPointHtml(item, point, draft, { drops, plain }) {
   const words = editing
     ? `<textarea data-f="${esc(name)}" rows="3" aria-label="${esc(`Its words: ${point.where || ''}`)}"></textarea>`
     : text
-      ? `<div class="lgpt${plain ? ' plain' : ' text'}">${plain ? esc(text) : md(text, item.cwd).html}</div>`
+      ? `<div class="lgpt${plain ? ' plain' : ' text md'}">${plain ? esc(text) : md(text, item.cwd).html}</div>`
       : '';
 
   const tools = [
@@ -252,7 +252,7 @@ function lgAskHtml(item) {
 
   const diff = opens('diff') && (lp.views.get(`${item.id}:${item.at}:diff`) || '<p class="lpnone">Reading…</p>');
 
-  return `<div class="lgq" role="group" aria-label="${esc(`${item.title} asks`)}"><p class="lgqq">${ticks(esc(ask.q))}</p>${points.length ? `<ul class="lgps">${points.map(point => lgPointHtml(item, point, draft, { drops: drops && !point.body, plain })).join('')}</ul>` : ''}${extra ? `<div class="lgx">${extra}</div>` : ''}${opens('more') && ask.more ? `<div class="lgmd text">${md(ask.more, item.cwd).html}</div>` : ''}${opens('dropped') && ask.dropped?.length ? `<ul class="lgdr">${ask.dropped.map(one => `<li>${ticks(esc(one))}</li>`).join('')}</ul>` : ''}${diff ? `<div class="lgdiff">${diff}</div>` : ''}${lgWrongHtml(item)}<div class="lgbs">${answers}</div></div>`;
+  return `<div class="lgq" role="group" aria-label="${esc(`${item.title} asks`)}"><p class="lgqq">${ticks(esc(ask.q))}</p>${points.length ? `<ul class="lgps">${points.map(point => lgPointHtml(item, point, draft, { drops: drops && !point.body, plain })).join('')}</ul>` : ''}${extra ? `<div class="lgx">${extra}</div>` : ''}${opens('more') && ask.more ? `<div class="lgmd text md">${md(ask.more, item.cwd).html}</div>` : ''}${opens('dropped') && ask.dropped?.length ? `<ul class="lgdr">${ask.dropped.map(one => `<li>${ticks(esc(one))}</li>`).join('')}</ul>` : ''}${diff ? `<div class="lgdiff">${diff}</div>` : ''}${lgWrongHtml(item)}<div class="lgbs">${answers}</div></div>`;
 }
 
 /** What goes without you, as it will read there: when, Stop, and Send now. */

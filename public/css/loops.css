@@ -353,6 +353,10 @@ main.loops.lhide > #loops {
   margin: 0;
   font-size: var(--fs-md);
 }
+.lpreport {
+  min-width: 0; /* a long line of code scrolls in its box, and widens nothing */
+  overflow-wrap: break-word;
+}
 .lpsaid.err,
 .lctried .err {
   color: var(--needs);

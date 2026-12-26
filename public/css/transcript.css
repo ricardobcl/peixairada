@@ -131,7 +131,7 @@
      bordered chip per term turns a sentence into a fence of boxes — and, being taller than the words
      around it, it makes every line that contains one taller than the ones that don't. .88em keeps a
      monospace term the same visual size as the prose it sits in. */
-:is(.msg .text, .fvdoc) code {
+:is(.msg .text, .fvdoc, .text.md) code {
   background: var(--inline-bg);
   color: var(--code-ink);
   padding: 0.12em 0.34em;
@@ -140,7 +140,7 @@
   font-size: 0.88em;
 }
 /* Blocks do keep a border — there the point is to delimit, not to sit inside a sentence. */
-:is(.msg .text, .fvdoc) pre {
+:is(.msg .text, .fvdoc, .text.md) pre {
   background: var(--code-bg);
   border: 1px solid var(--code-line);
   padding: 11px 13px;
@@ -149,7 +149,7 @@
   font-size: var(--fs-md);
   line-height: 1.55;
 }
-:is(.msg .text, .fvdoc) pre code {
+:is(.msg .text, .fvdoc, .text.md) pre code {
   background: none;
   padding: 0;
   color: inherit;

@@ -26,7 +26,15 @@ const ppBtn = (act, text, { main = false, title = '', arg = '', off = false } = 
   `<button type="button" class="btn${main ? ' main' : ''}" data-pp="${act}"${arg !== '' ? ` data-arg="${esc(arg)}"` : ''}${title ? ` title="${esc(title)}"` : ''}${off ? ' disabled' : ''}>${esc(text)}</button>`;
 
 const ppLead = (html, cls = '') => ({ key: 'lead', html: `<p class="pplead${cls}" role="status">${html}</p>` });
-const ppText = (key, text) => ({ key, html: `<div class="pptext text">${md(text).html}</div>` });
+
+/** Words as their writer meant them: marked up, their code in boxes, as in the transcript. */
+const ppMd = (text, cls = 'text', tag = 'div') => {
+  const said = md(text);
+
+  return `<${tag} class="${cls} ${said.cls}">${said.html}</${tag}>`;
+};
+
+const ppText = (key, text) => ({ key, html: ppMd(text, 'pptext text') });
 
 // ---- what there is to read ---------------------------------------------------------------------------------------------
 /** GitHub's whole answer for the open PR: asked when it opens, when its row moved, and after anything you did. */
@@ -249,7 +257,7 @@ const ppFace = word =>
     : `<i class="ppface">${esc(word.by[0] || '?')}</i>`;
 
 const ppWordHtml = word =>
-  `<div class="ppword"><p class="ppwho">${ppFace(word)}<b>${esc(word.me ? 'you' : word.by)}</b><span>${ppAgo(word.at)}</span></p><div class="text">${md(word.body).html}</div></div>`;
+  `<div class="ppword"><p class="ppwho">${ppFace(word)}<b>${esc(word.me ? 'you' : word.by)}</b><span>${ppAgo(word.at)}</span></p>${ppMd(word.body)}</div>`;
 
 /** A conversation: where it is, the code, its words, and a box for yours while it waits on you. */
 function ppTalkHtml(row, talk) {
@@ -350,7 +358,7 @@ function ppPointHtml(url, work, point, { drops = true, always = false } = {}) {
       : '',
   ].join('');
 
-  return `<article class="ppcard${gone ? ' gone' : ''}"><header><code>${esc(about || '')}</code>${tools}</header>${gone ? '' : `${point.quote ? `<blockquote class="text">${md(point.quote).html}</blockquote>` : ''}${editing ? `<textarea data-f="${esc(field)}" rows="2" aria-label="${esc(`Its words: ${about || ''}`)}"></textarea>` : `<div class="text">${md(text).html}</div>`}${ppCodeHtml(point.code, about?.replace(/:[\d–]+$/, ''))}`}</article>`;
+  return `<article class="ppcard${gone ? ' gone' : ''}"><header><code>${esc(about || '')}</code>${tools}</header>${gone ? '' : `${point.quote ? ppMd(point.quote, 'text', 'blockquote') : ''}${editing ? `<textarea data-f="${esc(field)}" rows="2" aria-label="${esc(`Its words: ${about || ''}`)}"></textarea>` : ppMd(text)}${ppCodeHtml(point.code, about?.replace(/:[\d–]+$/, ''))}`}</article>`;
 }
 
 /** The verdict a review goes with: yours, else Claude's, else what is left of it says. */

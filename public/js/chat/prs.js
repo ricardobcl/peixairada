@@ -200,7 +200,7 @@ function showPr(url, session = state.sessions.get(state.current)) {
 // The copy button on a code block (2026-09-27, night): the block's text to the clipboard — the async API, else the
 // selection and execCommand (a page that is not a secure context, an old engine) — and "copied" on the button for a
 // second. The button itself is what says whether it worked; there is no toast.
-for (const box of [$('#log'), $('#agv')]) {
+for (const box of ['#log', '#agv', '#prs', '#lppage', '#sit'].map(id => $(id))) {
   box.addEventListener('click', async event => {
     const button = event.target.closest('.codebox .copy');
 
