@@ -4,7 +4,7 @@
 // mid tool call, one the registry says is waiting on a permission prompt; the first gets its end_turn written in.
 // Then a long chat, for what comes while you read: a reply written in while the log is scrolled up fades in and
 // lights the "↓ new reply" pill at the foot; a click on it scrolls to the end and puts it away; a reply that comes
-// while you are at the end is simply shown, no pill.
+// while you are at the end is simply shown, no pill. With a tab opened beside it, its end stays in sight.
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -292,6 +292,21 @@ export default async function (ctx) {
     out.atEnd = { ...(await logPos(ctx)), pill: await pill(ctx) };
     ctx.assert.ok(out.atEnd.gap < 80, 'kept at the end');
     ctx.assert.equal(out.atEnd.pill.on, false, 'no pill for a reply you saw come');
+
+    // a tab opened beside it and its lines wrap anew: the end stays in sight, and a place further up is left alone
+    const wide = await ctx.evaluate(`document.querySelector('#log').clientWidth`);
+
+    await ctx.key('KeyD');
+    await ctx.waitFor(`document.querySelector('#log').clientWidth < ${wide - 100}`, { what: 'a tab beside it' });
+    await ctx.settle();
+    out.narrow = await logPos(ctx);
+    ctx.assert.ok(out.narrow.gap < 2, `its end in sight in a narrower pane (${out.narrow.gap} to go)`);
+    await ctx.evaluate(`document.querySelector('#log').scrollTop = 300`);
+    await ctx.sleep(200);
+    await ctx.cmd('KeyW');
+    await ctx.waitFor(`document.querySelector('#log').clientWidth === ${wide}`, { what: 'the tab closed' });
+    await ctx.settle();
+    ctx.assert.equal((await logPos(ctx)).top, 300, 'read further up, it stays there');
 
     // Times: hours and minutes, no seconds; a day line where the transcript changes day, none for today at the top;
     // the card's age written after the render from data-at, not in the markup.

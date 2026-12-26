@@ -353,6 +353,7 @@ const logView = {
   skCalls: new Map(),
   lastWho: null,
   dayKey: '',
+  atEnd: true, // it stands at its end, as the last scroll left it
 };
 
 // A chat's words are its own from the click on: the last chat's go at once, its name being the header's already, and
@@ -741,11 +742,22 @@ $('#log').addEventListener(
   () => {
     const log = $('#log');
 
-    if (log.scrollHeight - log.scrollTop - log.clientHeight < 80) logNew(0);
+    logView.atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    if (logView.atEnd) logNew(0);
     if (!SCROLL_TIMELINES) $('#shead').style.setProperty('--shade', Math.min(1, log.scrollTop / 24).toFixed(2)); // the header's shadow, by hand
   },
   { passive: true },
 );
+
+// Its lines wrap anew as a tab opens beside it or the window narrows, and no scroll is said of that: read at its end, its
+// end stays in sight (2026-12-26)
+new ResizeObserver(() => {
+  const log = $('#log');
+
+  if (logView.atEnd && log.clientWidth && !findsLog(state.sessions.get(state.current))) {
+    log.scrollTop = log.scrollHeight;
+  }
+}).observe($('#log'));
 
 // Presence at the foot of the transcript (2026-09-27, night): while the open chat is clauding, Claude's mark and the
 // word — a reply on its way is seen where you are reading, not only on the card — with the sub-agents' count when
