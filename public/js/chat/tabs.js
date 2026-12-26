@@ -1337,7 +1337,11 @@ $('#groups').addEventListener('click', event => {
   if (!tab) return;
   const key = tab.dataset.tab;
 
-  if (event.target.closest('.x')) return closeTab(session, key);
+  if (event.target.closest('.x')) {
+    closeTab(session, key);
+    return keysBack(); // the tab may have had them
+  }
+
   openTab(session, key);
 });
 

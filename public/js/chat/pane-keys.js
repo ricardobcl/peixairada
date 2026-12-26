@@ -43,6 +43,7 @@ function keysToClaude(session) {
 // What had the keys can go with them in it — a place left, a menu shut — and what you type next was lost, the page's body
 // having them (2026-12-26): they go back to the chat's pane.
 const TAKES_WORDS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+const IN_PANE_KEYS = `.tbody, ${DRAWN}`; // a terminal's, a tab's the board draws
 
 /** The keys to the chat's pane in front, when what had them is gone or was only pressed. Never out of a text box in
  *  sight or a control ⇥ reached, nor under a dialog, a place or Space, which hears keys itself. */
@@ -51,7 +52,7 @@ function keysBack() {
   const session = openChat();
 
   if (!session || prefs.space || placeOpen('main') || document.querySelector('dialog[open]')) return;
-  if (on?.checkVisibility() && (on.matches(`${TAKES_WORDS}, :focus-visible`) || on.closest('.tbody'))) return;
+  if (on?.checkVisibility() && (on.matches(`${TAKES_WORDS}, :focus-visible`) || on.closest(IN_PANE_KEYS))) return;
   if (isPaneTab(tabOf(session)) || xp.keys) return; // a page has them: the shell's to say
   focusBoard();
   focusTerm();
@@ -59,6 +60,41 @@ function keysBack() {
 
 // a place left, however it was: once what comes instead of it — another place, a key's own tab — is there
 hear('place:changed', () => queueMicrotask(keysBack));
+
+// …and every dialog and menu shut (`close` does not bubble)
+document.addEventListener('close', () => keysBack(), true);
+
+// A press on a button of the board's leaves the keys in the chat's pane, as a Mac's own buttons do: WebKit took them from
+// the terminal for nobody. So does the right button on a card, and the press that only puts a menu away.
+document.addEventListener(
+  'mousedown',
+  event => {
+    const target = /** @type {HTMLElement} */ (event.target);
+    const on = document.activeElement;
+
+    if (!target.closest || target.closest('dialog, .gbody, #space')) return;
+    if (!on?.closest(IN_PANE_KEYS) || (on.matches(TAKES_WORDS) && !on.closest('.tbody'))) return;
+
+    const aside = event.button !== 0 || event.ctrlKey;
+    const shut = performance.now() - ($('#ctxm')._shut ?? -Infinity) < 50; // by this press (context-menu.js)
+
+    if (shut || target.closest('button') || (aside && target.closest('.card'))) event.preventDefault();
+  },
+  true,
+);
+
+// What is left is a press on the board's ground. A letter typed after it is for the terminal in front, as one typed at a
+// tab the board draws is Claude's; a paste there is the list's (list/paste.js).
+document.addEventListener('keydown', event => {
+  if (event.key.length !== 1 || event.key === '?' || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.defaultPrevented || event.isComposing || document.activeElement !== document.body) return;
+  const tm = curTerm();
+
+  keysBack();
+  if (!document.activeElement.closest('.xterm')) return;
+  event.preventDefault();
+  if (tm !== claudeTm(openChat()) || !asking(openChat())) termSend(tm, event.key);
+});
 
 /** What the box scrolls by for a key, null for one that does not scroll it. */
 function drawnScroll(event, box) {

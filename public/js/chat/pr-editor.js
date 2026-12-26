@@ -509,7 +509,6 @@ function openMenu() {
 $('#hmenu').addEventListener('close', () => {
   $('#moreBtn')?.classList.remove('on');
   $('#moreBtn')?.setAttribute('aria-expanded', 'false');
-  if (!document.activeElement || document.activeElement === document.body) focusTerm(); // the keys back where they were
 });
 
 // ↑ ↓ walk its rows, as every menu of the board does (2026-12-14; Tab alone before): the ones in sight, round.

@@ -10,6 +10,7 @@ const bar = {
   conn: true,
   lost: false,
   panel: /** @type {string|null} */ (null),
+  back: /** @type {HTMLElement|null} */ (null), // what had the keys as the panel opened, out of the bar
   busy: false,
   xsegs: [], // the bar slot's segments, as last drawn (barSlots)
 };
@@ -985,20 +986,29 @@ setInterval(loadStats, 3000);
 
 /** The bar's panel over the board (2026-12-14, the proposal's panel keys): which is open — `usage`, `ask`, `awake` —, its button
  *  saying so (aria-expanded), the keys going into it as it opens. Put away by Esc (themes.js), its button again or a
- *  click elsewhere; the keys come back to its button (`keys`) when they were in the bar. */
+ *  click elsewhere; the keys come back (`keys`) when they were in the bar: to what had them as it opened, else its button. */
 function barPanel(which = null, keys = true) {
   const from = bar.panel;
-  const had = $('#sbar').contains(document.activeElement) || document.activeElement === document.body;
+  const on = /** @type {HTMLElement} */ (document.activeElement);
+  const had = $('#sbar').contains(on) || on === document.body;
 
   if (which === from) return;
+  if (!from) bar.back = had ? null : on;
   bar.panel = which;
   renderBar();
 
   const to = /** @type {HTMLElement} */ (
-    which ? $('#sbPanel > .sbpanel') : keys && had && from ? $(`#sbar [data-panel="${from}"]`) : null
+    which
+      ? $('#sbPanel > .sbpanel')
+      : keys && had && from
+        ? bar.back?.checkVisibility()
+          ? bar.back
+          : $(`#sbar [data-panel="${from}"]`)
+        : null
   );
 
   to?.focus({ preventScroll: true });
+  if (!to) keysBack();
 }
 
 $('#sbar').addEventListener('click', event => {
