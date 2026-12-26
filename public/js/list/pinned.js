@@ -211,6 +211,9 @@ const listFilter = () => {
   return filter && (!filter.on || filter.on()) ? filter : null;
 };
 
+/** Whether the list shows every match, whatever is folded: under a filter, or ⌘F's word. */
+const allLanes = () => !!(listFilter() || listFound());
+
 // the cards large with cards by lane on: a chat asking you, clauding, at your move or with a new reply
 const roomy = session =>
   asking(session) ||

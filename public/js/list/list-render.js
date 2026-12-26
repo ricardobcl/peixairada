@@ -8,7 +8,7 @@ function renderSessionList(project) {
   const flt = listFilter();
   const pool = flt ? project.sessions.filter(flt.test) : project.sessions;
   const found = listFound(); // ⌘F's word (2026-12-21, find/list.js) narrows what there is, a filter's own or all
-  const every = !!(flt || found); // …and both show every match, whatever is folded
+  const every = allLanes(); // …and both show every match, whatever is folded
 
   // Pinned (2026-11-24, round XXX): under its filter (FILTERS.prio), its chats as a section in your order; the list as
   // it stands has none since 2026-12-16. There a pinned chat leads its lane, the pinned in your order (2026-12-17). The

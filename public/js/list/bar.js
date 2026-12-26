@@ -131,8 +131,15 @@ function saveView() {
 }
 
 function filterMenu(anchor) {
-  const here = viewProject(prefs.project)?.sessions || [];
-  const people = peopleOf(here.filter(session => !session.done)).slice(0, 8);
+  const flt = listFilter();
+  const every = allLanes();
+
+  // whom the list can be narrowed to: on a card it shows (renderSessionList lets go of anyone else)
+  const here = (viewProject(prefs.project)?.sessions || []).filter(
+    session => !session.done && (!flt || flt.test(session)) && (every || !laneShut(rankOf(session))),
+  );
+
+  const people = peopleOf(here).slice(0, 8);
 
   const flip = key => () => setFilter(prefs.listFilter === key ? null : key);
 

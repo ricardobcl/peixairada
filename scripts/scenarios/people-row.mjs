@@ -456,6 +456,19 @@ export default async function (ctx) {
     "rui's ×: every chat, no one chosen",
   );
 
+  // the menu offers whom the list can be narrowed to: nobody of a folded lane, and a filter's own, folded or not
+  const ready = `document.querySelector('#slist > .gsep.lane[data-lane="ready"]')`;
+
+  await ctx.evaluate(`${ready}.click()`);
+  await ctx.waitFor(`${ready}.classList.contains('shut')`, { what: 'the lane folded' });
+  ctx.assert.deepEqual(await people(), [], 'no one of a folded lane');
+  await choose('New replies');
+  ctx.assert.deepEqual((await people()).map(([login]) => login).sort(), ['@eva', '@rui'], 'the filter’s own');
+  await letGo('filter');
+  await ctx.evaluate(`${ready}.click()`);
+  await ctx.waitFor(`!${ready}.classList.contains('shut')`, { what: 'the lane open again' });
+  ctx.assert.equal((await people()).length, 3, 'and everyone again');
+
   // Space (2026-12-13): every node, whoever is chosen — the person is the list's, and so is the project (2026-12-14),
   // the fixture's two chats elsewhere nodes too. The faces are the list's as its bar is: away while Space has its place,
   // and out of Space they are back, the list still theirs.
