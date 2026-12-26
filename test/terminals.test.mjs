@@ -915,7 +915,8 @@ test(
 
       attached.ws.send2({
         t: 'in',
-        d: "printf 'peix-env-%s:' $((40+2)); env | cut -d= -f1 | tr '\\n' ' '; printf ':peix-end-%s\\n' $((40+2))\r",
+        // the names alone: a value of several lines has lines with no name, and a colon in one ends the match below
+        d: "printf 'peix-env-%s:' $((40+2)); env | sed -n 's/^\\([A-Za-z_][A-Za-z0-9_]*\\)=.*/\\1/p' | tr '\\n' ' '; printf ':peix-end-%s\\n' $((40+2))\r",
       });
 
       const out = await attached;
