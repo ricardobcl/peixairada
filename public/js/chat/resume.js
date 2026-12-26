@@ -64,7 +64,8 @@ function renderResume(session) {
   }
 
   const going = termAsking.has(session.id);
-  const err = drawer.err;
+  const ended = going ? null : endedOf(session);
+  const err = drawer.err || (ended && `${endedSays(ended.exited, ended.why)}${ended.why ? `: ${ended.why}` : '.'}`);
 
   // cloning its folder first (2026-10-09), or about to: `folderMissing` and `cloneRef` are the server's, on the summary
   const clone = cloneWaits.get(session.id);

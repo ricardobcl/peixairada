@@ -153,16 +153,57 @@ function termRan(term, code) {
   if (session) schedulePush(session);
 }
 
+const SOON_MS = 15_000; // a claude that fails this soon after its start never got going: what it printed is why
+const WHY_ROWS = 6;
+const WHY_MAX = 600;
+
+/** The last rows of a screen as it is saved, as plain text. */
+export const lastRows = screen =>
+  String(screen || '')
+    .replace(/\x1b[P\]][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+    .replace(/\x1b\[\d*C/g, ' ') // a gap, as the serializer writes one
+    .replace(/\x1b(?:\[[\d;:?<=>]*[ -/]*[@-~]|[()][A-Z0-9]|[ -~])/g, '')
+    .split(/\r?\n/)
+    .map(row => row.replace(/[\x00-\x1f\x7f]/g, '').trimEnd())
+    .filter(row => row.trim())
+    .slice(-WHY_ROWS)
+    .join('\n')
+    .slice(-WHY_MAX);
+
+/** What an ended drawer had on its screen, off its holder, which lingers: '' for nothing. Its last output may come in just
+ *  after its end. */
+async function lastWords(term) {
+  for (let look = 0; look < 4; look++) {
+    const snap = await requestSnap(term);
+    const said = lastRows(snap?.d);
+
+    if (said || !snap) return said;
+    await new Promise(resolve => setTimeout(resolve, 80));
+  }
+
+  return '';
+}
+
+/** The process ended. A claude that failed as it started says why on a screen nobody sees any more: that goes with the
+ *  news of its end (`why`), which waits for it. The log has the code alone. */
 function termExited(term, code) {
   if (term.exited !== null) return;
   term.exited = code ?? 0;
-  const msg = JSON.stringify({ t: 'exit', code: term.exited });
+  console.log(`[peixairada] terminal ${term.id}: ended, exit ${term.exited}`);
 
-  for (const ws of term.clients) if (ws.readyState === 1) ws.send(msg);
-  broadcast('terminal', termSummary(term));
-  const session = term.sessionId && sessions.get(term.sessionId);
+  const failed =
+    term.exited > 0 &&
+    term.exited < 128 && // a signal's: ended by someone
+    !term.shell &&
+    !term.editor &&
+    Date.now() - Date.parse(term.startedAt) < SOON_MS;
 
-  if (session) schedulePush(session);
+  term.ending = (failed ? lastWords(term) : Promise.resolve(null)).then(why => {
+    term.why = why;
+    if (failed) sayExited(term);
+  });
+
+  if (!failed) sayExited(term);
 
   setTimeout(() => {
     if (terms.get(term.id) === term) {
@@ -170,6 +211,16 @@ function termExited(term, code) {
       term.sock?.destroy();
     }
   }, TERM_LINGER_MS).unref();
+}
+
+function sayExited(term) {
+  const msg = JSON.stringify({ t: 'exit', code: term.exited, why: term.why ?? null });
+
+  for (const ws of term.clients) if (ws.readyState === 1) ws.send(msg);
+  broadcast('terminal', termSummary(term));
+  const session = term.sessionId && sessions.get(term.sessionId);
+
+  if (session) schedulePush(session);
 }
 
 /** The socket closed: the holder ended (after its linger, or killed). A live PTY dies with its holder — its master closed — so 129. */

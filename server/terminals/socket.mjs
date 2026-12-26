@@ -154,7 +154,8 @@ export function attachTermSocket(req, socket, head) {
     term.clients.add(ws);
     ws.hold = [];
 
-    requestSnap(term).then(snap => {
+    requestSnap(term).then(async snap => {
+      await term.ending; // ended already: why is on its way
       if (ws.readyState !== 1) return;
 
       // its size and whether it is the screen drawn, so the page nudges a repaint only when it is not (snapStands)
@@ -165,7 +166,7 @@ export function attachTermSocket(req, socket, head) {
 
       for (const held of ws.hold) if (!snap || held.seq > snap.upto) ws.send(held.buf);
       ws.hold = null;
-      if (term.exited !== null) ws.send(JSON.stringify({ t: 'exit', code: term.exited }));
+      if (term.exited !== null) ws.send(JSON.stringify({ t: 'exit', code: term.exited, why: term.why ?? null }));
 
       if (snap) {
         console.log(

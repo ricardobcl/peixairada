@@ -107,6 +107,10 @@
 #resume.err .t b {
   color: var(--needs);
 }
+#resume.err .t span {
+  white-space: pre-line; /* the rows a claude printed as it failed */
+  overflow-wrap: anywhere;
+}
 #resume .btn {
   flex: none;
   display: inline-flex;

@@ -1188,7 +1188,7 @@ function openTermSocket(tm, term) {
 
     // `snap`: the screen that follows, its size and whether it is the one drawn
     if (message.t === 'snap') tm.snapSaid = message;
-    else if (message.t === 'exit') termEnded(tm, message.code);
+    else if (message.t === 'exit') termEnded(tm, message.code, message.why);
     else if (message.t === 'clear') toXt(tm, () => tm.xt.write('', () => tm.xt.clear())); // after what is already queued, or it repaints over the clear (see termhold)
   };
 
@@ -1248,11 +1248,22 @@ function detachTerm(tm) {
   });
 }
 
+/** A claude that failed as it started: the code, and what it had printed. */
+const endedSays = (code, why) => `Claude ended as it started, exit ${code}${why ? ', saying' : ', and said nothing'}`;
+
+const endedHtml = (code, why) =>
+  `<p>${endedSays(code, why)}${why ? ':' : '.'}</p>${why ? `<pre class="endsaid">${esc(why)}</pre>` : ''}`;
+
+/** The same of a chat whose drawer did, until its next one (the server forgets it with the drawer, in minutes): null. */
+const endedOf = session => (session?.terminal?.exited && session.terminal.why != null ? session.terminal : null);
+
 // The process ended: the drawer goes and the transcript is the pane again (a stale chat now — the resume bar shows,
 // and waits for its button: the claude was ended, here or by itself, not left).
-// A new chat that died before it registered says so where its transcript would be.
-function termEnded(tm, code) {
+// A new chat that died before it registered says so where its transcript would be, and one that failed as it started, new
+// or resumed, says what it had printed (`why`, the server's: the screen it was on goes with the drawer).
+function termEnded(tm, code, why = null) {
   const wasNew = !tm.sessionId && !state.current;
+  const { id } = tm;
 
   dropKept();
   sayLeft(tm.id, tm.kind === 'shell', true);
@@ -1264,12 +1275,14 @@ function termEnded(tm, code) {
 
   if (wasNew) {
     $('#log').innerHTML =
-      `<div class="empty">The terminal ended (exit ${code}) before a chat began. The server’s log says why: ${SERVER_LOG}</div>`;
+      `<div class="empty">${why === null ? `It ended (exit ${code}) before a chat began. The server’s log says why: ${SERVER_LOG}` : endedHtml(code, why)}</div>`;
   }
 
   const session = state.sessions.get(state.current);
 
   if (session) {
+    if (session.terminal?.id === id) session.terminal = { ...session.terminal, exited: code, why }; // the stream's a moment later
+    if (why !== null) logEmptySay($('#log'));
     renderTabs(session);
     renderHead(session);
   }

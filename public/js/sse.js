@@ -442,7 +442,7 @@ async function connect() {
       if (state.current !== termNews.sessionId) openSession(termNews.sessionId);
     }
 
-    if (termNews.exited !== null) termEnded(term, termNews.exited);
+    if (termNews.exited !== null) termEnded(term, termNews.exited, termNews.why);
   });
 
   // The process's column goes on with it (2026-10-14): its tabs, its split and how it stands, its pages, its changes

@@ -644,6 +644,17 @@
 .empty p {
   margin: 0 0 12px;
 }
+.empty .endsaid {
+  margin: 0;
+  font:
+    var(--fs-sm) / 1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .empty.part {
   margin: 12px 0 20px;
 }

@@ -101,6 +101,7 @@ export function termSummary(term) {
         task: term.task || null,
         startedAt: term.startedAt,
         exited: term.exited,
+        why: term.why ?? null, // what a claude that failed as it started had printed
         closing: term.closing || null,
         cols: term.cols,
         rows: term.rows,

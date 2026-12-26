@@ -413,9 +413,11 @@ function logEmptySay(log) {
   log.querySelector(':scope > .empty')?.remove();
   if (some && !logAsk.why) return;
 
+  const ended = endedOf(state.sessions.get(state.current));
+
   const html = logAsk.why
     ? `<div class="empty${some ? ' part' : ''}" role="status"><p>${some ? 'What came before did not load' : 'This chat did not load'}: ${esc(logAsk.why)}</p><button type="button" class="btn" data-log="again">Try again</button></div>`
-    : `<div class="empty" role="status">${logAsk.asking ? esc(logAsk.said) : 'No messages yet'}</div>`;
+    : `<div class="empty" role="status">${logAsk.asking ? esc(logAsk.said) : ended ? endedHtml(ended.exited, ended.why) : 'No messages yet'}</div>`;
 
   log.insertAdjacentHTML('afterbegin', html);
 }
