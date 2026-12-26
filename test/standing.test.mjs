@@ -34,6 +34,12 @@ test('what a yes would send, by the question', () => {
       'push+comment',
     ],
     ['Want me to commit and push?', 'push'],
+    ['Want me to rebase it onto `origin/main` and force-push?', 'push'],
+    ['Want me to push it with `git push --force-with-lease`?', 'push'],
+    ['Want me to fix the `merge` field in `refund()`, and push it to the PR’s branch?', 'push'],
+    ['Want me to amend the commit and push it to #12?', 'push'],
+    ['Should I approve backend PR 20302?', 'approve'],
+    ['It retries each declined payment once. Should I approve #12?', 'approve'],
   ]) {
     assert.equal(needs(closing), sends, closing);
   }
@@ -68,9 +74,60 @@ test('what it never answers', () => {
     'Which one should I approve?',
     'All of it is posted.',
     '',
+    // everybody's branch, or one by its name, in backticks as bare
+    'Want me to rebase the `environment/staging` branch and force-push it?',
+    'Want me to push it to `environment/staging`?',
+    'Want me to push this to `release/2.0`?',
+    'Want me to push it to `staging`?',
+    'Want me to commit this and push it to `production`?',
+    'Want me to push it to develop?',
+    'Want me to push it onto `main`?',
+    'Want me to push it with `git push origin HEAD:main`?',
+    'Want me to push it with `git push --delete origin old`?',
+    'Want me to rebase `connectivity` and force-push it?',
+    'Want me to rebase the connectivity branch and force-push it?',
+    'Want me to update `connectivity` and push?',
+    'Want me to apply the same fix to `connectivity` and push?',
+    'Want me to push it to `ana/feature`?',
+    'Want me to push it to a new branch?',
+    'It is on `main` by now. Want me to push?',
+    // round a check
+    'Want me to push with --no-verify?',
+    'The hook wants Docker, and none runs here. Want me to push with `--no-verify`?',
+    'Want me to push with the hooks off?',
+    // a push of something else, or none
+    'Want me to push back on her comment?',
+    'The spec says 3. Want me to push back?',
+    'Should I push for a decision on #12?',
+    'Want me to push the tags?',
+    'Want me to push `v2.1.0`?',
+    'Want me to push the image to the registry?',
+    'Want me to force-push over her commits?',
+    'Want me to comment out the failing assertion in the PR?',
+    // an approval over a red check, or of something else
+    'CI is red on it. Want me to approve #12?',
+    'Should I approve #12 with the red check?',
+    'Want me to approve the plan?',
+    'The plan is above. Want me to approve it?',
+    'Should I approve the workflow run on #12?',
+    'Let me know if the old branch can go. Should I approve #12?',
   ]) {
     assert.equal(needs(closing), null, closing);
   }
+
+  // what the rest of the reply says
+  for (const [earlier, closing] of [
+    ['Should I delete the old branch too?', 'Want me to approve #12?'],
+    ['Two checks are failing on it.', 'Want me to approve #12?'],
+    ['I rebased `environment/staging`.', 'Want me to force-push it?'],
+    ['The hook wants Docker, so it takes `--no-verify`.', 'Want me to push it?'],
+  ]) {
+    assert.equal(needs(closing, `${earlier}\n\n${closing}`), null, earlier);
+  }
+
+  const quoted = 'The comment, for ana:\n\n> Should I read this as a retry?\n\nAll 14 checks passed, none failed.';
+
+  assert.equal(needs('Want me to approve #12?', `${quoted}\n\nWant me to approve #12?`), 'approve', 'not asked of you');
 });
 
 test('the words it types, and the rule', () => {
