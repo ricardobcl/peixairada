@@ -338,6 +338,12 @@
 .chalk .chnone .btn {
   margin-top: 10px;
   font-family: inherit;
+  color: var(--chalk-ink);
+  background: color-mix(in srgb, var(--chalk-ink) 14%, transparent);
+  border-color: color-mix(in srgb, var(--chalk-ink) 32%, transparent);
+} /* on the board, in chalk: the page's ink is dark in the light look, as the board is */
+.chalk .chnone .btn:hover {
+  background: color-mix(in srgb, var(--chalk-ink) 24%, transparent);
 }
 #lunchd .lfoot {
   display: flex;
