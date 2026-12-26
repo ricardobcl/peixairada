@@ -2,14 +2,17 @@
 // is rebased in the PR's own worktree. While git finds no conflict the board does it alone, with no claude, and pushes it
 // with lease by way of the outbox (`asks: 'push'`: only on your word). A conflict is a round's to settle, which never
 // pushes: you see how each was settled first. A base that is itself another PR's branch is a round's too: a plain rebase
-// on one that was rewritten would bring its old commits along.
+// on one that was rewritten would bring its old commits along. A PR whose tree here has commits GitHub does not, or files
+// not committed, is left alone and says so.
+import { existsSync } from 'node:fs';
 import { gitOr, gitOut, GIT_NET, originDefault } from '../../changes.mjs';
+import { tildePath } from '../../setup.mjs';
 import { alertAsk } from './engine.mjs';
 import { everyLoop, holdOf, newRunId, sayLoops } from '../engine.mjs';
 import { intoOutbox } from '../outbox.mjs';
 import { addRun, saveStore } from '../store.mjs';
 import { goalOf, patchItem, queueRound } from './items.mjs';
-import { asksPlain, FIX_SCHEMA, mine, stillOpen, treeOf } from './mine.mjs';
+import { asksPlain, chatIn, FIX_SCHEMA, mine, stillOpen, treeOf } from './mine.mjs';
 import { prNow } from './prs.mjs';
 import { roundNote } from './review.mjs';
 
@@ -63,8 +66,39 @@ const taken = (loop, url) =>
 const tellOf = (item, base) =>
   `Rebase ${item.url} on origin/${base}, here in its worktree. Settle each conflict by what both sides meant, and check that it still builds.`;
 
-/** What GitHub has of it, put back over a rebase nobody wants: the tree is the PR's own, and was clean before. */
-const undo = item => gitOut(item.tree, ['reset', '--keep', `refs/remotes/origin/${item.branch}`]);
+const headOf = async path => (await gitOut(path, ['rev-parse', 'HEAD'])).trim();
+
+/** Throws while the tree has commits GitHub does not: they are yours, to push or not, and a rebase would push them. */
+async function onlyPushed(path, branch) {
+  const count = Number(await gitOut(path, ['rev-list', '--count', `refs/remotes/origin/${branch}..HEAD`]));
+
+  if (count) {
+    throw new Error(
+      `${tildePath(path)} has ${count} commit${count === 1 ? '' : 's'} GitHub doesn’t: the loop keeps out of ${count === 1 ? 'it' : 'them'}`,
+    );
+  }
+}
+
+/**
+ * A rebase nobody wants taken back: the tree as it was before it (`data.was`), never as GitHub has it. Only while that
+ * rebase is the last thing in it (`data.head`), no chat is there and nothing not committed is in the way: false when it
+ * was left as it is.
+ */
+async function undo(item) {
+  const { was, head } = item.data || {};
+  const at = async ref => gitOr(item.tree, ['rev-parse', ref]);
+
+  if (!was || !head || (await at('HEAD')) !== head || chatIn(item.tree, item)) return false;
+  if ((await gitOr(item.tree, ['symbolic-ref', '--short', 'HEAD'])) !== item.branch) return false;
+
+  // GitHub's by now, pushed by your own hand: nothing to take back
+  if ((await at(`refs/remotes/origin/${item.branch}`)) !== head) {
+    if ((await gitOr(item.tree, ['reset', '--keep', was])) === null) return false;
+  }
+
+  item.data = { ...item.data, was: undefined, head: undefined };
+  return true;
+}
 
 /** The board's own rebase: true when it is done and clean; else nothing has changed, and it is a round's. */
 async function plainly(path, base) {
@@ -117,20 +151,18 @@ async function rebase(loop, item, pr, need) {
   };
 
   try {
-    // one of ours that never went, its branch moved since: let go first
-    if (item.tree && item.data?.head && (await gitOr(item.tree, ['rev-parse', 'HEAD'])) === item.data.head) {
-      await undo(item);
-    }
-
+    if (item.tree && existsSync(item.tree)) await undo(item); // one of ours that never went, its branch moved since
     const { path, branch } = await treeOf(item);
 
+    await onlyPushed(path, branch);
+    item.data = { ...item.data, was: await headOf(path), head: undefined };
     patchItem(loop.id, item, { tree: path, branch });
 
     if (!(await plainly(path, pr.base))) {
       return queueRound(loop.id, item, 'news', tellOf(item, pr.base), `${why}.`);
     }
 
-    const head = (await gitOut(path, ['rev-parse', 'HEAD'])).trim();
+    const head = await headOf(path);
     const said = `Rebased on ${pr.base}, no conflict.`;
 
     addRun({ ...run, end: new Date().toISOString(), ok: true, found: true, landed: 'ask', said });
@@ -189,6 +221,14 @@ export const rebased = {
     const pr = prNow(item.url);
     const plan = await mine.round(loop, goal, item);
 
+    const now = await headOf(plan.cwd);
+
+    // from where a round of ours left it, or from what GitHub has: nothing else is a round's to rebase
+    if (now !== item.data?.head) {
+      await onlyPushed(plan.cwd, item.branch);
+      item.data = { ...item.data, was: now, head: undefined };
+    }
+
     item.data = { ...item.data, clean: false };
 
     return {
@@ -208,13 +248,12 @@ export const rebased = {
   },
 
   async land(loop, goal, item, answer) {
+    item.data = { ...item.data, head: await headOf(item.tree) }; // what it leaves here is ours, a question of its own too
     if (asksPlain(loop, item, answer)) return;
     const base = prNow(item.url)?.base || 'its base';
-    const head = (await gitOut(item.tree, ['rev-parse', 'HEAD'])).trim();
     const there = (await gitOut(item.tree, ['rev-parse', `refs/remotes/origin/${item.branch}`])).trim();
 
-    if (head === there) return void patchItem(loop.id, item, { state: 'wait', said: String(answer.said) });
-    item.data = { ...item.data, head };
+    if (item.data.head === there) return void patchItem(loop.id, item, { state: 'wait', said: String(answer.said) });
 
     patchItem(loop.id, item, {
       state: 'ask',
@@ -231,8 +270,17 @@ export const rebased = {
   },
 
   async answer(loop, goal, item, said) {
-    if (said.choice !== 'no') return mine.answer(loop, goal, item, said);
-    await undo(item);
-    patchItem(loop.id, item, { state: 'wait', said: 'Not pushed: as GitHub has it again.' });
+    if (said.choice !== 'no') {
+      await mine.answer(loop, goal, item, said);
+      item.data = { ...item.data, was: undefined, head: undefined }; // GitHub's now: nothing to take back
+      return;
+    }
+
+    patchItem(loop.id, item, {
+      state: 'wait',
+      said: (await undo(item))
+        ? 'Not pushed: its branch here is as it was.'
+        : `Not pushed. ${tildePath(item.tree)} has changed since, so it was left as it is.`,
+    });
   },
 };

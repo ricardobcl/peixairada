@@ -5,7 +5,7 @@ import { gitOr, gitOut, GIT_NET } from '../../changes.mjs';
 import { queuePr } from '../../prs/status.mjs';
 import { sessions } from '../../state.mjs';
 import { tildePath } from '../../setup.mjs';
-import { ensureWorktree } from '../../worktrees.mjs';
+import { ensureWorktree, treeOf as topOf } from '../../worktrees.mjs';
 import { checkoutHere } from './folder.mjs';
 import { addItem, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
 import { prParts } from './kinds.mjs';
@@ -49,6 +49,12 @@ const troubleOf = pr =>
     ? [pr.head, pr.step.k, pr.step.why, pr.key || ''].join('|')
     : null;
 
+/** The chat open in a tree, or in a folder of it; not the item's own. */
+export const chatIn = (path, item) =>
+  [...sessions.values()].find(
+    session => session.alive && session.id !== item.session && topOf(session.live?.cwd || session.cwd) === path,
+  );
+
 /** The PR's worktree, at what GitHub has: its branch's own tree, with nothing of yours in the way. */
 export async function treeOf(item) {
   const main = checkoutHere(prParts(item.url));
@@ -61,11 +67,7 @@ export async function treeOf(item) {
   const { path, branch } = made;
   const there = `refs/remotes/origin/${branch}`;
 
-  const busy = [...sessions.values()].find(
-    session => session.alive && session.live?.cwd === path && session.id !== item.session,
-  );
-
-  if (busy) throw new Error(`a chat is open in its folder, ${tildePath(path)}: the loop keeps out of it`);
+  if (chatIn(path, item)) throw new Error(`a chat is open in its folder, ${tildePath(path)}: the loop keeps out of it`);
 
   if ((await gitOut(path, ['status', '--porcelain'])).trim()) {
     throw new Error(`${tildePath(path)} has changes not committed: the loop keeps out of them`);

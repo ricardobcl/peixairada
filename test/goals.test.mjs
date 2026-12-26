@@ -963,6 +963,97 @@ test('your own PRs, rebased: a clean one by the board alone and out by the outbo
   }
 });
 
+test('your own PRs, rebased: never one with work of yours GitHub does not have, nor under a chat, and an undo keeps what came after', async () => {
+  const { cwd, tip } = repo();
+  const tree = name => join(cwd, '.claude', 'worktrees', name);
+  const names = ['ahead', 'edited', 'held', 'talked'];
+
+  for (const name of names) {
+    branch(cwd, name, `${name}.txt`, 'b\n');
+    git(cwd, 'worktree', 'add', '-q', tree(name), name);
+  }
+
+  const write = (name, file, text = 'mine\n') => writeFileSync(join(tree(name), file), text);
+
+  const commit = (name, file) => {
+    write(name, file);
+    git(tree(name), 'add', '.');
+    git(tree(name), 'commit', '-qm', `not for anybody yet: ${file}`);
+    return git(tree(name), 'rev-parse', 'HEAD');
+  };
+
+  const kept = commit('ahead', 'wip.txt');
+
+  write('edited', 'edited.txt');
+  mkdirSync(join(tree('talked'), 'packages', 'api'), { recursive: true });
+  writeFileSync(join(cwd, 'a.txt'), 'main\n');
+  git(cwd, 'commit', '-qam', 'main moves');
+  git(cwd, 'push', '-q', 'origin', 'main');
+  const was = Object.fromEntries(names.map(name => [name, tip(name)]));
+  const url = name => `acme/widgets#${14 + names.indexOf(name)}`;
+
+  const prs = () =>
+    Object.fromEntries(
+      names.map(name => [
+        url(name),
+        pr({
+          author: { login: 'me' },
+          baseRefName: 'main',
+          headRefName: name,
+          headRefOid: tip(name),
+          mergeStateStatus: 'BEHIND',
+        }),
+      ]),
+    );
+
+  const dir = tmpDir('peix-goal-mine-');
+  const claude = spawn('sleep', ['60']);
+
+  makeFixture(join(dir, 'claude'), [
+    {
+      cwd: join(tree('talked'), 'packages', 'api'),
+      prompt: 'Work on it',
+      reply: 'On it.',
+      at: new Date(),
+      live: { pid: claude.pid, status: 'busy' },
+    },
+  ]);
+
+  const bd = await board({ prs: prs(), dir, keep: true, env: { ORG_DIR: join(cwd, '..') } });
+
+  try {
+    const loop = { do: 'goal', goal: 'rebase', args: { asks: 'push' } };
+    const { id } = (await bd.srv.post('api/loops', { loop })).body.loop;
+    const of = name => item => item.title === url(name).replace('acme/', '');
+    const alone = name => bd.inState(id, 'wait', item => of(name)(item) && /^Not rebased/.test(item.said));
+
+    assert.match((await alone('ahead')).said, /ahead has 1 commit GitHub doesn’t: the loop keeps out of it$/);
+    assert.match((await alone('edited')).said, /has changes not committed/);
+    assert.match((await alone('talked')).said, /a chat is open in its folder/);
+
+    // asked by hand, a round is no way round it
+    assert.equal((await bd.answer(id, await alone('ahead'), { choice: 'back' })).status, 200);
+    const refused = await bd.inState(id, 'ask', of('ahead'));
+
+    assert.match(refused.ask.q, /has 1 commit GitHub doesn’t/);
+    assert.equal(bd.rounds().length, 0);
+    assert.equal(git(tree('ahead'), 'rev-parse', 'HEAD'), kept);
+
+    // a commit of yours on top of the rebase it asks about: Not now leaves both
+    const asks = await bd.inState(id, 'ask', of('held'));
+    const mine = commit('held', 'later.txt');
+
+    assert.equal((await bd.answer(id, asks, { choice: 'no' })).status, 200);
+    assert.match((await bd.inState(id, 'wait', of('held'))).said, /has changed since, so it was left as it is/);
+    assert.equal(git(tree('held'), 'rev-parse', 'HEAD'), mine);
+
+    assert.deepEqual(Object.fromEntries(names.map(name => [name, tip(name)])), was, 'nothing went to GitHub');
+  } finally {
+    claude.kill();
+    await bd.srv.stop();
+  }
+});
+
 test('environment branches: a clean one pushed by itself, a judged one on your word, a stale one asked about, builds watched', async () => {
   const { cwd, tip } = repo();
 
