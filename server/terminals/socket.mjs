@@ -31,6 +31,7 @@ const SHOWN_MS = 2000; // with the gap, under the 3 s the page waits for an answ
 const ASKS = 'it is asking you something — answer it first';
 
 const DRAFT = 'there’s a draft of yours in it';
+const NO_PROMPT = 'its prompt is not up yet'; // none read, and no key of yours in it: starting, most often
 
 // No file is a claude still starting, which asks nothing; one that does not read is one being rewritten, read again,
 // and taken as asking if it still does not.
@@ -101,7 +102,8 @@ function inTurn(term, type) {
 export const typeAlone = (term, text, send) =>
   inTurn(term, async () => {
     if (claudeWaits(term)) return ASKS;
-    return (await draftIn(term)) ? DRAFT : typeTerm(term, text, send);
+    if (await draftIn(term)) return term.draft ? DRAFT : NO_PROMPT;
+    return typeTerm(term, text, send);
   });
 
 async function typeInto(term, ws, { d: text, send, empty, n: serial }) {

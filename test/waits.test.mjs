@@ -550,3 +550,53 @@ test(
     }
   },
 );
+
+test('an answer to a chat whose claude is starting waits for its prompt; of two at once the first goes', async () => {
+  const claudeDir = tmpDir('peix-boot-');
+  const cwd = tmpDir('peix-boot-cwd-');
+
+  const { chats } = makeFixture(
+    claudeDir,
+    ['opened', 'opening', 'closed'].map(title => ({ cwd, title, prompt: 'a', reply: 'Shall I?' })),
+  );
+
+  const [opened, opening, closed] = chats;
+  const srv = await startTestServer({ claudeDir, fake: true, env: { FAKE_BOOT_MS: '1500', REGISTRY_POLL_MS: '300' } });
+  const summary = async ({ id }) => (await srv.api('api/sessions')).body.sessions.find(session => session.id === id);
+
+  const at = new Map(
+    await Promise.all(chats.map(async chat => /** @type {const} */ ([chat, (await summary(chat)).lastReplyAt]))),
+  );
+
+  const say = (chat, text) => srv.post(`api/sessions/${chat.id}/say`, { text, at: at.get(chat) });
+  const open = chat => srv.post(`api/sessions/${chat.id}/terminal`, { cols: 90, rows: 24 });
+
+  const hears = (chat, text) =>
+    waitFor(async () => (one => one.lastPrompt === text && one.status === 'idle')(await summary(chat)), {
+      what: `“${text}” in the chat`,
+    });
+
+  try {
+    await open(opened);
+
+    const [, early, [first, second]] = await Promise.all([
+      open(opening),
+      sleep(10).then(() => say(opening, 'yes, early')),
+      Promise.all([say(closed, 'yes'), say(closed, 'no, leave it')]),
+      say(opened, 'yes, go').then(said => assert.equal(said.status, 200, JSON.stringify(said.body))),
+    ]);
+
+    assert.equal(early.status, 200, JSON.stringify(early.body));
+    assert.deepEqual([first.status, second.status], [200, 409]);
+    assert.match(second.body.error, /another answer/);
+    await hears(opened, 'yes, go');
+    await hears(opening, 'yes, early');
+    await hears(closed, 'yes');
+  } finally {
+    for (const term of await srv.terminals().catch(() => [])) {
+      await srv.api(`api/terminals/${term.id}`, { method: 'DELETE' });
+    }
+
+    await srv.stop();
+  }
+});
