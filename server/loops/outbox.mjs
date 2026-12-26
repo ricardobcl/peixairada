@@ -60,6 +60,15 @@ const ruleFor = (what, url) =>
   alwaysOf(setup).find(rule => rule.on !== false && !rule.chats && rule.what === what && reaches(rule.where, url)) ||
   null;
 
+/** What of Claude's goes on a PR by a standing yes of yours, and after how many minutes, as its row in PRs
+ *  carries it: `{ yeses: { changes: 5 } }`, or nothing. */
+export function yesesOn(url) {
+  const all = ['changes', 'comment', 'approve', 'push'].map(what => [what, ruleFor(what, url)?.hold]);
+  const given = all.filter(([, hold]) => hold);
+
+  return given.length ? { yeses: Object.fromEntries(given) } : {};
+}
+
 /** How long a question waits in the outbox before it goes, and on whose word, or null: it asks. Asked again till it goes
  *  (takeBack): a loop switched off sends nothing, on a standing yes neither, nor does what its author has pushed over. */
 function goesAlone(loop, item) {

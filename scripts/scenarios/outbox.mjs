@@ -1,11 +1,12 @@
 // A yes that can be the last one, and the outbox (2026-12-23): Always beside a loop's question unfolds into a sentence,
 // its blanks yours, and gives the yes with the answer at hand; the next of its kind asks nobody and stands over the list
 // with the time it has left, going down by the second; pressed, it is read where it is; Stop makes it a question again and
-// turns the yes off. In the PRs place the same sentence under Claude's review, its row saying when it goes, Send now.
+// turns the yes off. In the PRs place what goes without a press is said before Review with Claude is pressed, then the same
+// sentence under Claude's review, its row saying when it goes, Send now.
 import { deskBoard, prUrl } from '../pr-desk.mjs';
 
 const desk = deskBoard({ env: { OUTBOX_MINUTE_MS: '60000', LOOP_SETTLE_MS: '50' }, prefs: { lanesShut: [] } });
-const [FIRST, SECOND, THIRD] = ['acme/widgets#72', 'acme/widgets#81', 'acme/bravo#18'];
+const [FIRST, SECOND, THIRD, FOURTH] = ['acme/widgets#72', 'acme/widgets#81', 'acme/bravo#18', 'acme/bravo#25'];
 
 export const meta = { ...desk.meta, fixture: 'auto' };
 
@@ -110,6 +111,34 @@ export default async function (ctx) {
 
   await click(row(THIRD));
   await ctx.waitFor(`document.querySelector('#ppfoot [data-pp="review"]')`, { what: 'Review' });
+
+  // what it promises before the press is what the yes lets go
+  const goes = 'You said Always here: a review that asks for changes is posted by itself, after 10 min in the outbox';
+
+  assert.equal(
+    await run(`(button => button.dataset.tip ?? button.title)(document.querySelector('#ppfoot [data-pp="review"]'))`),
+    `It writes the review here. ${goes}`,
+  );
+
+  await click('#pptabs [data-tab="teams"]');
+  await ctx.waitFor(`document.querySelector(${JSON.stringify(row(FOURTH))})`, { what: 'the teams’' });
+  await click(row(FOURTH));
+
+  await ctx.waitFor(`/writes the review here/.test(document.querySelector('#ppbody')?.textContent)`, {
+    what: 'a PR nobody read yet',
+  });
+
+  assert.ok((await text('#ppbody')).includes(`Claude reads it and writes the review here. ${goes}.`));
+  await ctx.settle();
+  await ctx.shot('prs-promise');
+  await click('#pptabs [data-tab="yours"]');
+  await ctx.waitFor(`document.querySelector(${JSON.stringify(row(THIRD))})`, { what: 'your turn again' });
+  await click(row(THIRD));
+
+  await ctx.waitFor(`/since/.test(document.querySelector('#ppbody .pplead')?.textContent)`, {
+    what: 'the third again',
+  });
+
   await click('#ppfoot [data-pp="review"]');
 
   await ctx.waitFor(

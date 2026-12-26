@@ -16,7 +16,7 @@ import { boardLoops } from '../engine.mjs';
 import { runsOf, store } from '../store.mjs';
 import { answerItem, goalTick, itemSaid } from './engine.mjs';
 import { addItem, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
-import { prParts, reviews } from './kinds.mjs';
+import { asksOf, prParts, reviews } from './kinds.mjs';
 import { FIX_SCHEMA, mine, treeDiff, treeOf } from './mine.mjs';
 import { prItem, prNow } from './prs.mjs';
 import { newsTell, postReview, reviewAsk, roundNote, unsigned } from './review.mjs';
@@ -114,6 +114,7 @@ export function claudeOn(url) {
     item: item.id,
     n: `${item.round}${item.at}`,
     ...(item.next?.why === 'early' && { early: true }),
+    ...(loop.on && reviews(loop) && asksOf(loop) !== 'post' && { alone: true }), // a loop of yours that posts by itself
     ...(item.ask?.kind === 'review' && { points: item.ask.points.length, event: item.ask.event }),
     ...(item.out && { goes: new Date(item.out.goes).toISOString() }),
     since: item.at,

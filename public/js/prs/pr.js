@@ -579,7 +579,7 @@ function ppClaude(row, look, claude) {
         },
         {
           key: 'promise',
-          html: `<p class="ppquiet">Nothing is ${claude.kind === 'fix' ? 'pushed or sent' : 'posted'} before you say so.</p>`,
+          html: `<p class="ppquiet">${ppYeses(row, claude.kind) || `Nothing is ${claude.kind === 'fix' ? 'pushed or sent' : 'posted'} before you say so`}.</p>`,
         },
       ],
       foot: ppBtn('stop', busy === 'stop' ? 'Stopping…' : 'Stop', { off: !!busy }),
@@ -617,19 +617,39 @@ function ppClaude(row, look, claude) {
   };
 }
 
+/** What of Claude's goes on this PR without your press, by the yeses you gave: a sentence, or '' when all of it waits. */
+function ppYeses(row, kind) {
+  const yes = row.yeses || {};
+
+  if (kind === 'fix') {
+    return yes.push
+      ? `You said Always here: it is pushed, and its answers sent, after ${yes.push} min in the outbox`
+      : '';
+  }
+
+  const does = { changes: 'asks for changes', comment: 'only comments', approve: 'approves' };
+
+  if (row.claude?.alone) return 'Your loop posts what it finds by itself, after 5 min in the outbox';
+  const given = Object.keys(does).filter(what => yes[what]);
+  const holds = new Set(given.map(what => yes[what]));
+
+  if (!given.length) return '';
+  return `You said Always here: a review that ${given.map(what => does[what]).join(' or ')} is posted by itself, after ${holds.size === 1 ? `${[...holds][0]} min` : 'its time'} in the outbox`;
+}
+
 // ---- each thing there is to do -------------------------------------------------------------------------------------------------
 const ppFixBtn = (row, text, main = true) =>
   ppBtn('fix', pp.busy.get(row.url) === 'fix' ? 'Starting…' : text, {
     main,
     off: pp.busy.has(row.url),
-    title: 'In a worktree of its own. Nothing is pushed or sent before you say so',
+    title: `In a worktree of its own. ${ppYeses(row, 'fix') || 'Nothing is pushed or sent before you say so'}`,
   });
 
 const ppReviewBtn = (row, text, main = true) =>
   ppBtn('review', pp.busy.get(row.url) === 'review' ? 'Starting…' : text, {
     main,
     off: pp.busy.has(row.url),
-    title: 'It writes the review here. Nothing is posted before you press Post',
+    title: `It writes the review here. ${ppYeses(row, 'review') || 'Nothing is posted before you press Post'}`,
   });
 
 const ppApproveBtn = (row, text, main = false) =>
@@ -745,7 +765,7 @@ function ppReview(row, look) {
       ...ppRestPart(row, look),
       {
         key: 'promise',
-        html: '<p class="ppquiet">Claude reads it and writes the review here. Nothing is posted before you press Post.</p>',
+        html: `<p class="ppquiet">Claude reads it and writes the review here. ${ppYeses(row, 'review') || 'Nothing is posted before you press Post'}.</p>`,
       },
     ],
     foot: ppReviewBtn(row, 'Review with Claude') + ppApproveBtn(row, `Approve ${ppShort(row)}`),

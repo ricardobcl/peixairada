@@ -192,7 +192,7 @@ const TOUR = [
     at: () => onScreen($('#rail [data-place="prs"]')) || null,
     title: 'Every PR that waits on you',
     text: () =>
-      '<kbd>⌥⌘Y</kbd> lists what waits on you on GitHub, a chat on it or none, by what there is to do: <b>Reply</b>, <b>Fix</b>, <b>Review</b>, <b>Merge</b>. Open one and do it there: answer the comments, have Claude review it or fix it, approve, run a failed check again, merge. What Claude writes waits for your press, and nothing is sent before it. A dot on the rail says something waits.',
+      '<kbd>⌥⌘Y</kbd> lists what waits on you on GitHub, a chat on it or none, by what there is to do: <b>Reply</b>, <b>Fix</b>, <b>Review</b>, <b>Merge</b>. Open one and do it there: answer the comments, have Claude review it or fix it, approve, run a failed check again, merge. What Claude writes waits for your press, except where you said <b>Always</b>. A dot on the rail says something waits.',
   },
   {
     id: 'skills',

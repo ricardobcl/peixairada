@@ -17,6 +17,7 @@ import { prAsked, prStatus, queuePr } from './status.mjs';
 import { homeChat } from './ties.mjs';
 import { setTurnsDirty, unwaiveTurn, waiveTurn } from './turn.mjs';
 import { claudeOn, deskOver } from '../loops/goals/desk.mjs';
+import { yesesOn } from '../loops/outbox.mjs';
 import { offline, OFFLINE_MS, slept } from '../offline.mjs';
 import { ghRepoOf } from '../repos.mjs';
 import { summary } from '../sessions.mjs';
@@ -311,15 +312,16 @@ export function deskRows(now = Date.now()) {
 
     const turn = prTurns[url];
 
-    rows.push(
-      deskRow(light, info, {
+    rows.push({
+      ...deskRow(light, info, {
         now,
         turnKey: turn?.came ?? turn?.key ?? '',
         awayAs: away.get(url) ?? null,
         claude,
         chat: home && { id: home.id, title: summary(home).title || '' },
       }),
-    );
+      ...yesesOn(url),
+    });
   }
 
   return rows.sort((left, right) => right.at.localeCompare(left.at) || left.url.localeCompare(right.url));
@@ -480,6 +482,7 @@ export async function teamList(press = false) {
         tab: 'teams',
         group: light.repo,
         why: `by ${light.author}`,
+        ...yesesOn(light.url),
       })),
   };
 }
