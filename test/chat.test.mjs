@@ -635,6 +635,70 @@ test(
   },
 );
 
+/** A board on a chat of its own — ana in it, *hello* and *hi ana* said — over a fake GitHub whose `fault` a test sets. */
+async function chatBoard() {
+  const gh = await startFakeGitHub({
+    users: ['me', 'ana'],
+    orgs: { 'acme-chat': ['me'] },
+    since: Date.now() - 3600_000,
+    repos: {
+      'acme-chat/room': {
+        perms: { ana: 'pull' },
+        rooms: [
+          {
+            title: 'General',
+            comments: [
+              ['ana', 'hello'],
+              ['me', 'hi ana'],
+            ],
+          },
+        ],
+      },
+    },
+  });
+
+  const srv = await startTestServer({ env: { GITHUB_API: gh.url, FAKEGH_VIEWER: 'me', ...FAST } });
+
+  await srv.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ chat: { repo: 'acme-chat/room' } }),
+  });
+
+  await waitFor(async () => (await srv.api('api/chat')).body.ready, { what: 'the chat read' });
+
+  return {
+    gh,
+    srv,
+    comments: () => gh.repo('acme-chat/room').issues[0].comments,
+    stop: async () => {
+      await srv.stop();
+      await gh.close();
+    },
+  };
+}
+
+const onReactions = (method, path) => method === 'GET' && path.endsWith('/reactions');
+
+test("a message is told though a reaction's read beside it fails", { timeout: 60_000 }, async () => {
+  const { gh, srv, comments, stop } = await chatBoard();
+  const sse = await stream(srv);
+
+  try {
+    sse.mark();
+    gh.fault = (method, path) => (onReactions(method, path) ? { status: 502 } : null);
+    gh.react(comments()[1].id, 'ana', 'rocket');
+    gh.say('acme-chat/room', 1, 'ana', 'are you coming?');
+
+    await waitFor(() => /event: chatmsgs\ndata: .*are you coming\?/.test(sse.since()), { what: 'hers, to every page' });
+    await waitFor(() => /event: alert\ndata: .*are you coming\?/.test(sse.since()), { what: 'and its alert' });
+    assert.match((await srv.api('api/chat')).body.error || '', /Server Error/, 'what went wrong is said');
+  } finally {
+    sse.close();
+    await stop();
+  }
+});
+
 test(
   'a repo GitHub does not show you: never taken by Use, and one in the setup said missing until it is forgotten',
   { timeout: 40_000 },

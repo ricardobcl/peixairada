@@ -580,9 +580,20 @@ async function chatLook(gen, silent = false) {
     ids.length ? { floor: got.length >= CHAT_WINDOW ? Math.min(...ids) : 0, top: Math.max(...ids) } : null,
   );
 
-  await chatVotes(gen, changed);
+  // what changed is told though its votes could not be read (2026-12-26: a colleague's message said to nobody): the
+  // list's ETag let go, so that the next look asks for them again
+  const failed = await chatVotes(gen, changed).then(
+    () => null,
+    error => error,
+  );
+
   if (gen !== chat.gen) return;
   chatTell(changed, silent);
+
+  if (failed) {
+    chat.tags.delete(url);
+    throw failed;
+  }
 }
 
 /** The votes of each poll whose counts moved since its votes were asked (`rx`, the comments' list's) — and of one a day
@@ -1231,7 +1242,10 @@ export async function chatRoute(req, res, what, url) {
     }
 
     if (method === 'GET' && what === 'messages') {
-      return json(res, 200, { room: chat.room?.n ?? null, msgs: chat.msgs, seen: chatSeen[seenKey()] ?? 0 });
+      // no room until its messages are read: a page would take none for all of them deleted
+      const room = chat.ready ? (chat.room?.n ?? null) : null;
+
+      return json(res, 200, { room, msgs: chat.msgs, seen: chatSeen[seenKey()] ?? 0 });
     }
 
     if (method === 'POST' && what === 'watch') {

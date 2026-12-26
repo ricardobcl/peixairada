@@ -213,7 +213,7 @@ async function connect() {
 
     if (snapshot.chat) {
       state.chat = snapshot.chat;
-      chatChanged();
+      chatChanged(true);
     }
 
     if (snapshot.loops) loopsNews(snapshot.loops);

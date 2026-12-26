@@ -19,6 +19,8 @@ const chatUi = {
   msgs: [],
   gone: new Set(),
   loading: false,
+  asked: 0,
+  stale: false,
   view: 'log',
   people: null,
   peopleErr: null,
@@ -1087,44 +1089,43 @@ function chatOpen(view = 'log') {
   else (chatUi.poll ? $('#rmform input') : $('#rmbox')).focus();
 }
 
-/** The chat's messages, read as the panel first shows them — and again for another issue (the repo's, or its first
- *  closed on GitHub). */
+/** The chat's messages, read each time the panel opens, and with it open as the stream comes back (`stale`): what was
+ *  said while the board was away — its server starting again, the Mac asleep — is told to no page (2026-12-26). Read
+ *  into what is held; another issue (the repo's, or its first closed on GitHub) starts over. */
 async function chatLoad() {
   const room = state.chat.room;
+  const ask = ++chatUi.asked;
+  const first = room !== chatUi.n || !chatUi.msgs.length;
 
-  if (room === chatUi.n && (chatUi.msgs.length || chatUi.loading)) return;
-
-  Object.assign(chatUi, {
-    n: room,
-    msgs: [],
-    gone: new Set(),
-    loading: room != null,
-    err: null,
-    sure: null,
-    seenSent: 0,
-  });
-
-  chatDraw(true);
+  if (room !== chatUi.n) Object.assign(chatUi, { n: room, msgs: [], gone: new Set(), sure: null, seenSent: 0 });
+  Object.assign(chatUi, { loading: room != null, err: null, stale: false });
+  if (first) chatDraw(true);
   if (room == null) return;
+  const held = new Map(chatUi.msgs.map(message => [message.id, message]));
 
   try {
     const result = await api('GET', '/api/chat/messages');
 
-    if (chatUi.n !== room) return;
+    if (ask !== chatUi.asked || chatUi.n !== room) return;
 
     if (result.room === room) {
+      const now = new Map(chatUi.msgs.map(message => [message.id, message]));
+      const got = new Set(result.msgs.map(message => message.id));
+      const floor = result.msgs[0]?.id ?? 0;
+
+      // what the stream changed meanwhile is newer than this answer; what was held and is not in it was deleted
       chatTake(
-        result.msgs.filter(message => !chatUi.gone.has(message.id)),
-        [],
+        result.msgs.filter(message => !chatUi.gone.has(message.id) && now.get(message.id) === held.get(message.id)),
+        [...held.keys()].filter(id => id >= floor && !got.has(id)),
       );
-    }
+    } else chatUi.stale = true; // still being read: again once it is
   } catch (error) {
-    if (chatUi.n === room) chatUi.err = error.message;
+    if (ask !== chatUi.asked || chatUi.n !== room) return;
+    Object.assign(chatUi, { err: error.message, stale: true });
   }
 
-  if (chatUi.n !== room) return;
   chatUi.loading = false;
-  chatDraw(true);
+  chatDraw(first);
   chatSeenNow();
 }
 
@@ -2015,8 +2016,10 @@ $('#room').addEventListener('close', () => {
 
 for (const ev of ['focus', 'visibilitychange']) window.addEventListener(ev, chatSeenNow);
 
-/** What the server knows changed: the bar, the panel, Settings' pane. */
-function chatChanged() {
+/** What the server knows changed: the bar, the panel, Settings' pane. `back`: said as the stream begins, again after a cut. */
+function chatChanged(back = false) {
+  if (back) chatUi.stale = true;
+
   if (state.chat.repo !== chatUi.repo) {
     Object.assign(chatUi, {
       repo: state.chat.repo,
@@ -2040,7 +2043,7 @@ function chatChanged() {
   if (state.chat.missing && !chatUi.places && $('#settings').open) chatPlacesLoad();
   if (!$('#room').open) return;
   if (!state.chat.on || state.chat.missing) return $('#room').close();
-  if (state.chat.ready && state.chat.room !== chatUi.n) chatLoad();
+  if (state.chat.ready && (state.chat.room !== chatUi.n || chatUi.stale)) chatLoad();
   chatDraw();
   chatSeenNow();
 }

@@ -22,6 +22,8 @@
 // People (2026-12-14): POST /graphql answers the one query the board asks over REST's token, who a login is (`who`) and
 // whom a repo's `mentionableUsers` finds, by the variables it sends; `names` gives a login its name, and a repo this
 // login cannot read is null beside an error, as GitHub answers it.
+// Trouble (2026-12-26): `fault`, a rule set on what it returns, `(method, path) => ({ status, done, wait })` or nothing —
+// that status in the answer's place (`done`: the call carried out first, as a gateway that gave up on it), after `wait` ms.
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -44,6 +46,9 @@ export async function startFakeGitHub({
   const people = new Map();
   const all = new Map();
   const calls = [];
+
+  /** @type {{ fault: ((method: string, path: string) => { status?: number, done?: boolean, wait?: number } | null) | null }} */
+  const own = { fault: null };
 
   let nextId = 5000;
   let inviteId = 700;
@@ -235,7 +240,10 @@ export async function startFakeGitHub({
       const query = requestUrl.searchParams;
       const method = req.method;
 
+      const fault = own.fault?.(method, path) || {};
+
       const send = (code, body) => {
+        if (fault.status) [code, body] = [fault.status, { message: 'Server Error' }];
         let text = body === undefined ? '' : JSON.stringify(body);
         let tag = null;
 
@@ -249,12 +257,20 @@ export async function startFakeGitHub({
         }
 
         calls.push(`${method} ${path}${requestUrl.search} ${code}`);
-        res.writeHead(code, { 'content-type': 'application/json', ...(tag && { etag: tag }) });
-        res.end(text);
+
+        const answer = () => {
+          res.writeHead(code, { 'content-type': 'application/json', ...(tag && { etag: tag }) });
+          res.end(text);
+        };
+
+        if (fault.wait) setTimeout(answer, fault.wait);
+        else answer();
       };
 
       const no = (code, message) => send(code, { message });
       let match;
+
+      if (fault.status && !fault.done) return send(fault.status);
 
       if (method === 'GET' && (match = path.match(/^\/pics\/\d+-([0-9a-f-]{36})\.\w+$/))) {
         // a signed address: no token, the signature
@@ -700,7 +716,7 @@ export async function startFakeGitHub({
   await /** @type {Promise<void>} */ (new Promise(ok => server.listen(0, '127.0.0.1', ok)));
   const repo = full => all.get(full.toLowerCase());
 
-  return {
+  return Object.assign(own, {
     url: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`,
     calls,
     repo,
@@ -760,5 +776,5 @@ export async function startFakeGitHub({
         server.closeAllConnections?.();
         server.close(ok);
       }),
-  };
+  });
 }
