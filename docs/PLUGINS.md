@@ -112,8 +112,9 @@ ctx.alert({ id: 'd42', title: 'Deployed', body: 'acme-api on staging', chat, act
 ctx.onAlert(({ id, action, chat }) => {});
 ```
 
-As the board's own: quiet when notifications are off or the chat is muted or snoozed, counted on its chat, a banner
-while the board is behind. Three buttons at most, each asking for the Mac unlocked; a click on the banner opens its chat
+As the board's own: quiet when notifications are off or the chat is muted or snoozed, counted on its chat (but a snoozed
+one), a banner while the board is behind. While you are gone fishing it waits, and is said when you are back, the last of
+each `id`. Three buttons at most, each asking for the Mac unlocked; a click on the banner opens its chat
 — or what its `open` says: `{place: 'devices', arg}`, one of its places, chat or none, `arg` handed to it (plain JSON,
 2000 characters at most), or `{tab: 'screen', arg}`, a tab on
 its chat (another plugin's as `<plugin>:<kind>`). A browser's notification has no buttons.

@@ -35,6 +35,10 @@
   color: var(--ink);
   font-weight: 650;
 }
+#sbSwim .lnews span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #sbSwim .lnews i {
   font-style: normal;
   opacity: 0.6;

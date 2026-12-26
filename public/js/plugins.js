@@ -1339,11 +1339,23 @@ function alertOpened(hash, chat) {
 
 window.peixPluginOpen = (hash, chat = '') => alertOpened(String(hash), String(chat));
 
+const alertViewed = alert =>
+  alert.sessionId === state.current && document.visibilityState === 'visible' && document.hasFocus();
+
 function pluginAlert(alert) {
-  const viewing = alert.sessionId === state.current && document.visibilityState === 'visible' && document.hasFocus();
+  const session = state.sessions.get(alert.sessionId);
+
+  if (fishing.until && !alert.quiet) {
+    fishingHolds(alert);
+    alert = { ...alert, quiet: true };
+  } // gone fishing: it counts, and is said when you are back
 
   if (!alert.quiet && document.visibilityState === 'visible' && document.hasFocus()) chime('reply');
-  if (alert.sessionId && !viewing) state.unread.set(alert.sessionId, (state.unread.get(alert.sessionId) || 0) + 1);
+
+  if (alert.sessionId && !alertViewed(alert) && !(session && asleep(session))) {
+    state.unread.set(alert.sessionId, (state.unread.get(alert.sessionId) || 0) + 1);
+  } // a snoozed chat counted nowhere
+
   renderBoard();
 
   alertOpens.delete(`${alert.plugin}:${alert.id}`); // an earlier one of its id's is not this one's to open
@@ -1353,6 +1365,11 @@ function pluginAlert(alert) {
     if (alertOpens.size > ALERT_OPENS) alertOpens.delete(alertOpens.keys().next().value);
   }
 
+  pluginBanner(alert);
+}
+
+/** Its banner: the app's, which says none for a quiet one or with the board in front, else a browser's. */
+function pluginBanner(alert) {
   if (inApp) {
     post({
       type: 'alert',
@@ -1370,7 +1387,8 @@ function pluginAlert(alert) {
     });
   }
 
-  if (alert.quiet || viewing || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (alert.quiet || alertViewed(alert) || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
 
   const notification = new Notification(alert.heading, {
     body: [alert.title, alert.snippet].filter(Boolean).join('\n'),

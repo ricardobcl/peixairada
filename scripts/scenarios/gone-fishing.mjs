@@ -1,7 +1,9 @@
 // Gone fishing (2026-11-01, round XIX's M4): a quiet you choose, with a sign in the lane. What this checks: the bar's
 // right-click starts it, the lane's name saying the fish rests till when; replies and PR moves come in without a sound or
 // a banner (quiet to the app), still counted; a question and a branch moved ring as ever; it outlives a reload; the
-// sign's click ends it, and the catch is one line and one banner; and its time running out does the same by itself.
+// sign's click ends it, and the catch is one line and one banner; and its time running out does the same by itself. A
+// plugin's alerts are held whole, over the reload too (2026-12-26): quiet as they come, then named in the catch, each
+// with a banner of its own, buttons and all, the last word of one id alone; one about a snoozed chat is counted nowhere.
 import { appendFileSync } from 'node:fs';
 import { replyLines } from '../fixture.mjs';
 
@@ -74,6 +76,43 @@ export default async function (ctx) {
     'quiet to the app but for the question',
   );
 
+  // a plugin's: held, one id's last word alone
+  const plugin = (id, heading, more = {}) =>
+    ctx.evaluate(
+      `window.peix.alert(${JSON.stringify({ kind: 'plugin', plugin: 'deploy', id, heading, title: '', snippet: '', sessionId: '', actions: [], ...more })})`,
+    );
+
+  const banners = async () =>
+    (await posts('alert')).filter(post => post.kind === 'plugin').map(post => [post.heading, post.quiet]);
+
+  await plugin('dev', 'acme-dev is down');
+  await plugin('dev', 'acme-dev is up again');
+  await plugin('login', 'Your login ends in 5 min', { actions: [{ id: 'renew', title: 'Renew' }] });
+
+  ctx.assert.deepEqual(
+    await banners(),
+    [
+      ['acme-dev is down', true],
+      ['acme-dev is up again', true],
+      ['Your login ends in 5 min', true],
+    ],
+    'nothing said yet',
+  );
+
+  // …and one about a snoozed chat, quiet as the server sends it, on no count
+  const other = ctx.fixture.chats[1];
+  const until = new Date(Date.now() + 3_600_000).toISOString();
+
+  ctx.assert.equal((await ctx.server.post(`api/sessions/${other.id}/snooze`, { until })).status, 200);
+  await ctx.waitFor(`!!window.peix.session('${other.id}').snooze`, { what: 'the chat snoozed' });
+  await plugin('snoozed', 'Deployed', { sessionId: other.id, quiet: true });
+
+  ctx.assert.equal(
+    await ctx.evaluate(`document.querySelector('.card[data-id="${other.id}"] .badge')?.textContent ?? null`),
+    null,
+    'a snoozed chat counted nowhere',
+  );
+
   // it outlives a reload
   await ctx.reload();
   await ctx.waitFor(`document.querySelector('#sbSwim .fsign')`, { what: 'the sign after a reload' });
@@ -96,11 +135,26 @@ export default async function (ctx) {
 
   ctx.assert.equal(
     await ctx.evaluate(`document.querySelector('#sbSwim .lnews').textContent`),
-    'The catch:1 landed·nothing asked',
+    'The catch:1 landed·nothing asked·acme-dev is up again·Your login ends in 5 min',
   );
 
+  ctx.assert.deepEqual(
+    (await posts('alert')).filter(post => post.kind === 'plugin').map(post => [post.heading, post.quiet, post.hash]),
+    [
+      ['acme-dev is up again', false, 'deploy:dev'],
+      ['Your login ends in 5 min', false, 'deploy:login'],
+    ],
+    'each said now, as itself',
+  );
+
+  ctx.assert.deepEqual((await posts('alert')).find(post => post.hash === 'deploy:login').actions, [
+    { id: 'renew', title: 'Renew' },
+  ]);
+
+  await ctx.shot('catch');
+
   ctx.assert.equal(await sign(), null, 'the sign gone');
-  const banner = (await posts('alert')).pop();
+  const banner = (await posts('alert')).findLast(post => post.heading === 'The catch');
 
   ctx.assert.deepEqual(
     [banner.heading, banner.title],
@@ -112,5 +166,19 @@ export default async function (ctx) {
   await ctx.evaluate(`window.peixFishing(true, 0.005)`);
   await ctx.waitFor(`document.querySelector('#sbSwim .fsign')`, { what: 'the sign again' });
   await ctx.waitFor(`!document.querySelector('#sbSwim .fsign')`, { what: 'the time up', timeout: 4000 });
+  ctx.assert.equal((await banners()).length, 2, 'what was held is said once');
+
+  // names longer than the lane give way; what is said first, and how many more, do not
+  await ctx.evaluate(`window.peixFishing(true)`);
+  for (const id of ['a', 'b', 'c', 'd']) await plugin(id, `${id} ${'a deploy that goes on '.repeat(5)}`);
+  await ctx.evaluate(`window.peixFishing(false)`);
+
+  const fits = await ctx.evaluate(
+    `(el => ({ words: el.textContent, over: el.scrollWidth - el.clientWidth, first: el.firstElementChild.getBoundingClientRect().left - el.getBoundingClientRect().left }))(document.querySelector('#sbSwim .lnews'))`,
+  );
+
+  ctx.assert.match(fits.words, /^The catch:.*·1 more$/);
+  ctx.assert.ok(fits.over <= 0 && fits.first >= 0, `inside the lane: ${JSON.stringify(fits)}`);
+  await ctx.shot('catch-long');
   return 'ok';
 }

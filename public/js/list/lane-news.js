@@ -47,32 +47,69 @@ const OUT_MS = 10 * 60_000;
 // still ring; replies and PR moves come in with no banner or chime, and the catch arrives as one line — what landed, the
 // status bar saying nothing of moves since 2026-11-25 — and one banner if the app is behind. It is the safe way to try
 // batching, the deciding being yours, and a mute that wears a sign cannot be forgotten.
+// A plugin's alerts are held whole (2026-12-26): most name no chat, so no count of the board's would say them.
 const FISH_MIN = 25;
-const fishing = { since: prefs.fishing?.since || 0, until: prefs.fishing?.until || 0, t: 0 };
+const FISH_HELD = 50;
+const FISH_NAMED = 3; // of those held, named in the catch's line
+
+const fishing = {
+  since: prefs.fishing?.since || 0,
+  until: prefs.fishing?.until || 0,
+  held: prefs.fishing?.held || [],
+  t: 0,
+};
+
+/** The fishing kept over a reload, what it holds with it. */
+function keepFishing() {
+  prefs.fishing = { since: fishing.since, until: fishing.until, held: fishing.held };
+  savePrefs();
+}
 
 function goFishing(min = FISH_MIN) {
   Object.assign(fishing, { since: Date.now(), until: Date.now() + min * 60_000 });
-  prefs.fishing = { since: fishing.since, until: fishing.until };
-  savePrefs();
+  keepFishing();
   fishingBar();
   renderBar();
+}
+
+/** A plugin's alert that came while you fish, for when you are back: its last word, when it says one of an id again. */
+function fishingHolds(alert) {
+  const others = fishing.held.filter(held => held.plugin !== alert.plugin || held.id !== alert.id);
+
+  fishing.held = [...others, alert].slice(-FISH_HELD);
+  keepFishing();
 }
 
 function backFromFishing() {
   if (!fishing.until) return;
   const since = fishing.since;
 
+  const held = fishing.held.filter(alert => {
+    const session = state.sessions.get(alert.sessionId);
+
+    return !session || !(session.muted || asleep(session)); // muted or snoozed since: quiet, as one that came now
+  });
+
   clearTimeout(fishing.t);
-  Object.assign(fishing, { since: 0, until: 0 });
+  Object.assign(fishing, { since: 0, until: 0, held: [] });
   delete prefs.fishing;
   savePrefs();
   fishingBar();
   renderBar();
   const line = outLine(since);
+  const more = held.length - FISH_NAMED;
 
-  if (!line) return;
-  laneNews(`<b>The catch:</b>${line}`);
+  const caught = [
+    line,
+    ...held.slice(0, FISH_NAMED).map(alert => `<span>${esc(alert.heading)}</span>`),
+    more > 0 ? `<b>${more} more</b>` : '',
+  ].filter(Boolean);
+
+  if (!caught.length) return;
+  laneNews(`<b>The catch:</b>${caught.join('<i>·</i>')}`);
   chime('reply');
+  if (state.notifications) for (const alert of held) pluginBanner(alert); // each its own: its buttons, what it opens
+  if (!line) return;
   const plain = line.replace(/<i>·<\/i>/g, ' · ').replace(/<[^>]+>/g, '');
 
   if (inApp && state.notifications) {
