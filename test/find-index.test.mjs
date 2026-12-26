@@ -125,15 +125,10 @@ test('a word is found in every chat it was said in, and nowhere once it is let g
   }
 });
 
-test('what a chat says while its file is being read is found too (2026-12-25)', { timeout: 30_000 }, async () => {
-  const dir = tmpDir('peix-find-');
-  const file = join(dir, 'long.jsonl');
-  const id = randomUUID();
-  const said = text => `${JSON.stringify(replyLines({ id, cwd, text, at: new Date() })[0])}\n`;
-  const padding = `${JSON.stringify({ type: 'data-flow-records', records: 'x'.repeat(1 << 20) })}\n`;
+const said = (id, text) => `${JSON.stringify(replyLines({ id, cwd, text, at: new Date() })[0])}\n`;
 
-  writeFileSync(file, said('An early word.') + padding.repeat(40)); // five slices of it
-
+/** The index's thread on its own, its file in `dir`. */
+function indexer(dir) {
   const thread = new Worker(new URL('../server/find/worker.mjs', import.meta.url), {
     workerData: { file: join(dir, 'find.db') },
   });
@@ -160,13 +155,26 @@ test('what a chat says while its file is being read is found too (2026-12-25)', 
     return (await answer).answer.total;
   };
 
+  return { find, next, thread };
+}
+
+test('what a chat says while its file is being read is found too (2026-12-25)', { timeout: 30_000 }, async () => {
+  const dir = tmpDir('peix-find-');
+  const file = join(dir, 'long.jsonl');
+  const id = randomUUID();
+  const padding = `${JSON.stringify({ type: 'data-flow-records', records: 'x'.repeat(1 << 20) })}\n`;
+
+  writeFileSync(file, said(id, 'An early word.') + padding.repeat(40)); // five slices of it
+
+  const { find, next, thread } = indexer(dir);
+
   try {
     await next(message => message.ready);
     const end = next(message => message.left === 0);
 
     thread.postMessage({ do: 'keep', with: new Map([[id, file]]) });
     assert.equal(await find('early'), 1, 'answered between two slices');
-    appendFileSync(file, said('A late word.'));
+    appendFileSync(file, said(id, 'A late word.'));
     thread.postMessage({ do: 'read', with: new Map([[id, file]]) });
     await end;
     assert.equal(await find('late'), 1);
@@ -175,3 +183,41 @@ test('what a chat says while its file is being read is found too (2026-12-25)', 
     await thread.terminate();
   }
 });
+
+test(
+  'a chat no longer on the board is let go, and the rest are read on (2026-12-26)',
+  { timeout: 30_000 },
+  async () => {
+    const dir = tmpDir('peix-find-');
+    const { find, next, thread } = indexer(dir);
+
+    const chats = ['gone', 'kept'].map(word => {
+      const id = randomUUID();
+      const file = join(dir, `${word}.jsonl`);
+
+      writeFileSync(file, said(id, `A ${word} word.`) + said(id, 'And one more.')); // one row alone never failed
+      return [id, file];
+    });
+
+    const keep = async files => {
+      const end = next(message => message.left === 0 || message.said);
+
+      thread.postMessage({ do: 'keep', with: new Map(files) });
+      assert.equal((await end).said, undefined);
+    };
+
+    try {
+      await next(message => message.ready);
+      await keep(chats);
+      assert.equal(await find('gone'), 1);
+      const [, [id, file]] = chats;
+
+      appendFileSync(file, said(id, 'A later word.')); // as while the board was off
+      await keep([[id, file]]);
+      assert.equal(await find('gone'), 0);
+      assert.equal(await find('later'), 1);
+    } finally {
+      await thread.terminate();
+    }
+  },
+);
