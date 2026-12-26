@@ -801,6 +801,13 @@
   opacity: 0.5;
   pointer-events: none;
 }
+/* what the server refused: there to be mended */
+.pop .setup input[type='text'][aria-invalid] {
+  border-color: var(--needs);
+}
+.pop .setup .sorgw input[type='text'][aria-invalid] {
+  box-shadow: inset 0 0 0 1px var(--needs);
+}
 /* the sites a page still opens in the board (2026-10-21): a box as the setup's, with its edge at rest — it stands alone */
 #boardSites {
   font: inherit;

@@ -4,8 +4,9 @@
 // (`roots`), the project ⌥⌘O starts a chat in (`quick`), and a colour per project (`projects`; a short name by
 // hand). It is the server's (`config` in its state file, a `config` event), so the app and every browser agree — the
 // switches above it are this browser's. A box is written on change, a colour as the panel rests; what the server
-// refuses is said beside it and the row put back. The markup is drawn only when it changed, and never under a box
-// that has the keyboard: that waits for the focus to leave the section.
+// refuses is said beside it: a switch or a list goes back, and what was typed stays in its row, marked, to be mended
+// (2026-12-26). The markup is drawn only when it changed, and never under a box that has the keyboard: that waits for the
+// focus to leave the section.
 const setupUi = { open: null, pending: new Set(), colors: new Map(), colorTimer: null, raf: 0, jira: null };
 
 /** What the server says of Jira (2026-10-08): the site, where the token is, who you are there, what went wrong — asked
@@ -65,7 +66,7 @@ function renderSetup(force = false) {
     `<label class="sorgw" title="The GitHub org ＋ clone asks for — empty, nothing is cloned into this folder">github.com/<input ${text} class="sorg" value="${esc(value)}" placeholder="${ph}"></label>`;
 
   const rootRow = (root, index) =>
-    `<div class="srow root" data-i="${index}"><span class="sic">${ICON.folder}</span><input ${text} class="sdir" value="${esc(homePath(root.dir))}" title="${esc(root.dir)}">${org(root.org, 'org')}<button class="sdel" title="Forget this folder — nothing in it is touched" aria-label="Forget ${esc(homePath(root.dir))}">×</button></div>`;
+    `<div class="srow root" data-i="${index}" data-row="${esc(root.dir)}"><span class="sic">${ICON.folder}</span><input ${text} class="sdir" value="${esc(homePath(root.dir))}" title="${esc(root.dir)}">${org(root.org, 'org')}<button class="sdel" title="Forget this folder — nothing in it is touched" aria-label="Forget ${esc(homePath(root.dir))}">×</button></div>`;
 
   // a project's square is its short name on its colour, once (2026-10-16; a square, a short name's box and a colour's
   // circle side by side before): a click opens its colour under it (and the short name's box, until 2026-10-25)
@@ -101,7 +102,7 @@ function renderSetup(force = false) {
         .map(rootRow)
         .join(
           '',
-        )}<div class="srow root add"><span class="sic">＋</span><input ${text} class="sdir" placeholder="Add a folder of repos — ~/code">${org('', 'org')}<span></span></div>`,
+        )}<div class="srow root add" data-row="+"><span class="sic">＋</span><input ${text} class="sdir" placeholder="Add a folder of repos — ~/code">${org('', 'org')}<span></span></div>`,
       '⌥⌘N lists every folder in these. With a GitHub org, ＋ clone fetches one you don’t have.',
     ) +
     group(
@@ -143,7 +144,8 @@ function renderSetup(force = false) {
   drawSetup($('#jiraSet'), jiraSetup(config.jira, setupUi.jira), force);
 }
 
-/** A setup pane drawn anew — unless a box in it has the keys: then once they leave it (the focusout below). */
+/** A setup pane drawn anew — unless a box in it has the keys: then once they leave it (the focusout below). A row typed
+ *  in and not saved yet (`keepRow`) is put back as it was left. */
 function drawSetup(el, html, force) {
   if (html === el._drawn && !force) return;
 
@@ -152,7 +154,10 @@ function drawSetup(el, html, force) {
     return;
   }
 
+  const typed = [...el.querySelectorAll('[data-typed]')];
+
   el.innerHTML = el._drawn = html;
+  for (const row of typed) el.querySelector(`[data-row="${CSS.escape(row.dataset.row)}"]`)?.replaceWith(row);
   el._stale = false;
   if ($('#settings').open && $('#sq').value) settingsFind();
 }
@@ -183,7 +188,7 @@ function jiraSetup(jira, info) {
 
   return (
     `<section class="sgrp jira" data-kw="jira tickets atlassian site email token"><div class="slist">` +
-    `<div class="srow jsite"><span class="sic">${ICON.ticket}</span><input ${text} class="sjsite" value="${esc(jira?.site || '')}" placeholder="${esc(sug.site || 'https://acme.atlassian.net')}" title="Your Jira Cloud site"><input ${text} class="sjmail" value="${esc(jira?.email || '')}" placeholder="${esc(sug.email || 'you@acme.com')}" title="The email you sign in to Jira with"><span></span></div>` +
+    `<div class="srow jsite" data-row="jira"><span class="sic">${ICON.ticket}</span><input ${text} class="sjsite" value="${esc(jira?.site || '')}" placeholder="${esc(sug.site || 'https://acme.atlassian.net')}" title="Your Jira Cloud site"><input ${text} class="sjmail" value="${esc(jira?.email || '')}" placeholder="${esc(sug.email || 'you@acme.com')}" title="The email you sign in to Jira with"><span></span></div>` +
     `<div class="srow jtok"><span class="sic">${ICON.key}</span><input type="password" class="sjtok" autocomplete="off" spellcheck="false"${jira ? '' : ' disabled'} placeholder="${tok ? `${esc(from)} — paste another to replace it` : 'API token — id.atlassian.com → Security → API tokens'}" title="Kept in your keychain, never in the setup file; the page never sees it again">` +
     `${tok === 'keychain' || tok === 'file' ? '<button class="sdel sjforget" title="Forget the token" aria-label="Forget the token">×</button>' : '<span></span>'}</div>` +
     `</div><p class="sgf sjst">${line}</p><p class="sgf">Tickets a chat names (ACME-12, a link to one, its branch) show their status on its card and header, as its PRs do.</p></section>`
@@ -256,21 +261,69 @@ function configChanged() {
 }
 
 async function putConfig(part, anchor) {
+  const typed = keepRow(anchor);
+
   try {
     state.config = (await api('PUT', '/api/config', part)).config;
+    if (typed) rowDone(typed);
     configChanged();
     return true;
   } catch (error) {
-    note(anchor, `Not saved: ${error.message}`, true);
-    renderSetup(true); // the row as the server has it
+    refuse(anchor, `Not saved: ${error.message}`);
+    if (!typed) renderSetup(true); // the row as the server has it
     return false;
   }
 }
 
-const rootsInBox = () =>
+/** The setup's row a box of words is in, yours from now until the server has it (drawSetup keeps it) — or null. */
+function keepRow(control) {
+  const row = control?.matches?.('[data-row] input') ? control.closest('[data-row]') : null;
+
+  if (row) row.dataset.typed = '';
+  return row;
+}
+
+/** Said beside the box, and a box of words marked with it for as long as it holds what was refused: the one of its row
+ *  the words quote, else the one just left. */
+function refuse(control, why) {
+  const row = keepRow(control);
+
+  const box =
+    row && ([...row.querySelectorAll('input')].find(({ value }) => why.includes(`"${value.trim()}"`)) || control);
+
+  note(box || control, why, true);
+  if (!box) return;
+  unmark(row);
+  box.setAttribute('aria-invalid', 'true');
+  box.title = why;
+}
+
+function unmark(row) {
+  for (const box of row.querySelectorAll('[aria-invalid]')) {
+    box.removeAttribute('aria-invalid');
+    box.title = '';
+  }
+}
+
+/** A row the server has, or one emptied: the pane's to draw again. */
+function rowDone(row) {
+  delete row.dataset.typed;
+
+  unmark(row);
+  const pane = row.closest('#setup, #jiraSet');
+
+  if (pane) pane._drawn = null;
+}
+
+/** The folders to save as `control` changes: its own row as typed, another that was refused as the server has it. */
+const rootsInBox = control =>
   [...$('#setup').querySelectorAll('.srow.root')]
-    .map(row => ({ dir: row.querySelector('.sdir').value.trim(), org: row.querySelector('.sorg').value.trim() }))
-    .filter(root => root.dir);
+    .map(row =>
+      row.contains(control) || !row.querySelector('[aria-invalid]')
+        ? { dir: row.querySelector('.sdir').value.trim(), org: row.querySelector('.sorg').value.trim() }
+        : (state.config.roots || []).find(root => root.dir === row.dataset.row),
+    )
+    .filter(root => root?.dir);
 
 function setProject(name, patch, anchor) {
   const all = { ...cfgProjects() };
@@ -319,7 +372,12 @@ for (const box of [$('#setup'), $('#jiraSet')]) {
       const site = box.querySelector('.sjsite').value.trim();
       const email = box.querySelector('.sjmail').value.trim();
 
-      if (!!site !== !!email) return;
+      if (!!site !== !!email) {
+        if (state.config.jira) refuse(control, 'Not saved: empty both to take Jira off');
+        else keepRow(control);
+        return;
+      }
+
       return putConfig({ jira: site ? { site, email } : null }, control);
     }
 
@@ -350,8 +408,13 @@ for (const box of [$('#setup'), $('#jiraSet')]) {
     }
 
     if (row?.classList.contains('root')) {
-      if (row.classList.contains('add') && !row.querySelector('.sdir').value.trim()) return;
-      return putConfig({ roots: rootsInBox() }, control);
+      if (row.classList.contains('add') && !row.querySelector('.sdir').value.trim()) {
+        rowDone(row);
+        if (row.querySelector('.sorg').value.trim()) keepRow(control);
+        return;
+      }
+
+      return putConfig({ roots: rootsInBox(control) }, control);
     }
 
     if (row?.classList.contains('proj')) {
@@ -417,7 +480,7 @@ for (const box of [$('#setup'), $('#jiraSet')]) {
 
     if (row.classList.contains('root')) {
       row.remove();
-      return putConfig({ roots: rootsInBox() }, forget);
+      return putConfig({ roots: rootsInBox(forget) }, forget);
     }
 
     const name = row.dataset.name;

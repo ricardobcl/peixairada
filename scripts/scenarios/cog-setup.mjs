@@ -2,8 +2,8 @@
 // popover — a folder of repos and its org, ⌥⌘O's project, a colour per project (a short name too, until 2026-10-25) — and the switch
 // that is this browser's (⌥ as Meta; fold code and how a date is written were beside it for a day, 2026-09-28). Each is set the way a hand would, a
 // box and its change, and read back from the server's word and from what it paints: the folders ⌥⌘N offers, the
-// crystal ball, a card's colour, the day lines. A folder that is not there is refused, beside
-// the box, and the row stays as the server has it.
+// crystal ball, a card's colour, the day lines. A folder that is not there is refused beside the box, and stays typed
+// there, marked, through what else is saved and drawn, until it is mended; so do Jira's site and email.
 import { mkdirSync, realpathSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { tmpDir, waitFor as until } from '../../lib/testserver.mjs';
@@ -117,7 +117,7 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#pick').close()`);
 
-  // ---- a folder that is not there: refused beside the box, and the rows are the server's ----
+  // ---- a folder that is not there: refused beside the box, the words kept in it (2026-12-26) ----
   await openSetup();
   await set('.srow.root.add .sdir', join(ROOT, 'nope'));
 
@@ -128,9 +128,103 @@ export default async function (ctx) {
   ctx.assert.equal((await cfg()).roots.length, 2, 'nothing saved');
   await ctx.evaluate(`document.activeElement?.blur()`);
 
-  await ctx.waitFor(`!document.querySelector('#setup .srow.root.add .sdir').value`, {
-    what: 'the add row emptied again',
+  /** A box of the setup as it stands: its words, and whether they are marked as refused. */
+  const box = sel =>
+    ctx.evaluate(
+      `(field => field && [field.value, field.getAttribute('aria-invalid'), field.dataset.tip ?? field.title])(document.querySelector('${sel}'))`,
+    );
+
+  const adding = '#setup .srow.root.add .sdir';
+  const refusal = `Not saved: ${join(ROOT, 'nope')} is not a folder here`;
+
+  ctx.assert.deepEqual(
+    await box(adding),
+    [join(ROOT, 'nope'), 'true', refusal],
+    'the typed folder still there, marked',
+  );
+
+  await ctx.shot('refused');
+
+  // the org of another folder is saved past it, and the pane drawn anew keeps it
+  await set('.srow.root[data-i="1"] .sorg', 'acme-two');
+  await until(async () => (await cfg()).roots[1]?.org === 'acme-two', { what: 'another row saved' });
+
+  await ctx.waitFor(`document.querySelector('#setup')._drawn.includes('acme-two')`, { what: 'the pane drawn anew' });
+  ctx.assert.deepEqual(await box(adding), [join(ROOT, 'nope'), 'true', refusal], 'kept through another save');
+
+  // …and an edit of the file, by hand or in another window
+  await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      roots: (await cfg()).roots.map((root, index) => (index ? { ...root, org: 'acme' } : root)),
+    }),
   });
+
+  await ctx.waitFor(`document.querySelector('#setup .srow.root[data-i="1"] .sorg').value === 'acme'`, {
+    what: 'the news drawn',
+  });
+
+  ctx.assert.deepEqual(await box(adding), [join(ROOT, 'nope'), 'true', refusal], 'kept through a stream’s update');
+
+  // mended, it is taken, and the row is a new one
+  mkdirSync(join(ROOT, 'nope-not'));
+  await set('.srow.root.add .sdir', join(ROOT, 'nope-not'));
+  await until(async () => (await cfg()).roots.length === 3, { what: 'the mended folder saved' });
+
+  await ctx.waitFor(
+    `document.querySelectorAll('#setup .srow.root:not(.add)').length === 3 && !document.querySelector('#setup [data-typed]')`,
+    { what: 'and drawn' },
+  );
+
+  ctx.assert.deepEqual(await box(adding), ['', null, ''], 'the add row empty again');
+  await ctx.evaluate(`document.querySelector('#setup .srow.root[data-i="2"] .sdel').click()`);
+  await until(async () => (await cfg()).roots.length === 2, { what: 'forgotten again' });
+
+  // ---- Jira's two boxes: a refusal keeps both, and one emptied alone says what to do ----
+  const jira = (sel, value) =>
+    ctx.evaluate(
+      `(field => { field.value = ${JSON.stringify(value)}; field.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#jiraSet ${sel}'))`,
+    );
+
+  const jiraBoxes = async () => [
+    (await box('#jiraSet .sjsite')).slice(0, 2),
+    (await box('#jiraSet .sjmail')).slice(0, 2),
+  ];
+
+  await jira('.sjsite', 'not a site');
+  await jira('.sjmail', 'you@acme.com');
+
+  await ctx.waitFor(`document.querySelector('.note.err')?.textContent.includes('is not a Jira site')`, {
+    what: 'the site refused',
+  });
+
+  out.jira = await jiraBoxes();
+  await ctx.evaluate(`document.querySelector('#settings .stabs [data-tab="jira"]').click()`);
+  await ctx.settle();
+  await ctx.shot('jira-refused');
+
+  ctx.assert.deepEqual(
+    out.jira,
+    [
+      ['not a site', 'true'],
+      ['you@acme.com', null],
+    ],
+    'both kept, the one it is about marked',
+  );
+
+  await jira('.sjsite', ctx.server.url);
+  await until(async () => (await cfg()).jira?.email === 'you@acme.com', { what: 'the site mended and saved' });
+  await ctx.waitFor(`!document.querySelector('#jiraSet [data-typed]')`, { what: 'and drawn' });
+  await jira('.sjsite', '');
+
+  await ctx.waitFor(`document.querySelector('.note.err')?.textContent.includes('empty both to take Jira off')`, {
+    what: 'what to do said',
+  });
+
+  ctx.assert.ok((await cfg()).jira, 'nothing taken off yet');
+  await jira('.sjmail', '');
+  await until(async () => !(await cfg()).jira, { what: 'both empty: Jira off' });
 
   // ---- ⌥⌘O: the project named wears the crystal ball, and the key says where it goes ----
   await set('#quickSel', repo);
