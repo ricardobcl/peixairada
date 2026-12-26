@@ -556,6 +556,7 @@ place({
   area: 'main',
   byProject: true,
   on: skillsOn,
+  open: () => skOpen(),
   shut: skClose,
   back: skEdEscape, // its box empties first, the editor stops first (skill-edit.js)
   find: {

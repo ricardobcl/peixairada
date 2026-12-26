@@ -512,6 +512,7 @@ place({
   id: 'prs',
   area: 'main',
   on: prsOn,
+  open: ppOpen,
   shut: ppClose,
   back: ppBack,
 

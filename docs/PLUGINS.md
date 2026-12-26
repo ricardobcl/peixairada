@@ -263,7 +263,8 @@ In the app's window the three lights stand over a `main` place's top left corner
 variable. The lights' middle is 20 px under the place's top, and what is empty of the top row drags the window.
 
 `openPlace('devices', arg)`, from any plugin, and a banner's click hand `open` something: plain JSON, a copy. Open
-already, the place hears it by `again`; one without `again` is shut and opened anew. From the rail, `arg` is undefined.
+already, the place hears it by `again`; one without `again` is shut and opened anew. From the rail, `arg` is undefined,
+as it is when the board is loaded again and opens the place it was on.
 
 ### The bar of a tab
 

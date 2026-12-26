@@ -245,9 +245,10 @@ async function connect() {
       leaveEmpty(state.sessions.get(want));
     } else if (want && !state.current && state.sessions.has(want)) {
       tvFromHash(state.sessions.get(want));
-      openSession(want);
+      void openSession(want).then(() => placeAgain(state.current === want));
     } else if (!state.current) {
       showHome();
+      placeAgain();
     } // nothing to open: the home (2026-10-10)
     // A snapshot with a chat already open is a reconnect — the server restarted, the stream dropped — and the entries
     // pushed while the stream was down never came (2026-09-27): fetch the open chat again, in place. Not openSession,

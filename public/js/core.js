@@ -124,7 +124,7 @@ const claimOf = href => {
 // The places (2026-12-19): what has the list's column (`list`: PRs, Space) or the list's and the chat's (`main`:
 // Skills, Loops) in turn — and a plugin's. Each registers as its part loads; opening one shuts whichever else is open
 // (placeShut, from its own open), so no place names another; the rail draws a button for each with a `rail` (rail.js).
-//   {id, area, on(), shut(), open?() (a rail button with no key), rail?: {tip, icon, code?, mods?}, shown?(),
+//   {id, area, on(), shut(), open?() (a rail button with no key, and after a reload), rail?: {tip, icon, code?, mods?}, shown?(),
 //    mark?() → {n, asks, tip} | null, back?() → true when it stepped back within itself (Esc),
 //    bar?() → {title, count, key?} (the list's bar names it), find?: how ⌘F searches it (find/find.js),
 //    beside?: one of area `main` that leaves the chat list in sight beside it (Loops),

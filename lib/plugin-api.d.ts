@@ -157,7 +157,7 @@ export interface PluginPlace {
   icon: string;
   /** the list's column (as PRs), or both columns (as Skills) */
   area: 'list' | 'main';
-  /** `arg`: what `openPlace(id, arg)` or a banner opened it with (API 9); undefined from the rail or the launcher */
+  /** `arg`: what `openPlace(id, arg)` or a banner opened it with (API 9); undefined from the rail, the launcher or a reload */
   open(box: HTMLElement, handle: PluginHandle, arg?: any): void;
   /** opened again with something in hand while it is open (API 9); a place without it is shut and opened anew */
   again?(arg: any): void;

@@ -412,6 +412,7 @@ place({
   area: 'main',
   beside: true,
   on: loopsOn,
+  open: () => lpOpen(),
   shut: lpClose,
   back: lpBack,
   mark: lpMark,

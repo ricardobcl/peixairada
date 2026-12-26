@@ -314,6 +314,7 @@ export default async function (ctx) {
     source: `window.__posts = []; window.webkit = { messageHandlers: { hub: { postMessage: m => window.__posts.push(m) } } };`,
   });
 
+  await ctx.evaluate(`window.acmeAsk.closePlace(); window.acmeStores.stores.closePlace()`); // open, a reload opens it again
   await ctx.reload();
   await ctx.waitFor(`!!window.acmeAsk`, { what: 'the plugins in the app' });
 

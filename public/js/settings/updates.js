@@ -1,8 +1,9 @@
 // The board's own code kept up to date (2026-10-12): the server's switch and its word on the checkout (checkUpdate in
 // server/update.mjs), and the page reloading itself once an update has changed it — at once when the update was asked for
 // here, else once the page is left be: no dialog up, no box being typed in, no page of the pane in front, nothing
-// pressed for RELOAD_IDLE_MS (hidden, none of that matters). Never before the server is back from its own restart: a
-// page loaded from one about to go is half a page.
+// pressed for RELOAD_IDLE_MS (hidden, none of that matters). Never by itself over what would go with the page: words in a
+// box that no reload keeps, or a plugin's place in the chat's column, whose rows are nowhere else. Never before the
+// server is back from its own restart: a page loaded from one about to go is half a page.
 const LOADED_AT = Date.now();
 
 // a test server's is seconds (PAGE_CLOCKS, served in the head)
@@ -360,7 +361,7 @@ function updSeg() {
       'page',
       ICON.reload,
       reload.want === 'plugins' ? 'plugins changed · reload the page' : 'updated · reload the page',
-      `${reload.want === 'plugins' ? 'Your plugins’ part of the page' : "The board's page"} was updated — it reloads by itself once you leave it be (${{ dialog: 'a dialog is up', typing: 'a box has the keyboard', pane: 'a web page is in front', input: 'you are at it' }[reload.why] || 'any moment'})`,
+      `${reload.want === 'plugins' ? 'Your plugins’ part of the page' : "The board's page"} was updated — it reloads by itself once you leave it be (${{ dialog: 'a dialog is up', typing: 'a box has the keyboard', pane: 'a web page is in front', place: 'a plugin’s place is open', words: 'a box has words of yours', input: 'you are at it' }[reload.why] || 'any moment'})`,
     );
   }
 
@@ -515,12 +516,27 @@ function pageFollows(snapshot) {
   reloadSoon();
 }
 
+const WORDS_KEPT = 'dialog, #chg, .slkd, .skedwrap, .skedform'; // boxes a reload gives back as they were, and a dialog's, asked below
+
+/** Whether a box in sight has words that would go with the page. */
+const wordsLeft = () =>
+  [.../** @type {NodeListOf<HTMLTextAreaElement>} */ (document.querySelectorAll('textarea'))].some(
+    area =>
+      area.value.trim() &&
+      !area.matches('.xterm-helper-textarea') &&
+      !area.closest(WORDS_KEPT) &&
+      area.checkVisibility(),
+  );
+
 function reloadBusy() {
   if (!bar.conn || state.update?.busy || (state.update?.restarting && Date.now() - reload.since < 60_000)) {
     return 'server';
   } // the update still under way, or its restart
 
-  if (document.hidden || Date.now() - updAsked < 5 * 60_000) return null;
+  if (wordsLeft()) return 'words';
+  if (Date.now() - updAsked < 5 * 60_000) return null;
+  if (placeOpen('main')?.id.startsWith('x:')) return 'place';
+  if (document.hidden) return null;
   if (document.querySelector('dialog[open]')) return 'dialog';
 
   if (

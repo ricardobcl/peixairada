@@ -49,8 +49,22 @@ function forDisk(now) {
       gone.filter(entry => say(entry.key)).map(entry => ({ ...entry, key: say(entry.key) })),
     ),
     blanks: [],
+    place: null,
   };
 }
+
+let placeWas = null; // the place that was open as the page went, till it is open again
+
+/** That place open again, its chat back under it (`there`; not when you have gone elsewhere since), as the rail opens it:
+ *  what it was opened with is not handed again, so it starts nothing by itself. */
+function placeAgain(there = true) {
+  const id = placeWas;
+
+  placeWas = null;
+  if (id && there && !placeOpen()) PLACES.find(spec => spec.id === id)?.open?.();
+}
+
+hear('place:changed', keepTabsSoon);
 
 function keepTabs() {
   clearTimeout(keepTabs.t);
@@ -88,6 +102,7 @@ function keepTabs() {
     reviews: [...reviews],
     comments: [...edits],
     focus: focusG,
+    place: placeOpen()?.id ?? placeWas,
   };
 
   const json = JSON.stringify(now);
@@ -170,6 +185,7 @@ try {
     for (const [id, tree] of kept.trees || []) if (tree && typeof tree === 'object') trees.set(id, tree);
     ensureGroups(Math.max(2, ...[...trees.values()].flatMap(leavesOf).map(group => group + 1))); // the tiles' markup before anything reads a group
     focusG = Number.isInteger(kept.focus) && kept.focus >= 0 && kept.focus < GEL.length ? kept.focus : 0;
+    placeWas = kept.place ?? null;
     keepTabs.was = json;
   }
 } catch {
