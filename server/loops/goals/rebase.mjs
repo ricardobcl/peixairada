@@ -7,11 +7,12 @@
 import { existsSync } from 'node:fs';
 import { gitOr, gitOut, GIT_NET, originDefault } from '../../changes.mjs';
 import { tildePath } from '../../setup.mjs';
-import { alertAsk, takesTurn } from './engine.mjs';
+import { AGAIN_MS, alertAsk, takesTurn } from './engine.mjs';
 import { everyLoop, holdOf, newRunId, sayLoops } from '../engine.mjs';
 import { intoOutbox } from '../outbox.mjs';
 import { addRun, saveStore } from '../store.mjs';
 import { goalOf, patchItem, queueRound } from './items.mjs';
+import { prParts } from './kinds.mjs';
 import { asksPlain, chatIn, FIX_SCHEMA, mine, stillOpen, treeOf } from './mine.mjs';
 import { prNow } from './prs.mjs';
 import { roundNote } from './review.mjs';
@@ -44,7 +45,7 @@ const REBASE_SCHEMA = {
   },
 };
 
-const atIt = new Set(); // the items the board is rebasing now
+const atIt = new Map(); // the items the board is rebasing now → their repo: one at a time in each, whose refs they share
 
 /** Why a PR needs it, as one line that is the same till its head or its reason changes; null when it does not. */
 const needOf = pr =>
@@ -177,8 +178,12 @@ async function rebase(loop, item, pr, need) {
       .at(-1)
       .slice(0, 200)}`;
 
+    // a chat open there, no network: it passes, so it is tried again in a while, and said once
+    item.saw.trouble = null;
+    item.data = { ...item.data, againAt: Date.now() + AGAIN_MS };
+    if (said === item.said) return;
     addRun({ ...run, end: new Date().toISOString(), ok: false, found: false, landed: 'wait', said, error: said });
-    patchItem(loop.id, item, { state: 'wait', said }); // tried again once its head or its reason is another
+    patchItem(loop.id, item, { state: 'wait', said });
   }
 }
 
@@ -201,15 +206,19 @@ export const rebased = {
 
       const need = item.state === 'wait' && needOf(pr);
 
-      if (!need || need === item.saw?.trouble || taken(loop, item.key)) {
+      if (!need || need === item.saw?.trouble || taken(loop, item.key) || now < (item.data?.againAt || 0)) {
         item.news = null;
         continue;
       }
 
       if (item.news?.head !== need) patchItem(loop.id, item, { news: { at: now, why: [whyOf(need)], head: need } });
       if (now - item.news.at < SETTLE_MS || holdOf(loop, now)) continue;
+      const { owner, name } = prParts(item.url);
+      const repo = `${owner}/${name}`;
+
+      if ([...atIt.values()].includes(repo)) continue;
       if (!takesTurn(loop)) return;
-      atIt.add(item.id);
+      atIt.set(item.id, repo);
 
       rebase(loop, item, pr, need).finally(() => {
         atIt.delete(item.id);

@@ -422,7 +422,7 @@ export function loopFresh(loopId, now = Date.now()) {
   mark.holding = null;
   mark.strikes = 0;
   mark.held = null;
-  mark.tryOne = undefined;
+  mark.tryOne = mark.again = undefined;
   saveStore();
 }
 

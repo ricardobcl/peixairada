@@ -24,7 +24,8 @@ const ROUNDS_KEPT = 200; // a goal loop's rounds, over every PR of it, and the l
  *    error?: string, late?: boolean, report?: string, out?: boolean, chat?: string, draft?: object, item?: string,
  *    round?: number, tell?: string, url?: string, conflicts?: string[], pid?: number, procStart?: string }} Run */
 /** @typedef {{ dueFrom?: number, strikes?: number, held?: string | null, told?: Record<string, number>, tryOne?: number,
- *    holding?: { why: string, until?: string, said: string } | null }} Mark */
+ *    again?: { count: number, at: number | null }, holding?: { why: string, until?: string, said: string } | null }} Mark
+ *    `again`: its looks that failed in a row, and when the next is tried */
 
 export const store = {
   /** @type {Record<string, Run[]>} loop id → its runs, oldest first */

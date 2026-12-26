@@ -31,6 +31,9 @@ import { threads } from './threads.mjs';
 
 export const AT_ONCE = Number(process.env.LOOP_AT_ONCE || 2);
 const LIST_MS = Number(process.env.LOOP_LIST_MS || 5 * 60_000); // a repo's open PRs, listed this often
+
+export const AGAIN_MS = Number(process.env.LOOP_AGAIN_MS || 10 * 60_000); // what could not be done, tried again
+const AGAIN_MOST = 3; // a look on a clock that failed, before its next time
 const ENDED_MS = 3 * 86_400_000; // a loop that ended by itself stays this long
 const TRY_MS = 3600_000; // Try one round waits this long for something to work on
 
@@ -100,9 +103,14 @@ export function lookNow(loop) {
         goal.readTo = new Date(began).toISOString(); // a look that failed read nothing: the next begins where it did
         goal.lookSaid = oneLine(said) || 'Nothing new.';
         goal.lookError = null;
+        markOf(loop.id).again = undefined;
       },
       error => {
+        const mark = markOf(loop.id);
+        const count = (mark.again?.count || 0) + 1;
+
         goal.lookError = oneLine(error.message).slice(0, 200);
+        if (loop.when.cron) mark.again = { count, at: count > AGAIN_MOST ? null : Date.now() + AGAIN_MS };
         console.error(`[peixairada] loop ${loop.id}: its look failed — ${goal.lookError}`);
       },
     )
@@ -128,7 +136,12 @@ function tickNow(loopId) {
 function lookDue(loop, goal, mark, now) {
   if (!kindOf(loop).look || looking.has(loop.id)) return false;
   if (!loop.when.cron) return !goal.lookedAt || now - Date.parse(goal.lookedAt) >= LIST_MS;
-  return nextDue(loop, mark.dueFrom) <= now;
+  const due = nextDue(loop, mark.dueFrom);
+
+  if (due <= now) return true;
+
+  // one that failed is not left to the next day; where its next time is close, that is soon enough
+  return !!mark.again?.at && mark.again.at <= now && due - now > AGAIN_MOST * AGAIN_MS;
 }
 
 // ---- the clock's turn of one loop -------------------------------------------------------------------------------------
@@ -169,6 +182,7 @@ export function goalTick(loop, now = Date.now()) {
 
       if (hold?.why === 'paused' || hold?.why === 'failures') mark.dueFrom = now;
       else if (!hold) {
+        if (nextDue(loop, mark.dueFrom) <= now) mark.again = undefined; // its own time: a new count
         mark.dueFrom = now;
         lookNow(loop);
       }

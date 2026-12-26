@@ -416,7 +416,7 @@ switched on: **Stale sweep** and **Asking while you're out**. What a loop can ke
 | Error channel triage | once a day, reads the channel's new errors and the code, and ranks what to fix | before it starts a fix or makes a ticket |
 | Chase a review | asks for the review on Slack, and nudges till it lands | before the first message; the nudges are the ones you approved |
 | My PRs until they merge | red CI, conflicts and what reviewers asked for, fixed in the PR's own worktree | before every push; it answers no reviewer |
-| My PRs, rebased | rebases one of yours that conflicts with its base, or has to be on its tip to merge. While git finds no conflict the board does it alone, with no tokens. One whose folder has commits GitHub doesn't, files not committed or a chat open in it is left alone, and says so | when Claude settled a conflict: you see how. A clean one goes by the outbox (or asks too, as you set it) |
+| My PRs, rebased | rebases one of yours that conflicts with its base, or has to be on its tip to merge. While git finds no conflict the board does it alone, with no tokens. One whose folder has commits GitHub doesn't, files not committed or a chat open in it is left alone, says so, and is tried again every ten minutes | when Claude settled a conflict: you see how. A clean one goes by the outbox (or asks too, as you set it) |
 | Slack threads that need me | looks into what people ask you, and drafts the answer | before it sends |
 
 A loop works in rounds, one chat a PR, branch or thread through all of them, and those chats stay off the list. When

@@ -1166,6 +1166,63 @@ test('your own PRs, rebased: never one with work of yours GitHub does not have, 
   }
 });
 
+test('what fails for a reason that passes is tried again: a rebase with a chat open there, a look on a clock', async () => {
+  const { cwd, tip } = repo();
+  const tree = join(cwd, '.claude', 'worktrees', 'held');
+
+  branch(cwd, 'held', 'held.txt', 'b\n');
+  git(cwd, 'worktree', 'add', '-q', tree, 'held');
+  writeFileSync(join(cwd, 'a.txt'), 'main\n');
+  git(cwd, 'commit', '-qam', 'main moves');
+  git(cwd, 'push', '-q', 'origin', 'main');
+  const dir = tmpDir('peix-goal-again-');
+  const claude = spawn('sleep', ['60']);
+
+  makeFixture(join(dir, 'claude'), [
+    { cwd: tree, prompt: 'Work on it', reply: 'On it.', at: new Date(), live: { pid: claude.pid, status: 'busy' } },
+  ]);
+
+  const more = { baseRefName: 'main', headRefName: 'held', headRefOid: tip('held'), mergeStateStatus: 'BEHIND' };
+
+  const bd = await board({
+    prs: { 'acme/widgets#14': pr({ author: { login: 'me' }, ...more }) },
+    plan: [{ match: 'ask the user something', answer: { asked: [], trouble: 'no answer from Slack' } }],
+    dir,
+    keep: true,
+    env: { ORG_DIR: join(cwd, '..'), LOOP_AGAIN_MS: '500' },
+  });
+
+  try {
+    const make = async loop => (await bd.srv.post('api/loops', { loop: { do: 'goal', ...loop } })).body.loop.id;
+    const id = await make({ goal: 'rebase', args: { asks: 'push' } });
+
+    assert.match((await bd.inState(id, 'wait', item => /^Not rebased/.test(item.said))).said, /a chat is open/);
+    await sleep(1500);
+
+    assert.equal(
+      (await bd.srv.api(`api/loops/${id}/runs`)).body.runs.length,
+      1,
+      'said once, however often it is tried',
+    );
+
+    claude.kill();
+    assert.equal((await bd.inState(id, 'ask')).ask.q, 'Push held, rebased on main?');
+
+    // a daily look that failed: three more, then its next day
+    const cron = `0 ${(new Date().getHours() + 12) % 24} * * *`;
+    const daily = await make({ goal: 'threads', args: { who: [sam] }, when: { cron } });
+    const looks = () => bd.rounds().filter(args => args.includes('--no-session-persistence')).length;
+
+    assert.equal((await bd.srv.post(`api/loops/${daily}/look`)).status, 200);
+    await waitFor(() => looks() === 4, { what: 'the looks', timeout: 15_000 });
+    await sleep(1500);
+    assert.equal(looks(), 4);
+  } finally {
+    claude.kill();
+    await bd.srv.stop();
+  }
+});
+
 test('Try one round is one: a loop kept off acts once, then never again, nor on a mark an older board left', async () => {
   const { cwd, tip } = repo();
   const names = ['one', 'two', 'three'];
