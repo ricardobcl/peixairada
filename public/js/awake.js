@@ -172,7 +172,8 @@ async function newChat(cwd, task = null, more = null) {
       },
     );
   } catch (error) {
-    if (!box || box.isConnected) {
+    // in the column with nothing else in it, never over the transcript of the chat that is open, or behind its drawer
+    if (box?.isConnected || !state.current) {
       $('#log').innerHTML = `<div class="empty">Could not start a chat: ${esc(error.message)}</div>`;
     } else note($('#shead'), `Could not start a chat in ${folderName(cwd)}: ${error.message}`, true);
     return;
