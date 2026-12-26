@@ -124,6 +124,40 @@ test('a long chat’s end answers at once, and its numbers are told in the whole
   }
 });
 
+test('of long chats opened in a row, the one opened last is read next', { timeout: 60_000 }, async context => {
+  const names = ['One', 'Two', 'Three', 'Four'];
+
+  const fx = makeFixture(
+    tmpDir('peix-fx-'),
+    names.map(title => ({ cwd, title, prompt: 'Start', reply: 'Started.', lines: turns })),
+  );
+
+  const srv = await startTestServer({ claudeDir: fx.dir, env: { OPEN_BYTES: '200000' } });
+
+  try {
+    const feed = await stream(srv);
+    const [one, two, three, four] = fx.chats;
+
+    for (const { id } of [one, two, three, four, three]) await srv.api(`api/sessions/${id}/messages`);
+
+    if (feed.of('entries').length) {
+      return context.skip('the first was read before the last was opened: too slow a machine');
+    }
+
+    await waitFor(() => feed.of('entries').length === names.length, { what: 'all four read whole' });
+
+    assert.deepEqual(
+      feed.of('entries').map(told => names[fx.chats.findIndex(chat => chat.id === told.sessionId)]),
+      ['One', 'Three', 'Four', 'Two'],
+      'the one begun, then the last looked at',
+    );
+
+    feed.stop();
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('how long a turn took is not counted from where a long chat’s end begins', { timeout: 60_000 }, async () => {
   const start = Date.now() - 3 * HOUR;
   const at = minute => new Date(start + minute * 60_000);

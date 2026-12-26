@@ -23,7 +23,30 @@ const OPEN_LEAST = 30; // entries: about a window of them; an end of big results
 
 /** The long chats being read, by id: `{ session, end, size, rest }`; `end.timeless`, its reply with no known start. */
 const opening = new Map();
-let turn = /** @type {Promise<any>} */ (Promise.resolve()); // one at a time: two at once would be two slices between answers
+const waiting = []; // of those, the ones not begun, the chat opened last at the end: the one you are on
+let reading = false;
+
+/** The whole reads, one at a time: two at once would be two slices between answers. */
+async function readNext() {
+  if (reading) return;
+  reading = true;
+
+  for (let next = waiting.pop(); next; next = waiting.pop()) {
+    next.done(
+      await readRest(next).catch(error => {
+        console.error(`[peixairada] ${next.session.file} was not read whole: ${error.message}`);
+        const { gen, entryCount: upto } = next.end;
+
+        broadcast('entries', { sessionId: next.session.id, gen, upto, entries: [], was: gen, by: 0, from: upto }); // no more to come
+        return null;
+      }),
+    );
+
+    if (opening.get(next.session.id) === next) opening.delete(next.session.id);
+  }
+
+  reading = false;
+}
 
 /** The last OPEN_BYTES of the chat, up to what the board has read of it, beside the one it holds. */
 function endOf(session, size) {
@@ -170,33 +193,19 @@ export function openChat(session) {
         const size = session.offset;
 
         try {
-          under = { session, end: endOf(session, size), size, rest: null };
+          const { promise: rest, resolve: done } = Promise.withResolvers();
+
+          under = { session, end: endOf(session, size), size, rest, done };
+          opening.set(id, under);
+          waiting.push(under);
         } catch (error) {
           console.error(`[peixairada] ${file} was not read: ${error.message}`);
         } // gone since: what the board has of it stands, as a short one's does
       }
-
-      if (under) {
-        const mine = under;
-
-        opening.set(id, mine);
-
-        mine.rest = turn = turn
-          .then(() => readRest(mine))
-          .catch(error => {
-            console.error(`[peixairada] ${file} was not read whole: ${error.message}`);
-            const { gen, entryCount: upto } = mine.end;
-
-            broadcast('entries', { sessionId: id, gen, upto, entries: [], was: gen, by: 0, from: upto }); // no more to come
-            return null;
-          })
-          .finally(() => {
-            if (opening.get(id) === mine) opening.delete(id);
-          });
-      }
-    }
+    } else if (waiting.includes(under)) waiting.push(...waiting.splice(waiting.indexOf(under), 1)); // opened again: next
 
     if (under) {
+      setImmediate(readNext); // after the end is sent
       return { session, entries: lastOf(under.end), gen: under.end.gen, upto: under.end.entryCount, rest: under.rest };
     }
   }
