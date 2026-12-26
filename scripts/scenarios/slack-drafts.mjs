@@ -1,10 +1,11 @@
 // A Slack message the chat's Claude drafted (2026-12-24): its call is a box in the chat — to whom, in which thread, the
 // words to edit and copy —, an earlier draft of the same place folded. Send… says where it goes and as whom, and a second
-// press sends the words as edited, once, through a small claude; the box then says so. The same box opens from the
+// press sends the words as edited, once, through a small claude; the box then says so, or, its server started again as it
+// went, that it may have gone. The same box opens from the
 // properties and from ···, where a reply can be asked for too. Switched off, the calls are calls again.
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { tmpDir } from '../../lib/testserver.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 import { threadSaid, tsOf } from '../fakes/slackwords.mjs';
 import { makeFixture, toolLines } from '../fixture.mjs';
 
@@ -153,24 +154,63 @@ export default async function (ctx) {
   // sent, from the properties' own box
   const link = `https://acme.slack.com/archives/${place.id}/p1798020000000100?thread_ts=${ts}&cid=${place.id}`;
 
-  writeFileSync(
-    plan,
-    JSON.stringify([
-      {
-        match: 'slack_send_message',
-        answer: { sent: true },
-        ms: 600,
-        calls: [
-          {
-            name: 'mcp__claude_ai_Slack__slack_send_message',
-            input: { channel_id: place.id, message: 'was the retry, fixed now!', thread_ts: ts },
-            result: JSON.stringify({ message_link: link }),
-          },
-        ],
-      },
-    ]),
+  const goes = ms =>
+    writeFileSync(
+      plan,
+      JSON.stringify([
+        {
+          match: 'slack_send_message',
+          answer: { sent: true },
+          ms,
+          calls: [
+            {
+              name: 'mcp__claude_ai_Slack__slack_send_message',
+              input: { channel_id: place.id, message: 'was the retry, fixed now!', thread_ts: ts },
+              result: JSON.stringify({ message_link: link }),
+            },
+          ],
+        },
+      ]),
+    );
+
+  // the board's server starting again as it goes: said as it is, at once and once the server is back
+  const runs = () => readFileSync(log, 'utf8').trim().split('\n').length;
+  const before = runs();
+
+  goes(4000);
+  await press(last, 'sure');
+  await press(last, 'send');
+  await waitFor(() => runs() === before + 1, { what: 'its claude' });
+  await ctx.server.restart();
+
+  await ctx.waitFor(
+    `/^It may have gone: the board did not answer/.test(${last}?.querySelector('.slkno')?.textContent)`,
+    {
+      what: 'that it may have gone',
+    },
   );
 
+  await ctx.reload();
+  await ctx.openChat(chat.id);
+
+  await ctx.waitFor(
+    `/^It may have gone: the board did not hear the end/.test(${last}?.querySelector('.slkno')?.textContent)`,
+    { what: 'the same from the server started since' },
+  );
+
+  await press(last, 'sure');
+  ctx.assert.match(await says(last), /Send it again/);
+
+  ctx.assert.match(
+    await ctx.evaluate(`document.querySelector('.gpitem[data-draft] small').textContent`),
+    /^may have gone$/,
+    'in the properties too',
+  );
+
+  await ctx.settle();
+  await ctx.shot('may-have-gone');
+  await press(last, 'unsure');
+  goes(600);
   await ctx.evaluate(`document.querySelector('#moreBtn').click()`);
 
   await ctx.waitFor(
@@ -212,7 +252,7 @@ export default async function (ctx) {
 
   await ctx.settle();
   await ctx.shot('5-sent');
-  ctx.assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 2, 'one claude a press');
+  ctx.assert.equal(runs(), 3, 'one claude a press');
 
   // off: the calls are calls
   await ctx.evaluate(`document.querySelector('#slackOn').click()`);

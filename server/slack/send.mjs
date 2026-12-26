@@ -1,14 +1,16 @@
 // A draft sent at your press (2026-12-24), through Claude's Slack connector: a small claude that may make one call, once,
 // with exactly the place and the words the press had (lib/loopgate), as the loops' approved messages go. What became of
 // it is read off the tool's own answer, not off what the claude says. Slack writes "Sent using @Claude" under it.
+// Its claude outlives the server: that a send began is on disk before it starts, and off once its end is known, so one
+// cut by a restart is said to maybe have gone, and goes again only at a press that knew (2026-12-26).
 import { mkdirSync } from 'node:fs';
 import { SCRATCH_DIR } from '../env.mjs';
 import { newRunId } from '../loops/engine.mjs';
 import { runRound } from '../loops/goals/round.mjs';
 import { schedulePush } from '../sse.mjs';
-import { keepSlack, slackKept } from '../state.mjs';
+import { dropSlack, keepSlack, slackKept } from '../state.mjs';
 import { draftOf, linkIn } from './drafts.mjs';
-import { lastTold } from './lastword.mjs';
+import { lastTold, toldKey } from './lastword.mjs';
 
 export const MESSAGE_MAX = 4900; // the connector's own limit is 5000
 
@@ -65,8 +67,12 @@ export async function sendDraft(session, id, text) {
   if (!text.trim()) throw no(400, 'there is nothing to send');
   if (text.length > MESSAGE_MAX) throw no(400, `too long for one message: ${text.length} characters of ${MESSAGE_MAX}`);
   if (sending) throw no(409, 'another message is on its way: one at a time');
+  const key = draft.own ? toldKey(session) : id; // a last word's own id is not known to the next server
+  const before = slackKept.maybe[key]; // an earlier press may have sent it, whatever becomes of this one
+
   sending = true;
   bag.sending.set(id, { sending: true });
+  keepSlack('maybe', key, new Date().toISOString());
   schedulePush(session);
 
   try {
@@ -76,10 +82,14 @@ export async function sendDraft(session, id, text) {
     if (draft.own) lastTold(session);
     // when, its link, and whether you had changed its words: not the words
     keepSlack('sent', id, { at: new Date().toISOString(), link, ...(text !== draft.text && { edited: true }) });
+    dropSlack('maybe', key);
     return { link };
   } catch (error) {
-    bag.sending.set(id, { error: error.message, ...(error.maybe && { maybe: true }) });
-    throw Object.assign(error, { status: error.status || 502 });
+    const maybe = !!(error.maybe || before);
+
+    if (!maybe) dropSlack('maybe', key);
+    bag.sending.set(id, { error: error.message, ...(maybe && { maybe }) });
+    throw Object.assign(error, { status: error.status || 502, maybe });
   } finally {
     sending = false;
     schedulePush(session);

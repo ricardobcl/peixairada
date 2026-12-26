@@ -63,7 +63,7 @@ export async function slackRoutes(req, res, url, path) {
 
     return sendDraft(session, String(body.draft || ''), String(body.text || '')).then(
       sent => json(res, 200, sent),
-      error => json(res, error.status || 502, { error: error.message }),
+      error => json(res, error.status || 502, { error: error.message, ...(error.maybe && { maybe: true }) }),
     );
   }
 

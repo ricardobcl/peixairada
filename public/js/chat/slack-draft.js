@@ -7,7 +7,7 @@
 const SLACK_EDITS = 'peixairada-slack-edits';
 
 // a draft → your words over it; its own words; the one whose Send was pressed once; whether the log was drawn with
-// boxes; a draft → why your press was refused; those whose line was put away, before the server says so
+// boxes; a draft → what became of your press, when it was not sent; those whose line was put away, before the server says so
 const slkd = { edits: new Map(), words: new Map(), sure: null, on: null, no: new Map(), away: new Set() };
 
 try {
@@ -56,11 +56,11 @@ function draftFoot(draft) {
 
   if (draft.sending) return '<span class="slksay">On its way: it takes about 10 seconds…</span>';
 
-  const no = slkd.no.get(draft.id) || draft.error;
+  const { error: no, maybe = draft.maybe } = slkd.no.get(draft.id) || draft;
   const wrong = no ? `<span class="slksay slkno">${esc(no)}</span>` : '';
 
   if (slkd.sure === draft.id) {
-    return `${wrong}<span class="slksay">It goes to ${esc(draftTo(draft))} as you, and Slack marks it “Sent using @Claude”.</span>${button('send', draft.maybe ? 'Send it again' : 'Send it now', ' go')}${button('unsure', 'Not yet')}`;
+    return `${wrong}<span class="slksay">It goes to ${esc(draftTo(draft))} as you, and Slack marks it “Sent using @Claude”.</span>${button('send', maybe ? 'Send it again' : 'Send it now', ' go')}${button('unsure', 'Not yet')}`;
   }
 
   return `${wrong}${button('sure', 'Send…')}${button('copy', 'Copy')}${open}${edited ? button('undo', 'Put Claude’s back') : ''}${draft.lost ? '<span class="slksay">Slack did not take the draft: these words are here alone</span>' : edited && !draft.own ? '<span class="slksay">Edited here, not in Slack</span>' : ''}`;
@@ -169,7 +169,10 @@ async function draftSend(session, id) {
   try {
     await api('POST', '/api/slack/send', { chat: session.id, draft: id, text: draftText(id) });
   } catch (error) {
-    slkd.no.set(id, error.message);
+    // no answer from the board, its server starting again say: its claude goes on without it
+    const unheard = 'It may have gone: the board did not answer. Look in Slack before you send it again';
+
+    slkd.no.set(id, { error: error.status ? error.message : unheard, ...(chatMaybe(error) && { maybe: true }) });
   }
 
   draftsDraw();
@@ -251,7 +254,7 @@ const draftProps = session =>
     .filter(draft => !draft.old)
     .map(
       draft =>
-        `<button type="button" class="gpitem" data-draft="${esc(draft.id)}" title="Its words, to edit, copy or send"><i class="gpslk">${ICON.draft}</i><span>${esc(draft.words)}<small>${draft.sent ? `sent to ${esc(draftTo(draft))}${draft.sent.edited ? ', edited' : ''}` : draft.sending ? 'on its way' : draft.error ? 'not sent' : `a draft to ${esc(draftTo(draft))}`}</small></span></button>`,
+        `<button type="button" class="gpitem" data-draft="${esc(draft.id)}" title="Its words, to edit, copy or send"><i class="gpslk">${ICON.draft}</i><span>${esc(draft.words)}<small>${draft.sent ? `sent to ${esc(draftTo(draft))}${draft.sent.edited ? ', edited' : ''}` : draft.sending ? 'on its way' : draft.maybe ? 'may have gone' : draft.error ? 'not sent' : `a draft to ${esc(draftTo(draft))}`}</small></span></button>`,
     )
     .join('');
 
@@ -281,7 +284,7 @@ function draftLine(session) {
   line.hidden = !draft;
   if (!draft) return;
   line.dataset.draft = draft.id;
-  const no = slkd.no.get(draft.id) || draft.error;
+  const { error: no } = slkd.no.get(draft.id) || draft;
   const words = slkd.edits.has(draft.id) ? slkd.edits.get(draft.id).replace(/\s+/g, ' ').trim() : draft.words;
 
   const button = (act, label, tip) =>

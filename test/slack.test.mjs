@@ -304,7 +304,7 @@ test('a draft: its box’s words, sent once at your press to where it goes, and 
     writeFileSync(
       plan,
       JSON.stringify([
-        { match: 'slack_send_message', answer: { sent: true }, calls: [{ name: SEND, input, result, ...more }] },
+        { match: 'slack_send_message', answer: { sent: true }, calls: [{ name: SEND, input, result }], ...more },
       ]),
     );
 
@@ -374,4 +374,30 @@ test('a draft: its box’s words, sent once at your press to where it goes, and 
   );
 
   await waitFor(async () => (await of(third))?.sent?.by === 'claude', { what: 'the one its Claude sent' });
+
+  // the server starting again once the call is made: its claude goes on, and the draft is never said to be unsent
+  const kept = () => JSON.parse(readFileSync(`${srv.dir}/state.json`, 'utf8')).slack.maybe;
+  const runs = () => readFileSync(log, 'utf8').trim().split('\n').length;
+  const before = runs();
+
+  assert.deepEqual(kept(), {}, 'a send whose end is known leaves no mark');
+  plays({ ...goesTo, message: 'fixed' }, JSON.stringify({ message_link: answered }), { ms: 3000 });
+  const cut = send(first, 'fixed').catch(() => null);
+
+  await waitFor(() => runs() === before + 1, { what: 'its claude' });
+  await srv.restart();
+  await cut;
+  await waitFor(async () => (await of(first))?.maybe, { what: 'the draft again' });
+  assert.match((await of(first)).error, /^It may have gone.*Look in Slack/);
+  await srv.restart();
+  await waitFor(async () => (await of(first))?.maybe, { what: 'said so after another restart too' });
+  assert.equal(runs(), before + 1, 'never sent again by itself');
+
+  // pressed again, knowing: one that did not go leaves the first as it was, one that did ends it
+  plays({ ...goesTo, message: 'something else' }, '{}');
+  assert.equal((await send(first, 'fixed')).body.maybe, true);
+  assert.deepEqual(Object.keys(kept()), [first]);
+  plays({ ...goesTo, message: 'fixed' }, JSON.stringify({ message_link: answered }));
+  assert.equal((await send(first, 'fixed')).status, 200);
+  assert.deepEqual([(await of(first)).sent.link, kept()], [answered, {}]);
 });

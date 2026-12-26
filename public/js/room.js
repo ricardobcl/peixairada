@@ -1634,7 +1634,7 @@ function chatSend() {
   chatPost(outgoing);
 }
 
-/** Whether what failed may have been said all the same: GitHub's answer lost (`maybe`), or the board's own. */
+/** Whether what failed may have been said all the same: GitHub's answer lost, or Slack's (`maybe`), or the board's own. */
 const chatMaybe = error => !error.status || !!error.body?.maybe;
 
 /** Sent once its pictures are up: the words, then each picture as markdown — as GitHub's own uploader writes one. */

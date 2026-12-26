@@ -26,6 +26,14 @@ function lastHtml(last) {
     return `${row('A last word to the thread, if you want one.', no)}${draftHtml(last.draft)}`;
   }
 
+  if (last.maybe) {
+    return row(
+      'A line to the thread may have gone already: look in Slack first.',
+      button('write', 'Write another'),
+      no,
+    );
+  }
+
   return row(`${lastHead(last.prs)} Tell the thread it came from?`, button('write', 'Write a line'), no);
 }
 

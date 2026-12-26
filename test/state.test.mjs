@@ -231,6 +231,7 @@ test('every key a save writes is read back', async () => {
       seen: { key: '1.2' },
       told: { key: at },
       away: { call: at },
+      maybe: { call: at },
       lookedAt: at,
     },
     projects: { fees: { id: 'fees', name: 'Fees', cwds: ['/acme/fees'], createdAt: at } },

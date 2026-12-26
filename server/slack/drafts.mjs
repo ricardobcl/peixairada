@@ -11,6 +11,12 @@ import { bagOf, notePlace, placeIn, slackOn, slackTool } from './threads.mjs';
 const DRAFTS_MAX = 24;
 const WORDS_MAX = 12_000;
 
+// a send whose end the board did not hear: its server went in the middle of it, or Slack never answered (2026-12-26)
+const UNHEARD = {
+  error: 'It may have gone: the board did not hear the end of it. Look in Slack before you send it again',
+  maybe: true,
+};
+
 /** What a call drafts, `{channel, thread, text}`, or null: a call that is none, or whose fields are not Slack's. */
 function draftIn({ channel_id: channel, thread_ts: thread, message }) {
   if (!isConversation(channel) && !/^[UW][A-Z0-9]{7,13}$/.test(channel)) return null;
@@ -120,7 +126,7 @@ function said(session, id, draft, last) {
     ...(draft.lost && { lost: true }),
     ...(draft.own && { own: true }),
     ...(slackKept.away[id] && { away: true }),
-    ...(sent ? { sent } : bag.sending.get(id)),
+    ...(sent ? { sent } : bag.sending.get(id) || (slackKept.maybe[id] && UNHEARD)),
   };
 }
 

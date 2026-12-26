@@ -77,6 +77,7 @@ test('offered at the merge, written at a press, sent or put away once', async ct
     srv.api(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
   const of = async id => (await srv.api('api/sessions')).body.sessions.find(session => session.id === id);
+  const runs = () => readFileSync(log, 'utf8').trim().split('\n').length;
   const last = (session, what) => ask('api/slack/last', 'POST', { chat: session.id, do: what });
 
   const writes = line =>
@@ -126,20 +127,35 @@ test('offered at the merge, written at a press, sent or put away once', async ct
   const link = `https://acme.slack.com/archives/${CHANNEL}/p1798020000000100?thread_ts=${thread}&cid=${CHANNEL}`;
   const input = { channel_id: CHANNEL, thread_ts: thread, message: 'merged' };
 
-  writeFileSync(
-    plan,
-    JSON.stringify([
-      {
-        match: 'slack_send_message',
-        answer: { sent: true },
-        calls: [
-          { name: 'mcp__claude_ai_Slack__slack_send_message', input, result: JSON.stringify({ message_link: link }) },
-        ],
-      },
-    ]),
-  );
+  const sends = ms =>
+    writeFileSync(
+      plan,
+      JSON.stringify([
+        {
+          match: 'slack_send_message',
+          answer: { sent: true },
+          ms,
+          calls: [
+            { name: 'mcp__claude_ai_Slack__slack_send_message', input, result: JSON.stringify({ message_link: link }) },
+          ],
+        },
+      ]),
+    );
 
-  const sent = await ask('api/slack/send', 'POST', { chat: chat.id, draft: draft.id, text: 'merged' });
+  // the server starting again as it goes: the line went with it, and the offer says it may be in the thread
+  sends(3000);
+  const before = runs();
+  const cut = ask('api/slack/send', 'POST', { chat: chat.id, draft: draft.id, text: 'merged' }).catch(() => null);
+
+  await waitFor(() => runs() === before + 1, { what: 'its claude' });
+  await srv.restart();
+  await cut;
+  await waitFor(async () => (await of(chat.id))?.slackLast?.maybe, { what: 'the offer, saying so', timeout: 20_000 });
+  writes('merged');
+  const again = (await last(chat, 'write')).body.last.draft;
+
+  sends(0);
+  const sent = await ask('api/slack/send', 'POST', { chat: chat.id, draft: again, text: 'merged' });
 
   assert.deepEqual([sent.status, sent.body.link], [200, link], sent.body.error);
   assert.equal((await of(chat.id)).slackLast.state, 'sent');
@@ -147,5 +163,6 @@ test('offered at the merge, written at a press, sent or put away once', async ct
   const kept = JSON.parse(readFileSync(`${srv.dir}/state.json`, 'utf8')).slack;
 
   assert.equal(Object.keys(kept.told).length, 2, 'both are done with');
+  assert.deepEqual(kept.maybe, {});
   assert.doesNotMatch(JSON.stringify(kept), /waits longer/, 'the line is not kept');
 });
