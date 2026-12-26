@@ -360,49 +360,6 @@
 #news .nwx:hover {
   background: var(--panel);
 }
-#news .nn {
-  position: absolute;
-  box-sizing: border-box;
-  width: 136px;
-  height: 78px;
-  padding: 6px 10px;
-  border-radius: var(--r-5);
-  border: 2px solid var(--c, var(--idle));
-  background: var(--panel);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  text-align: center;
-  color: var(--ink);
-}
-#news .nn[data-st='ask'] {
-  --c: var(--needs);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--needs) 22%, transparent);
-}
-#news .nn[data-st='work'] {
-  --c: var(--working-ink);
-}
-#news .nn[data-st='ready'] {
-  --c: var(--idle);
-}
-#news .nn b {
-  font-size: var(--fs-xs);
-  font-weight: 650;
-  line-height: 1.25;
-}
-#news .nn small {
-  font:
-    var(--fs-2xs) ui-monospace,
-    monospace;
-  color: var(--muted);
-}
-#news .nn.on {
-  box-shadow:
-    0 0 0 3px var(--panel),
-    0 0 0 5px var(--accent);
-}
 #news .nbox {
   position: absolute;
   padding: 8px;
@@ -458,23 +415,6 @@
   background: var(--needs);
   color: var(--bg);
 }
-#news .nfind {
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  top: 58px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 9px;
-  border-radius: var(--r-3);
-  background: var(--panel);
-  border: 1px solid var(--accent);
-  font-size: var(--fs-sm);
-  color: var(--ink);
-}
-#news .nfind code,
 #news .nwbody code {
   font:
     var(--fs-xs) ui-monospace,
@@ -483,12 +423,6 @@
   border-radius: var(--r-2);
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   color: var(--ink);
-}
-#news .nfind .n {
-  margin-left: auto;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 #news .nbox .pr {
   display: grid;

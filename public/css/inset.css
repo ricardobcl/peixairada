@@ -47,7 +47,6 @@ main.notch.lhide > #chat {
   color: var(--ink);
   --side: var(--bg);
   --bar: var(--bg);
-  --prg: 44%;
   --ctl: color-mix(in srgb, var(--ink) 7%, transparent);
   --ctl-hi: color-mix(in srgb, var(--ink) 13%, transparent);
 }

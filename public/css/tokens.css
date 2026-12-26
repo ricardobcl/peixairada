@@ -133,7 +133,6 @@
   --tool-bg: color-mix(in srgb, var(--user-bg) 60%, var(--panel));
   --code-line: var(--line);
   --inline-bg: color-mix(in srgb, var(--ink) 8%, transparent);
-  --snip-claude: color-mix(in srgb, var(--ink) 82%, var(--panel));
   --term-bg: var(--code-bg);
   --hd-ink: var(--ink);
   --hd-muted: var(--muted);
@@ -144,15 +143,11 @@
 :root {
   --ag-l: 0.7;
   --ag-c: 0.12; /* an agent's dot (.asdot): its colour's lightness and chroma, the hue Claude Code's name for it */
-  --prg: 28%; /* how much of a PR's state colour the header chip's wash starts at — more on the dark panel, where less shows */
   /* Motion (2026-10-11): one ease out for what settles, and a spring for what arrives with a touch of overshoot — a
        linear() curve of a damped oscillator (damping .6) sampled at 40 stops; --t-hover the small controls' ease. The
        script reads the spring from here (SPRING), so the curve is written once. */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --t-hover: 0.16s;
-  /* Grain (2026-10-11): a tile of still noise, faint white speckles, laid over the board's broad gradients — the chat
-       header's and the tiles' wallpaper — where a dark gradient across a wide box bands into steps. */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --spring: linear(
     0,
     0.025,
@@ -223,7 +218,6 @@
   --ansi-15: #898782;
 }
 :root[data-theme='dark'] {
-  --prg: 44%;
   --ag-l: 0.74;
   --ag-c: 0.11;
   --ansi-0: #1e1d1a;

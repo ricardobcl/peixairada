@@ -540,19 +540,6 @@ export function tryOne(loop) {
   goalTick(loop);
 }
 
-/** A round by hand on one thing. */
-export function roundNow(loop, item) {
-  if (item.state === 'work') throw new Error('a round is at work on it');
-
-  const tell = item.data?.begun
-    ? 'The user asks for another round now. Check what is new.'
-    : kindOf(loop).again?.(item);
-
-  if (!tell) throw new Error('its look finds what there is to do');
-  queueRound(loop.id, item, 'hand', tell, 'Next in line.');
-  goalTick(loop);
-}
-
 // ---- what the page is told --------------------------------------------------------------------------------------------
 
 /** One thing a loop works on, as the pages get it. @param {any} thing */
