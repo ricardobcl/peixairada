@@ -11,6 +11,9 @@ import { deskBoard, prUrl } from '../pr-desk.mjs';
 
 const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300' } });
 
+// the plan's use, as the server would say it: no page asks for it here
+const USAGE = `(real => { window.fetch = (url, more) => String(url).includes('/api/usage') ? Promise.resolve(new Response(JSON.stringify({ windows: [{ key: 'seven_day', label: 'week · all models', percent: 40, resetsAt: new Date(Date.now() + 9e7).toISOString() }], other: [], fetchedAt: new Date().toISOString() }), { headers: { 'content-type': 'application/json' } })) : real(url, more); })(window.fetch)`;
+
 export const meta = { ...desk.meta, fixture: 'auto', fake: true, size: [1440, 900] };
 
 export default async function (ctx) {
@@ -117,6 +120,7 @@ export default async function (ctx) {
   await act('later');
   assert.equal(await open(), false);
   assert.match(await text('.fishseg'), /^2 PRs/);
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: USAGE });
   await ctx.reload();
   await ctx.waitFor(`document.querySelector('.fishseg')`, { what: 'the count after a reload' });
 
@@ -256,6 +260,16 @@ export default async function (ctx) {
     timeout: 20_000,
   });
 
+  // ---- a button to what the bar opens: it stays up past the press that opened it
+  answers({ 'How much is spent?': { say: 'The usage says.', show: 'g5' } });
+  await ask('How much is spent?');
+  await answered('The usage says.');
+  await act('go', last);
+  await ctx.sleep(300);
+  assert.equal(await run(`document.querySelector('#sbPanel').childElementCount`), 1, 'the usage, open');
+  await press('Escape');
+  await click('#sbSwim .fhit');
+
   // ---- an answer with the box shut
   answers({ 'And now?': { say: 'Nothing new.' } });
   await ask('And now?');
@@ -275,7 +289,7 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'the talk gone' });
   assert.equal(await text('#fishOver'), 'Undo');
   await act('over');
-  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 8`, { what: 'the talk back' });
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 10`, { what: 'the talk back' });
   await act('over');
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'gone again' });
 

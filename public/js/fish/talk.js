@@ -20,7 +20,11 @@ const FISH_PLACES = [
   { id: 'prs', name: 'PRs: every pull request, by whose turn it is', open: () => ppOpen() },
   { id: 'loops', name: 'Loops: what goes on without you', open: () => lpOpen() },
   { id: 'skills', name: 'Skills: every skill and agent the chats can reach', open: () => skillsOn() || skOpen() },
-  { id: 'usage', name: 'Usage: how much of the Claude plan is spent', open: () => barPanel('usage') },
+  {
+    id: 'usage',
+    name: 'Usage: how much of the Claude plan is spent',
+    open: () => setTimeout(() => barPanel('usage'), 0), // after this very click, which would put it away
+  },
 ];
 
 async function fishTalkLoad() {
