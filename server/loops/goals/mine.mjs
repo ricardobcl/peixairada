@@ -1,7 +1,7 @@
 // Your own PRs until they merge (2026-12-14): one that cannot land as it is — red CI, a conflict, a review that waits on
 // you — gets a round in its own worktree, which prepares the fix and commits it. Pushing is yours: the board shows what
 // would go, and pushes that and nothing else.
-import { gitOr, gitOut, GIT_NET } from '../../changes.mjs';
+import { gitOr, gitOut, GIT_NET, originDefault } from '../../changes.mjs';
 import { queuePr } from '../../prs/status.mjs';
 import { sessions } from '../../state.mjs';
 import { tildePath } from '../../setup.mjs';
@@ -281,20 +281,15 @@ export async function pushTree(tree, branch) {
   }
 }
 
-/** What a push of an item's tree would change, as a patch. */
-export const treeDiff = item =>
-  item.tree && item.branch
-    ? gitOr(
-        item.tree,
-        [
-          'diff',
-          '--no-color',
-          '--no-ext-diff',
-          '--src-prefix=a/',
-          '--dst-prefix=b/',
-          `refs/remotes/origin/${item.branch}`,
-          'HEAD',
-        ],
-        '',
-      )
-    : Promise.resolve('');
+/** What a push of an item's tree would change, as a patch. An environment branch's, held after its rebase: what is its
+ *  own on the default branch, not all that branch brought. */
+export async function treeDiff(item) {
+  if (!item.tree || !item.branch) return '';
+
+  const range =
+    item.key === item.branch
+      ? [`refs/remotes/origin/${await originDefault(item.tree)}...HEAD`]
+      : [`refs/remotes/origin/${item.branch}`, 'HEAD'];
+
+  return gitOr(item.tree, ['diff', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', ...range], '');
+}

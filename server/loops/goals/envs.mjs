@@ -3,13 +3,14 @@
 // clean rebase itself, with lease. One whose conflict took judgement its git holds back (lib/loopgate/git.mjs), and the
 // board pushes it once you have seen how it was settled. Then the branch's build is watched, for free.
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { findBin } from '../../bins.mjs';
-import { GIT_NET, gitOr, gitOut, originDefault } from '../../changes.mjs';
+import { GIT_NET, gitOr, gitOut, originDefault, parseWorktrees } from '../../changes.mjs';
 import { ghRepoOf } from '../../repos.mjs';
+import { tildePath } from '../../setup.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
-import { addItem, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
+import { addItem, itemByKey, itemsOf, patchItem, queueRound, workDir } from './items.mjs';
 import { pushTree } from './mine.mjs';
 import { ghJson } from './prs.mjs';
 import { roundDir, roundNote, skillDir } from './review.mjs';
@@ -78,7 +79,7 @@ async function branchesOf(cwd) {
 
   const refs = await gitOut(cwd, [
     'for-each-ref',
-    '--format=%(refname)%09%(committerdate:unix)',
+    '--format=%(refname)%09%(authordate:unix)', // when it was written: a rebase, ours too, makes every commit new
     `refs/remotes/origin/${PREFIX}`,
   ]);
 
@@ -265,6 +266,11 @@ export const envs = {
   },
 
   watch(loop, goal, now) {
+    const read = itemByKey(loop.id, READ);
+
+    // a round that ended with no answer, and is not to be tried again: its branches ask for themselves
+    if (read && read.state !== 'work' && read.state !== 'ask') askLeft(loop, goal);
+
     for (const item of goal.items) {
       if (item.state !== 'wait' || !item.data?.pushedAt || looks.has(item.id)) continue;
       if (now - (item.data.buildAt || 0) < BUILD_LOOK_MS) continue;
@@ -291,6 +297,9 @@ export const envs = {
         goal,
         [
           `Your goal: the environment branches you are given, each rebased onto the default branch and pushed.`,
+          item.branch
+            ? `This time it is ${item.branch} alone${item.tree ? `, whose rebase is held in its worktree "${item.tree}": go on there, and leave it in place` : ''}. Answer for it by its name.`
+            : '',
           skill
             ? `Use the \`${skill}\` skill if it knows this repo. Where it names its scratchpad, use "${roundDir(item)}" (the path has spaces: quote it).`
             : '',
@@ -301,7 +310,13 @@ export const envs = {
           .filter(Boolean)
           .join('\n'),
       ),
-      may: { code: true, web: true, docs: true, push: PREFIX, write: [workDir(item)] },
+      may: {
+        code: true,
+        web: true,
+        docs: true,
+        push: PREFIX,
+        write: [workDir(item), ...(item.tree ? [item.tree] : [])],
+      },
       schema: REBASE_SCHEMA,
     };
   },
@@ -317,15 +332,17 @@ export const envs = {
       await landBranch(loop, item, known, one, held.has(branch), Date.parse(run.at));
     }
 
-    // what it was asked about and did not name
-    for (const left of goal.items) {
-      if (left.state === 'wait' && left.data?.rebasing) askRetry(loop, left, 'The round ended without a word on it.');
-    }
+    askLeft(loop, goal);
 
-    patchItem(loop.id, item, { state: 'done', said: String(answer.said) });
+    // a branch's own round leaves it where it left the branch: asking, or its build watched
+    if (item.state === 'work') patchItem(loop.id, item, { state: 'done', said: String(answer.said) });
   },
 
   async answer(loop, goal, item, { choice, points }) {
+    if (/^(?:retry|rebase)$/.test(choice) && itemByKey(loop.id, READ)?.state === 'work') {
+      throw new Error('a rebase is at work: ask again once it is over');
+    }
+
     if (item.ask.kind === 'stale') {
       const dropped = new Set(points.filter(point => point.drop).map(point => point.id));
       const asked = item.ask.points.map(point => point.id);
@@ -373,6 +390,11 @@ export const envs = {
     const head = (await gitOut(item.tree, ['rev-parse', 'HEAD'])).trim();
 
     if (head !== item.data.head) throw new Error('its worktree has moved since the question');
+
+    if ((await gitOut(item.tree, ['status', '--porcelain'])).trim()) {
+      throw new Error(`${tildePath(item.tree)} has changes not committed, which would be lost: say what to do instead`);
+    }
+
     await pushTree(item.tree, item.branch);
     await gitOr(loop.cwd, ['worktree', 'remove', '--force', item.tree]); // the board's own copy, and its work is on GitHub
 
@@ -425,6 +447,13 @@ function askStale(loop, stale) {
   });
 }
 
+/** What a round was asked about and did not name. */
+function askLeft(loop, goal) {
+  for (const left of goal.items) {
+    if (left.state === 'wait' && left.data?.rebasing) askRetry(loop, left, 'The round ended without a word on it.');
+  }
+}
+
 function askRetry(loop, item, said) {
   patchItem(loop.id, item, {
     state: 'ask',
@@ -457,7 +486,7 @@ async function landBranch(loop, read, item, one, conflicted, startedAt) {
   }
 
   const tree = resolve(String(one.tree || ''));
-  const inWork = tree.startsWith(workDir(read) + sep);
+  const inWork = tree === item.tree || tree.startsWith(workDir(read) + sep);
   const at = inWork ? await gitOr(tree, ['symbolic-ref', '--short', 'HEAD'], '') : '';
 
   if (one.result !== 'held' || at.trim() !== item.branch) {
@@ -481,10 +510,25 @@ async function landBranch(loop, read, item, one, conflicted, startedAt) {
         ? `Push ${item.branch}? It settled ${many(conflicts.length, 'conflict', 'conflicts')} by judgement.`
         : `Push ${item.branch}? ${conflicted ? 'It had a conflict, and says nothing of how it was settled.' : 'It held the branch back.'}`,
       points: conflicts,
+      diff: true,
       choices: [
         { k: 'push', t: 'Push it', main: true },
+        { k: 'diff', t: 'Show the diff' },
         { k: 'no', t: 'Not now' },
       ],
     },
   });
+}
+
+/** A loop about to be deleted: git forgets the worktrees its rounds left, or a branch held in one could not be checked
+ *  out anywhere else. */
+export async function dropTrees(loop) {
+  const works = itemsOf(loop.id)
+    .map(workDir)
+    .filter(existsSync)
+    .map(dir => realpathSync(dir) + sep); // as git lists them
+
+  for (const { path } of parseWorktrees(await gitOr(loop.cwd, ['worktree', 'list', '--porcelain'], ''))) {
+    if (works.some(work => path.startsWith(work))) await gitOr(loop.cwd, ['worktree', 'remove', '--force', path]);
+  }
 }

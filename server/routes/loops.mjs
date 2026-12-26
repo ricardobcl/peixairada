@@ -25,6 +25,7 @@ import { forgetLoop, LOOPS_DIR, markOf, patchRun, runById, runsOf, saveStore, st
 import { cleanLoop, cleanRules, cronWords, inQuiet, nextDue } from '../loops/model.mjs';
 import { goalRoutes } from './goals.mjs';
 import { lookNow, stopLoop, tryOne } from '../loops/goals/engine.mjs';
+import { dropTrees } from '../loops/goals/envs.mjs';
 import { endsItself } from '../loops/goals/kinds.mjs';
 import { reviewerOf } from '../loops/goals/reviews.mjs';
 import { keepDraft } from '../wakes.mjs';
@@ -336,6 +337,7 @@ export async function loopRoutes(req, res, url, path) {
 
       if (failed) return json(res, failed.code, { error: failed.error });
       if (loop.do === 'goal') stopLoop(loop);
+      if (loop.goal === 'env') await dropTrees(loop);
       forgetLoop(loop.id);
       sayLoops();
       return json(res, 200, { ok: true });

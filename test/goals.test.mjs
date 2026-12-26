@@ -1470,6 +1470,162 @@ test('environment branches: a clean one pushed by itself, a judged one on your w
   }
 });
 
+test('environment branches: a held one keeps its question through your words and your edits, and nothing is left behind', async () => {
+  const { cwd, tip } = repo();
+
+  for (const [name, file] of [
+    ['two', 'a.txt'],
+    ['three', 'c.txt'],
+  ]) {
+    branch(cwd, `environment/${name}`, file, `${name}\n`);
+  }
+
+  writeFileSync(join(cwd, 'a.txt'), 'main\n');
+  git(cwd, 'commit', '-qam', 'main moves');
+  git(cwd, 'push', '-q', 'origin', 'main');
+  const was = tip('environment/two');
+
+  const held = (tree, more = {}) => ({
+    said: 'One held.',
+    branches: [
+      {
+        branch: 'environment/two',
+        result: 'held',
+        said: 'One conflict.',
+        tree,
+        conflicts: [{ file: 'a.txt', how: 'Kept both values.' }],
+      },
+    ],
+    ...more,
+  });
+
+  const first = {
+    match: '^Rebase these branches of widgets',
+    sh: 'git worktree add -q -B environment/two "$ROUND/two" origin/environment/two; cd "$ROUND/two"; git rebase origin/main || { echo both > a.txt; git add a.txt; GIT_EDITOR=true git rebase --continue; }',
+    answer: held('{ROUND}/two'),
+  };
+
+  const bd = await board({ plan: [first] });
+
+  try {
+    const loop = { do: 'goal', goal: 'env', cwd, when: { cron: '0 7 * * 1-5' } };
+    const { id } = (await bd.srv.post('api/loops', { loop })).body.loop;
+    const of = name => item => item.title === name;
+
+    await bd.srv.post(`api/loops/${id}/look`);
+    const asks = await bd.inState(id, 'ask', of('two'));
+
+    // the other one, which the round said nothing of: not tried again over one at work
+    bd.tell('plan', [{ ...first, ms: 1500, answer: { said: 'Again.', branches: [] } }]);
+    const left = await bd.inState(id, 'ask', of('three'));
+
+    assert.equal(left.ask.kind, 'retry');
+    assert.equal((await bd.answer(id, left, { choice: 'retry' })).status, 200);
+    const early = await bd.answer(id, left, { choice: 'retry' });
+
+    assert.equal(early.status, 409, 'at it');
+    await bd.inState(id, 'ask', of('three'));
+
+    // its diff is the branch's own, not what main brought
+    const { diff } = (await bd.srv.api(`api/loops/${id}/items/${asks.id}/diff`)).body;
+
+    assert.match(diff, /^-main$/m);
+    assert.match(diff, /^\+both$/m);
+
+    // your words: the round goes on in the same tree, and it is asked about again
+    const words = 'echo ours > a.txt; git commit -q --amend -a --no-edit';
+
+    bd.tell('plan', [{ match: 'The user says: ours', sh: `cd '${asks.tree}' && ${words}`, answer: held(asks.tree) }]);
+    assert.equal((await bd.answer(id, asks, { choice: 'say', words: 'ours' })).status, 200);
+
+    const again = await waitFor(
+      async () => (await bd.items(id)).find(one => one.title === 'two' && one.state !== 'work'),
+      {
+        what: 'its round over',
+      },
+    );
+
+    assert.equal(again.ask?.kind, 'push', again.said);
+    assert.match(val(bd.rounds().at(-1), '--append-system-prompt'), /environment\/two alone, whose rebase is held in/);
+    assert.equal(tip('environment/two'), was);
+
+    // an edit of yours there, not committed: not pushed without it, nor removed
+    writeFileSync(join(again.tree, 'a.txt'), 'by hand\n');
+    const no = await bd.answer(id, again, { choice: 'push' });
+
+    assert.equal(no.status, 409);
+    assert.match(no.body.error, /changes not committed, which would be lost/);
+    assert.equal(readFileSync(join(again.tree, 'a.txt'), 'utf8'), 'by hand\n');
+    git(again.tree, 'checkout', '-q', 'a.txt');
+    assert.equal((await bd.answer(id, again, { choice: 'push' })).status, 200);
+    assert.equal(git(cwd, 'show', `${tip('environment/two')}:a.txt`), 'ours');
+
+    // its build failed, and the fix is held for your word: asked about too
+    const failed = {
+      status: 'completed',
+      conclusion: 'failure',
+      url: 'https://github.com/acme/widgets/actions/runs/2',
+    };
+
+    bd.tell('runs', { 'environment/two': { ...failed, createdAt: new Date().toISOString() } });
+    const build = await bd.inState(id, 'ask', item => item.ask.kind === 'build');
+
+    bd.tell('plan', [
+      {
+        match: '^The build of environment/two failed',
+        sh: 'git worktree add -q -B environment/two "$ROUND/two" origin/environment/two; cd "$ROUND/two"; echo fixed > a.txt; git commit -q --amend -a --no-edit',
+        answer: held('{ROUND}/two'),
+      },
+    ]);
+
+    assert.equal((await bd.answer(id, build, { choice: 'look' })).status, 200);
+    const fix = await bd.inState(id, 'ask', item => item.ask.kind === 'push');
+
+    // the loop deleted: git knows of no worktree of it
+    assert.ok(git(cwd, 'worktree', 'list').includes(fix.tree));
+    assert.equal((await bd.send(`api/loops/${id}`, 'DELETE')).status, 200);
+    assert.equal(existsSync(fix.tree), false);
+    git(cwd, 'checkout', '-q', 'environment/two');
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('environment branches: a round with no answer, left: each branch asks; an old one the loop rebased is still old', async () => {
+  const { cwd } = repo();
+
+  branch(cwd, 'environment/one', 'b.txt', 'b\n');
+  branch(cwd, 'environment/old', 'd.txt', 'd\n', '2026-08-01T10:00:00Z');
+  writeFileSync(join(cwd, 'a.txt'), 'main\n');
+  git(cwd, 'commit', '-qam', 'main moves');
+  git(cwd, 'push', '-q', 'origin', 'main');
+  // rebased since, as the loop does: committed today, written long ago
+  git(cwd, 'checkout', '-q', '-B', 'environment/old', 'origin/environment/old');
+  git(cwd, 'rebase', '-q', 'main~1', '--force-rebase');
+  git(cwd, 'push', '-q', '-f', 'origin', 'environment/old');
+  git(cwd, 'checkout', '-q', 'main');
+  const bd = await board({ plan: [{ match: '^Rebase these branches of widgets', fail: 'cut short' }] });
+
+  try {
+    const loop = { do: 'goal', goal: 'env', cwd, when: { cron: '0 7 * * 1-5' } };
+    const { id } = (await bd.srv.post('api/loops', { loop })).body.loop;
+
+    await bd.srv.post(`api/loops/${id}/look`);
+    const failed = await bd.inState(id, 'ask', item => item.ask.kind === 'failed');
+    const stale = await bd.inState(id, 'ask', item => item.ask.kind === 'stale');
+
+    assert.deepEqual(
+      stale.ask.points.map(point => point.id),
+      ['environment/old'],
+    );
+
+    assert.equal((await bd.answer(id, failed, { choice: 'leave' })).status, 200);
+    assert.equal((await bd.inState(id, 'ask', item => item.title === 'one')).ask.kind, 'retry');
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
 test('an error channel: one list a day, a fix started, a ticket made as you left it, and what you ignore stays ignored', async () => {
   const { cwd } = repo();
 
