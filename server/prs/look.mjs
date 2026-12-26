@@ -29,6 +29,8 @@ const DETAIL =
   ' repository { nameWithOwner rebaseMergeAllowed squashMergeAllowed mergeCommitAllowed }' +
   ` talk: comments(last: 40) { nodes { databaseId body createdAt url ${FACE} } }` +
   ` words: reviews(last: 30) { nodes { databaseId body state submittedAt url ${FACE} } }` +
+  ' reads: reviews(last: 100) { nodes { body state submittedAt author { login } commit { oid }' +
+  ' comments(first: 20) { nodes { replyTo { id } } } } }' +
   ' threads: reviewThreads(last: 60) { nodes { isResolved isOutdated path line originalLine' +
   ` comments(first: 40) { nodes { databaseId body createdAt url diffHunk ${FACE} } } } }` +
   ' head: commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) { nodes { __typename' +
@@ -255,6 +257,23 @@ export async function signedHere(url) {
   }
 }
 
+/** Your last review and the commit it was on, or null: what you read the PR up to. GitHub files an answer in a thread as
+ *  a review of its own, on the head of that moment: made of answers alone, it read nothing. Pure. */
+export function readUpTo(pr, me) {
+  const last = (pr.reads?.nodes || [])
+    .filter(
+      review =>
+        review?.submittedAt &&
+        review.author?.login === me &&
+        (review.state !== 'COMMENTED' ||
+          review.body?.trim() ||
+          review.comments?.nodes?.some(comment => comment && !comment.replyTo)),
+    )
+    .reduce((latest, review) => (latest && latest.submittedAt > review.submittedAt ? latest : review), null);
+
+  return last && { at: last.submittedAt, oid: last.commit?.oid || null, state: last.state };
+}
+
 /** Who pushed to a PR last, off its timeline; a commit no account is tied to is its author's. Pure. */
 export function pusherOf(pr) {
   const last = pr.pushes?.nodes?.at(-1);
@@ -301,7 +320,6 @@ export async function readPr(url) {
 /** Everything the open PR draws. */
 export async function lookPr(url) {
   const { pr, me, said } = await readPr(url);
-  const known = prStatus.get(url);
 
   return {
     row: rowOf(url),
@@ -319,7 +337,7 @@ export async function lookPr(url) {
     base: pr.baseRefName,
     created: pr.createdAt,
     updated: pr.updatedAt,
-    reviewed: known?.facts?.reviewed || null, // your last review, and the commit it was on
+    reviewed: readUpTo(pr, me),
     checks: checksOf(pr),
     talks: talksOf(pr, me, said),
     merge: await mergeOf(url, pr, pr.author?.login === me),

@@ -4,7 +4,8 @@
 // FAKEGH_POSTED, `{ method, path, body }`, and moves the PR's entry in the file as GitHub would.
 // A PR's entry has what only this place reads under `look`:
 //   { body, additions, deletions, changedFiles, repo: { rebaseMergeAllowed, … }, canBeRebased,
-//     talk: [{ id, by, at, body }], words: [{ id, by, at, state, body }],
+//     talk: [{ id, by, at, body }],
+//     words: [{ id, by, at, state, body, oid, answers }] the reviews: the commit it was on, only answers in threads
 //     threads: [{ id, path, line, hunk, resolved, outdated, words: [{ by, at, body }] }],
 //     checks: [{ id, name, conclusion, run, log, title }],
 //     signed: 'file' | 'rule' } what keeps the repo for signed commits: its list of signers, or a rule of the branch
@@ -140,6 +141,13 @@ function whole(key, pr) {
     },
     talk: { nodes: (look.talk || []).map(said) },
     words: { nodes: (look.words || []).map(said) },
+    reads: {
+      nodes: (look.words || []).map(word => ({
+        ...said(word),
+        commit: word.oid ? { oid: word.oid } : null,
+        comments: { nodes: [{ replyTo: word.answers ? { id: 'a comment' } : null }] },
+      })),
+    },
     reviewThreads: {
       nodes: (look.threads || []).map(thread => ({ isResolved: !!thread.resolved, isOutdated: !!thread.outdated })),
     },
@@ -282,7 +290,15 @@ export function restDesk(method, path, body) {
     const state = { APPROVE: 'APPROVED', REQUEST_CHANGES: 'CHANGES_REQUESTED' }[body.event] || 'COMMENTED';
 
     pr.viewerLatestReview = { submittedAt: at, state, commit: { oid: body.commit_id } };
-    (pr.look.words ||= []).push({ id: Date.now() % 1e9, by: viewer, at, state, body: body.body || '' });
+
+    (pr.look.words ||= []).push({
+      id: Date.now() % 1e9,
+      by: viewer,
+      at,
+      state,
+      body: body.body || '',
+      oid: body.commit_id,
+    });
 
     pr.reviewRequests = {
       nodes: (pr.reviewRequests?.nodes || []).filter(({ requestedReviewer: who }) => who.login !== viewer),

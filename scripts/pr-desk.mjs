@@ -229,7 +229,7 @@ export function prDesk({ env = {} } = {}) {
         changedFiles: 1,
         additions: 1,
         deletions: 0,
-        words: [{ id: 911, by: 'me', at: iso(2 * day), state: 'DISMISSED', body: '' }],
+        words: [{ id: 911, by: 'me', at: iso(2 * day), state: 'DISMISSED', body: '', oid: oid('01d18') }],
         compare: {
           [oid('01d18')]: {
             status: 'ahead',
@@ -268,7 +268,16 @@ export function prDesk({ env = {} } = {}) {
       reviewDecision: 'CHANGES_REQUESTED',
       viewerLatestReview: { submittedAt: iso(day), state: 'CHANGES_REQUESTED', commit: { oid: oid('f585') } },
       look: {
-        words: [{ id: 931, by: 'me', at: iso(day), state: 'CHANGES_REQUESTED', body: 'Two clients still read it.' }],
+        words: [
+          {
+            id: 931,
+            by: 'me',
+            at: iso(day),
+            state: 'CHANGES_REQUESTED',
+            body: 'Two clients still read it.',
+            oid: oid('f585'),
+          },
+        ],
       },
       diff: PAGES,
     }),

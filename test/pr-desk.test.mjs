@@ -9,7 +9,7 @@ import { startTestServer, waitFor } from '../lib/testserver.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 import { deskRow, OLD_MS, waits } from '../server/prs/rows.mjs';
 import { cleanSetup } from '../server.mjs';
-import { codeAt, logEnd, mergeWhy, methodOf, signedWhy, talksOf } from '../server/prs/look.mjs';
+import { codeAt, logEnd, mergeWhy, methodOf, readUpTo, signedWhy, talksOf } from '../server/prs/look.mjs';
 
 const NOW = Date.parse('2026-01-05T12:00:00Z');
 
@@ -147,6 +147,32 @@ test('what was said on a PR: a thread waits by who spoke last, a word under it b
   const theirs = talksOf({ ...pr, author: by('joel') }, 'me', '4').filter(talk => talk.waits && talk.path);
 
   assert.deepEqual(theirs, [], 'on another’s PR, only a thread you began');
+});
+
+test('what you read a PR up to: your last review that read it, not an answer in a thread', () => {
+  const review = (at, state, more = {}) => ({
+    author: { login: 'me' },
+    submittedAt: at,
+    state,
+    body: '',
+    commit: { oid: `on-${at}` },
+    comments: { nodes: [] },
+    ...more,
+  });
+
+  const thread = replyTo => ({ comments: { nodes: [{ replyTo }] } });
+  const answer = review('3', 'COMMENTED', thread({ id: 'theirs' }));
+  const read = nodes => readUpTo({ reads: { nodes } }, 'me');
+
+  assert.deepEqual(
+    read([review('1', 'APPROVED'), review('2', 'COMMENTED', { author: { login: 'mara' }, body: 'Hm' }), answer]),
+    { at: '1', oid: 'on-1', state: 'APPROVED' },
+    'the approval stands, and the commit it was on',
+  );
+
+  assert.equal(read([review('1', 'APPROVED'), review('2', 'COMMENTED', { body: 'Fine so far' })]).at, '2');
+  assert.equal(read([review('1', 'APPROVED'), review('2', 'COMMENTED', thread(null))]).at, '2', 'a thread you began');
+  assert.equal(read([answer]), null, 'you only ever answered');
 });
 
 test('how a PR merges, and what stops it: the repo’s own way, and never past a rule', () => {
@@ -456,6 +482,20 @@ test('a press on GitHub: once, on the commit you saw, with GitHub’s own reason
     const { diff } = await api(`api/prs/diff?url=${url}&since=${board.oid('01d18')}`);
 
     assert.match(diff.patch, /- {4}if \(size <= 0\) break;/);
+
+    // …and still since then once you answered in a thread, on a later commit
+    const answered = { by: 'me', state: 'COMMENTED', at: board.iso(0), oid: board.oid('a45'), answers: true };
+
+    board.write(prs => {
+      const pr = prs['acme/bravo#18'];
+
+      pr.look.words.push({ id: 912, body: '', ...answered });
+      pr.viewerLatestReview = { submittedAt: answered.at, state: 'COMMENTED', commit: { oid: answered.oid } };
+    });
+
+    const { reviewed } = await look('acme/bravo#18');
+
+    assert.deepEqual([reviewed.oid, reviewed.state], [board.oid('01d18'), 'DISMISSED']);
     assert.equal((await srv.post('api/prs/nothing', { url: prUrl('acme/bravo#18') })).status, 404);
     assert.equal((await srv.post('api/prs/approve', { url: 'https://example.com/1' })).status, 502);
   } finally {

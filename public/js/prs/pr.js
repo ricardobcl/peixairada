@@ -730,7 +730,9 @@ function ppReview(row, look) {
     row.tab === 'teams'
       ? `${author} asked your team for a review.`
       : row.tab === 'yours'
-        ? `${author} asked for your review ${ppAgo(row.at)}.`
+        ? row.why.startsWith('changed ')
+          ? `${author} pushed ${ppAgo(row.at)}, after your last word on it.` // you answered in it, and never read it whole
+          : `${author} asked for your review ${ppAgo(row.at)}.`
         : `${esc(ppCap(row.why))}.`;
 
   return {
