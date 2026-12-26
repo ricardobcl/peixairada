@@ -364,6 +364,41 @@ test(
   },
 );
 
+test('a dialog that comes up between the words and their ⏎ gets no ⏎', { timeout: 40_000 }, async () => {
+  const srv = await startTestServer({ fake: true, env: { TYPE_GAP_MS: '2500' } });
+
+  try {
+    const { id } = (await srv.post('api/terminals', { cwd: tmpDir('peix-gap-'), cols: 90, rows: 24 })).body.terminal;
+
+    await waitFor(async () => (await srv.terminals()).find(drawer => drawer.id === id)?.sessionId, {
+      what: 'the chat registered',
+    });
+
+    const attached = attach(srv, id, { timeout: 30_000 });
+    let answer;
+
+    await attached.opened;
+
+    attached.ws.addEventListener('message', event => {
+      if (typeof event.data === 'string' && JSON.parse(event.data).t === 'typed') answer = JSON.parse(event.data);
+    });
+
+    await waitFor(() => attached.text().includes('❯'), { what: 'its prompt' });
+    attached.ws.send2({ t: 'type', d: 'thanks', send: true, n: 1 });
+    await waitFor(() => attached.text().includes('thanks'), { what: 'the words typed' });
+    attached.ws.send2({ t: 'in', d: '\x15/permission\r' });
+    await waitFor(() => attached.text().includes('Do you want to proceed?'), { what: 'the dialog', timeout: 2000 });
+    assert.equal(answer, undefined, 'up before the ⏎');
+    await waitFor(() => answer, { what: 'the answer' });
+    assert.match(answer.why, /asking you .*typed, not sent/);
+    await sleep(400);
+    assert.ok(!attached.text().includes('permission:'), 'the dialog answered nothing');
+    attached.ws.close();
+  } finally {
+    await srv.stop();
+  }
+});
+
 test(
   "a chat in no folder (2026-10-14): the board's own folder, made for the first chat and again for a resume after it was deleted",
   { timeout: 40_000 },
