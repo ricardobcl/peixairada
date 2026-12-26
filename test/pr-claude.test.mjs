@@ -241,7 +241,7 @@ test('the review’s skill is the setting’s; a round that fails, one with noth
   }
 });
 
-test('a fix pressed for: made in the PR’s worktree, told each comment that waits, pushed and answered on one press', async () => {
+test('a fix pressed for: made in the PR’s worktree, told each comment that waits and none you answered, pushed and answered on one press', async () => {
   const { root, cwd, commit, tip } = deskRepo();
 
   git(cwd, 'checkout', '-q', '-b', 'retry-export');
@@ -253,6 +253,7 @@ test('a fix pressed for: made in the PR’s worktree, told each comment that wai
 
   const bd = await board(
     [
+      { match: 'delete the retry log', fail: true }, // you said no to it since
       {
         match: 'number 7001, mara on src/retry.js:11',
         sh: 'echo limit 5 > retry.txt && git add . && git commit -qm "Try five times, not six"; git push origin HEAD',
@@ -271,7 +272,15 @@ test('a fix pressed for: made in the PR’s worktree, told each comment that wai
   );
 
   try {
-    bd.write(prs => (prs[MINE].headRefOid = before));
+    bd.write(prs => {
+      prs[MINE].headRefOid = before;
+
+      prs[MINE].look.talk = [
+        { id: 1, by: 'joel', at: bd.iso(900), body: 'Please delete the retry log.' },
+        { id: 2, by: 'me', at: bd.iso(800), body: 'No, the log stays.' },
+      ];
+    });
+
     assert.equal((await bd.act('fix', MINE)).status, 200);
     const ready = await bd.inState(MINE, 'ready');
 

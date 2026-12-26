@@ -262,7 +262,7 @@ export function pusherOf(pr) {
   return last?.actor?.login || last?.commit?.author?.user?.login || pr.author?.login || 'someone';
 }
 
-/** GitHub's whole answer for one PR, its row refreshed by it. */
+/** GitHub's whole answer for one PR, its row refreshed by it; `said`, when you last had your say on it, is talksOf's. */
 export async function readPr(url) {
   const { owner, name, number } = parts(url);
 
@@ -293,14 +293,15 @@ export async function readPr(url) {
   });
 
   keepTurns();
-  return { pr, me };
+  const { facts } = prStatus.get(url);
+
+  return { pr, me, said: facts?.mine || facts?.reviewed ? prTurns[url]?.said || '' : '' };
 }
 
 /** Everything the open PR draws. */
 export async function lookPr(url) {
-  const { pr, me } = await readPr(url);
+  const { pr, me, said } = await readPr(url);
   const known = prStatus.get(url);
-  const said = known?.facts?.mine || known?.facts?.reviewed ? prTurns[url]?.said || '' : '';
 
   return {
     row: rowOf(url),

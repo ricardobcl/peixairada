@@ -43,12 +43,12 @@ const ACTS = {
   },
 
   fix: async url => {
-    const { pr, me } = await readPr(url);
+    const { pr, me, said } = await readPr(url);
     const row = rowOf(url);
 
     askFix(url, {
       why: row?.why || 'see its checks and its comments',
-      talks: talksOf(pr, me).filter(talk => talk.waits),
+      talks: talksOf(pr, me, said).filter(talk => talk.waits),
       checks: checksOf(pr),
     });
 
