@@ -536,8 +536,9 @@ you were writing stays.
 - When there is nothing to say it is the bar's pixel fish again. Awake it is drawn on the GPU, stops when nobody is
   there, and stands still under macOS's *Reduce motion*.
 
-It knows the board, not what was said in your chats: for that it points you to the chat. Each question is one short
-`claude -p`, some 4,000 tokens of your plan, with no tools; the lines and the count cost none.
+It knows the board, not what was said in your chats: for that it points you to the chat. Each question is one
+`claude -p` with no tools: roughly 7,000 tokens of your plan on a board of 40 chats (an estimate from the size of what is
+sent), more as the talk grows, and what it thinks and writes back on top. The lines and the count cost none.
 
 ### The board notices what you repeat
 
