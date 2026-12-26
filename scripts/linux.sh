@@ -19,6 +19,12 @@ IMAGE=localhost/peixairada-linux
 NAME="peixairada-linux-$$"
 # Chromium's own sandbox needs chroot in its namespace; nothing else is given
 CAPS="--cap-drop=ALL --cap-add=SYS_CHROOT --security-opt=no-new-privileges"
+# ...and a user namespace to make it in (2026-12-26): podman's seccomp lets an unprivileged process have one, docker's
+# only with CAP_SYS_ADMIN, so there Chromium finds no sandbox and aborts. Docker gets no seccomp filter; the rest holds.
+case "$("$ENGINE" --version 2>/dev/null)" in
+  *podman*) ;;
+  *) CAPS="$CAPS --security-opt=seccomp=unconfined";;
+esac
 
 build() {
   # what the image is made of names it: built again only when that changes

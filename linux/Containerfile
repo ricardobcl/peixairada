@@ -1,8 +1,11 @@
 # Fedora, as peixAIrada's Linux checks run on it: the same image on a laptop and in CI (scripts/linux.sh builds and runs
 # it). The packages are the ones docs/LINUX.md asks a user for, and Chromium and Firefox for the scenarios. The code is not in it:
 # linux.sh pipes the working tree in, so a run never writes to a checkout and needs no mount.
-# The base is pinned by digest; move it with: podman pull registry.fedoraproject.org/fedora:45
-FROM registry.fedoraproject.org/fedora:45@sha256:836290ceb325c2ae577b5c0a7535c42c15bbcbb4b9719d49100ce48cfebb3109
+# The base is pinned by the digest of its index, every architecture's (2026-12-26): one platform's image runs emulated
+# on the others, an Apple-silicon Mac's included, where the tree cannot even be unpacked. Move it with:
+#   skopeo inspect --raw docker://registry.fedoraproject.org/fedora:45 | sha256sum
+# never the digest `podman pull` says, which is this machine's platform's alone.
+FROM registry.fedoraproject.org/fedora:45@sha256:e8f557c53f9cf21c1d1ee7a48630a1ab719ce43e3d3685b3c09ece33954eae8e
 
 # gcc-c++, make, python3: node-pty has no Linux prebuild, so npm compiles it. nodejs26-full-i18n comes by itself but where
 # weak dependencies are off, as here: without it Intl.Segmenter ends the process (scripts/doctor.sh looks)
