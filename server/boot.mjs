@@ -34,6 +34,7 @@ import { WAITS_TICK_MS, waitsTick } from './waits.mjs';
 import { schedulePush } from './sse.mjs';
 import {
   awakeOn,
+  holdState,
   loadState,
   pruneChatMarks,
   saveState,
@@ -98,6 +99,7 @@ export async function main() {
   await /** @type {Promise<void>} */ (new Promise(res => server.listen(PORT, HOST, res)));
   console.log(`[peixairada] listening on http://${HOST}:${PORT}  (notify=${NOTIFY}, terminals in ${TERMS_DIR})`);
   privateDir(dirname(STATE_FILE)); // before anything is read or written in it (2026-11-06)
+  await holdState(); // a server on another port may have it
   loadState(); // now, not at import: what a server busy on the port saved while this one waited is in it
 
   // the board's database (2026-12-01): opened here, never at an import; each feature's tables from its own init

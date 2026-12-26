@@ -1,8 +1,17 @@
 // The board's own state: every chat it knows (`sessions`), and what it decides — ticks, titles, pins, Pinned,
 // snoozes, … — kept in STATE_FILE (loadState, saveState).
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  constants,
+  ftruncateSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+  writeSync,
+} from 'node:fs';
 import { dirname } from 'node:path';
-import { STATE_FILE } from './env.mjs';
+import { PORT, STATE_FILE } from './env.mjs';
 import { LINK_KINDS, setLinkIdx } from './links.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
 
@@ -286,6 +295,38 @@ export let lunchDay = {
 
 export function setLunchDay(value) {
   lunchDay = value;
+}
+
+const LOCK_FILE = `${STATE_FILE}.lock`; // the port of the server that holds it
+const O_EXLOCK = 0x20; // macOS's: locked as it is opened, until the process that did is gone
+const LOCK_TRIES = 10;
+
+/** The state file is one server's. The port keeps two apart only where both want the same one: a second on another saved
+ *  the whole file as it had read it, over every tick and pin the first had kept since. One just ended is waited out. */
+export async function holdState() {
+  for (let tries = 1; ; tries++) {
+    try {
+      const fd = openSync(LOCK_FILE, constants.O_RDWR | constants.O_CREAT | constants.O_NONBLOCK | O_EXLOCK, 0o600);
+
+      ftruncateSync(fd);
+      writeSync(fd, String(PORT)); // and left open: closed, it would hold nothing
+      return;
+    } catch (error) {
+      if (error.code !== 'EAGAIN') {
+        console.error(`[peixairada] the state file could not be locked — ${error.message}`); // a disk with no locks
+        return;
+      }
+
+      if (tries === LOCK_TRIES) {
+        throw new Error(
+          `the board on port ${readFileSync(LOCK_FILE, 'utf8')} keeps its state in ${STATE_FILE} — give this one a STATE_FILE of its own`,
+          { cause: error },
+        );
+      }
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
 }
 
 // The state file is read once the port is ours (2026-10-14; at import before): a server that waited behind another for

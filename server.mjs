@@ -5,7 +5,7 @@
 //
 //   node server.mjs                # http://127.0.0.1:7331
 //   npm start                       # same thing
-//   PORT=8000 NOTIFY=off node server.mjs
+//   PORT=8000 STATE_FILE=/tmp/board/state.json NOTIFY=off node server.mjs   # a second one, with a state of its own
 //   CLAUDE_DIR=/path/to/fixture node server.mjs   # point at a different ~/.claude (tests)
 //
 // The server is server/, a module per concern (2026-11-25); this file is its entry. Run, it boots (server/boot.mjs);

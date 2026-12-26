@@ -169,6 +169,33 @@ test(
   },
 );
 
+test('a second server on another port leaves the first one’s state alone, and says which holds it', async () => {
+  const { startTestServer } = await import('../lib/testserver.mjs');
+  const first = await startTestServer();
+
+  const pins = async () =>
+    (
+      await first.api('api/pins', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ pins: ['/acme/widgets'] }),
+      })
+    ).body.pins;
+
+  try {
+    await assert.rejects(
+      startTestServer({ dir: first.dir, keep: true }),
+      new RegExp(`the board on port ${first.port} keeps its state in .+ — give this one a STATE_FILE of its own`),
+    );
+
+    assert.deepEqual(await pins(), ['/acme/widgets']);
+    await first.restart();
+    assert.deepEqual((await first.api('api/sessions')).body.pins, ['/acme/widgets'], 'let go with the server');
+  } finally {
+    await first.stop();
+  }
+});
+
 // Imported (the tests), the module reads no state file and writes none, nor a config file (2026-10-14): six test files import it with no
 // STATE_FILE of their own, and read this Mac's real files. A child with a home of its own, so the files it would have
 // touched are the test's.
