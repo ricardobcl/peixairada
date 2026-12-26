@@ -460,7 +460,7 @@ stopped on a question, a chat whose last reply ends on one, a loop, a review or 
 place. Each is there to the letter, with its answers numbered.
 
 - **1 to 9 answer, J and K move, esc leaves.** An answer goes while the next question is already up; one that did not
-  go comes back with why. After the last you are where you were.
+  go comes back with why, once you are not writing to another. After the last you are where you were.
 - **A chat's own question** has the answers its screen has. **A reply's** has the reply under it, and takes a yes or your
   words, typed into the chat; when the chat went on since, nothing is typed.
 - **Two PRs or more with nothing left to say** are approved in one press, the button naming them. One whose checks fail,

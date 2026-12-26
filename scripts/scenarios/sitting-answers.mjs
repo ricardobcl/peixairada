@@ -1,7 +1,7 @@
 // What becomes of an answer in the sitting (home/sitting.js): the chat stops asking, or was answered elsewhere, and the
 // next question comes up, whichever the board hears first, its screen or its registry. A number pressed twice answers one
-// question, the next one being up in the same frame. The drawers are stand-ins, as in sitting.mjs; the registry is each
-// chat's own file, written as Claude Code writes it.
+// question, the next one being up in the same frame. An answer that did not go leaves the question you write in where it
+// is. The drawers are stand-ins, as in sitting.mjs; the registry is each chat's own file, written as Claude Code writes it.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,7 +38,7 @@ export default async function (ctx) {
   };
 
   try {
-    // one whose last reply ends on a question, its Yes a 1 too: the second in the line
+    // two whose last reply ends on a question, the second and the third in the line: a Yes, a 1 too, and one that wants words
     makeFixture(ctx.fixture.dir, [
       {
         cwd: ctx.fixture.chats[0].cwd,
@@ -46,6 +46,13 @@ export default async function (ctx) {
         prompt: 'rebase it',
         reply: 'It is rebased.\n\nPush the rebased branch?',
         at: new Date(now - 1_970_000),
+      },
+      {
+        cwd: ctx.fixture.chats[0].cwd,
+        title: 'Name the timeouts',
+        prompt: 'name them',
+        reply: 'Two names fit.\n\nShould it be `slow` or `late`?',
+        at: new Date(now - 1_960_000),
       },
     ]);
 
@@ -107,8 +114,8 @@ export default async function (ctx) {
 
     await ctx.key('Digit0');
 
-    await ctx.waitFor(`document.querySelector('#home .sitgo')?.innerText === 'Answer the 5 that ask you'`, {
-      what: 'five, on Home',
+    await ctx.waitFor(`document.querySelector('#home .sitgo')?.innerText === 'Answer the 6 that ask you'`, {
+      what: 'six, on Home',
     });
 
     await run(`document.querySelector('#home .sitgo').click()`);
@@ -136,7 +143,9 @@ export default async function (ctx) {
     assert.match(await run(`document.querySelector('#sit .sitf').innerText`), /Rename the queue: Yes/);
     assert.equal(await run(`document.querySelector('#sit .sitq').innerText`), 'Push the rebased branch?');
     await press('j');
-    await inFront(NAMES[1], 'J moves at once');
+    await inFront('Name the timeouts', 'J moves at once');
+    await press('j');
+    await inFront(NAMES[1], 'and again');
 
     // ---- words of yours unsent in its prompt: the number would join them, and goes nowhere
     const kept = prompt('mv invoices old').map(line => line.replace('❯', ' '));
@@ -155,8 +164,44 @@ export default async function (ctx) {
     await inFront('Rebase the export branch', 'the next one, that one answered elsewhere');
 
     // ---- the last: what you answered, once each, and back where you were
-    await run(`document.querySelector('#sit [data-sit="left"]').click()`);
-    await inFront(NAMES[2], 'Not now, and on');
+    // …after an answer that fails while you write the next one's: your box keeps its words and the keys, the head says it
+    await run(
+      `((real, held) => { window.fetch = (url, options) => /\\/say$/.test(String(url)) ? held : real(url, options); })(window.fetch, new Promise(done => { window.failSay = () => done(new Response(JSON.stringify({ error: 'its drawer did not answer' }), { status: 500, headers: { 'content-type': 'application/json' } })); }))`,
+    );
+
+    await seen();
+    await press('1');
+    await inFront('Name the timeouts', 'the next one, the yes on its way');
+    await run(`document.querySelector('#sit .lgsay input').focus()`);
+    for (const char of 'late, in ') await press(char);
+    await run('window.failSay()');
+
+    await ctx.waitFor(
+      `/Your answer to Rebase the export branch did not go/.test(document.querySelector('#sit .sith').innerText)`,
+      { what: 'the head says it' },
+    );
+
+    for (const char of '1 place') await press(char);
+
+    assert.deepEqual(
+      await run(`(box => [box.value, box === document.activeElement])(document.querySelector('#sit .lgsay input'))`),
+      ['late, in 1 place', true],
+      'you go on writing',
+    );
+
+    await ctx.settle();
+    await ctx.shot('failed');
+    await run('document.activeElement.blur()');
+    await run(`document.querySelector('#sit').focus()`);
+    await press('k');
+    await inFront('Rebase the export branch', 'back in the line');
+    assert.match(await run(`document.querySelector('#sit .sitone .lgerr').innerText`), /its drawer did not answer/);
+
+    for (const next of ['Name the timeouts', NAMES[2]]) {
+      await run(`document.querySelector('#sit [data-sit="left"]').click()`);
+      await inFront(next, 'Not now, and on');
+    }
+
     await press('j');
     await inFront(NAMES[3], 'J moves');
     register(3, 'busy');

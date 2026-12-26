@@ -2,7 +2,8 @@
 // What asks you, wherever it is from, one at a time and the longest wait first: a chat stopped on a question, one whose
 // last reply ends on one, a loop's thing, a review or a fix Claude has ready in the PRs place. Each to the letter, with
 // its answers numbered: 1 to 9 answer, J and K move, esc leaves. An answer goes while the next question is up; one that did
-// not go comes back with why. After the last you are where you were: it is a dialog over that.
+// not go comes back with why, or, while you write to another, waits in the line for you, the head saying so. After the last
+// you are where you were: it is a dialog over that.
 //   · A chat's own question is read off its drawer's screen and answered by its key, as Space's node does (space/ask.js).
 //   · A reply's is answered in words, typed into the chat (`/api/sessions/:id/say`), refused when it went on since.
 //   · A loop's and the PRs place's are goals.js's: the same markup, drafts and calls.
@@ -230,9 +231,14 @@ function sitQuestionHtml(one) {
   return `<section class="sitone lgi" data-loop="${esc(one.loop)}" data-item="${esc(item.id)}">${item.said ? `<p class="sitn">${ticks(esc(item.said))}</p>` : ''}${lgAskHtml(item)}</section>`;
 }
 
-/** Its head: how many, whose, since when, and the way to it. */
+/** Its head: how many, whose, since when, and the way to it; and an answer to another that did not go. */
 function sitHeadHtml(one, all) {
   const over = sit.done.length + sit.going.size;
+  const back = all.filter(each => each !== one && sit.wrong.has(each.key));
+
+  const failed = !back.length
+    ? ''
+    : `<span class="lgerr" role="status">${back.length === 1 ? `Your answer to ${esc(back[0].item?.title || back[0].session.title)} did not go` : `${back.length} answers did not go`}</span>`;
 
   const dots = Array.from(
     { length: over + all.length },
@@ -243,7 +249,7 @@ function sitHeadHtml(one, all) {
     ? `<button type="button" class="sitw" data-sit="open" title="Open the chat">${esc(one.from)}</button>`
     : `<button type="button" class="sitw" data-sit="go" title="${one.item.desk ? 'Open it in PRs' : 'Open its loop'}">${esc([one.from, one.item.title].join(' · '))}</button>${one.item.sub ? `<span>${esc(one.item.sub)}</span>` : ''}`;
 
-  return `<header class="sith"><div class="sitd" aria-hidden="true">${dots}</div><h2 id="sitT">${sitMany(all.length, 'asks', 'ask')} you</h2><p>${where}<span>waits <time data-at="${esc(new Date(one.since).toISOString())}"></time></span></p></header>`;
+  return `<header class="sith"><div class="sitd" aria-hidden="true">${dots}</div><h2 id="sitT">${sitMany(all.length, 'asks', 'ask')} you</h2><p>${where}<span>waits <time data-at="${esc(new Date(one.since).toISOString())}"></time></span>${failed}</p></header>`;
 }
 
 function sitFootHtml(one, all) {
@@ -331,7 +337,19 @@ function sitNext(one, way = 0) {
   sitDraw();
 }
 
-/** One on its way while the next is up; back in the line with why, when it did not go. */
+/** Whether you are writing in the question in front: the keys are in a box of it, or its box holds words. */
+function sitWriting() {
+  const box = $('#sit');
+
+  return (
+    (box.contains(document.activeElement) && document.activeElement.matches('input, textarea')) ||
+    [.../** @type {NodeListOf<HTMLInputElement>} */ (box.querySelectorAll('.lgsay input'))].some(say =>
+      say.value.trim(),
+    )
+  );
+}
+
+/** One on its way while the next is up; back in the line with why, when it did not go, and in front unless you write. */
 async function sitSend(one, said, send) {
   sit.wrong.delete(one.key);
   sit.going.set(one.key, said);
@@ -353,7 +371,7 @@ async function sitSend(one, said, send) {
 
   sit.going.delete(one.key);
 
-  if (why && sitOn()) {
+  if (why && sitOn() && !sitWriting()) {
     sit.at = one.key;
     sit.fresh = true;
   }
