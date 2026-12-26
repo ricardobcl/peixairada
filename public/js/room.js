@@ -45,6 +45,7 @@ const chatUi = {
   atEnd: true,
   viewing: null,
   editing: null,
+  unsaved: new Map(), // an edit left before it was saved: a message's id → its words
   emo: null,
   emoNames: null,
   emoAsk: false,
@@ -919,8 +920,9 @@ $('#rmrxp').addEventListener('click', event => {
 });
 
 // ---- your message edited (2026-11-25): in the box, as Telegram's and WhatsApp's are — its words there, its pictures
-// kept as they were (a picture added from the tray joins them), ⏎ saves, esc puts back what the box held; ↑ in an empty
-// box takes your last. Drawn at once, faded till GitHub has it; one that did not save stays in the box, saying why.
+// kept as they were (a picture added from the tray joins them), ⏎ saves; saved or let go with esc, what the box and its
+// tray held is back; ↑ in an empty box takes your last. Drawn at once, faded till GitHub has it; one that did not save
+// stays in the box, saying why, or keeps its words for the next edit of it when another has the box by then (2026-12-26).
 /** A message's words and its pictures apart: a paragraph that is pictures alone is one of them. */
 function chatSplitPics(body) {
   const text = [];
@@ -945,19 +947,17 @@ function chatEditStart(id) {
 
   if (!message || message.poll || message.who !== state.chat.me?.login) return;
   if (chatUi.poll) chatPollForm(false);
+  if (chatUi.editing?.id === id) return box.focus();
+  chatEditLeave();
   const { text, pics } = chatSplitPics(message.body);
 
-  chatUi.editing = {
-    id,
-    pics,
-    body: message.body,
-    draft: chatUi.editing ? chatUi.editing.draft : box.value,
-    saving: false,
-  };
-
+  // what the box and the tray held goes aside for the edit, and is back as it ends
+  chatUi.editing = { id, pics, body: message.body, draft: box.value, tray: chatUi.pics, saving: false };
+  chatUi.pics = [];
+  chatTrayDraw();
   chatSugClose();
   chatEmoOpen(false);
-  box.value = text;
+  box.value = chatUi.unsaved.get(id) ?? text;
   chatGrow();
   chatDraw();
   box.focus();
@@ -965,16 +965,28 @@ function chatEditStart(id) {
   $(`#rmlog .rmmsg[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 
-function chatEditEnd(restore) {
+/** An edit over, saved or let go: the box and the tray as they were before it. */
+function chatEditEnd() {
   const ed = chatUi.editing;
 
   if (!ed) return false;
   chatUi.editing = null;
-  $('#rmbox').value = restore ? ed.draft : '';
+  chatUi.unsaved.delete(ed.id);
+  chatUi.pics = ed.tray;
+  $('#rmbox').value = ed.draft;
+  chatTrayDraw();
   chatGrow();
   chatDraw();
   $('#rmbox').focus();
   return true;
+}
+
+/** An edit left for something else that wants the box: its words wait for the next edit of it. */
+function chatEditLeave() {
+  const ed = chatUi.editing;
+  const words = $('#rmbox').value;
+
+  if (chatEditEnd() && !ed.saving) chatUi.unsaved.set(ed.id, words);
 }
 
 async function chatEditSave() {
@@ -982,9 +994,10 @@ async function chatEditSave() {
   const message = chatUi.msgs.find(entry => entry.id === ed?.id);
 
   if (!ed || ed.saving) return;
-  if (!message) return chatEditEnd(true);
+  if (!message) return chatEditEnd();
   ed.saving = true;
   chatDraw();
+  const words = $('#rmbox').value;
   const added = chatUi.pics.slice();
 
   try {
@@ -993,7 +1006,7 @@ async function chatEditSave() {
 
     if (bad) throw new Error(`${bad.name}: ${bad.err}`);
 
-    const body = [$('#rmbox').value.trim(), ...ed.pics, ...added.map(pic => `![${mdAlt(pic.name)}](${pic.url})`)]
+    const body = [words.trim(), ...ed.pics, ...added.map(pic => `![${mdAlt(pic.name)}](${pic.url})`)]
       .filter(Boolean)
       .join('\n\n');
 
@@ -1007,16 +1020,28 @@ async function chatEditSave() {
       if (result.msg.n === chatUi.n) chatTake([result.msg], []);
     }
 
+    if (chatUi.editing !== ed) return chatDraw(); // what is in the box by now is not this edit's
     chatUi.pics = chatUi.pics.filter(pic => !added.includes(pic));
+    if ($('#rmbox').value === words && !chatUi.pics.length) return void chatEditEnd();
+
+    // written on while it was saved: still an edit, of what GitHub has now
+    Object.assign(ed, { saving: false, body, pics: chatSplitPics(body).pics });
     chatTrayDraw();
-    chatEditEnd(false);
+    chatDraw();
   } catch (error) {
     const now = chatUi.msgs.find(entry => entry.id === ed.id);
 
     if (now && now.body !== ed.body) chatTake([{ ...now, body: ed.body, edited: message.edited }], []);
     ed.saving = false;
     chatDraw();
-    note($('#rmediting'), `Not saved: ${error.message}`, true);
+    if (chatUi.editing === ed) return note($('#rmediting'), `Not saved: ${error.message}`, true);
+    chatUi.unsaved.set(ed.id, words); // another edit has the box by now, or your own words
+
+    note(
+      $(`#rmlog .rmmsg[data-id="${ed.id}"] .rmbody`) || $('#rmlog'),
+      `Not saved: ${error.message}. Edit has your words`,
+      true,
+    );
   }
 }
 
@@ -1562,6 +1587,7 @@ function chatRetry(key, edit) {
   if (edit) {
     const box = $('#rmbox');
 
+    chatEditLeave();
     box.value = outgoing.body + (box.value.trim() ? `\n${box.value}` : '');
     chatUi.pics.unshift(...outgoing.pics);
     chatTrayDraw();
@@ -1800,7 +1826,7 @@ $('#room').addEventListener('click', event => {
     if (chatUi.rxFor === id && !$('#rmrxp').hidden) chatRxClose();
     else chatRxOpen(id, control);
   } else if (act === 'editmsg') chatEditStart(id);
-  else if (act === 'unedit') chatEditEnd(true);
+  else if (act === 'unedit') chatEditEnd();
   else if (act === 'retry' || act === 'edit') chatRetry(Number(control.closest('.rmmsg')?.dataset.out), act === 'edit');
   else if (act === 'unpic') {
     const key = Number(control.closest('.rmtp')?.dataset.k);
@@ -1989,7 +2015,7 @@ function chatEscape() {
     return true;
   }
 
-  if (chatEditEnd(true)) return true;
+  if (chatEditEnd()) return true;
 
   if (chatUi.sure) {
     chatUi.sure = null;
@@ -2041,6 +2067,7 @@ function chatChanged(back = false) {
       out: [],
       pics: [],
       editing: null,
+      unsaved: new Map(),
     });
 
     chatPollDraw();
@@ -2084,7 +2111,7 @@ function chatMsgs(change) {
   chatTake(change.add || [], change.gone || []);
 
   if (chatUi.editing && (change.gone || []).includes(chatUi.editing.id)) {
-    chatEditEnd(true);
+    chatEditEnd();
     note($('#rmbox'), 'The message you were editing was deleted', true);
   }
 

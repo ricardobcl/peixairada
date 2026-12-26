@@ -2,6 +2,8 @@
 // can fail. What this checks: a message ana writes while the board's server starts again is in the panel once it opens,
 // and the bar's count goes; with the panel open meanwhile, hers comes in and one deleted goes; a message of yours whose
 // answer was lost — GitHub's, or the board's as its server started again — says it may have gone, and is there once.
+// And of what you type: a message half written is back in the box once an edit is saved, and an edit GitHub is slow to
+// take, or does not, ends without touching the one begun since.
 import { waitFor } from '../../lib/testserver.mjs';
 import { startFakeGitHub } from '../fakes/fakegithub.mjs';
 
@@ -143,6 +145,48 @@ export default async function (ctx) {
     });
 
     ctx.assert.deepEqual([await times('see you there'), inRoom('see you there')], [1, 1], 'once, and sent once');
+
+    // half a message in the box, and an old one edited: saved, the half is back
+    const edit = words =>
+      ctx.evaluate(
+        `[...document.querySelectorAll('#rmlog .rmmsg')].find(message => message.querySelector('.rmbody').textContent.trim() === ${JSON.stringify(words)}).querySelector('[data-rm="editmsg"]').click()`,
+      );
+
+    const box = () => ctx.evaluate(`[${query('#rmbox')}.value, !${query('#rmediting')}.hidden]`);
+
+    await ctx.fill('#rmbox', 'half of a long');
+    await edit('I am in');
+    ctx.assert.deepEqual(await box(), ['I am in', true]);
+    await ctx.fill('#rmbox', 'I am in too');
+    await enter();
+    await ctx.waitFor(`${query('#rmediting')}.hidden`, { what: 'the edit saved' });
+    ctx.assert.deepEqual(await box(), ['half of a long', false], 'the half, back');
+
+    // the first still on its way as a second is typed: its end leaves the second alone, whether it was taken or not
+    const edits = method => method === 'PATCH';
+
+    gh.fault = method => (edits(method) ? { wait: 1200 } : null);
+    await edit('I am in too');
+    await ctx.fill('#rmbox', 'I am in, late');
+    await enter();
+    await edit('see you there');
+    await ctx.fill('#rmbox', 'see you there, once the');
+    await waitFor(() => inRoom('I am in, late') === 1, { what: 'the first edit on GitHub' });
+    await ctx.waitFor(`!${query('#rmlog .rmmsg.saving')}`, { what: 'the first edit over' });
+    await ctx.sleep(400);
+    ctx.assert.deepEqual(await box(), ['see you there, once the', true], 'the second goes on');
+
+    gh.fault = method => (edits(method) ? { status: 422, wait: 1200 } : null);
+    await enter();
+    await edit('I am in, late');
+    await ctx.fill('#rmbox', 'I am in, after all');
+    await ctx.waitFor(`!/once the/.test(${query('#rmlog')}.textContent)`, { what: 'what was not taken, as it was' });
+    ctx.assert.deepEqual(await box(), ['I am in, after all', true], 'one not taken leaves it alone too');
+    gh.fault = null;
+    await edit('see you there');
+    ctx.assert.deepEqual(await box(), ['see you there, once the', true], 'its words are there for the next edit');
+    await click('#rmediting [data-rm="unedit"]');
+    ctx.assert.deepEqual(await box(), ['half of a long', false], 'and the half is back at the end');
 
     return out;
   } finally {
