@@ -73,7 +73,10 @@ private final class ProbeDrag: NSObject, NSDraggingInfo {
   func resetSpringLoading() {}
 }
 
+private var probeBanners: [[String]] = []   // [heading, body]
+
 extension AppDelegate {
+  func probeTold(_ heading: String, _ body: String) -> Bool { probeBanners.append([heading, body]); return true }
   /// Right after the window is built, before the server is looked for.
   func probeBegin() {
     statusItem.isVisible = false
@@ -338,6 +341,11 @@ extension AppDelegate {
       let offered = web.validateUserInterfaceItem(item)
       if offered, o["press"] as? Bool == true { NSApp.sendAction(#selector(NSText.paste(_:)), to: web, from: nil) }
       reply(offered, nil)
+    case "answered":   // a banner answered (2026-12-26): Reply… with `text`, else Yes — then every banner the app would have shown so far
+      let text = o["text"] as? String ?? ""
+      if text.isEmpty { bannerAnswer("peixYes", o["chat"] as? String ?? "", [""]) } else { bannerAnswer("peixReply", o["chat"] as? String ?? "", [text, ""], wrote: text) }
+      reply(probeBanners, nil)
+    case "banners": reply(probeBanners, nil)
     case "quit": exit(0)
     default: reply(nil, "no such thing to do: \(o["do"] ?? "?")")
     }

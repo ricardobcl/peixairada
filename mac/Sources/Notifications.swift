@@ -64,6 +64,9 @@ extension AppDelegate {
   func notify(kind: String, heading given: String, project: String, title: String, snippet: String, sessionId: String, drawer: Bool = false, hash: String = "", at: String = "", yes: Bool = false, actions: [[String: Any]] = []) {
     let heading = !given.isEmpty ? given : (kind == "reply" ? "Claude replied" : "Claude is asking you") + (project.isEmpty ? "" : " · \(project)")
     let body = [title, snippet].filter { !$0.isEmpty }.joined(separator: "\n")
+    #if PEIX_PROBE
+    if probeTold(heading, body) { return }   // kept for the check to read: no banner of the Mac's
+    #endif
     // The permission is read as each alert comes (2026-11-30), not at launch alone: allowed in System Settings, the next
     // banner is the app's own; refused, there is none — the Dock's badge and its bounce still say it —, never one posted
     // as Script Editor's in spite of the answer. osascript is for an app the system cannot post for, or not asked yet.
@@ -129,6 +132,18 @@ extension AppDelegate {
     try? p.run()
   }
 
+  /// A banner's answer, given to the page (`peixReply`, `peixYes`), which says itself what it could not send. With no
+  /// page of the board's there to take it — still loading, the server down — it is said here, with the words you wrote.
+  func bannerAnswer(_ call: String, _ id: String, _ args: [String], wrote text: String = "") {
+    let given = ([id] + args).map(jsLit).joined(separator: ", ")
+    toBoard("!!window.\(call) && (window.\(call)(\(given)), true)") { [weak self] took, _ in
+      guard took as? Bool != true else { return }
+      logLine("notify: \(call) for \(id.prefix(8)) not taken: the board was not open")
+      self?.notify(kind: "unsent", heading: "Reply not sent", project: "", title: "",
+                   snippet: "the board was not open" + (text.isEmpty ? "" : ". You wrote: “\(text)”"), sessionId: id)
+    }
+  }
+
   func userNotificationCenter(_ center: UNUserNotificationCenter,
                               didReceive response: UNNotificationResponse,
                               withCompletionHandler completionHandler: @escaping () -> Void) {
@@ -161,10 +176,10 @@ extension AppDelegate {
     case "reply" where !id.isEmpty:   // into the chat's Claude, by the page (peixReply): the drawer's socket is the page's to speak
       let text = (response as? UNTextInputNotificationResponse)?.userText ?? ""
       logLine("notify: reply to \(id.prefix(8)) (\(text.count) chars)")
-      if !text.isEmpty { toBoard("window.peixReply?.(\(jsLit(id)), \(jsLit(text)), \(jsLit(at)))", completionHandler: nil) }
+      if !text.isEmpty { bannerAnswer("peixReply", id, [text, at], wrote: text) }
     case "yes" where !id.isEmpty:
       logLine("notify: yes to \(id.prefix(8))")
-      toBoard("window.peixYes?.(\(jsLit(id)), \(jsLit(at)))", completionHandler: nil)
+      bannerAnswer("peixYes", id, [at])
     case "done" where !id.isEmpty:
       logLine("notify: done \(id.prefix(8))")
       toBoard("window.peixDone?.(\(jsLit(id)))", completionHandler: nil)

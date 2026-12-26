@@ -142,13 +142,19 @@ window.peixDone = id => {
 // chat that has moved on since — a word of yours, another reply — or that is asking takes none, nor does one with a
 // draft of yours in its prompt, which would go with it. Refused, it says so, with the words you wrote, which are nowhere
 // else: a banner of its own with the app behind (`unsent`), a note on the board. Its Yes (2026-12-24) is held to the same,
-// and goes by the road the foot's does, so a chat that runs nowhere is resumed for it.
+// and goes by the road the foot's does, so a chat that runs nowhere is resumed for it. A page still loading (an update,
+// the app just opened) waits for its chats first; one that is not there at all, the shell says it (Notifications.swift).
 async function bannerSays(id, at, send, text = '') {
+  const until = Date.now() + 20_000;
+
+  while (!state.snapshots && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 200));
   const session = state.sessions.get(id);
   const since = time => time && at && String(time) > String(at);
 
   const no = !session
-    ? 'it is not on the board'
+    ? state.snapshots
+      ? 'it is not on the board'
+      : 'the board was still loading'
     : asking(session)
       ? ASKS_FIRST
       : since(session.lastUserAt) || since(session.lastReplyAt)
@@ -160,13 +166,13 @@ async function bannerSays(id, at, send, text = '') {
 
   note($('#shead'), `Reply not sent${session ? ` to “${session.title}”` : ''}: ${said}`, true);
 
-  if (inApp && session) {
+  if (inApp) {
     post({
       type: 'alert',
       kind: 'unsent',
-      heading: ['Reply not sent', projSaid(session)].filter(Boolean).join(' · '),
-      project: projSaid(session),
-      title: session.title || '',
+      heading: ['Reply not sent', session && projSaid(session)].filter(Boolean).join(' · '),
+      project: session ? projSaid(session) : '',
+      title: session?.title || '',
       snippet: said,
       sessionId: id,
     });

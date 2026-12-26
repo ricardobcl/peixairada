@@ -3,7 +3,8 @@
 // no size, so the drawer keeps its own — and Done is the card's ✓. The app's half (the categories, the actions, the
 // snooze) is the system's to draw; this is the page's: window.peixReply, window.peixYes and window.peixDone. A reply that
 // ends on a question a yes answers says so in its alert (2026-12-24), and its Yes is typed for that turn alone. With a
-// draft of yours in the prompt a reply is refused, and what you wrote is said back.
+// draft of yours in the prompt a reply is refused, and what you wrote is said back. One that reaches a page still loading
+// waits for its chats, and goes.
 import { appendFileSync } from 'node:fs';
 import { replyLines } from '../fixture.mjs';
 
@@ -122,6 +123,27 @@ export default async function (ctx) {
   ctx.assert.match(out.draft, /a draft of yours in it\. You wrote: “go on”/);
   await ctx.shot('1-draft');
   await keys('\x15');
+
+  // a page just loaded, its chats not here yet: the reply waits for them
+  const { identifier } = await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `const early = setInterval(() => {
+      if (!window.peixReply) return;
+      clearInterval(early);
+      window.__had = window.peix?.state().snapshots;
+      window.peixReply(${JSON.stringify(two.id)}, 'said to a page still loading').then(went => (window.__went = went));
+    }, 1);`,
+  });
+
+  await ctx.reload();
+  await ctx.waitFor(`window.__went !== undefined`, { timeout: 25_000, what: 'its answer' });
+  await ctx.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  out.early = JSON.parse(await ctx.evaluate(`JSON.stringify([window.__had, window.__went])`));
+  ctx.assert.deepEqual(out.early, [0, true], 'before its chats, and sent all the same');
+
+  await ctx.waitFor(
+    `(one => one?.lastPrompt === 'said to a page still loading' && one.status === 'idle')(window.peix.session(${JSON.stringify(two.id)}))`,
+    { timeout: 10_000, what: 'the early reply, a prompt of the chat' },
+  );
 
   // Yes: the alert of a reply that asks carries it, one that only reports does not
   await ctx.evaluate(`new Promise(res => {
