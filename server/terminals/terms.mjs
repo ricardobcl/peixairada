@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { ROOT, STATE_FILE } from '../env.mjs';
 import { claudeBin } from '../bins.mjs';
 import { nodePty } from '../pty.mjs';
-import { pidAlive, procStarts, squash } from '../registry.mjs';
+import { askStarts, pidAlive, squash } from '../registry.mjs';
 
 // Chatting from the board means running Claude Code itself, not re-implementing its UI: the process
 // is the CLI in a pseudo-terminal, the page shows it through xterm.js, and every feature the TUI has
@@ -143,6 +143,7 @@ export const BOARD_ENV = new Set([
   'SLACK_LOOK_MS',
   'SLACK_WATCH_MS',
   'WT_ASK_MS',
+  'PS_BIN',
   'UNDO_CLOSE_MS',
   'PORT',
   'HOST',
@@ -295,10 +296,12 @@ const TAKEOVER_WAIT_MS = 10_000;
  *  as `ps` gives it in UTC and the C locale (procStarts). A dead claude's file lingers until claude's housekeeping, and
  *  its pid can be handed to any other process of yours meanwhile — Done and Take over signalled it, an editor say
  *  (2026-10-03). Asked afresh, never the liveness's kept verdict: a signal follows. An entry without a procStart (an
- *  older claude) is taken at its word. */
+ *  older claude) is taken at its word. Null when ps gave no answer: no signal goes on that, and it has not ended. */
 function sameProcess({ pid, procStart }) {
   if (!procStart) return true;
-  return procStarts([pid]).get(Number(pid)) === squash(procStart);
+  const starts = askStarts([pid]);
+
+  return starts && starts.get(Number(pid)) === squash(procStart);
 }
 
 /** A background session's job (2026-11-04): what `claude attach` and `claude stop` take, as the registry names it. */
@@ -312,8 +315,16 @@ export function endClaude(entry) {
     // this server's group — never one that is not a process's own
     if (!Number.isInteger(pid) || pid <= 1) return resolve({ code: 400, error: `${pid} is no process's id` });
 
-    if (!sameProcess(entry)) {
-      return resolve({ code: 409, error: `pid ${pid} is no longer that claude — its registry file outlived it` });
+    const same = sameProcess(entry);
+
+    if (!same) {
+      return resolve({
+        code: 409,
+        error:
+          same === null
+            ? `the Mac did not say whether pid ${pid} is still that claude — try again`
+            : `pid ${pid} is no longer that claude — its registry file outlived it`,
+      });
     }
 
     // A background session is the daemon's (2026-11-04): one SIGTERMed reads *crashed*, and the daemon may start it again
@@ -347,10 +358,12 @@ export function endClaude(entry) {
 
       if (!hard && Date.now() - t0 > 5000) {
         hard = true;
-        if (!sameProcess(entry)) return resolve({ ok: true }); // it ended, and the pid is another's now: not that one
+        const still = sameProcess(entry);
+
+        if (still === false) return resolve({ ok: true }); // it ended, and the pid is another's now: not that one
 
         try {
-          process.kill(pid, 'SIGKILL');
+          if (still) process.kill(pid, 'SIGKILL');
         } catch {
           // it ended meanwhile: the next look sees it gone
         }

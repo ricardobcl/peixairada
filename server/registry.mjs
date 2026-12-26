@@ -64,26 +64,36 @@ export function pidAlive(pid) {
 
 /** When each of `pids` started, as Claude Code writes an entry's procStart: `ps -o lstart=` with LC_ALL=C and TZ=UTC
  *  (2026-10-14 — in the server's own locale an en_GB Mac read "Wed 14 Oct" against "Wed Oct 14": Take over answered
- *  409 and Done left the claude running). One ps for all of them; a pid gone is not in the map. */
+ *  409 and Done left the claude running). One ps for all of them; a pid gone is not in the map. Null when ps gave no
+ *  answer (`askStarts`): too slow, killed, not started — its exit 1 is one, a pid not there. */
+const PS_BIN = process.env.PS_BIN || '/bin/ps';
 const PS_ENV = { ...process.env, LC_ALL: 'C', TZ: 'UTC' };
+const PS_AGAIN_MS = 5000; // after no answer: one look's entries are not each asked about, five seconds a time
+let psFailedAt = 0;
 
 export const squash = text =>
   String(text || '')
     .replace(/\s+/g, ' ')
     .trim();
 
-export function procStarts(pids) {
+export function askStarts(pids) {
   let out;
 
   try {
-    out = execFileSync('/bin/ps', ['-o', 'pid=', '-o', 'lstart=', '-p', pids.join(',')], {
+    out = execFileSync(PS_BIN, ['-o', 'pid=', '-o', 'lstart=', '-p', pids.join(',')], {
       encoding: 'utf8',
       env: PS_ENV,
       timeout: 5000,
     });
   } catch (error) {
-    out = String(error.stdout || '');
-  } // a pid not there is ps's exit 1, the rest still printed
+    if (error.status !== 1) {
+      psFailedAt = Date.now();
+      console.error(`[peixairada] ps did not answer (${error.code || error.signal || `exit ${error.status}`})`);
+      return null;
+    }
+
+    out = String(error.stdout || ''); // a pid not there, the rest still printed
+  }
 
   return new Map(
     out
@@ -94,19 +104,24 @@ export function procStarts(pids) {
   );
 }
 
+/** The same, none known when ps gave no answer. */
+export const procStarts = pids => askStarts(pids) || new Map();
+
 /** Whether a registry entry's process still runs (2026-10-14): its pid answers and, when the entry says when it
  *  started, that pid started then. A claude killed, crashed or gone with a reboot leaves its file, and in time its pid
  *  is another process's: the chat read live — clauding for good, or asking you. A verdict per pid and start, asked of
  *  ps once (`learnStarts`, every new entry of a registry read in one); an entry with no procStart (an older claude, the
- *  fake) is taken at its pid. */
+ *  fake) is taken at its pid, and so is any other till ps answers: read as ended, a chat at work was offered a resume. */
 const startsSeen = new Map(); // `${pid}:${procStart}` -> whether that pid is still the process that wrote it
 const startKey = entry => `${entry.pid}:${entry.procStart}`;
 
 function learnStarts(ls) {
   const want = ls.filter(entry => entry?.procStart && !startsSeen.has(startKey(entry)) && pidAlive(entry.pid));
 
-  if (!want.length) return;
-  const at = procStarts([...new Set(want.map(entry => entry.pid))]);
+  if (!want.length || Date.now() - psFailedAt < PS_AGAIN_MS) return;
+  const at = askStarts([...new Set(want.map(entry => entry.pid))]);
+
+  if (!at) return; // asked again at the next look
 
   for (const entry of want) startsSeen.set(startKey(entry), at.get(Number(entry.pid)) === squash(entry.procStart));
 }
@@ -121,7 +136,7 @@ function procAlive(entry) {
 
   if (!entry.procStart) return true;
   learnStarts([entry]);
-  return startsSeen.get(startKey(entry));
+  return startsSeen.get(startKey(entry)) ?? true;
 }
 
 export function applyLiveness(session) {
