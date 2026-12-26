@@ -99,9 +99,9 @@ export function initPrStore(now = Date.now()) {
   if (!migrate('prs', MERGED_STEPS)) return;
   loadTies();
   loadOpinions();
-  stmt('DELETE FROM merged_prs WHERE at < ?').run(now - KEEP_MERGED_MS);
+  const since = now - KEEP_MERGED_MS;
 
-  for (const row of stmt('SELECT url, info, at FROM merged_prs').all()) {
+  for (const row of stmt('SELECT url, info, at FROM merged_prs WHERE at >= ?').all(since)) {
     let info = null;
 
     try {
@@ -112,6 +112,8 @@ export function initPrStore(now = Date.now()) {
 
     if (info?.state === 'merged') prStatus.set(row.url, { ...info, checkedAt: row.at, missing: false });
   }
+
+  stmt('DELETE FROM merged_prs WHERE at < ?').run(since); // last: a database that takes no write now is read all the same
 }
 
 /** One look's answer for a merged PR, kept — never at the poll's cost: a failure is logged. */

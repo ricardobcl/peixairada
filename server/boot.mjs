@@ -45,7 +45,7 @@ import {
 } from './state.mjs';
 import { every, held, watchStalls } from './stalls.mjs';
 import { cpuBusy } from './stats.mjs';
-import { openDb, scrubDb } from './db.mjs';
+import { bootDb, scrubDb } from './db.mjs';
 import { findTasks, pruneTasks, sweepTasks } from './tasks.mjs';
 import { dropUntracked, initTokenStore, scanTokens, tallyTokens, tokensTouched } from './tokens.mjs';
 import { holderSend } from './terminals/holder.mjs';
@@ -101,19 +101,19 @@ export async function main() {
   loadState(); // now, not at import: what a server busy on the port saved while this one waited is in it
 
   // the board's database (2026-12-01): opened here, never at an import; each feature's tables from its own init
-  if (await openDb()) {
-    initUsageStore();
-    initTokenStore();
-    initUseStore();
-    initPrStore(); // the merged PRs' answers, before the transcripts name them (2026-12-07)
-    initDesk(); // the PRs place's list as it was, and what was known of each in it
+  await bootDb([
+    initUsageStore,
+    initTokenStore,
+    initUseStore,
+    initPrStore, // the merged PRs' answers, before the transcripts name them (2026-12-07)
+    initDesk, // the PRs place's list as it was, and what was known of each in it
     // what each switch off would delete, deleted (2026-12-03): left by a board stopped before its delete, or a state file
     // set by hand; off the disk too
-    if (!tracked('usage')) forgetUsage();
-    if (!tracked('uses')) forgetUses();
-    dropUntracked();
-    scrubDb();
-  }
+    ...(tracked('usage') ? [] : [forgetUsage]),
+    ...(tracked('uses') ? [] : [forgetUses]),
+    dropUntracked,
+    scrubDb,
+  ]);
 
   setBoardKey(keyFile(KEY_FILE));
   if (!keyRequired() && !existsSync(APP_DIR)) requireKey(`no app at ${APP_DIR} to wait for`);

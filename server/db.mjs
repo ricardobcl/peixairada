@@ -9,7 +9,7 @@
 // 22.13) the board runs on and says why: `dbWhyNot()`, and what keeps its data here keeps none.
 // Beside the features' tables, the database's own two, made at open: `migrations`, and `kept` — a feature's last word
 // on something, a value under a name (`keepValue`, 2026-12-01: the plan usage's last numbers, through a restart).
-import { chmodSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { STATE_FILE } from './env.mjs';
 
@@ -19,6 +19,7 @@ export const DB_FILE = process.env.DB_FILE || join(OWN_DIR, 'board.db');
 
 let handle = null;
 let whyNot = 'not opened yet';
+let refusal = null; // what the last open failed with
 const statements = new Map();
 
 /** The database's folder as `privateDir` holds the state folder (2026-12-02, the review): 0700, and one not this user's
@@ -65,13 +66,59 @@ export async function openDb(file = DB_FILE) {
     handle.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, version INTEGER NOT NULL)');
     handle.exec('CREATE TABLE IF NOT EXISTS kept (name TEXT PRIMARY KEY, value TEXT NOT NULL, at INTEGER NOT NULL)');
     whyNot = '';
+    refusal = null;
     return true;
   } catch (error) {
-    handle = null;
+    closeDb();
+    refusal = error;
     whyNot = `${file}: ${error.message}`;
     console.error(`[peixairada] no database — ${whyNot}`);
     return false;
   }
+}
+
+/** SQLite's word that the file itself is damaged, or is no database: never said of a lock, a full disk or a folder it may
+ *  not write. */
+const damaged = error => [11, 26].includes(Number(error?.errcode) & 0xff);
+
+/** Each step on its own, a failure logged and the next one run: a lock or a full disk stops none of what only reads.
+ *  Returns the first that says the file is damaged. */
+function runSteps(steps) {
+  for (const step of steps) {
+    try {
+      step();
+    } catch (error) {
+      if (damaged(error)) return error;
+      console.error(`[peixairada] ${step.name} — ${error.message}`);
+      handle?.exec('PRAGMA busy_timeout = 0'); // a lock was waited for once: the others don't hold the boot up too
+    }
+  }
+
+  handle?.exec('PRAGMA busy_timeout = 2000');
+  return null;
+}
+
+/** The board's own, at the boot: opened, and each feature's `steps` run on it. A damaged file is kept beside itself, as
+ *  the state file is, its -wal and -shm with it, and a new one opened. */
+export async function bootDb(steps, file = DB_FILE) {
+  const error = (await openDb(file)) ? runSteps(steps) : refusal;
+
+  if (!damaged(error)) return;
+  const bad = `${file}.bad-${Date.now()}`;
+
+  console.error(`[peixairada] the database is damaged (${error.message}) — kept as ${bad}, starting a new one`);
+  closeDb();
+
+  try {
+    renameSync(file, bad);
+    for (const part of ['-wal', '-shm']) if (existsSync(file + part)) renameSync(file + part, bad + part);
+  } catch (moveError) {
+    whyNot = `${file}: ${error.message}`;
+    console.error(`[peixairada] the database could not be kept as ${bad}, so there is none — ${moveError.message}`);
+    return;
+  }
+
+  if (await openDb(file)) runSteps(steps);
 }
 
 export const dbOpen = () => !!handle;

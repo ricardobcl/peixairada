@@ -4,10 +4,11 @@
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, statSync } from 'node:fs';
+import { chmodSync, closeSync, mkdirSync, openSync, readdirSync, statSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { closeDb, db, migrate, openDb, stmt, tx } from '../server.mjs';
-import { tmpDir } from '../lib/testserver.mjs';
+import { startTestServer, tmpDir } from '../lib/testserver.mjs';
 
 test('steps once each, by name; a failing step changes nothing; a transaction is all or nothing; kept across a reopen', async () => {
   const file = join(tmpDir('peix-db-'), 'board.db');
@@ -84,4 +85,59 @@ test("a folder the board did not make keeps its mode (2026-12-03); one it makes 
   assert.equal(await openDb(join(made, 'board.db')), true);
   assert.equal(statSync(made).mode & 0o777, 0o700, 'made 0700');
   closeDb();
+});
+
+test('a database it cannot use stops no boot: a damaged one is kept beside the new, a locked one is left alone', async () => {
+  const dir = tmpDir('peix-');
+  const folder = join(dir, 'db');
+  const file = join(folder, 'board.db');
+  const away = 'https://github.com/acme/widgets/pull/1';
+  const boot = () => startTestServer({ dir, keep: true });
+  const aside = () => readdirSync(folder).filter(name => /^board\.db\.bad-\d+$/.test(name));
+
+  const awayIn = name => {
+    const conn = new DatabaseSync(join(folder, name), { readOnly: true });
+    const urls = conn.prepare('SELECT url FROM desk_away').all();
+
+    conn.close();
+    return urls.map(row => row.url);
+  };
+
+  await (await boot()).stop();
+  const conn = new DatabaseSync(file);
+
+  conn.prepare('INSERT INTO desk_away (url, mark, at) VALUES (?, ?, ?)').run(away, '', Date.now());
+  conn.exec("INSERT INTO usage_samples (window, resets_at, at, percent, joined) VALUES ('w', 1, 1, 1, 0)");
+  conn.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  conn.exec('BEGIN IMMEDIATE'); // held through the boot: what it would delete waits for the next
+  let srv = await boot();
+
+  assert.match(srv.logText(), /forgetUsage — database is locked/);
+  assert.equal((await srv.api('api/tracking')).body.off, undefined, 'the database there all the same');
+  conn.exec('ROLLBACK');
+  await srv.stop();
+  assert.deepEqual([aside(), awayIn('board.db')], [[], [away]], 'a lock is no damage');
+
+  // one page of it written over: a table's the boot deletes from
+  const root = Number(conn.prepare("SELECT rootpage FROM sqlite_master WHERE name = 'usage_samples'").get().rootpage);
+  const size = Number(conn.prepare('PRAGMA page_size').get().page_size);
+
+  conn.close();
+  const fd = openSync(file, 'r+');
+
+  writeSync(fd, Buffer.alloc(size, 0x5a), 0, size, (root - 1) * size);
+  closeSync(fd);
+  srv = await boot();
+  assert.equal((await srv.api('api/tracking')).body.off, undefined, 'a new one opened');
+  await srv.stop();
+  const [bad, ...more] = aside();
+
+  assert.deepEqual([more, awayIn(bad), awayIn('board.db')], [[], [away], []], 'what was in it is still there to read');
+  assert.match(srv.logText(), new RegExp(`the database is damaged \\(.+\\) — kept as .+${bad}`));
+
+  writeFileSync(file, 'no database at all, '.repeat(400));
+  srv = await boot();
+  assert.equal((await srv.api('api/tracking')).body.off, undefined);
+  await srv.stop();
+  assert.equal(aside().length, 2, 'nor is one that is no database lost');
 });
