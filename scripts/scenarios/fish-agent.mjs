@@ -86,13 +86,26 @@ export default async function (ctx) {
   await ctx.sleep(3500);
   assert.equal(await run(`!!document.querySelector('.fline')`), false, 'nothing said over a dialog');
   await run(`document.querySelector('#settings').close()`);
+
+  // …nor while you type, though it is due: it looks again every three seconds
+  for (let second = 0; second < 7; second++) {
+    await press('Shift');
+    await ctx.sleep(1000);
+
+    assert.equal(
+      await run(`!!document.querySelector('.fline')`),
+      false,
+      `nothing said as you type, ${second + 1} s on`,
+    );
+  }
+
   await ctx.waitFor(`document.querySelector('.fline')`, { what: 'its line', timeout: 12_000 });
   assert.match(await text('.fline'), /^2 PRs wait for your review, the first since /);
   await ctx.settle();
   await ctx.shot('line');
 
   const reds = await run(
-    `getComputedStyle(document.querySelector('.fishseg')).color === getComputedStyle(document.querySelector('.fishseg')).getPropertyValue('--needs')`,
+    `(probe => { probe.style.color = 'var(--needs)'; document.querySelector('#sbar').append(probe); const red = getComputedStyle(probe).color; probe.remove(); return [...document.querySelectorAll('.fishseg, .fishseg *')].some(el => getComputedStyle(el).color === red); })(document.createElement('i'))`,
   );
 
   assert.equal(reds, false, 'its count is not a question');
@@ -216,13 +229,13 @@ export default async function (ctx) {
     'Have it checked': { say: 'I would ask for this.', propose: { to: 'new', words: 'Check the staging alerts' } },
   });
 
-  const before = await run(`window.peix.state().sessions.size`);
+  const before = await run(`window.peix.state().sessions`);
 
   await click('#sbSwim .fhit');
   await ask('Have it checked');
   await answered('I would ask for this.');
   assert.match(await text('#fishBox .fbp'), /^A new chat, in no folder\s*Check the staging alerts/);
-  assert.equal(await run(`window.peix.state().sessions.size`), before, 'nothing started');
+  assert.equal(await run(`window.peix.state().sessions`), before, 'nothing started');
   await ctx.settle();
   await ctx.shot('propose');
   await act('send');
