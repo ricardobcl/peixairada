@@ -6,6 +6,17 @@ import { drawerEnv } from '../terminals/terms.mjs';
 
 const CALL_MS = 30_000;
 const CALL_MAX = 24e6;
+const LATE = 'GitHub did not answer in time';
+
+/** Why a gh that execFile ran failed, in a line: its own words, else that it was ended at its time limit, where Node's
+ *  message is the whole command. */
+export function failedWith(error, stderr) {
+  const said = String(stderr || '').trim() || (error?.killed && LATE) || error?.message || 'no data';
+
+  return (said.startsWith('Command failed') ? `gh ended with ${error.code ?? error.signal}` : said)
+    .split('\n')[0]
+    .slice(0, 200);
+}
 
 /** What GitHub said a no with, out of an answer's body and gh's own line: its message, then each error's. */
 function saidNo(stdout, stderr) {
@@ -30,7 +41,7 @@ function saidNo(stdout, stderr) {
   // GitHub gave up on it, or its answer was cut: no words of its own
   const gave = /\bHTTP (50[0234])\b/.exec(stderr)?.[1];
 
-  if (gave || /unexpected end of JSON/i.test(stderr)) return `GitHub did not answer in time${gave ? ` (${gave})` : ''}`;
+  if (gave || /unexpected end of JSON/i.test(stderr)) return `${LATE}${gave ? ` (${gave})` : ''}`;
 
   return String(stderr)
     .trim()
@@ -62,7 +73,7 @@ export function gh(args, { input = null, timeout = CALL_MS } = {}) {
       child.kill();
     };
 
-    const timer = setTimeout(() => stop('GitHub did not answer in time'), timeout);
+    const timer = setTimeout(() => stop(LATE), timeout);
 
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');

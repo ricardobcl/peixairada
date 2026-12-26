@@ -5,6 +5,7 @@ import { ghBin } from '../bins.mjs';
 import { dbOpen, migrate, stmt } from '../db.mjs';
 import { notifyPr, takeActs } from './acts.mjs';
 import { deskSoon } from './desk.mjs';
+import { failedWith } from './gh.mjs';
 import { ciEvent, logEvents, loggedOf, noteRounds, prEvents, roundsOf } from './ledger.mjs';
 import { prMatch } from './mentions.mjs';
 import { forgetRef } from './refs.mjs';
@@ -516,11 +517,7 @@ function drainPrQueue() {
       if (!data) {
         // Nothing learned — offline, rate-limited, a timeout. What the cards show stands (until 2026-09-28 every PR in
         // the batch lost its state and title), the rest of the queue is dropped, and the polls back off.
-        const why = String(stderr || err?.message || 'no data')
-          .trim()
-          .split('\n')[0]
-          .slice(0, 200);
-
+        const why = failedWith(err, stderr);
         const noNet = offline(why);
 
         if (!noNet || !prOffline) console.error('[peixairada] pr status:', why);
@@ -614,7 +611,7 @@ function drainThreads() {
     bin,
     ['api', 'graphql', '-f', `query={viewer { login } ${parts.join(' ')}}`],
     { timeout: 30_000, maxBuffer: 8e6 },
-    (err, stdout) => {
+    (err, stdout, stderr) => {
       thBusy = false;
       let data = null;
 
@@ -627,11 +624,7 @@ function drainThreads() {
       const me = data?.viewer?.login;
 
       if (!me) {
-        console.error(
-          `[peixairada] pr threads: ${String(err?.message || 'no data')
-            .split('\n')[0]
-            .slice(0, 200)}`,
-        );
+        console.error(`[peixairada] pr threads: ${failedWith(err, stderr)}`);
 
         thPauseUntil = Date.now() + TH_PAUSE_MS;
         thQueue.clear();

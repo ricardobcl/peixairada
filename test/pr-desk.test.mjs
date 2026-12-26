@@ -4,11 +4,13 @@
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import { startTestServer, waitFor } from '../lib/testserver.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 import { deskRow, OLD_MS, waits } from '../server/prs/rows.mjs';
 import { cleanSetup } from '../server.mjs';
+import { failedWith } from '../server/prs/gh.mjs';
 import { codeAt, logEnd, mergeWhy, methodOf, readUpTo, signedWhy, talksOf } from '../server/prs/look.mjs';
 
 const NOW = Date.parse('2026-01-05T12:00:00Z');
@@ -219,6 +221,20 @@ test('a log cut to its first error, and the lines a remark is on', () => {
 
   assert.equal(codeAt(patch, 'x.js', 6), ' one\n-two\n+TWO\n+three');
   assert.equal(codeAt(patch, 'y.js', 6), '');
+});
+
+test('a call of gh’s that failed: its own words, that it was late, or how it ended — never the command', async () => {
+  const run = (script, timeout = 0) =>
+    new Promise(resolve => {
+      execFile(process.execPath, ['-e', script, 'query={viewer}'], { timeout }, (error, _, stderr) =>
+        resolve(failedWith(error, stderr)),
+      );
+    });
+
+  assert.equal(await run('setInterval(() => {}, 1000)', 300), 'GitHub did not answer in time');
+  assert.equal(await run('console.error("gh: HTTP 502\\nmore"); process.exit(1)'), 'gh: HTTP 502');
+  assert.equal(await run('process.exit(4)'), 'gh ended with 4');
+  assert.equal(failedWith(null, ''), 'no data');
 });
 
 test('the review skill: a name, as you would type it, or none', () => {

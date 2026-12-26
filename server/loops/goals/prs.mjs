@@ -2,6 +2,7 @@
 // and a repo's open PRs. No claude looks at GitHub: `gh` does, and the poll the cards already have.
 import { execFile } from 'node:child_process';
 import { ghBin } from '../../bins.mjs';
+import { failedWith } from '../../prs/gh.mjs';
 import { prStatus, queuePr } from '../../prs/status.mjs';
 import { prTurns } from '../../state.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
@@ -143,14 +144,7 @@ export const ghJson = args =>
 
     execFile(bin, args, { timeout: 30_000, maxBuffer: 8e6, env: drawerEnv() }, (error, stdout, stderr) => {
       if (error) {
-        return reject(
-          new Error(
-            String(stderr || error.message)
-              .trim()
-              .split('\n')[0]
-              .slice(0, 200),
-          ),
-        );
+        return reject(new Error(failedWith(error, stderr)));
       }
 
       try {
