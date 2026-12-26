@@ -272,6 +272,29 @@ test('what a chat made its own, and by what name, is kept with its ties', () => 
   assert.deepEqual(third.prs.map(pr => pr.url).sort(), [first, last], 'let go for good');
 });
 
+test('a PR taken off, then named by you again, is on its chat after a restart, and still its home by your hand', () => {
+  const url = pull(54);
+  const long = chat('back');
+
+  notePr(long, url, isoAt(9), 'claude');
+  assert.equal(unlinkPr(long, url), true);
+  notePr(long, url, new Date(Date.now() + 60_000).toISOString(), 'user');
+  prHomes[url] = long.id;
+  settleTies();
+  assert.deepEqual(tieOf(long, url), ['owns', true]);
+
+  // the boot, its two ends naming it nowhere
+  const again = newSession(long.id, null);
+
+  again.cwd = long.cwd;
+  again.lastActivity = long.lastActivity;
+  noteHeld(again);
+  sessions.set(again.id, again);
+  settleTies();
+  assert.deepEqual(tieOf(again, url), ['owns', true]);
+  assert.equal(prHomes[url], long.id);
+});
+
 test('three PRs the chat never touched, in one reply of Claude’s, are a listing', () => {
   const report = chat('report');
   const own = pull(20);

@@ -6,7 +6,7 @@ import { noPr, refsIn } from './refs.mjs';
 import { prStatus, queuePr } from './status.mjs';
 import { noteNamed, noteReply } from './opinion.mjs';
 import { dropTies, tiesSoon } from './ties.mjs';
-import { indexing, prHomes, sessions, unlinked } from '../state.mjs';
+import { indexing, prHomes, saveState, sessions, unlinked } from '../state.mjs';
 import { plainSnippet, resultText } from '../transcript/text.mjs';
 
 // ---- PRs mentioned in the chat ------------------------------------------------------------
@@ -163,7 +163,16 @@ export function notePr(session, url, ts, by, ref = null) {
   const at = session.prs.findIndex(entry => entry.url === clean);
   const off = unlinked[session.id]?.[clean];
 
-  if (off && at < 0 && !(by === 'user' && ts > off)) return; // taken off the chat, and not named by you since
+  if (off && at < 0) {
+    if (!(by === 'user' && ts > off)) return; // taken off the chat, and not named by you since
+
+    // named since: on it again, the mark with nothing left to say. Kept, it held the PR off after a restart, whose boot
+    // reads a long chat's two ends and may miss the word that brought it back (2026-12-26)
+    delete unlinked[session.id][clean];
+    if (!Object.keys(unlinked[session.id]).length) delete unlinked[session.id];
+    saveState();
+  }
+
   const gone = at < 0 && session.prsGone?.get(clean);
 
   if (gone) session.prsGone.delete(clean);
