@@ -1,7 +1,7 @@
 // A yes can be the last time it asks (2026-12-23, server/loops/outbox.mjs): what a standing yes covers; a loop's question
 // answered with one, and the next of its kind waiting in the outbox, sent by itself, or stopped — the yes off with it and
 // the thing a question again; the yes changed, switched and taken back from Loops, and what it sent; Send now; what GitHub refuses, a question again; nothing sent while every loop is paused;
-// Stop on the next one, or a pause, while one is being sent;
+// Stop on the next one, or a pause, while one is being sent; one the board was restarted in the middle of asks;
 // five plain yeses, one offer; and the PRs place's own reviews, by the same road.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -81,8 +81,8 @@ const REVIEW = {
   comments: [{ path: 'src/retry.js', line: 41, side: 'RIGHT', body: 'Never ends.' }],
 };
 
-async function board(env = {}) {
-  const dir = tmpDir('peix-outbox-');
+async function board(env = {}, { files = tmpDir('peix-outbox-'), ...opts } = {}) {
+  const dir = files;
   const file = name => join(dir, name);
   const plan = [{ match: '^Review https', answer: { state: 'post', said: 'One finding' }, review: REVIEW }];
 
@@ -105,6 +105,7 @@ async function board(env = {}) {
       LOOP_SETTLE_MS: '50',
       ...env,
     },
+    ...opts,
   });
 
   const send = (path, method, body) =>
@@ -336,5 +337,31 @@ test('a standing yes from its sentence in Loops: what it sent, changed, off and 
     assert.deepEqual((await bd.loops()).auto.always, []);
   } finally {
     await bd.srv.stop();
+  }
+});
+
+test('a restart as it goes: it may be on GitHub, so it asks and is not sent again', async () => {
+  const dir = tmpDir('peix-outbox-cut-');
+  const files = tmpDir('peix-outbox-');
+  const opts = { dir, files, keep: true };
+  const one = await board({ FAKEGH_POST_MS: '1500' }, opts);
+
+  await one.srv.post('api/always', { what: 'changes', where: 'acme' });
+  const id = await one.review(12);
+  const out = await one.inState(id, 'out');
+
+  await sleep(Math.max(0, Date.parse(out.goes) - Date.now()) + 600);
+  await one.srv.stop();
+  const two = await board({}, opts);
+
+  try {
+    const asks = await two.inState(id, 'ask');
+
+    assert.match(asks.said, /may be on GitHub already/);
+    await sleep(1500);
+    assert.ok(two.posted() <= 1, 'the one that was on its way, at most');
+    assert.deepEqual((await two.loops()).outbox, []);
+  } finally {
+    await two.srv.stop();
   }
 });

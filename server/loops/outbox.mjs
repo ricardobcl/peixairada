@@ -129,6 +129,9 @@ async function goes(loop, item) {
   sending.add(item.id);
   const what = sendsOf(item);
   const { rule } = item.out;
+
+  item.out = { ...item.out, sending: true };
+  saveStore(true); // at once: a restart in the middle of it finds it by this (cutShort)
   const last = runsOf(loop.id).findLast(run => run.item === item.id);
 
   try {
@@ -170,11 +173,27 @@ async function goes(loop, item) {
   }
 }
 
+/** What the server before this one was sending as it went: it may be on GitHub, so it is never sent again by itself. */
+function cutShort() {
+  for (const [loop, item] of waiting()) {
+    if (!item.out.sending || sending.has(item.id)) continue;
+
+    patchItem(loop.id, item, {
+      out: null,
+      said: 'The board restarted as this went, so it may be on GitHub already: look there first.',
+    });
+
+    alertAsk(loop, goalOf(loop.id), item);
+  }
+}
+
 const found = itemId => waiting().find(([, item]) => item.id === itemId) || null;
 
 /** The clock: what is due goes, one after the other. */
 export async function outboxTick() {
   const now = Date.now();
+
+  cutShort();
 
   for (const [, { id }] of waiting()) {
     const one = loopRules().paused ? null : found(id); // as it is by now: sending the one before it took a while
