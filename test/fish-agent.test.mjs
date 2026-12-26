@@ -5,10 +5,10 @@
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { makeFixture } from '../scripts/fixture.mjs';
+import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 import { answerOf, askWords, boardWords } from '../server/fish/brief.mjs';
 import { cleanFish, waitedOn, workedMs } from '../server/fish/model.mjs';
@@ -213,7 +213,9 @@ test('the server: off, nothing; its waits said once; a question at a time; words
   const claudeDir = tmpDir('peix-fish-claude-');
   const dir = tmpDir('peix-fish-');
 
-  makeFixture(claudeDir, [{ title: 'Tidy the staging alerts', cwd: dir, prompt: 'Tidy them', reply: 'Tidied.' }]);
+  const { chats } = makeFixture(claudeDir, [
+    { title: 'Tidy the staging alerts', cwd: dir, prompt: 'Tidy them', reply: 'Tidied.' },
+  ]);
 
   const boot = port =>
     startTestServer({
@@ -337,13 +339,38 @@ test('the server: off, nothing; its waits said once; a question at a time; words
     assert.equal(first.said[1].show.name, 'Tidy the staging alerts');
 
     // words for a chat: nothing goes till they are sent, and once
+    const spawned = async () => (await srv.api('api/terminals')).body.terminals.length;
+
+    const replies = async text => {
+      const lines = replyLines({ id: chats[0].id, cwd: dir, text, at: new Date() });
+
+      appendFileSync(chats[0].file, lines.map(line => `${JSON.stringify(line)}\n`).join(''));
+
+      await waitFor(
+        async () => (await srv.api('api/sessions')).body.sessions.some(session => session.lastReply?.includes(text)),
+        { what: `the reply “${text}”` },
+      );
+    };
+
+    // …nor into a chat that has gone on since: told where it stands, a second press sends them to it as it stood then
     await send('api/fish/ask', { text: 'Do it' });
     const { id } = (await settled()).said.at(-1);
-    const spawned = async () => (await srv.api('api/terminals')).body.terminals.length;
+
+    await replies('Shall I delete the staging database?');
+    const gone = await send('api/fish/send', { id });
+
+    assert.equal(gone.status, 409);
+    assert.match(gone.error, /gone on since/);
+    assert.equal((await send('api/fish/send', { id })).status, 409, 'nor by the same press again');
+    await replies('And the backups too?');
+    const again = await send('api/fish/send', { id, seen: gone.now });
+
+    assert.equal(again.status, 409, 'gone on once more');
+    assert.notDeepEqual(again.now, gone.now);
 
     assert.equal(await spawned(), 0);
     assert.equal((await send('api/fish/send', { id: 'nope' })).status, 409);
-    const sent = await send('api/fish/send', { id });
+    const sent = await send('api/fish/send', { id, seen: again.now });
 
     assert.equal(sent.status, 200, sent.error);
     assert.equal(await spawned(), 1);

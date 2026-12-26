@@ -258,7 +258,7 @@
 #fishBox .fbp > p {
   margin: 2px 0 8px;
 }
-#fishBox .fbp .main {
+#fishBox .fbp .btn {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -7,7 +7,7 @@ const ftalk = {
   v: 0,
   undo: false,
   sending: '', // the proposal on its way
-  no: new Map(), // …why one did not go
+  no: new Map(), // …why one did not go: { why, now }, `now` where its chat stands, gone on since the words were written
   held: '', // a question the server refused, back in the box
 };
 
@@ -78,25 +78,24 @@ function fishProposeHtml({ id, propose }) {
       ? `To “${esc(propose.name)}”`
       : `A new chat${propose.name ? ` in ${esc(propose.name)}` : ', in no folder'}`;
 
-  const go = propose.chat
-    ? `Send to “${esc(propose.name)}”`
-    : `Start it${propose.name ? ` in ${esc(propose.name)}` : ''}`;
-
   const end = { sent: 'Sent', started: 'Started', dropped: 'Dropped' }[propose.end];
   const no = ftalk.no.get(id);
 
-  const open =
-    propose.end && propose.end !== 'dropped'
-      ? `<button type="button" class="btn" data-fb="chat" data-id="${esc(propose.chat)}">Open it</button>`
-      : '';
+  const go = propose.chat
+    ? `Send ${no?.now ? 'anyway ' : ''}to “${esc(propose.name)}”`
+    : `Start it${propose.name ? ` in ${esc(propose.name)}` : ''}`;
+
+  const open = (propose.end ? propose.end !== 'dropped' : no?.now)
+    ? `<button type="button" class="btn" data-fb="chat" data-id="${esc(propose.chat)}">Open it</button>`
+    : '';
 
   const acts = end
     ? `<span>${end}</span>${open}`
     : ftalk.sending === id
       ? '<span>On its way…</span>'
-      : `${fishBtn('send', go, ' main')}${fishBtn('drop', 'Drop it')}`;
+      : `${open}${fishBtn('send', go, ' main')}${fishBtn('drop', 'Drop it')}`;
 
-  return `<div class="fbp"><b>${to}</b><p>${esc(propose.words)}</p>${no ? `<p class="no" role="alert">Not sent: ${esc(no)}</p>` : ''}<div class="fbacts">${acts}</div></div>`;
+  return `<div class="fbp"><b>${to}</b><p>${esc(propose.words)}</p>${no ? `<p class="no" role="alert">Not sent: ${esc(no.why)}</p>` : ''}<div class="fbacts">${acts}</div></div>`;
 }
 
 /** A message taller than the talk is read from its top: whom its words go to is said there. */
@@ -187,19 +186,22 @@ async function fishOver() {
   }
 }
 
-/** The words it wrote for a chat: sent, or dropped. A new chat has its *Open it*; nothing takes you there by itself. */
+/** The words it wrote for a chat: sent, or dropped. A chat that has gone on since is told first, with *Open it*, and a
+ *  second press sends them to it as it stood then: gone on once more, it is told again. A new chat has its *Open it*; nothing takes you there by itself. */
 async function fishPropose(id, drop, button) {
   if (ftalk.sending) return;
+  const now = ftalk.no.get(id)?.now;
+
   ftalk.sending = drop ? '' : id;
   ftalk.no.delete(id);
   button.disabled = true;
   fishBoxDraw();
 
   try {
-    fishTalkTake(await api('POST', '/api/fish/send', { id, drop }));
+    fishTalkTake(await api('POST', '/api/fish/send', { id, drop, seen: now }));
     if (!drop) used('fish:send', { place: 'else' });
   } catch (error) {
-    ftalk.no.set(id, error.message);
+    ftalk.no.set(id, { why: error.message, now: error.body?.now || now });
   }
 
   ftalk.sending = '';

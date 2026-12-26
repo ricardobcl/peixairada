@@ -188,8 +188,9 @@ export function startOver(undo) {
   return null;
 }
 
-/** Your press on what it wrote for a chat: `drop` leaves it unsent. Answers why it did not go, or the chat it is in. */
-export async function sendProposed(id, drop) {
+/** Your press on what it wrote for a chat: `drop` leaves it unsent. Answers why it did not go, or the chat it is in.
+ *  A chat that has gone on since is refused with where it stands `now`; pressed again with that as `seen`, it goes. */
+export async function sendProposed(id, drop, seen) {
   const one = talk().find(message => message.id === id);
   const propose = one?.propose;
 
@@ -205,7 +206,7 @@ export async function sendProposed(id, drop) {
   going.add(id);
 
   try {
-    const done = propose.chat ? await intoChat(propose) : await intoNew(propose);
+    const done = propose.chat ? await intoChat(propose, seen) : await intoNew(propose);
 
     if (done.error) return done;
     propose.end = propose.chat ? 'sent' : 'started';
@@ -217,14 +218,14 @@ export async function sendProposed(id, drop) {
   }
 }
 
-async function intoChat({ chat, at, asked, words }) {
+async function intoChat({ chat, at, asked, words }, seen = { at, asked }) {
   const session = sessions.get(chat);
 
   if (!session) return { error: 'that chat is gone' };
 
-  if ((session.lastReplyAt || null) !== at || (session.lastUserAt || null) !== asked) {
-    return { error: 'the chat went on since: open it first' };
-  }
+  const now = { at: session.lastReplyAt || null, asked: session.lastUserAt || null };
+
+  if (now.at !== seen.at || now.asked !== seen.asked) return { error: 'the chat has gone on since', now };
 
   const no = cannotSay(session) || (await sayTo(session, words)).error;
 

@@ -221,7 +221,40 @@ export default async function (ctx) {
   assert.match(seen.to, /^To “.+”/);
   assert.ok(seen.go === `Send ${seen.to.replace(/^To/, 'to')}`, seen.go);
   await ctx.shot('long');
-  await act('drop', '.fbm:last-child');
+
+  // …its chat gone on since: told so, with the way there, and a second press sends it
+  const last = '.fbm:last-child';
+  const to = ctx.fixture.chats.find(one => one.id === chat);
+
+  appendFileSync(
+    to.file,
+    `${replyLines({ id: to.id, cwd: to.cwd, text: 'One more thing.', at: new Date() })
+      .map(line => JSON.stringify(line))
+      .join('\n')}\n`,
+  );
+
+  await ctx.waitFor(`window.peix.session(${JSON.stringify(chat)}).lastReply?.includes('One more')`, {
+    what: 'the reply',
+    timeout: 15_000,
+  });
+
+  await run(`(log => { log.scrollTop = log.scrollHeight; })(document.querySelector('#fishBox .fblog'))`);
+  await act('send', last);
+  await ctx.waitFor(`document.querySelector('#fishBox .fbp .no')`, { what: 'the refusal' });
+  assert.equal(await text('#fishBox .fbp .no'), 'Not sent: the chat has gone on since');
+  await ctx.settle();
+  await ctx.shot('gone-on');
+  await act('chat', last);
+  assert.equal(await open(), false, 'on your way there');
+  await click('.fishseg');
+  await ctx.waitFor(`document.querySelector('#fishBox .fbp .no')`, { what: 'it, still there' });
+  assert.match(await text(`#fishBox ${last} [data-fb="send"]`), /^Send anyway to “.+”$/);
+  await act('send', last);
+
+  await ctx.waitFor(`/Sent/.test(document.querySelector('#fishBox ${last} .fbacts').textContent)`, {
+    what: 'it sent',
+    timeout: 20_000,
+  });
 
   // ---- an answer with the box shut
   answers({ 'And now?': { say: 'Nothing new.' } });

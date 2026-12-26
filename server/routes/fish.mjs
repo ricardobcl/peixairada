@@ -29,10 +29,10 @@ export async function fishRoutes(req, res, url, path) {
   if (path === '/api/fish/over') return answer(startOver((await jsonBody(req)).undo === true));
 
   if (path === '/api/fish/send') {
-    const { id, drop } = await jsonBody(req);
-    const { error, chat } = await sendProposed(id, drop === true);
+    const { id, drop, seen } = await jsonBody(req);
+    const { error, now, chat } = await sendProposed(id, drop === true, seen || undefined);
 
-    return error ? json(res, 409, { error }) : json(res, 200, { chat, ...talkSaid() });
+    return error ? json(res, 409, { error, now }) : json(res, 200, { chat, ...talkSaid() });
   }
 
   return json(res, 404, { error: 'no such thing' });
