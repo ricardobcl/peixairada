@@ -278,6 +278,12 @@
   background: var(--tool-bg);
   font-weight: 600;
 }
+/* a column no narrower than its longest word, which .text's break-word let shrink to a letter: the table scrolls instead.
+   Not `anywhere`, which shrinks it the same */
+.msg .md :is(th, td) {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
 .md blockquote {
   margin: 10px 0;
   padding: 3px 13px;

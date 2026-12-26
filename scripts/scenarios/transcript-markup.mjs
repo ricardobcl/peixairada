@@ -5,7 +5,8 @@
 // ⌥⌘E's `$('#webBtn').click()`; a `class="vh"` span hid half a command the code box's copy button copied. What this checks:
 // none of that survives md(), in the app's shape (window.webkit's hub stubbed before the page's script, as the shell's is),
 // a click on the transcript and ⌥⌘E post nothing of the reply's, the copy is the text as drawn, links are the web's, mail
-// or a path (`..` resolved), and the markdown still renders — a language's colours, a task list, a table.
+// or a path (`..` resolved), and the markdown still renders — a language's colours, a task list, a table, which scrolls in
+// its own box where it is wider than its pane, no word of it cut in two.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -60,6 +61,13 @@ export default async function (ctx) {
     '```',
   ].join('\n');
 
+  const wide = [
+    '| Repository | Component | Severity | Description | Introduced | Reproduced | Recommendation |',
+    '|---|---|---|---|---|---|---|',
+    '| payments | authentication | critical | Session tokens survive a password reset | September | consistently | Invalidate them |',
+    '| notifications | subscriptions | medium | The retry queue drops messages | November | occasionally | Acknowledge later |',
+  ].join('\n');
+
   const now = Date.now();
 
   const { chats } = makeFixture(ctx.fixture.dir, [
@@ -67,6 +75,7 @@ export default async function (ctx) {
     { cwd, title: 'Hotkey', prompt: 'do it', reply: hot, at: new Date(now - 1000) },
     { cwd, title: 'Paste', prompt: 'how do I install it', reply: paste, at: new Date(now - 2000) },
     { cwd, title: 'Links', prompt: 'where is it', reply: links, at: new Date(now - 3000) },
+    { cwd, title: 'Table', prompt: 'compare them', reply: wide, at: new Date(now - 4000) },
   ]);
 
   const [veilId, hotId, pasteId, linksId] = chats.map(chat => chat.id);
@@ -216,5 +225,38 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.render.boxes, 2, 'a task list keeps its checkboxes');
   ctx.assert.equal(out.render.table, 2, 'a table renders');
+
+  // a table wider than its pane
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 1100,
+    height: 700,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  await ctx.openChat(chats[4].id);
+  await ctx.waitFor(`document.querySelectorAll('#log .md table td').length === 14`, { what: 'the wide table' });
+  await ctx.settle();
+
+  out.wide = await ctx
+    .evaluate(
+      `JSON.stringify((() => {
+        const table = document.querySelector('#log .md table');
+        const cut = [];
+        for (const cell of table.querySelectorAll('th, td')) {
+          for (const word of cell.firstChild.data.matchAll(/\\w+/g)) {
+            const range = document.createRange();
+            range.setStart(cell.firstChild, word.index);
+            range.setEnd(cell.firstChild, word.index + word[0].length);
+            if (new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size > 1) cut.push(word[0]);
+          }
+        }
+        return { cut, scrolls: table.scrollWidth > table.clientWidth, log: document.querySelector('#log').scrollWidth <= document.querySelector('#log').clientWidth };
+      })())`,
+    )
+    .then(JSON.parse);
+
+  await ctx.shot('table');
+  ctx.assert.deepEqual(out.wide, { cut: [], scrolls: true, log: true }, 'whole words, the table scrolled by itself');
   return out;
 }
