@@ -18,9 +18,10 @@ import { treeOf } from './worktrees.mjs';
 // ---- what a chat changed: its folder's diff, for the changes tab (2026-10-10) ------------------------------------------
 // Conductor's and Crystal's review pane, read from git in the chat's folder when the page asks — nothing is polled and
 // nothing is written. Three scopes: `uncommitted` (the working tree, untracked files too, against HEAD), `branch` (the
-// same against where the branch left its base — origin's default branch), and `turn`: the uncommitted diff of the files
-// the chat's last turn edited (`s.turnFiles`, from its Edit / Write tool calls — a file already dirty before the turn
-// shows whole, which a snapshot per prompt would have avoided at the cost of writing objects into the repo).
+// same against where the branch left its base — origin's default branch), and `turn`: the files the chat's last turn
+// edited (`s.turnFiles`, from its Edit / Write tool calls), against the commit the branch was on as the turn began, so what
+// it committed is there too (2026-12-26) — a file already dirty before the turn shows whole, which a snapshot per prompt
+// would have avoided at the cost of writing objects into the repo.
 const CHANGES_MAX = Number(process.env.CHANGES_MAX || 600_000); // the patch's characters the page gets, at most
 
 export const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -567,6 +568,12 @@ export async function changesOf(session, scope = 'uncommitted', statOnly = false
     Object.assign(pr, { url: want.url, headName: refs?.head ?? null, source: 'git' });
     from = pr.from;
     base = pr.base;
+  }
+
+  if (scope === 'turn' && head && session.turnFrom) {
+    const before = await gitOr(root, ['rev-list', '-1', '--first-parent', `--before=${session.turnFrom}`, 'HEAD']);
+
+    if (before !== null) from = before || EMPTY_TREE; // none: a repo begun in that turn
   }
 
   const fixed = !!(pr || one); // between two commits, a PR or one commit; every other scope is a commit and the tree

@@ -284,6 +284,12 @@ function limitNotice(session, words, ts) {
   return true;
 }
 
+/** A turn begun by words, yours or the board's: the files it edits counted from here (the changes tab's `turn`). */
+function beginTurn(session, ts) {
+  session.turnStart = session.turnFrom = ts;
+  session.turnFiles = new Set();
+}
+
 /** Fold one JSONL line into the session. Returns true if the session summary changed. */
 export function fold(session, line) {
   const ts = line.timestamp || null;
@@ -506,8 +512,7 @@ export function fold(session, line) {
         // the board's own words into a chat that waits (2026-12-23): a turn, and no word of yours
         pushEntry(session, { role: 'user', kind: 'text', text: look.words, look: look.why, ts, uuid: line.uuid });
         session.look = { at: ts, why: look.why };
-        session.turnStart = ts;
-        session.turnFiles = new Set();
+        beginTurn(session, ts);
         session.stopped = null;
         session.wrapUp = null;
         setStatus(session, 'working', ts);
@@ -523,8 +528,7 @@ export function fold(session, line) {
         if (session.closing) countYes(session, typed.words);
         session.closing = '';
         session.look = null;
-        session.turnStart = ts;
-        session.turnFiles = new Set();
+        beginTurn(session, ts);
         session.stopped = null;
         session.wrapUp = null;
         setStatus(session, 'working', ts);
@@ -559,8 +563,7 @@ export function fold(session, line) {
       if (orphan) noteSpan(session, 'w', session.turnStart, session.lastActivity); // the turn as far as it went
 
       if (!session.turnStart || session.status !== 'working' || orphan) {
-        session.turnStart = ts;
-        session.turnFiles = new Set();
+        beginTurn(session, ts);
         session.wrapUp = null; // a grace is its turn's: a word typed mid-turn keeps it
       }
 

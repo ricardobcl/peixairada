@@ -454,7 +454,9 @@ function renderChanges(session) {
           ? 'It changed no file'
           : sc === 'pr' || sc === 'branch'
             ? 'nothing different from its base'
-            : 'nothing changed — the tree is clean');
+            : sc === 'turn'
+              ? 'what its last turn edited is as it was before it'
+              : 'nothing changed — the tree is clean');
 
     const rest = data && !data.error && sc === 'turn' ? diffStats.get(session.id)?.files || 0 : 0;
 

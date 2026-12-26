@@ -78,6 +78,7 @@ test('the parsers: numstat, name-status, a patch split by file, an untracked fil
 
 test("a chat's changes in its three scopes, from a real repo", async () => {
   const repo = tmpDir('peix-chg-');
+  let when = new Date(Date.now() - 3600_000).toISOString(); // the commits' time: before the turn
 
   const git = (...args) =>
     execFileSync('git', ['-C', repo, ...args], {
@@ -88,6 +89,7 @@ test("a chat's changes in its three scopes, from a real repo", async () => {
         GIT_AUTHOR_EMAIL: 't@t',
         GIT_COMMITTER_NAME: 't',
         GIT_COMMITTER_EMAIL: 't@t',
+        GIT_COMMITTER_DATE: when,
       },
     }).toString();
 
@@ -168,6 +170,21 @@ test("a chat's changes in its three scopes, from a real repo", async () => {
   const stat = await changesOf(session, 'uncommitted', true);
 
   assert.deepEqual(stat, { root: un.root, branch: 'feature', add: 4, del: 1, files: 2 });
+
+  // committed in the same turn: its diff is still there, against the commit before the turn
+  when = at(15);
+  git('commit', '-qm', 'by the turn', 'src/a.js');
+  when = at(14);
+  git('commit', '-q', '--allow-empty', '-m', 'and another');
+
+  const committed = await changesOf(session, 'turn');
+
+  assert.deepEqual(
+    committed.files.map(file => [file.path, file.add, file.del]),
+    [['src/a.js', 2, 1]],
+  );
+
+  assert.match(committed.patch, /^\+four$/m);
 
   // a new prompt is a new turn: nothing edited in it yet
   fold(session, {
