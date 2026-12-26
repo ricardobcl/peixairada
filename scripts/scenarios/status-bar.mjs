@@ -331,12 +331,15 @@ export default async function (ctx) {
   );
 
   await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
+  await ctx.evaluate(`document.querySelector('#sbAwake').focus()`);
   await ctx.evaluate(`window.__stats = { cpu: 85, mem: { used: 76, total: 100 } }`);
 
   await ctx.waitFor(`document.querySelectorAll('#sbRight .m.q').length === 1`, {
     what: 'CPU past 80 %',
     timeout: 8000,
   });
+
+  ctx.assert.equal(await ctx.evaluate(`document.activeElement.id`), 'sbAwake', 'a new figure leaves the cup its keys');
 
   await ctx.settle();
 

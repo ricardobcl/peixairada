@@ -868,7 +868,11 @@ function renderBar() {
   fishingBar();
   bedLoad();
 
-  setHtml($('#sbRight'), right.join(''));
+  // a segment at a time: a figure every 3 s took the keys, and a press begun, off the buttons beside it (2026-12-26)
+  const machine = right.filter(Boolean);
+
+  setKids($('#sbRight'), machine);
+  $('#sbRight')._drawn = machine.join(''); // what fitBar reads as news
   goatHop();
   drawBarPanel();
   fitBar();
