@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
-import { tmpDir } from '../../lib/testserver.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 
 const dir = realpathSync(tmpDir('peix-openbox-'));
 const repo = join(dir, 'shop');
@@ -71,6 +71,12 @@ export default async function (ctx) {
         if (/named-files/.test(String(url)) && window.__slow) await new Promise(done => setTimeout(done, window.__slow));
         return real(url, opts);
       };`,
+  });
+
+  // a number alone is a PR of the folder's repository, which the server asks git for on a poll of its own
+  await waitFor(async () => (await ctx.server.api('api/sessions')).body.repos[repo], {
+    what: 'the folder’s repository',
+    timeout: 20_000,
   });
 
   await ctx.reload();
