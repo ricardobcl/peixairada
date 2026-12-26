@@ -291,7 +291,13 @@ const pushed = (oid, at = isoAgo(0)) => ({
   },
 });
 
-async function board({ env = {}, prs = { 'acme/widgets#12': reviewed() }, prompt = `review ${PR}`, auto = null } = {}) {
+async function board({
+  env = {},
+  prs = { 'acme/widgets#12': reviewed() },
+  prompt = `review ${PR}`,
+  auto = null,
+  wait = null, // what the state file has of its wait
+} = {}) {
   const dir = tmpDir('peix-waits-');
   const cwd = tmpDir('peix-waits-cwd-');
   const files = { prs: join(dir, 'prs.json'), look: join(dir, 'look') };
@@ -301,8 +307,10 @@ async function board({ env = {}, prs = { 'acme/widgets#12': reviewed() }, prompt
   const gh = value => writeFileSync(files.prs, JSON.stringify(value));
 
   gh(prs);
+  if (wait) writeFileSync(join(dir, 'state.json'), JSON.stringify({ waits: { [chats[0].id]: wait } }));
 
   const srv = await startTestServer({
+    dir,
     claudeDir,
     fake: true,
     env: {
@@ -450,6 +458,63 @@ test('its switch off: the PR calls you as ever; its own words; no backlog', asyn
     assert.ok((await summary()).wait.words, 'kept as its own');
   } finally {
     await srv.stop();
+  }
+});
+
+test('nothing is typed under a question to you, nor past a chat’s looks of the day, nor past Settings’', async () => {
+  const pushes = async ({ gh }, oid) => {
+    await sleep(900); // the PR as it stood when the wait began is read
+    gh({ 'acme/widgets#12': reviewed(pushed(oid)) });
+  };
+
+  const held = ({ until }) =>
+    until('it says why not', session => session.wait?.hold).then(session => session.wait.hold);
+
+  // its last reply is a question
+  const asks = await board();
+
+  try {
+    await asks.until('GitHub said', session => session.prs[0]?.step);
+    asks.say('Read it twice.\n\nShould I delete the old branch too?');
+    await asks.until('it asks', session => session.wait?.asks);
+    await pushes(asks, 'bbb2');
+    await asks.until('the push read', session => session.prs[0].turn?.you);
+    await sleep(1500);
+    assert.equal(asks.prompts().length, 0);
+  } finally {
+    await asks.srv.stop();
+  }
+
+  // eight looks today already
+  const often = await board({ wait: { day: new Date().toISOString().slice(0, 10), count: 8 } });
+
+  try {
+    await often.until('GitHub said', session => session.prs[0]?.step);
+    often.say('Posted: 2 points.');
+    await often.until('it waits', session => session.wait?.sw);
+    await pushes(often, 'bbb2');
+    assert.equal(await held(often), 'it has looked 8 times today');
+    await sleep(900);
+    assert.equal(often.prompts().length, 0);
+  } finally {
+    await often.srv.stop();
+  }
+
+  // Settings' one a day, had
+  const once = await board({ auto: { looks: { perDay: 1 } } });
+
+  try {
+    await once.until('GitHub said', session => session.prs[0]?.step);
+    once.say('Posted: 2 points.');
+    await once.until('it waits', session => session.wait?.sw);
+    await pushes(once, 'bbb2');
+    await once.until('it looked', session => session.wait?.looked && !session.wait.looking && !session.alive);
+    await pushes(once, 'ccc3');
+    assert.equal(await held(once), '1 run today, its own cap');
+    await sleep(900);
+    assert.equal(once.prompts().length, 1);
+  } finally {
+    await once.srv.stop();
   }
 });
 
