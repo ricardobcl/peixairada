@@ -391,6 +391,22 @@ function codeView(tab) {
     return [view.lines.length - 1, Infinity];
   };
 
+  /** The other way: a line, from 0, and the characters before it there, as a place in the page. */
+  const nodeAt = ([line, col]) => {
+    const first = line - (line % FL_CHUNK);
+    const walker = document.createTreeWalker(view.chunks[first / FL_CHUNK].el.lastElementChild, NodeFilter.SHOW_TEXT);
+    const above = view.lines.slice(first, line).reduce((sum, one) => sum + one.length + 1, 0);
+    let left = above + Math.min(col, view.lines[line].length);
+    let node = /** @type {Text} */ (walker.nextNode());
+
+    while (left > node.length) {
+      left -= node.length;
+      node = /** @type {Text} */ (walker.nextNode());
+    }
+
+    return /** @type {const} */ ([node, left]);
+  };
+
   const selected = () => {
     const selection = getSelection();
 
@@ -421,16 +437,40 @@ function codeView(tab) {
   else if (log) body.scrollTop = body.scrollHeight;
   tab.top = null;
 
+  /** The lines picked, where they stand now that `was` is the text before; none once they were edited themselves. */
+  function pickMoved(was) {
+    const { from: first, to: last } = tab.sel;
+    const [now, end] = [first, last].map(line => lineMoved(was, view.lines, line));
+    const same = was.slice(first - 1, last).join('\n') === view.lines.slice(now - 1, end).join('\n');
+
+    tab.sel = same ? { from: now, to: end } : null;
+    return now - first;
+  }
+
   return {
-    /** The text as it is now, the line at the top held where it was. */
+    /** The text as it is now, the line at the top held where it was, and what you picked still picked. */
     update() {
       const stuck = log && ends();
       const was = view.lines;
       const top = lineAt(body.scrollTop);
       const rest = body.scrollTop - topOf(top);
+      const { anchorNode, anchorOffset, focusNode, focusOffset } = getSelection();
 
-      if (tab.sel) tab.sel = null; // other lines by now
+      const words =
+        tab.sel && picking() && code.contains(focusNode)
+          ? [spotOf(anchorNode, anchorOffset), spotOf(focusNode, focusOffset)]
+          : null;
+
       lay();
+      const by = tab.sel ? pickMoved(was) : 0;
+
+      if (words && tab.sel && !picking()) {
+        const [[base, from], [end, to]] = words.map(([line, col]) =>
+          nodeAt([Math.min(line + by, view.lines.length - 1), col]),
+        ); // their stretch was drawn anew
+
+        getSelection().setBaseAndExtent(base, from, end, to);
+      }
 
       if (stuck) body.scrollTop = body.scrollHeight;
       else body.scrollTop = topOf(lineMoved(was, view.lines, top)) + rest;

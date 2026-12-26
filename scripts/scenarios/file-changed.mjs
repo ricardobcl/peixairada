@@ -1,6 +1,7 @@
 // What a file's tab marks as changed since your last word (js/file/tabs.js, server/before.mjs): the edits made before it
 // was opened, as when you press the path in the reply; those made while another chat was in front; those that came with
-// your word in one look.
+// your word in one look. And the lines you picked in it, by their numbers or their words, go on being those lines while
+// Claude edits elsewhere in the file, till it edits them.
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -101,5 +102,59 @@ export default async function (ctx) {
   lines[199] = 'Claude(200);';
   save();
   await has(`/1 changed/.test(view.querySelector('.fvhead').textContent)`, 'the one since the last word');
-  return { ok: true };
+
+  // ---- lines picked by their numbers, then two put in above them
+  const spot = await ctx.evaluate(
+    `(r => ({ x: r.left + 24, y: r.top + 100 }))(${view}.querySelector('.fvbody').getBoundingClientRect())`,
+  );
+
+  for (const [type, down] of [
+    ['mousePressed', spot.y],
+    ['mouseMoved', spot.y + 36],
+    ['mouseReleased', spot.y + 36],
+  ]) {
+    await ctx.send('Input.dispatchMouseEvent', { type, x: spot.x, y: down, button: 'left', buttons: 1, clickCount: 1 });
+  }
+
+  /** What the bar says is picked: [first line, last line]. */
+  const picked = () =>
+    ctx.evaluate(
+      `[...${view}.querySelectorAll('.fvhead .tbs > *')].map(part => /^lines? (\\d+)(?:–(\\d+))?$/.exec(part.textContent)).find(Boolean)?.slice(1).filter(Boolean).map(Number)`,
+    );
+
+  await has(`/lines \\d+–\\d+/.test(view.querySelector('.fvhead').textContent)`, 'three lines picked');
+  const [from, to] = await picked();
+
+  ctx.assert.equal(to - from, 2);
+  lines.unshift('// one more', '// and one');
+  save();
+  await has(`view.textContent.includes('// and one')`, 'the lines put in');
+  ctx.assert.deepEqual(await picked(), [from + 2, to + 2], 'the same lines, by their new numbers');
+
+  // ---- words selected, then an edit above them
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await ctx.send('Input.dispatchMouseEvent', {
+      ...{ type, x: spot.x + 50, y: spot.y, button: 'left', buttons: 1 },
+      clickCount: 2,
+    });
+  }
+
+  const chosen = () => ctx.evaluate(`getSelection().toString()`);
+  const words = await chosen();
+  const [line] = await picked();
+
+  ctx.assert.ok(words && line, 'a word, and its line');
+  lines.unshift('// a third');
+  save();
+  await has(`view.textContent.includes('// a third')`, 'the line put in');
+  ctx.assert.deepEqual([await chosen(), await picked()], [words, [line + 1]], 'the same words, on their line');
+  await ctx.settle();
+  await ctx.shot('still-picked');
+
+  // ---- and Claude edits that line
+  lines[line] = 'Claude(again);';
+  save();
+  await has(`view.textContent.includes('Claude(again)')`, 'the line edited');
+  ctx.assert.ok(!(await picked()), 'picked no more');
+  return { from, to, words, line };
 }
