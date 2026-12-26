@@ -337,6 +337,11 @@ function hotClose() {
     return true;
   }
 
+  if (fishy.open && fishBox.contains(document.activeElement)) {
+    fishShut();
+    return true;
+  } // the fish's box, the keys in it: it goes, never the tab or the window behind it
+
   if (closePlace()) return true;
 
   const session = state.sessions.get(state.current);

@@ -134,6 +134,10 @@ export default async function (ctx) {
   assert.equal(await focus(), 'fhit');
   await click('.fishseg');
   assert.equal(await run(`document.querySelector('#fishAsk').value`), 'half a word');
+  await run(`document.querySelector('#fishAsk').focus()`);
+  assert.equal(await run(`window.peixKey('KeyW', 'cmd')`), true, '⌘W in it is the box’s, not the window’s');
+  assert.equal(await open(), false, 'and shuts it');
+  await click('.fishseg');
   await run(`document.querySelector('#fishAsk').value = ''`);
   await act('shut');
   assert.equal(await open(), false, 'its ×');
