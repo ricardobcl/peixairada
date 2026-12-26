@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -101,7 +101,8 @@ async function loneHolder(script, { env = {}, cols = 80, rows = 24 } = {}) {
     end: async () => {
       sock.end();
       holder.kill('SIGTERM');
-      if (holder.exitCode === null) await new Promise(resolve => holder.on('exit', resolve));
+      if (holder.exitCode === null && !holder.signalCode) await new Promise(resolve => holder.on('exit', resolve));
+      return holder.signalCode;
     },
   };
 }
@@ -215,4 +216,11 @@ test('⌃C ends a program that does not read, however much was typed at it, and 
   } finally {
     await lone.end();
   }
+});
+
+test("an ended drawer's holder goes by a signal, its files gone: Node's own exit can hang for good", async () => {
+  const lone = await loneHolder('sleep 30');
+
+  assert.equal(await lone.end(), 'SIGKILL');
+  assert.deepEqual(readdirSync(lone.dir), ['zdot'], 'its spec and its socket gone');
 });
