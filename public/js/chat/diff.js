@@ -292,6 +292,19 @@ function goToFile(path) {
   drawNear();
 }
 
+/** The lines of a file of the diff that `range` has, each with the part of its code it has: whole where none is drawn. */
+const linesIn = (file, range) =>
+  file.blocks
+    .filter(block => range.intersectsNode(block.el))
+    .flatMap(block =>
+      file.lines.slice(block.from, block.from + DIFF_BLOCK).flatMap(line => {
+        if (block.bare) return [{ line, text: line.text }];
+        const code = diffRow(line).querySelector('code');
+
+        return range.intersectsNode(code) ? [{ line, text: partIn(range, code) }] : [];
+      }),
+    );
+
 /** What is selected, when part of it is not drawn: the page would copy the lines it has, without a word on the rest. */
 $('#chg').addEventListener('copy', event => {
   const picked = getSelection();
@@ -310,19 +323,7 @@ $('#chg').addEventListener('copy', event => {
 
   for (const file of changes.files) {
     if (range.intersectsNode(file.sec.querySelector('.fh .fp'))) out.push(file.path);
-
-    for (const block of file.blocks) {
-      if (!range.intersectsNode(block.el)) continue;
-
-      for (const line of file.lines.slice(block.from, block.from + DIFF_BLOCK)) {
-        if (block.bare) out.push(line.text);
-        else {
-          const code = diffRow(line).querySelector('code');
-
-          if (range.intersectsNode(code)) out.push(partIn(range, code));
-        }
-      }
-    }
+    out.push(...linesIn(file, range).map(({ text }) => text));
   }
 
   event.clipboardData.setData('text/plain', out.join('\n'));

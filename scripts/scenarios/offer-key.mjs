@@ -361,11 +361,11 @@ export default async function (ctx) {
   await says('What you selected is no query or command');
   await ctx.evaluate(`document.querySelector('.note').remove()`);
 
-  // a covered file: nothing of it, so the reply's own, over the draft no more than before
+  // a covered file: nothing of it, and never the reply's own for it
   await openFile('.env', '.fvsay');
   await ctx.evaluate(`getSelection().selectAllChildren(${view}.querySelector('.fvsay'))`);
   await press();
-  await draftSaid('the reply’s own, of a covered file');
+  await says('What you selected is no query or command');
   ctx.assert.equal(await ctx.evaluate(`window.pressed.length`), 9);
 
   return out;

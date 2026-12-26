@@ -309,7 +309,7 @@ place; run as it is, it is a wrong name, never a file read or written. A command
 prompt, not sent, and never after a draft of yours. One with characters that don't show is shown whole first, each marked.
 
 **⌥⌘⏎** takes what you have selected, in the transcript, in Claude's terminal for as long as it is lit, or in a file's
-tab while you are in it; with nothing selected, the last reply's query or command. A command goes into the zsh, a query to the plugin that takes one. When the
+tab, the changes or a zsh while you are in it; with nothing selected, the last reply's query or command. A command goes into the zsh, a query to the plugin that takes one. When the
 reply has several, a short list, a digit or ⏎ to pick. It never runs anything and never sends what you are typing. The
 same queries and commands are at the top of ＋, a row each with its first line, for when the reply has scrolled away.
 

@@ -260,18 +260,30 @@ function onlyNotes(kind, { text, at, whole }) {
   return !bare.slice(at, at + text.length).trim();
 }
 
+/** A block of what was selected beside the chat: no message it is of, no words before it. */
+const besideBlock = (session, kind, lang, text) => ({
+  ...{ id: `${session.id}:selection`, kind, lang, text },
+  ...{ at: null, before: '', from: 'selection' },
+});
+
+/** The words a range has of anything drawn, as a block. */
+function wordsBlock(session, range) {
+  const within = range.commonAncestorContainer;
+  const holder = /** @type {Element} */ (within.nodeType === Node.ELEMENT_NODE ? within : within.parentElement);
+  const pre = holder.closest('pre');
+  const text = pre ? range.toString() : plainWords(range.cloneContents());
+  const lang = pre?.dataset.lang || '';
+
+  return besideBlock(session, blockKind(text, lang, !!holder.closest('pre, code')), lang, text);
+}
+
 /** What is selected in the file's tab that has the keys, as a block: its text to the character, or the words of a view that
- *  draws it, a document's. Null with nothing selected there, and for a file that is covered. */
+ *  draws it, a document's, or of a cover. Null with nothing selected there. */
 function fileBlock(session) {
   const tab = [...(fileTabs.get(session.id)?.values() || [])].find(one => one.box?.contains(document.activeElement));
 
-  if (!tab?.file || tab.file.kind === 'covered') return null;
+  if (!tab?.file) return null;
   const range = fileRange(tab);
-
-  const block = (kind, lang, text) => ({
-    ...{ id: `${session.id}:selection`, kind, lang, text },
-    ...{ at: null, before: '', from: 'selection' },
-  });
 
   if (tab.view?.picked) {
     const picked = tab.view.picked(range);
@@ -280,26 +292,49 @@ function fileBlock(session) {
     const lang = fileLang(tab.path, tab.text) || '';
     const kind = blockKind(picked.text, lang);
 
-    return block(onlyNotes(kind, picked) ? 'other' : kind, lang, picked.text);
+    return besideBlock(session, onlyNotes(kind, picked) ? 'other' : kind, lang, picked.text);
   }
 
-  if (!range) return null;
-  const within = range.commonAncestorContainer;
-  const holder = /** @type {Element} */ (within.nodeType === Node.ELEMENT_NODE ? within : within.parentElement);
-  const pre = holder.closest('pre');
-  const text = pre ? range.toString() : plainWords(range.cloneContents());
-  const lang = pre?.dataset.lang || '';
-
-  return block(blockKind(text, lang, !!holder.closest('pre, code')), lang, text);
+  return range && wordsBlock(session, range);
 }
 
-/** What is selected in the open chat, as a block: in the file's tab that has the keys, else in its transcript, or in Claude's terminal over it; null when nothing is.
+const QUOTES_COMMANDS = /^(?:markdown|json|yaml)$/; // a README, a package's scripts, a workflow: known by what it says
+
+/** What is selected in the changes, a zsh or another tab the board draws, the one that has the keys: the diff's code, with
+ *  no number and no + or −. Null with nothing selected there. */
+function drawnBlock(session) {
+  const on = document.activeElement;
+  const zsh = terms.find(tm => tm.kind === 'shell' && tm.id && $(tm.el.body).contains(on));
+
+  if (zsh) {
+    const text = zsh.xt.getSelection();
+
+    return text.trim() ? besideBlock(session, blockKind(text), '', text) : null;
+  }
+
+  const box = on?.closest(DRAWN);
+  const selection = getSelection();
+
+  if (!box || box.matches('.fview') || !selection.rangeCount || selection.isCollapsed) return null;
+  if (!box.contains(selection.anchorNode)) return null;
+  const range = selection.getRangeAt(0);
+  const files = box.id === 'chg' ? changes.files.map(file => ({ file, had: linesIn(file, range) })) : [];
+  const lines = files.flatMap(({ had }) => had).filter(({ line }) => line.t !== 'hunk' && line.t !== 'meta');
+
+  if (!lines.length) return wordsBlock(session, range); // a commit's message, a file's name
+  const text = lines.map(line => line.text).join('\n');
+  const lang = files.find(({ had }) => had.length).file.lang || '';
+
+  return besideBlock(session, blockKind(text, QUOTES_COMMANDS.test(lang) ? '' : lang), lang, text);
+}
+
+/** What is selected in the open chat, as a block: in the tab beside it that has the keys, else in its transcript, or in Claude's terminal over it; null when nothing is.
  *  Throws, in words, when it cannot be told whole: rows of the terminal the transcript has nowhere, whose lines may end
  *  elsewhere than the screen's. */
 function selectedBlock(session) {
-  const inFile = fileBlock(session);
+  const beside = fileBlock(session) || drawnBlock(session);
 
-  if (inFile) return inFile;
+  if (beside) return beside;
   const log = $('#log');
 
   if (log.dataset.sid !== session.id) return null;
