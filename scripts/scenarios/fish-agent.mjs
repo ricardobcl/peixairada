@@ -260,6 +260,22 @@ export default async function (ctx) {
     timeout: 20_000,
   });
 
+  // …and one that begins as a command does is not sent from here, only copied
+  answers({ 'Clean it': { say: 'It would be this.', propose: { to: 'c1', words: '!rm -r build' } } });
+  await ask('Clean it');
+  await answered('It would be this.');
+  assert.match(await text(`#fishBox ${last} .no`), /^It begins with “!”/);
+
+  assert.deepEqual(
+    JSON.parse(
+      await run(`JSON.stringify([...document.querySelectorAll('#fishBox ${last} .btn')].map(btn => btn.textContent))`),
+    ),
+    ['Copy it', 'Drop it'],
+  );
+
+  await ctx.settle();
+  await ctx.shot('command');
+
   // ---- a button to what the bar opens: it stays up past the press that opened it
   answers({ 'How much is spent?': { say: 'The usage says.', show: 'g5' } });
   await ask('How much is spent?');
@@ -289,7 +305,7 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'the talk gone' });
   assert.equal(await text('#fishOver'), 'Undo');
   await act('over');
-  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 10`, { what: 'the talk back' });
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 12`, { what: 'the talk back' });
   await act('over');
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'gone again' });
 

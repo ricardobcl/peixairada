@@ -164,6 +164,11 @@ const FISH_ACTS = {
   over: () => fishOver(),
   send: (row, button) => void fishPropose(row.dataset.msg, false, button),
   drop: (row, button) => void fishPropose(row.dataset.msg, true, button),
+  copy(row, button) {
+    copyText(ftalk.said.find(one => one.id === row.dataset.msg)?.propose.words || '').then(ok =>
+      note(button, ok ? 'Copied' : 'Could not copy it', !ok),
+    );
+  },
 };
 
 fishBox.addEventListener('click', event => {

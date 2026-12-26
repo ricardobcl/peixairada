@@ -9,7 +9,7 @@ const GIVE_MAX = 20_000; // characters: past them a file's path serves Claude be
 // is left alone, one of them at a time: a run of them after a picture is hidden like any other.
 const UNSEEN = /(?![\n\t])[\p{Cc}\p{Default_Ignorable_Code_Point}\u2028\u2029\ufff9-\ufffb]/gu;
 const PICTURE_END = /\p{Extended_Pictographic}$/u;
-const JOINED_END = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f]$/u;
+const JOINED_END = /(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\ufe0f)$/u; // as a class before `$`, Node 26 misses the pictures
 
 /** A character's code, as it is written out and marked. */
 const unseenCode = char => `U+${char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;

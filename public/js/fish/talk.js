@@ -84,7 +84,13 @@ function fishProposeHtml({ id, propose }) {
 
   const path = propose.cwd || state.sessions.get(propose.chat)?.cwd || '';
   const end = { sent: 'Sent', started: 'Started', dropped: 'Dropped' }[propose.end];
-  const no = ftalk.no.get(id);
+  const command = !end && /^[!/]/.test(propose.words); // the server's isCommand: it would run, so it is yours to type
+
+  const no = command ? null : ftalk.no.get(id);
+
+  const why = command
+    ? `It begins with “${propose.words[0]}”, so Claude Code would run it as a command: that is yours to type`
+    : no && `Not sent: ${no.why}`;
 
   const go = propose.chat
     ? `Send ${no?.now ? 'anyway ' : ''}to “${esc(propose.name)}”`
@@ -98,9 +104,9 @@ function fishProposeHtml({ id, propose }) {
     ? `<span>${end}</span>${open}`
     : ftalk.sending === id
       ? '<span>On its way…</span>'
-      : `${open}${fishBtn('send', go, ' main')}${fishBtn('drop', 'Drop it')}`;
+      : `${open}${command ? fishBtn('copy', 'Copy it') : fishBtn('send', go, ' main')}${fishBtn('drop', 'Drop it')}`;
 
-  return `<div class="fbp"><b title="${esc(path)}">${to}</b><p>${esc(propose.words)}</p>${no ? `<p class="no" role="alert">Not sent: ${esc(no.why)}</p>` : ''}<div class="fbacts">${acts}</div></div>`;
+  return `<div class="fbp"><b title="${esc(path)}">${to}</b><p>${esc(propose.words)}</p>${why ? `<p class="no" role="alert">${esc(why)}</p>` : ''}<div class="fbacts">${acts}</div></div>`;
 }
 
 /** A message taller than the talk is read from its top: whom its words go to is said there. */

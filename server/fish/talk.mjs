@@ -14,7 +14,7 @@ import { sessions } from '../state.mjs';
 import { cannotSay, sayTo } from '../terminals/say.mjs';
 import { spawnTerm } from '../terminals/spawn.mjs';
 import { planUsage } from '../usage.mjs';
-import { answerOf, askWords, boardWords, folderNames, onList, SCHEMA } from './brief.mjs';
+import { answerOf, askWords, boardWords, folderNames, isCommand, onList, SCHEMA } from './brief.mjs';
 import { tell } from './waits.mjs';
 
 const TALK = 'fish:talk';
@@ -208,6 +208,7 @@ export async function sendProposed(id, drop, seen) {
     return { chat: null };
   }
 
+  if (isCommand(propose.words)) return { error: 'Claude Code would run it as a command' };
   going.add(id);
 
   try {

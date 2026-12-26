@@ -4,6 +4,7 @@
 // Who waits on you is counted as the board counts it: a muted, a snoozed or a put-away one waits on nobody.
 // Each thing goes by a short name of ours (`c3`, `p2`, `s14`), and an answer may point only at one it was given.
 import { atWork, waits } from '../prs/rows.mjs';
+import { typable, unseenEach, unseenOut } from '../terminals/typable.mjs';
 
 const CHATS = 40;
 const PRS = 30;
@@ -30,7 +31,11 @@ export const SCHEMA = {
       description: 'Only when asked to have something done: the words a Claude Code chat would be given',
       properties: {
         to: { type: 'string', description: 'A chat’s id; or, for a new chat, the id of its folder, or “new” for none' },
-        words: { type: 'string', description: 'The whole message, as the user would write it to Claude' },
+        words: {
+          type: 'string',
+          description:
+            'The whole message, as the user would write it to Claude. Never beginning with “!” or “/”: that would be a command, which is not sent from here',
+        },
       },
     },
   },
@@ -59,10 +64,8 @@ const span = ms => {
 
 const age = (at, now) => span(now - Date.parse(at));
 
-const line = words =>
-  String(words ?? '')
-    .replace(/\s+/g, ' ')
-    .trim();
+/** A name or a title, which others may have written: on one line, and nothing in it that doesn't show. */
+const line = words => unseenEach(String(words ?? '').replace(/\s+/g, ' '), () => '').trim();
 
 /** A chat's state in the words its card has. */
 function stateOf(chat, now) {
@@ -260,10 +263,11 @@ export const askWords = (board, said, text) =>
     .filter(Boolean)
     .join('\n\n---\n\n');
 
-const plain = words =>
-  String(words ?? '')
-    .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '')
-    .trim();
+const plain = words => typable(words).trim();
+
+/** Words Claude Code would take as a command, a shell's or its own: never sent from here (sendProposed; the page's copy,
+ *  fishProposeHtml, has no button for it). */
+export const isCommand = words => /^[!/]/.test(words);
 
 /** An answer held to what the board gave: what it says, the thing it shows, the words it would have you send. */
 export function answerOf(answer, things) {
@@ -271,7 +275,7 @@ export function answerOf(answer, things) {
 
   if (!text) throw new Error('it said nothing');
   const shown = things.get(answer.show);
-  const words = plain(answer.propose?.words).slice(0, WORDS_MAX);
+  const words = plain(unseenOut(answer.propose?.words)).slice(0, WORDS_MAX); // what is shown is all that is sent
   const to = things.get(answer.propose?.to);
 
   const propose =

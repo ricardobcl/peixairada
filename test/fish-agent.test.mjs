@@ -12,6 +12,7 @@ import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 import { answerOf, askWords, boardWords, folderNames, onList } from '../server/fish/brief.mjs';
 import { cleanFish, waitedOn, workedMs } from '../server/fish/model.mjs';
+import { unseenOut } from '../server/terminals/typable.mjs';
 
 const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute).getTime(); // the 5th is a Monday
 const HOUR = 3600_000;
@@ -214,6 +215,31 @@ test('a chat the list does not show is not told of', () => {
   assert.equal(onList({ alive: true, entrypoint: 'claude-vscode' }, now), false);
 });
 
+test('what does not show: the server writes it out as the page does, and a title told to Claude has none', () => {
+  const give = readFileSync(new URL('../public/js/chat/give.js', import.meta.url), 'utf8');
+
+  const pageOut = new Function(
+    `${give.slice(give.indexOf('const UNSEEN ='), give.indexOf('/** @type {{ id: string, settle'))}; return unseenOut;`,
+  )();
+
+  for (const text of [
+    'plain\r\nlines\rand\ttabs',
+    'a\u202eb\u2066c\u200fd\u061ce',
+    'tags \u{e0063}\u{e007f}, \u200b\ufeff\u00ad\u2028\ufff9',
+    '👩‍💻 ❤️ 1️⃣ 👍🏽 x\u200dy ❤️\ufe0f 👩‍\u200d💻',
+    '\x00\x1b[31m\x7f\x9b',
+  ]) {
+    assert.equal(unseenOut(text), pageOut(text).text, JSON.stringify(text));
+  }
+
+  const { text } = boardWords(
+    board({ chats: [chat('one', { title: 'Tidy\u{e0072}\u{e0075}\u202e\r\nup 👩‍💻' })] }),
+    at(5, 10),
+  );
+
+  assert.match(text, /“Tidy up 👩‍💻”/);
+});
+
 test('two folders of one name are told apart, by no more than it takes', () => {
   assert.deepEqual(
     [...folderNames(['/code/wallet', '/code/mono/apps/wallet', '/code/widgets', '/code/widgets', '/x/apps/wallet'])],
@@ -245,8 +271,15 @@ test('an answer points only at what it was given, and its words are plain', () =
     where: 'widgets',
     at: chat('one').lastReplyAt,
     asked: chat('one').lastUserAt,
-    words: 'go[A on\nnow',
+    words: 'go⟨U+001B⟩[A on\nnow',
   });
+
+  assert.equal(
+    answerOf({ say: 'So?', propose: { to: 'c1', words: ' Look\u{e0072}\u{e006d}\u200b at \u202eit\t👩‍💻 ❤️ ' } }, things)
+      .propose.words,
+    'Look⟨U+E0072⟩⟨U+E006D⟩⟨U+200B⟩ at ⟨U+202E⟩it  👩‍💻 ❤️',
+    'what does not show is written out: what is read is what goes',
+  );
 
   assert.deepEqual(answerOf({ say: 'So?', propose: { to: 'f1', words: 'go' } }, things).propose, {
     cwd: '/code/widgets',
@@ -366,6 +399,7 @@ test('the server: off, nothing; its waits said once; a question at a time; words
     // a question at a time, and what an answer is about by the board's own id
     answers({
       'Do it': { say: 'Shall I?', propose: { to: 'c1', words: 'Tidy it again' } },
+      'Run it': { say: 'Like this.', propose: { to: 'c1', words: ' !rm -r build' } },
       'Who is it?': { say: 'The staging one.', show: 'c1' },
     });
 
@@ -404,6 +438,14 @@ test('the server: off, nothing; its waits said once; a question at a time; words
         { what: `the reply “${text}”` },
       );
     };
+
+    // …never as a command of Claude Code's: that would run
+    await send('api/fish/ask', { text: 'Run it' });
+    const command = (await settled()).said.at(-1);
+
+    assert.equal(command.propose.words, '!rm -r build');
+    assert.match((await send('api/fish/send', { id: command.id })).error, /command/);
+    assert.equal(await spawned(), 0);
 
     // …nor into a chat that has gone on since: told where it stands, a second press sends them to it as it stood then
     await send('api/fish/ask', { text: 'Do it' });
