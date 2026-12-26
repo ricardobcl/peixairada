@@ -258,6 +258,11 @@
 #fishBox .fbp > p {
   margin: 2px 0 8px;
 }
+#fishBox .fbp .main {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #fishBox .fbp > p.no {
   color: var(--needs);
 }

@@ -202,6 +202,27 @@ export default async function (ctx) {
   assert.match(await text('#fishBox .fbp'), /Started/);
   assert.equal(await run(`window.peix.state().current`), chat, 'nothing taken from under you');
 
+  // …one longer than the talk is read from its top, and its button names the chat it goes to
+  const long = Array.from({ length: 30 }, (_, line) => `Line ${line + 1} of what to look at.`).join('\n');
+
+  answers({ 'At length': { say: 'All of this.', propose: { to: 'c1', words: long } } });
+  await ask('At length');
+  await answered('All of this.');
+  await ctx.settle();
+
+  const seen = JSON.parse(
+    await run(
+      `JSON.stringify((log => { const card = [...log.querySelectorAll('.fbp')].at(-1), top = log.getBoundingClientRect().top; return { taller: card.offsetHeight > log.clientHeight, head: card.querySelector('b').getBoundingClientRect().top - top, to: card.querySelector('b').textContent, go: card.querySelector('[data-fb="send"]').textContent }; })(document.querySelector('#fishBox .fblog')))`,
+    ),
+  );
+
+  assert.ok(seen.taller, 'longer than the talk');
+  assert.ok(seen.head >= 0, `where it goes is in sight: ${seen.head}`);
+  assert.match(seen.to, /^To “.+”/);
+  assert.ok(seen.go === `Send ${seen.to.replace(/^To/, 'to')}`, seen.go);
+  await ctx.shot('long');
+  await act('drop', '.fbm:last-child');
+
   // ---- an answer with the box shut
   answers({ 'And now?': { say: 'Nothing new.' } });
   await ask('And now?');
@@ -221,7 +242,7 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'the talk gone' });
   assert.equal(await text('#fishOver'), 'Undo');
   await act('over');
-  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 6`, { what: 'the talk back' });
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 8`, { what: 'the talk back' });
   await act('over');
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'gone again' });
 

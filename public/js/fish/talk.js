@@ -78,6 +78,10 @@ function fishProposeHtml({ id, propose }) {
       ? `To “${esc(propose.name)}”`
       : `A new chat${propose.name ? ` in ${esc(propose.name)}` : ', in no folder'}`;
 
+  const go = propose.chat
+    ? `Send to “${esc(propose.name)}”`
+    : `Start it${propose.name ? ` in ${esc(propose.name)}` : ''}`;
+
   const end = { sent: 'Sent', started: 'Started', dropped: 'Dropped' }[propose.end];
   const no = ftalk.no.get(id);
 
@@ -90,9 +94,16 @@ function fishProposeHtml({ id, propose }) {
     ? `<span>${end}</span>${open}`
     : ftalk.sending === id
       ? '<span>On its way…</span>'
-      : `${fishBtn('send', propose.chat ? 'Send it' : 'Start it', ' main')}${fishBtn('drop', 'Drop it')}`;
+      : `${fishBtn('send', go, ' main')}${fishBtn('drop', 'Drop it')}`;
 
   return `<div class="fbp"><b>${to}</b><p>${esc(propose.words)}</p>${no ? `<p class="no" role="alert">Not sent: ${esc(no)}</p>` : ''}<div class="fbacts">${acts}</div></div>`;
+}
+
+/** A message taller than the talk is read from its top: whom its words go to is said there. */
+function fishFromTop(log) {
+  const above = log.getBoundingClientRect().top + 12 - log.lastElementChild.getBoundingClientRect().top;
+
+  if (above > 0) log.scrollTop -= above;
 }
 
 function fishTalkDraw() {
@@ -100,12 +111,13 @@ function fishTalkDraw() {
   const asking = fishAsking();
   const rows = ftalk.said.map(fishMsgHtml);
   const down = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  const more = rows.length + Number(asking) !== log.children.length;
+  const more = log.lastElementChild?.dataset.msg !== (asking ? undefined : ftalk.said.at(-1)?.id); // *Thinking…* has none
 
   if (asking) rows.push('<div class="fbm fish wait"><p>Thinking…</p></div>');
   setKids(log, rows);
   log.hidden = !rows.length;
   if (down || more) log.scrollTop = log.scrollHeight;
+  if (more && rows.length) fishFromTop(log);
 
   const over = $('#fishOver');
 

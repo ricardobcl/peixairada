@@ -524,7 +524,7 @@ you were writing stays.
   of the plan is gone. When its answer is about one thing, a button opens that; if it is a chat whose card is in sight,
   the fish swims to it and the card lights up.
 - **It can write a message for you**, to a chat or to start a new one. You see the words and where they go, and nothing
-  goes until you press **Send it** or **Start it**.
+  goes until you press **Send to** the chat it names, or **Start it**.
 - **One talk, which stays**, over days and restarts. *Start over* empties it, with ten seconds to undo. When an answer
   comes with the box away, the bar says so.
 - **It says who waits for your review**, once each, after two working hours (Monday to Friday, 09:30 to 18:30): one line
