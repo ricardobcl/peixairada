@@ -26,7 +26,8 @@ import { execFileP, PKG, ROOT, STATE_FILE } from './env.mjs';
 import { canRun, findBin } from './bins.mjs';
 import { CLAUDE_DO } from './loops/model.mjs';
 import { allRuns } from './loops/store.mjs';
-import { leftOutBy } from './plugins.mjs';
+import { pluginAtWork } from './plugin-auto.mjs';
+import { leftOutBy, plugins } from './plugins.mjs';
 import { pidAlive } from './registry.mjs';
 import { boardConfig, tildePath } from './setup.mjs';
 import { broadcast } from './sse.mjs';
@@ -636,12 +637,16 @@ function whyNot(asked, apply) {
   return null;
 }
 
-/** What a restart would cut short, in words, or null: a loop's command or claude, which ends with this server. A goal's
- *  round does not — the next server takes it up (adoptRound). An update nobody asked for waits for it. */
-function atWork() {
+/** What a restart would cut short, in words, or null: a loop's command or claude, which ends with this server — a goal's
+ *  round does not, the next server takes it up (adoptRound) —, and what a plugin is at; a run of one's in a tab has a
+ *  holder of its own. An update nobody asked for waits for it, however long: *update now* does not. */
+async function atWork() {
   const run = allRuns().find(one => !one.end && (one.do === 'shell' || CLAUDE_DO.has(one.do)));
 
-  return run ? `the loop “${run.name}” is running` : null;
+  if (run) return `the loop “${run.name}” is running`;
+  const plugin = await pluginAtWork(plugins.filter(candidate => candidate.child));
+
+  return plugin && `the plugin ${plugin}`;
 }
 
 /** Why the app is not to be rebuilt now, or null (2026-10-14) — pure. `pull`: a pull taken now or once the board rests
@@ -716,7 +721,7 @@ export async function checkUpdate({ asked = false, apply = false } = {}) {
     upd.checkedAt = new Date().toISOString();
     upd.app = upd.checkout ? await readApp() : null;
     upd.why = whyNot(asked, apply);
-    upd.waits = upd.why || asked || apply ? null : atWork();
+    upd.waits = upd.why || asked || apply ? null : await atWork();
 
     if (upd.waits) {
       upd.why = 'busy';

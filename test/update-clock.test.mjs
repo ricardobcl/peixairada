@@ -1,9 +1,10 @@
 // The board's own update (2026-10-12) by the clock: switched on, a commit is looked at every UPDATE_EVERY_MS and taken
-// once nothing has been done on the board for UPDATE_QUIET_MS — and the app, behind a commit made here, rebuilt the
-// same way. The project is test/update-project.mjs's; the pull asked for is test/update.test.mjs.
+// once nothing has been done on the board for UPDATE_QUIET_MS and nothing is at work that a restart would end — and the
+// app, behind a commit made here, rebuilt the same way. The project is test/update-project.mjs's; the pull asked for is
+// test/update.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { PAGE, project } from './update-project.mjs';
@@ -165,6 +166,62 @@ test(
     } finally {
       open = false;
       await page;
+      await srv.stop();
+    }
+  },
+);
+
+test(
+  'on its own, it waits for what a plugin is at: a call it has not answered, a process of its own',
+  { timeout: 90_000 },
+  async () => {
+    const testProject = project();
+    const dir = tmpDir('peix-');
+    const plugin = join(dir, 'tools');
+
+    mkdirSync(plugin);
+    writeFileSync(join(plugin, 'plugin.json'), JSON.stringify({ name: 'tools', api: 8, server: 'server.mjs' }));
+
+    writeFileSync(
+      join(plugin, 'server.mjs'),
+      `import { spawn } from 'node:child_process';
+let child = null, held = null;
+export const start = ctx => ctx.route(async req => {
+  if (req.path === '/hold') await new Promise(done => { held = done; });
+  if (req.path === '/build') child = spawn('sleep', ['60'], { stdio: 'ignore' });
+  if (req.path === '/free') held();
+  if (req.path === '/built') child.kill();
+  return { body: { done: true } };
+});
+`,
+    );
+
+    writeFileSync(join(dir, 'state.json'), JSON.stringify({ selfUpdate: true }));
+    writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugin] }));
+
+    const srv = await startTestServer({
+      dir,
+      env: { ...testProject.env, UPDATE_EVERY_MS: '400', UPDATE_QUIET_MS: '500' },
+    });
+
+    const waits = said =>
+      waitFor(async () => (await srv.api('api/update')).body.waits === said, { timeout: 25_000, what: said });
+
+    try {
+      const from = testProject.head();
+      const held = srv.api('api/x/tools/hold');
+
+      const to = testProject.push({ 'public/index.html': `${PAGE}<!-- a -->\n` });
+
+      await waits('the plugin tools is in use');
+      await srv.api('api/x/tools/build');
+      await srv.api('api/x/tools/free');
+      assert.deepEqual((await held).body, { done: true }, 'answered, not cut');
+      await waits('the plugin tools is running sleep');
+      assert.equal(testProject.head(), from);
+      await srv.api('api/x/tools/built');
+      await waitFor(() => testProject.head() === to, { timeout: 25_000, what: 'taken once it was at nothing' });
+    } finally {
       await srv.stop();
     }
   },

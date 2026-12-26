@@ -41,6 +41,17 @@ async function childOf(running) {
   return null;
 }
 
+/** What one of these plugins is at that would end with its process, in words, or null: the board's own update, which
+ *  starts them all again, waits for it too (update.mjs). */
+export async function pluginAtWork(running) {
+  const asked = running.find(plugin => plugin.asks.size || plugin.streams.size);
+
+  if (asked) return `${asked.name} is in use`;
+  const child = running.length ? await childOf(running) : null;
+
+  return child && `${child.plugin.name} is running ${child.runs}`;
+}
+
 /** Why an entry's update is not taken by itself now, in words, or null: see the head. */
 export async function busyWhy(entry, stay = []) {
   if (quietLeft() > 0) return 'the board is in use';
@@ -48,16 +59,9 @@ export async function busyWhy(entry, stay = []) {
 
   if (tab) return `“${tab.run.title}” is running in a tab`;
 
-  const running = plugins.filter(
-    plugin => plugin.entry === entryId(entry) && plugin.child && !stay.includes(plugin.name),
+  return pluginAtWork(
+    plugins.filter(plugin => plugin.entry === entryId(entry) && plugin.child && !stay.includes(plugin.name)),
   );
-
-  const asked = running.find(plugin => plugin.asks.size || plugin.streams.size);
-
-  if (asked) return `${asked.name} is in use`;
-  const child = running.length ? await childOf(running) : null;
-
-  return child && `${child.plugin.name} is running ${child.runs}`;
 }
 
 let again = null; // the next try, of an update that waits

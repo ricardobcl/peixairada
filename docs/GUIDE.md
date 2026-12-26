@@ -853,7 +853,8 @@ follows `main` as it lands instead. Click the status bar's word and it takes wha
 your own changes as they are — and restarts only what changed: the packages, the server (your chats stay open),
 the page, the app. When a file you changed is one the commits change too, or your branch has commits of its own,
 Settings › Updates & access says so, with the command that clears the way under Details. *Update automatically* pulls on its own once you've left the
-board be for two minutes and no loop is running, and never while a file is changed here. **Only signed commits are taken**: the newest one
+board be for two minutes, no loop is running and no plugin is at work — the pane says what it waits for —, and never
+while a file is changed here. **Only signed commits are taken**: the newest one
 must be signed by a key in `.github/allowed_signers`, as your checkout has it — anything else is said (*not signed*)
 and left, *Update now* too. **From a terminal**, `make update` in the checkout is *Update now*: the same checks and
 restarts, each step said as it comes, the server's restart and the app's rebuild waited out, and why not when it takes
