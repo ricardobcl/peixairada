@@ -1,13 +1,14 @@
 // A chat's own key pressed again from the tab it brings up fills the column with that half, and once more brings the two
 // back (2026-10-13): a ⌘0 that undoes itself. ⌥⌘C on claude, ⌥⌘T on a zsh, ⌥⌘G on a page, ⌥⌘E on the editor, ⌥⌘D on
 // the changes — each pressed here; ⌥⌘G on one of two PRs is their picker first, the other selected, and the column once
-// more (2026-10-16). The other half is kept behind, untouched — its terminal is not resized, its page not shown — and going
-// to one of its tabs brings both back. With one half the key does what it always did. ⌥⌘R reloads the board, which
-// was ⌘R's (⌘R is the pane's page's now, in the app). The app's bridge is faked, as in pane-tabs.mjs, so pages are tabs.
+// more (2026-10-16). It stays so over a look at another chat. The other half is kept behind, untouched — its terminal is
+// not resized, its page not shown — and going to one of its tabs brings both back. With one half the key does what it
+// always did. ⌥⌘R reloads the board, which was ⌘R's (⌘R is the pane's page's now, in the app). The app's bridge is faked,
+// as in pane-tabs.mjs, so pages are tabs.
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
 export default async function (ctx) {
-  const [chat] = ctx.fixture.chats; // the one with two PRs
+  const [chat, plain] = ctx.fixture.chats; // the one with two PRs
   const out = {};
 
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
@@ -95,6 +96,14 @@ export default async function (ctx) {
   out.chip = await ctx.evaluate(`document.querySelector('#ptabsB .pfill.on')?.textContent || null`);
   ctx.assert.equal(out.chip, '1 of 2 · Show all⇧⌘⏎', 'filled: its strip says it, with the way back');
   await ctx.shot('zsh-zoomed');
+
+  // a look at a chat of one pane, whose keys can only be in its first, and back: still filled, the keys in the zsh
+  await ctx.openChat(plain.id);
+  await ctx.waitFor(`!window.peix.state().split`, { what: 'a chat of one pane' });
+  await ctx.openChat(chat.id);
+  await ctx.waitFor(`document.activeElement?.closest('#termBodyB')`, { what: 'the keys in the zsh again' });
+  ctx.assert.deepEqual({ ...(await st()), tab: null }, { ...out.zsh.st, tab: null }, 'its pane still fills the column');
+  await ctx.settle();
   // …and again: the two halves back, as they were
   await ctx.key('KeyT');
 

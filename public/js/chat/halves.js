@@ -12,6 +12,10 @@ function applySplit() {
   const gs = tree ? leavesOf(tree) : on ? [0, 1] : [0];
 
   if (tree) ensureGroups(Math.max(...gs) + 1);
+
+  // back on a chat with a pane filling its column: the keys are in that one, wherever they were in the chat left
+  if (applySplit.chat !== state.current && gs.includes(zoomed.get(state.current))) focusG = zoomed.get(state.current);
+  applySplit.chat = state.current;
   if (!gs.includes(focusG)) focusG = gs[0]; // a group this chat has (2026-11-26): a tile of the chat left is none of two halves'
   postTiles(); // whether ⌥⌘⇧←→ move a tile now, for the app's forwarder
   if (zoomed.has(state.current) && (!on || zoomed.get(state.current) !== focusG)) zoomed.delete(state.current); // the keys left the half that filled the column

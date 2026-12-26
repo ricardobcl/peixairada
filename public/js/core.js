@@ -4,6 +4,7 @@ const $ = selector => document.querySelector(selector);
 // drawn or held), set here, before any part runs: a function is hoisted, so a part before its own may call it at load,
 // and a line beside it would reset what that call set.
 applyList.top = null;
+applySplit.chat = null;
 applySplit.tiled = false;
 chime.at = 0;
 dividersSoon.f = 0;
