@@ -138,6 +138,18 @@ export default async function (ctx) {
     await press('j');
     await inFront(NAMES[1], 'J moves at once');
 
+    // ---- words of yours unsent in its prompt: the number would join them, and goes nowhere
+    const kept = prompt('mv invoices old').map(line => line.replace('❯', ' '));
+
+    await drawn(1, [...kept.slice(0, -1), '  Send or clear your message to answer · ctrl+s to stash', '❯ not in prod']);
+    await press('1');
+
+    await ctx.waitFor(`/message of yours/.test(document.querySelector('#sit .lgerr')?.innerText)`, {
+      what: 'why not',
+    });
+
+    assert.deepEqual(await run('window.sent'), ['t0:1'], 'nothing sent into your message');
+
     // ---- answered elsewhere while it is in front
     register(1, 'busy');
     await inFront('Rebase the export branch', 'the next one, that one answered elsewhere');

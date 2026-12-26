@@ -291,12 +291,17 @@ function spAskClose() {
   }
 }
 
-/** An answer's number into a chat's drawer, by the small terminal its question was read from, where that is still the
- *  question up: false, and nothing sent, where another has taken its place since it was drawn (`ask`). */
+/** An answer's number into a chat's drawer, by the small terminal its question was read from; or, nothing sent, why not:
+ *  another question has taken the place of the one drawn (`ask`), or words of yours are in the chat's prompt, which has
+ *  the keys then, no answer ringed. */
 function askPress(mini, ask, key) {
-  if (!sameAsk(spAskOf(spScreen(mini.xt)), ask)) return false;
+  if (mini?.ws.readyState !== 1) return 'Its drawer is not answering: open the chat';
+  const now = spAskOf(spScreen(mini.xt));
+
+  if (!sameAsk(now, ask)) return 'It asks something else now: nothing was sent';
+  if (now && !now.sel) return 'A message of yours is in its prompt: open the chat, and send or clear it first';
   mini.ws.send(JSON.stringify({ t: 'in', d: String(key) }));
-  return true;
+  return '';
 }
 
 /** An answer that wants words: its box comes up in the chat, which is to be opened on it. */
@@ -311,11 +316,11 @@ function spAnswer(key) {
   const mini = sp.minis.get(panel.tid);
   const ask = sp.asks.get(panel.tid)?.ask;
 
-  if (mini?.ws.readyState !== 1) return note($('#spaskp'), 'Its drawer is not answering — open the chat', true);
+  const why = askPress(mini, ask, key);
 
-  if (!askPress(mini, ask, key)) {
+  if (why) {
     spAskRead();
-    return note($('#spaskp'), 'It asks something else now: nothing was sent', true);
+    return note($('#spaskp'), why, true);
   }
 
   const words = askWants(ask, key);

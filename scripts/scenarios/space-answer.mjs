@@ -415,6 +415,24 @@ export default async function (ctx) {
     ctx.assert.equal((await sent()).length, 4, 'nothing sent to the one that was not read');
     await key('Escape', 'Escape', 27);
 
+    // words of yours unsent in the chat's prompt: it has the keys, no answer is ringed, and a number would join them
+    const kept = command(['touch first']).map(line => line.replace('❯', ' '));
+
+    await read(
+      [...kept.slice(0, -1), '  Send or clear your message to answer · ctrl+s to stash', '❯ not in prod'],
+      'held',
+    );
+
+    await key('1', 'Digit1', 49);
+
+    await ctx.waitFor(`/A message of yours is in its prompt/.test(document.querySelector('.note')?.textContent)`, {
+      what: 'why not',
+    });
+
+    ctx.assert.equal((await sent()).length, 4, 'nothing sent into your message');
+    ctx.assert.equal(await ctx.evaluate(`document.querySelector('#spaskp').hidden`), false, 'nor is it answered');
+    await key('Escape', 'Escape', 27);
+
     // the keys moved away — ⌘F's box — take the panel down, and a digit typed there is the box's
     await draw(PERM);
     await press(`#spgrid .spt[data-id="${here.id}"] .spask`);

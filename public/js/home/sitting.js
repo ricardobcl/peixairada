@@ -405,17 +405,15 @@ function sitKey(one, key) {
 
   if (sit.sent || !ask) return;
 
-  if (mini?.ws.readyState !== 1) {
-    sit.wrong.set(one.key, 'Its drawer is not answering: open the chat.');
+  const why = askPress(mini, ask, key);
+
+  if (why) {
+    sit.wrong.set(one.key, `${why}.`);
+    sitRead(); // as it is now
     return sitDraw();
   }
 
   sit.wrong.delete(one.key);
-
-  if (!askPress(mini, ask, key)) {
-    sitRead(); // another question in its place: that one is drawn, and nothing was sent
-    return sitDraw();
-  }
 
   if (askWants(ask, key)) {
     sitShut(); // it wants words: its box is up in the chat
