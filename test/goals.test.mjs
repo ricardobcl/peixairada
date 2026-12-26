@@ -835,6 +835,58 @@ test('Slack: PRs people send, questions they ask answered with your words, and a
   }
 });
 
+test('a look at Slack that failed: the next one reads from the last that worked, so nothing said before it is lost', async () => {
+  const look = answer => ({ match: 'ask the user something', answer });
+  const bd = await board({ plan: [look({ asked: [] })] });
+
+  try {
+    const loop = { do: 'goal', goal: 'threads', args: { who: [sam] } };
+    const { id } = (await bd.srv.post('api/loops', { loop })).body.loop;
+
+    /** What the last look left on disk, once it is there. */
+    const kept = async () => {
+      const { lookedAt } = (await bd.loop(id)).work;
+      const file = join(bd.srv.dir, 'loops.json');
+      const goal = () => existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).goals[id];
+
+      return waitFor(() => goal()?.lookedAt === lookedAt && goal(), { what: 'the look, kept' });
+    };
+
+    const looked = async () => {
+      const had = (await bd.loop(id)).work.lookedAt;
+
+      await bd.srv.post(`api/loops/${id}/look`);
+      return waitFor(async () => (one => one.lookedAt !== had && !one.looking && one)((await bd.loop(id)).work), {
+        what: 'a look',
+      });
+    };
+
+    assert.equal((await looked()).lookError, null);
+    const { readTo } = await kept();
+
+    await sleep(1100);
+    bd.tell('plan', [look({ asked: [], trouble: 'no answer from Slack' })]);
+    assert.match((await looked()).lookError, /was not read/);
+    assert.equal((await kept()).readTo, readTo);
+
+    // what was asked between the two is only found by one that reads from the first
+    const from = Math.floor(Date.parse(readTo) / 1000) - 90;
+    const asked = [{ channel_id: sam.id, ts: '1.5', from: 'Sam', title: 'The retry limit', text: 'why 3 retries?' }];
+
+    bd.tell('plan', [{ match: `Read the messages since ${from} `, answer: { asked } }, look({ asked: [] })]);
+    assert.equal((await looked()).lookError, null);
+
+    assert.deepEqual(
+      (await bd.items(id)).map(item => item.title),
+      ['The retry limit'],
+    );
+
+    assert.notEqual((await kept()).readTo, readTo);
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
 test('a loop switched off or deleted while it looks begins nothing on what it finds', async () => {
   const bd = await board({
     prs: { 'acme/widgets#12': pr() },

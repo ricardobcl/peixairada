@@ -87,13 +87,17 @@ export function lookNow(loop) {
   if (looking.has(loop.id)) return;
   kind.watch?.(loop, goal, Date.now());
   if (!kind.look) return;
-  looking.set(loop.id, Date.now());
+  const began = Date.now();
+
+  looking.set(loop.id, began);
+  goal.readTo ??= goal.lookedAt || goal.since;
   sayLoops();
 
   kind
     .look(loop, goal)
     .then(
       said => {
+        goal.readTo = new Date(began).toISOString(); // a look that failed read nothing: the next begins where it did
         goal.lookSaid = oneLine(said) || 'Nothing new.';
         goal.lookError = null;
       },

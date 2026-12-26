@@ -22,8 +22,9 @@ export const STATES = ['ask', 'work', 'wait', 'done', 'off'];
  *    author?: string, out?: { at: number, goes: number, hold: number, rule: string | null, sending?: boolean } | null }} Item
  *    `out`: it goes without you then, unless stopped (outbox.mjs) */
 /** @typedef {{ id: string, text: string, at: string }} Note */
-/** @typedef {{ items: Item[], notes: Note[], drops: string[], since: string, lookedAt?: string, lookSaid?: string,
- *    lookError?: string | null, looking?: boolean, ended?: string, chat?: { session: string, cwd: string } | null }} Goal */
+/** @typedef {{ items: Item[], notes: Note[], drops: string[], since: string, lookedAt?: string, readTo?: string,
+ *    lookSaid?: string, lookError?: string | null, looking?: boolean, ended?: string,
+ *    chat?: { session: string, cwd: string } | null }} Goal `readTo`: when the last look that worked began */
 
 const DROPS_KEPT = 30;
 const NOTES_KEPT = 40;

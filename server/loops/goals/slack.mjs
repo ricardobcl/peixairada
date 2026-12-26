@@ -41,7 +41,7 @@ const NOTE = `You are a look of the user's board: you read Slack through their c
 /** What Slack has that is new since a loop's last look, as `schema` asks of it. Throws when it could not be read. */
 export async function slackLook(loop, goal, { ask, schema }) {
   const who = loop.args.who;
-  const since = Math.floor(Date.parse(goal.lookedAt || goal.since) / 1000) - OVERLAP_S;
+  const since = Math.floor(Date.parse(goal.readTo) / 1000) - OVERLAP_S;
 
   const places = who
     .map(
