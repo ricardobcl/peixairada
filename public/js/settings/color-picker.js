@@ -199,7 +199,7 @@ $('#shead').addEventListener(
 // a lane's head, clicked or ⏎/space on it (2026-10-11, later): its lane folds or opens — in one motion since
 // 2026-11-01, the head staying put and the list under it sliding over the lane's cards or off them (foldRun, openRun)
 function foldLane(lane, byKey = false) {
-  if (listFilter()) return; // a filter shows every match: its heads do not fold
+  if (allLanes()) return; // every match shows: its heads do not fold
   const shut = new Set(prefs.lanesShut || []);
 
   if (shut.has(lane)) shut.delete(lane);

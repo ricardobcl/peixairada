@@ -103,6 +103,12 @@ export default async function (ctx) {
   ctx.assert.match(out.found.why[chats[3].id], /^PR: retry-kit#77/);
   ctx.assert.equal(out.found.why[chats[0].id], undefined, 'its title says it');
   ctx.assert.equal(out.found.lit.length, 5, 'each lit once');
+  // a head pressed meanwhile folds nothing for later
+  const shut = () => ctx.evaluate(`[...(window.peix.prefs().lanesShut || [])].join()`);
+  const shutWas = await shut();
+
+  await ctx.evaluate(`document.querySelector('#slist > .gsep.lane.ready').click()`);
+  ctx.assert.equal(await shut(), shutWas, 'the lane as it was');
   await ctx.settle();
   out.shot = await ctx.shot('found', { x: 0, y: 0, width: 430, height: 620, scale: 2 });
 
