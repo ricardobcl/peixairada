@@ -621,12 +621,16 @@ main.loops.lhide > #loops {
   stroke-linejoin: round;
 }
 
-/* Settings › Loops: the quiet hours' two times */
+/* Settings › Loops: the quiet hours' two times, and their switch */
 .pop .lrhours {
   display: flex;
+  align-items: center;
   gap: 4px;
 }
-.pop .lrhours input {
+.pop .lrhours .sw {
+  margin-left: 8px;
+}
+.pop .lrhours input[type='time'] {
   padding: 3px 6px;
   border: 0;
   border-radius: var(--r-2);
@@ -635,7 +639,7 @@ main.loops.lhide > #loops {
   font: inherit;
   font-size: var(--fs-sm);
 }
-.pop .lrhours input:disabled {
+.pop .lrhours input[type='time']:disabled {
   opacity: 0.45;
 }
 

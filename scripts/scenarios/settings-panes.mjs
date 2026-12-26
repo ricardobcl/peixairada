@@ -85,6 +85,41 @@ export default async function (ctx) {
     ['Appearance', 'Chat list', 'Space', 'Terminal', 'Projects', 'Jira', 'Updates & access', 'About'], // About the last (2026-12-16)
   );
 
+  // the quiet hours' switch stands in the switches' column, past its two times
+  const tabTo = tab => ctx.evaluate(`document.querySelector('#settings .stabs [data-tab="${tab}"]').click()`);
+
+  await tabTo('loops');
+  await ctx.settle();
+
+  out.quiet = await ctx.evaluate(
+    `['lrPause', 'lrQuiet', 'lrTo'].map(id => (rect => [Math.round(rect.right), Math.round(rect.top + rect.height / 2)])(document.getElementById(id).getBoundingClientRect()))`,
+  );
+
+  await ctx.shot('loops', await box());
+  ctx.assert.equal(out.quiet[1][0], out.quiet[0][0], 'one column of switches');
+  ctx.assert.ok(Math.abs(out.quiet[1][1] - out.quiet[2][1]) <= 1, 'beside its times');
+
+  // what a PR's early read has under it is off with it, and says so
+  const most = () =>
+    ctx.evaluate(
+      `(row => [row.classList.contains('off'), row.querySelector('small').textContent, document.querySelector('#erCap').disabled, document.querySelector('#erEffort').disabled])(document.querySelector('#erCap').closest('.srow'))`,
+    );
+
+  await tabTo('prs');
+  await ctx.shot('prs', await box());
+  ctx.assert.deepEqual(await most(), [true, 'Only while a PR is read before you open it', true, true]);
+  await ctx.evaluate(`document.querySelector('#erOn').click()`);
+  await ctx.waitFor(`!document.querySelector('#erCap').disabled`, { what: 'the row back with its switch' });
+
+  ctx.assert.deepEqual(await most(), [
+    false,
+    'They hold in the quiet hours and past the usage line, as loops do',
+    false,
+    false,
+  ]);
+
+  await ctx.evaluate(`document.querySelector('#erOn').click()`);
+
   await ctx.evaluate(`document.querySelector('#settings .stabs [data-tab="list"]').focus()`);
 
   await ctx.evaluate(

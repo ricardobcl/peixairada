@@ -587,6 +587,12 @@ function lkDraw() {
   }
 
   $('#erCap').value = String(early.perDay);
+  $('#erCap').disabled = $('#erEffort').disabled = !early.on;
+  const most = $('#erCap').closest('.srow');
+  const say = /** @type {HTMLElement} */ (most.querySelector('small'));
+
+  most.classList.toggle('off', !early.on);
+  say.textContent = early.on ? say.dataset.d : say.dataset.off;
 }
 
 /** One of the board's habits changed (`auto`): kept in the setup, and drawn as it stands. */
