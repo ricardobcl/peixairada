@@ -408,6 +408,7 @@ function lpMark() {
 place({
   id: 'loops',
   area: 'main',
+  beside: true,
   on: loopsOn,
   shut: lpClose,
   back: lpBack,

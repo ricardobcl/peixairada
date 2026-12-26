@@ -792,7 +792,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 | ⌥⌘⏎ | what you selected, or the last reply's query or command, taken where it runs, not run |
 | ⌥⌘T · ⌥⌘E · ⌥⌘G | a shell · the in-app editor (VS Code Web or vim) · the PR |
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |
-| ⌘T · ⌘W | a new tab — a shell, or from a page or a file its box · close the tab you are in (VS Code Web's editors first, as in VS Code) |
+| ⌘T · ⌘W | a new tab — a shell, or from a page or a file its box · close the tab you are in (VS Code Web's editors first, as in VS Code), or the place open over the chat |
 | ⇧⌘T | the tab you closed last, back in its pane and its place; again, the one before |
 | ⌘2 · ⌘0 | split · only the pane you are in |
 | ⇧⌘⏎ | the pane you are in fills the column, and back |

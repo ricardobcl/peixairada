@@ -319,7 +319,16 @@ function closeHalf(half) {
 // ⌘W (2026-10-13): the tab the keys are in, as a browser's or iTerm's ⌘W — a zsh ended, a page or the editor let go,
 // the changes closed (dropTab, ⌥⌘W's). The chat's own tab is never closed: on it, or on a half with nothing, ⌘W
 // closes the half (its whole job from 2026-09-22), and with one half there is nothing of the board's to close, so the
-// key is handed back and the window takes it. A dialog goes first — with the picker up ⌘W is how you get rid of it.
+// key is handed back and the window takes it. A dialog goes first — with the picker up ⌘W is how you get rid of it —,
+// then a place over the chat's column: never a tab of the chat hidden behind it, nor the window (2026-12-26).
+/** A place over the chat's column closed, a page in front in Loops first. False with none open. */
+function closePlace() {
+  if (!placeOpen('main')) return false;
+  if (loopsOn() && lp.page) lpClosePage(lp.page);
+  else placeShut(null, 'main');
+  return true;
+}
+
 function hotClose() {
   const dlg = /** @type {HTMLDialogElement} */ (document.querySelector('dialog[open]'));
 
@@ -328,11 +337,7 @@ function hotClose() {
     return true;
   }
 
-  if (loopsOn()) {
-    if (!lp.page) return false;
-    lpClosePage(lp.page);
-    return true;
-  } // Loops (2026-12-16): its page in front goes, never a tab of the chat behind it; none, the window's key
+  if (closePlace()) return true;
 
   const session = state.sessions.get(state.current);
   const key = session && tabOf(session);
@@ -1089,6 +1094,7 @@ function dropTab(session, key) {
 // ⌥⌘W: the tab the keys are in, closed — the zsh ended, a page or the editor let go. The split the board made for it
 // folds with it; one asked for by hand keeps its half, empty. The chat's own tab has no ×, and no ⌥⌘W either.
 function hotCloseTab() {
+  if (closePlace()) return;
   const session = state.sessions.get(state.current);
 
   if (!session) return noChat();

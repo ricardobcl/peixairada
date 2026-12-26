@@ -762,7 +762,7 @@ const KEYS = [
   ['⌥⌘I', 'This chat', 'pin it, or unpin it', 'its pin shows on its card · the list bar\'s pin or ⌥⌘U shows the pinned alone, in your order · a card\'s pin, its right-click and the header\'s ··· too', ['alt:KeyI']],
   ['⌥⌘⇧↑↓', 'This chat', 'its card a place up / down among the pinned', 'a card\'s right-click: to the top, to the bottom · or, the pinned alone, drag it between two of them · in a chat split by ⌘D, ⇧⌘D or Auto-tiling: the pane moved up / down', ['shift:ArrowUp', 'shift:ArrowDown']],
   ['⌥⌘S', 'This chat', 'snooze it — till a time, or till something happens', '1–9 pick · it waits in Snoozed, counted nowhere, and comes back at the top of its lane, marked back · a question from it or a word of yours wakes it · Settings › Chat list says when mornings start', ['alt:KeyS']],
-  ['⌘W', 'This chat', 'close the tab the keys are in', 'the shell ends, a page goes, VS Code Web once no editor is open in it (its ⌘W closes them first) · on the chat\'s own tab, its pane closes — with one pane, the window\'s own key · a dialog up closes first', ['cmd:KeyW']],
+  ['⌘W', 'This chat', 'close the tab the keys are in', 'the shell ends, a page goes, VS Code Web once no editor is open in it (its ⌘W closes them first) · on the chat\'s own tab, its pane closes — with one pane, the window\'s own key · a dialog up closes first, then PRs, Skills, Loops or a plugin\'s place', ['cmd:KeyW']],
   ['⌥⌘W', 'This chat', 'close the tab the keys are in, never more', 'as ⌘W, but on the chat\'s tab it says so, and never closes a pane or the window', ['alt:KeyW']],
   ['⌘1 ⌘2', 'Layout', 'the left pane, the right one', '⌘2 splits the chat side by side the first time; stacked, either turns it back · the digit is the pane, the modifier the layout · the header\'s layout control has them too', ['cmd:Digit1', 'cmd:Digit2']],
   ['⌥⌘1 ⌥⌘2', 'Layout', 'the top pane, the bottom one', '⌥⌘2 splits the chat stacked the first time; side by side, either turns it', ['alt:Digit1', 'alt:Digit2']],
@@ -1018,6 +1018,39 @@ const KEYMAPS = {
   ctrlonly: CHOICEKEYS,
 }; // by peixKey's mods
 
+// With a place over the chat's column (PRs, Skills, Loops, a plugin's) the keys of the ? sheet's This chat and Layout
+// would act on a chat nobody sees (2026-12-26: they started shells there, typed into them, unpinned it). One that opens
+// something leaves the place first, then opens it; one that ends, types into, pins or lays out what is hidden only
+// brings the chat back, and acts at the next press. Not held: ⌘W and ⌥⌘W, which close the place (closePlace), ⌥⌘V,
+// which opens outside the board, the list's own ⌥⌘B, and in Loops, the list beside it, what is done to the chat's card.
+const CHATS_KEYS = new Set(
+  KEYS.filter(([, group]) => group === 'This chat' || group === 'Layout').flatMap(([, , , , codes]) => codes),
+);
+
+for (const own of ['cmd:KeyW', 'alt:KeyW', 'alt:KeyV', 'alt:KeyB']) CHATS_KEYS.delete(own);
+
+const OPENS_IN_CHAT = new Set(
+  'alt:KeyC alt:KeyT alt:KeyE alt:KeyG alt:KeyJ alt:KeyD cmdshift:KeyA cmd:KeyT cmdshift:KeyT shift:KeyT cmd:KeyD cmdshift:KeyD cmd:KeyL'.split(
+    ' ',
+  ),
+);
+
+const CARDS_KEYS = new Set(['alt:KeyI', 'alt:KeyS', 'shift:ArrowUp', 'shift:ArrowDown']);
+let placeLeft = false; // the key at work left a place first: its tab was out of sight, so it is no second press of it
+
+/** What a key is to the chat behind the open place: 'open', 'back' (the chat brought back, no more), or null. */
+function overPlace(code, mods) {
+  const spec = placeOpen('main');
+
+  if (!spec || !openChat()) return null;
+  const key = `${USE_MODS[mods] || mods}:${code}`;
+  const moves = tileKeysOn(); // its arrows go by pane then, not by card
+
+  if (OPENS_IN_CHAT.has(key)) return 'open';
+  if (spec.beside && !prefs.listHidden && CARDS_KEYS.has(key) && !(moves && mods === 'shift')) return null;
+  return CHATS_KEYS.has(key) || (moves && (key === 'alt:ArrowUp' || key === 'alt:ArrowDown')) ? 'back' : null;
+}
+
 const runHotkey = (code, mods = 'altcmd') => {
   if (code === 'Escape') return hotEscape();
   const fn = KEYMAPS[mods]?.[code];
@@ -1053,10 +1086,16 @@ const runHotkey = (code, mods = 'altcmd') => {
     return false;
   }
 
+  const over = overPlace(code, mods);
+
+  if (over) placeShut(null, 'main');
+  if (over === 'back') return true;
+
   uses.key = true; // what it opens is by a key: the shell's own press is no event here
+  placeLeft = over === 'open';
   const took = fn() !== false;
 
-  uses.key = false;
+  uses.key = placeLeft = false;
   if (took) used(`key:${mods}:${code}`, { place: 'key' });
   return took;
 };
@@ -1206,12 +1245,14 @@ const noChat = () => note($('#shead'), 'Open a chat first');
 // runs here, ⌥⌘T on a zsh, ⌥⌘G on a page at the chat's PR (its repo with none: a page followed elsewhere is not what ⌥⌘G
 // brings up), ⌥⌘E on the editor, ⌥⌘D on the changes; with one half, what it always did.
 function zoomAgain(on) {
+  if (placeLeft) return false;
   const session = state.sessions.get(state.current);
 
   return !!(session && on(tabOf(session), session) && toggleZoom(session));
 }
 
 function hotClaudeKey() {
+  if (placeLeft) drawer.arm = null; // a take-over armed before the place covered it asks again, in sight
   return zoomAgain((tab, session) => tab === 'chat' && termLive(session)) || hotClaude();
 }
 
@@ -1233,7 +1274,7 @@ const atPrOf = (session, tab) =>
 
 function hotGhKey() {
   const session = state.sessions.get(state.current);
-  const at = session && session.prs?.length > 1 && atPrOf(session, tabOf(session));
+  const at = !placeLeft && session && session.prs?.length > 1 && atPrOf(session, tabOf(session));
 
   if (at) {
     return pickOpen('pr', {
