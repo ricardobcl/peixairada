@@ -166,7 +166,7 @@ in the console, and the rest is drawn.
 
 | `handle.` | |
 |---|---|
-| `api(method, sub, body)` | its JSON calls |
+| `api(method, sub, body)` | its JSON calls: three of all the plugins' out at once, two of them reads (`GET`), the rest in turn, so a slow answer never holds the board's own; anything but a `GET` goes before the reads |
 | `on(event, fn)` | its server part's events |
 | `url(sub)`, `wsUrl(sub)` | its socket's addresses, keyed |
 | `menu(rows, at)`, `note(text, bad)` | a menu of its own at `[left, top]` (`[left, bottom, true]` above that point); a word under the chat header |

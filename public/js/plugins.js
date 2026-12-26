@@ -788,10 +788,50 @@ function extOpenTab(name, id, kind, arg) {
   return Promise.resolve(key);
 }
 
+// WebKit opens six connections to one server, and the board's stream keeps one: five slow plugin answers out held every
+// other, and a chat pressed said "Reading this chat…" till one came (2026-12-26). So so many of the plugins' requests are
+// out at once, the page over, and fewer of them reads: what you press for finds a place, or is the next to have one.
+const EXT_OUT = 3;
+const EXT_READS = 2;
+const extOut = { all: 0, reads: 0 };
+const extWaits = { presses: [], reads: [] }; // those not sent yet, each kind in its order
+
+/** The next of those waiting sent, while there is a place: a press before any read. */
+function extSend() {
+  while (extOut.all < EXT_OUT) {
+    const go = extWaits.presses.shift() || (extOut.reads < EXT_READS && extWaits.reads.shift());
+
+    if (!go) return;
+    go();
+  }
+}
+
+/** handle.api: a request to its server part, sent in its turn. */
 const extApi =
   name =>
-  (method, sub = '/', body) =>
-    api(method, `/api/x/${name}${String(sub).startsWith('/') ? sub : `/${sub}`}`, body);
+  async (method, sub = '/', body) => {
+    const read = /^get$/i.test(method);
+
+    await /** @type {Promise<void>} */ (
+      new Promise(resolve => {
+        extWaits[read ? 'reads' : 'presses'].push(() => {
+          extOut.all++;
+          extOut.reads += Number(read);
+          resolve();
+        });
+
+        extSend();
+      })
+    );
+
+    try {
+      return await api(method, `/api/x/${name}${String(sub).startsWith('/') ? sub : `/${sub}`}`, body);
+    } finally {
+      extOut.all--;
+      extOut.reads -= Number(read);
+      extSend();
+    }
+  };
 
 /** Register a plugin's page: its hooks in, its handle back. */
 function extRegister(name, hooks = {}) {
