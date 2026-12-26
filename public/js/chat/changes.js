@@ -21,14 +21,13 @@ const changes = {
   own: /** @type {Map<string, string>} */ (new Map()),
   tops: /** @type {Map<string, { of: string, top: number }>} */ (new Map()),
   message: null,
-  edit: null,
   drawn: null,
   print: null,
   bar: null,
   wide: false,
   files: /** @type {DiffFile[]} */ ([]),
   blocks: /** @type {DiffBlock[]} */ ([]),
-}; // pr: chat → the PR its PR scope shows; commit: chat → the one commit it shows, message: that one's, as a file of the find's; own: chat → the scope its tab alone is on; tops: chat → where its diff stands, and of what; edit: a review's open box (2026-10-28); drawn, print: what renderChanges drew last, whose and what; files, blocks: its lines (diff.js)
+}; // pr: chat → the PR its PR scope shows; commit: chat → the one commit it shows, message: that one's, as a file of the find's; own: chat → the scope its tab alone is on; tops: chat → where its diff stands, and of what; drawn, print: what renderChanges drew last, whose and what; files, blocks: its lines (diff.js)
 
 // The PR scope (2026-10-13): one of the chat's PRs as GitHub shows it — read from origin's refs into the object store,
 // or GitHub's own diff when the folder is not that repo's checkout — whatever branch the folder has out.
@@ -759,8 +758,9 @@ $('#chg').addEventListener('input', event => {
 
   if (!session) return;
 
-  if (event.target.matches('.lnote textarea') && changes.edit?.chat === session.id) {
-    changes.edit.text = event.target.value;
+  if (event.target.matches('.lnote textarea') && edits.has(session.id)) {
+    edits.get(session.id).text = event.target.value;
+    keepTabsSoon();
   } else if (event.target.matches('.crev textarea') && reviews.has(session.id)) {
     reviews.get(session.id).body = event.target.value;
     keepTabsSoon();

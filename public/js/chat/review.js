@@ -1,6 +1,6 @@
 // ---- a review of the diff (2026-10-28) ----------------------------------------------------------------------------
 // GitHub's pending review, for Claude: comments on the diff's lines, kept per chat as a draft — under their lines,
-// through a re-read, a change of scope and a reload (keepTabs) — and typed into the chat's claude as one prompt by
+// through a re-read, a change of scope and a reload (keepTabs), as the box you are still writing one in is — and typed into the chat's claude as one prompt by
 // Submit (⌘⏎ in the bar at the tab's foot). A line's + opens a box: ⌘⏎ adds the comment, Send now (⇧⌘⏎) types it
 // alone, as the note on a line did before. A comment keeps its line's words: a re-read finds it by them, at the
 // nearest line that has them when the numbers moved; one the diff no longer shows waits at its top, still in the
@@ -8,6 +8,7 @@
 // A comment may cover a range (2026-10-28), as GitHub's: a drag from a + or a ⇧-click with a box open picks the lines
 // of one hunk; it sits under the last of them, and keeps them all (`quote`) to be found by and quoted to Claude.
 const reviews = new Map(); // chat id → { items: [{ id, path, side: 'a' (a removed line, its old number) | 'b', line, code, pr, rows, from, quote, text }], body }
+const edits = new Map(); // chat id → its open box, a comment being written or changed (its `id`): the same, `text` as typed
 let reviewSeq = 0;
 const reviewOf = id => reviews.get(id) || { items: [], body: '' };
 const QUOTE_ROWS = 20; // a range's lines quoted to Claude, at most
@@ -110,7 +111,7 @@ function lineFor(file, comment) {
 /** ⇧-click on a line with a box open in its hunk: the box takes in the lines to it, from the range's top down or its
  *  foot up — the words typed kept. False when there is no such box: the click is a plain one. */
 function stretchComment(session, line) {
-  const ed = changes.edit?.chat === session.id && !changes.data?.commit ? changes.edit : null;
+  const ed = changes.data?.commit ? null : edits.get(session.id);
 
   const foot =
     ed &&
@@ -125,7 +126,8 @@ function stretchComment(session, line) {
   const run = spanOf(line.at >= top.at ? top : foot, line);
 
   if (!run.includes(line)) return false;
-  changes.edit = { ...changes.edit, ...rangeAt(run) };
+  edits.set(session.id, { ...ed, ...rangeAt(run) });
+  keepTabsSoon();
   drawComments(session);
   focusComment();
   return true;
@@ -134,6 +136,7 @@ function stretchComment(session, line) {
 /** The review over the diff as drawn: each comment under its line (the box in place of the one being edited, or under
  *  its line for a new one), the rest at the top, the files' counts, and the bar. */
 function drawComments(session) {
+  if (changes.id !== session.id) return; // sent as you left: the diff there is another chat's
   const el = $('#chg');
   const diff = el.querySelector('.cdiff');
   const rv = reviewOf(session.id);
@@ -142,7 +145,7 @@ function drawComments(session) {
   el.querySelectorAll('.lcmt, .lnote, .cgone, .crev, .cf .rc').forEach(node => node.remove());
   el.querySelectorAll('.dl.cmted, .dl.sel, .dl.lit').forEach(node => node.classList.remove('cmted', 'sel', 'lit'));
   if (changes.data?.commit) return; // a commit is only read: the review waits for the diff it is of
-  const ed = changes.edit?.chat === session.id ? changes.edit : null;
+  const ed = edits.get(session.id) || null;
 
   const items = [...rv.items.map(comment => (comment.id === ed?.id ? ed : comment)), ...(ed && !ed.id ? [ed] : [])];
   const gone = [];
@@ -215,8 +218,9 @@ const focusComment = () => {
 };
 
 function openComment(session, anchor) {
-  if (changes.edit?.chat === session.id && changes.edit.text.trim()) saveComment(session); // a box being written joins the review first
-  changes.edit = { chat: session.id, id: null, text: '', ...anchor };
+  if (edits.get(session.id)?.text.trim()) saveComment(session); // a box being written joins the review first
+  edits.set(session.id, { id: null, text: '', ...anchor });
+  keepTabsSoon();
   drawComments(session);
   focusComment();
 }
@@ -225,32 +229,35 @@ function editComment(session, id) {
   const comment = reviewOf(session.id).items.find(item => item.id === id);
 
   if (!comment) return;
-  if (changes.edit?.chat === session.id && changes.edit.id !== id && changes.edit.text.trim()) saveComment(session);
-  changes.edit = { ...comment, chat: session.id };
+  const ed = edits.get(session.id);
+
+  if (ed && ed.id !== id && ed.text.trim()) saveComment(session);
+  edits.set(session.id, { ...comment });
+  keepTabsSoon();
   drawComments(session);
   focusComment();
 }
 
 /** The box's comment into the review — a new one at the end, an edited one in its place. Empty, it stays open. */
 function saveComment(session) {
-  const ed = changes.edit;
+  const ed = edits.get(session.id);
   const text = ed?.text.trim();
 
-  if (!ed || ed.chat !== session.id || !text) return focusComment();
+  if (!text) return focusComment();
   const rv = reviews.get(session.id) || { items: [], body: '' };
-  const { chat, ...comment } = ed;
+  const comment = { ...ed, text }; // the place too: ⇧-click may have stretched it
 
-  comment.text = text; // the place too: ⇧-click may have stretched it
   if (ed.id) rv.items = rv.items.map(item => (item.id === ed.id ? comment : item));
   else rv.items.push({ ...comment, id: ++reviewSeq });
   reviews.set(session.id, rv);
-  changes.edit = null;
+  edits.delete(session.id);
   keepTabsSoon();
   drawComments(session);
 }
 
 function closeComment(session) {
-  changes.edit = null;
+  edits.delete(session.id);
+  keepTabsSoon();
   drawComments(session);
 }
 
@@ -260,19 +267,20 @@ function dropComment(session, id) {
   if (!rv) return;
   rv.items = rv.items.filter(item => item.id !== id);
   if (!rv.items.length) reviews.delete(session.id);
-  if (changes.edit?.id === id) changes.edit = null;
+  if (edits.get(session.id)?.id === id) edits.delete(session.id);
   keepTabsSoon();
   drawComments(session);
 }
 
 /** Send now: the box's comment alone, typed as a prompt, as a note on a line was before the review. */
 async function sendComment(session, at) {
-  const ed = changes.edit;
+  const ed = edits.get(session.id);
   const text = ed?.text.trim();
 
-  if (!ed || ed.chat !== session.id || !text) return;
+  if (!text) return;
   if (!(await sendToClaude(session, `${cmtWhere(ed)} — ${text}`, at))) return;
-  changes.edit = null;
+  if (edits.get(session.id) === ed && ed.text.trim() === text) edits.delete(session.id); // not one begun since
+  keepTabsSoon();
   if (ed.id) dropComment(session, ed.id);
   else drawComments(session);
 }
@@ -326,13 +334,13 @@ function reviewPrompt(rv) {
 }
 
 async function submitReview(session, at) {
-  if (changes.edit?.chat === session.id && changes.edit.text.trim()) saveComment(session); // what was being written goes with it
+  if (edits.get(session.id)?.text.trim()) saveComment(session); // what was being written goes with it
   const rv = reviews.get(session.id);
 
   if (!rv?.items.length) return;
   if (!(await sendToClaude(session, reviewPrompt(rv), at))) return; // no drawer: the review stays, its prompt copied
   reviews.delete(session.id);
-  changes.edit = null;
+  if (!edits.get(session.id)?.text.trim()) edits.delete(session.id);
   keepTabsSoon();
   drawComments(session);
 }
@@ -356,7 +364,7 @@ function discardReview(session, btn) {
   }
 
   reviews.delete(session.id);
-  if (changes.edit?.chat === session.id) changes.edit = null;
+  edits.delete(session.id);
   keepTabsSoon();
   drawComments(session);
 }
