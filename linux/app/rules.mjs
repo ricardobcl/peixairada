@@ -247,6 +247,11 @@ export const cut = (text, most) => ([...text].length > most ? `${[...text].slice
 /** Words as a desktop that reads markup shows them: KDE makes a link of an `<a>` in an alert, a picture of an `<img>`. */
 export const asMarkup = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
+/** Whether an alert still up is over: a reply once it is read, or its chat asks (its buttons would answer the question);
+ *  a question once it is answered. The rest — a PR at your move, a branch that moved — say what is still so. */
+export const alertOver = (kind, { read = false, answered = false }) =>
+  kind === 'reply' || kind === 'back' ? read : kind === 'needs-input' && answered;
+
 /** An alert's buttons, three at most as a desktop shows them: [title, what]. */
 export function alertButtons({ kind, sessionId = '', yes = false, actions = [] }) {
   if (kind === 'plugin') {

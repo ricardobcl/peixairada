@@ -48,7 +48,7 @@ function kept() {
 class App {
   #zoom = 1;
   #live = { tiles: false, arrows: false, choices: 0 };
-  #muted = new Set();
+  #had = { asks: new Set(), replies: new Set(), muted: new Set() }; // what the page said last of its chats
   #wanted = ''; // the chat to open once the board is there
   #starting = null;
   #goneAt = -Infinity;
@@ -352,12 +352,18 @@ class App {
 
   #wants({ needs, replied, mutes }) {
     const list = Array.isArray(needs) ? needs : [];
-    const asked = new Set(this.tray.asks.map(({ id }) => id));
-    const muted = new Set(Array.isArray(mutes) ? mutes : []);
+    const ids = given => new Set((Array.isArray(given) ? given : []).map(one => String(one?.id ?? one)));
+    const [asks, replies, muted] = [ids(needs), ids(replied), ids(mutes)];
+    const had = this.#had;
+    const left = (from, now) => [...from].filter(id => !now.has(id)); // Set's own is newer than some gjs
 
-    for (const chat of muted) if (!this.#muted.has(chat)) this.alerts.takeBack(chat);
-    for (const { id } of list) if (!asked.has(id)) this.alerts.takeBack(id, { replies: true });
-    this.#muted = muted;
+    this.alerts.takeBack({
+      read: new Set([...left(had.replies, replies), ...left(asks, had.asks)]),
+      answered: new Set(left(had.asks, asks)),
+      muted: new Set(left(muted, had.muted)),
+    });
+
+    this.#had = { asks, replies, muted };
 
     this.tray.say({
       asks: list.map(({ id, title, project, since }) => ({
@@ -366,7 +372,7 @@ class App {
         project: String(project || ''),
         since,
       })),
-      replies: Array.isArray(replied) ? replied.length : 0,
+      replies: replies.size,
     });
   }
 

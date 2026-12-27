@@ -51,6 +51,34 @@ export default async function ({ ask, page, desk, wait, chats, srv }) {
   await post({ type: 'state', needs: [{ id, title: 'x', project: 'y', since: 0 }], replied: [], mutes: [] });
   await wait('it is taken back', async () => (await notes()).length === 0);
 
+  // read somewhere else, a reply goes from the desktop; a question stays till it is answered; a PR's turn stays
+  const brief = { id, title: 'x', project: 'y', since: 0 };
+  const say = (needs, replied) => post({ type: 'state', needs, replied, mutes: [] });
+
+  await say([], [brief]);
+  await post(alert);
+  await wait('the reply', async () => (await notes()).length === 1);
+  await say([], []);
+  await wait('read, it goes', async () => (await notes()).length === 0);
+
+  await say([brief], []);
+  await post({ ...alert, kind: 'needs-input' });
+  await wait('the question', async () => (await notes()).length === 1);
+  await say([brief], [{ ...brief, id: 'another' }]);
+  await say([brief], []);
+  assert.equal((await notes()).length, 1, 'another chat’s reply read took it');
+  await say([], []);
+  await wait('answered, it goes', async () => (await notes()).length === 0);
+
+  await say([], [brief]);
+  await post({ ...alert, kind: 'pr', heading: 'Your move · repo-a#1' });
+  await wait('a PR’s turn', async () => (await notes()).length === 1);
+  await say([], []);
+  await page('new Promise(resolve => setTimeout(resolve, 200))');
+  assert.equal((await notes()).length, 1, 'a PR’s turn went as its chat was read');
+  await post({ type: 'state', needs: [], replied: [], mutes: [id] });
+  await wait('muted, it goes', async () => (await notes()).length === 0);
+
   // the alert itself opens the chat
   await ask('act', { name: 'alert', what: ['open', { kind: 'reply', sessionId: id, hash: '', at: '' }] });
   await wait('the window', async () => (await ask('state')).visible);

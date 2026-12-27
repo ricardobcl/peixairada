@@ -2,7 +2,7 @@
 // press asks (`window.peixDone`…). Mac: mac/Sources/Notifications.swift.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import { alertButtons, asMarkup } from './rules.mjs';
+import { alertButtons, alertOver, asMarkup } from './rules.mjs';
 
 /** Whether the desktop has GTK's own way for an alert, as GNOME does, which takes a body for words. GLib looks for the
  *  same name and else goes by the freedesktop one, as on KDE, where a body is markup, and escapes nothing. */
@@ -61,11 +61,14 @@ export class Alerts {
     this.#app.send_notification(id, banner);
   }
 
-  /** Taken back: a chat muted, or one that asks now, whose reply's buttons would answer the wrong thing. */
-  takeBack(chat, { replies = false } = {}) {
-    if (!this.#up.has(chat) || (replies && this.#up.get(chat) === 'needs-input')) return;
-    this.#up.delete(chat);
-    this.#app.withdraw_notification(chat);
+  /** Taken back: what is over of the chats read or answered since, and all of one just muted.
+   *  @param {{ read: Set<string>, answered: Set<string>, muted: Set<string> }} chats */
+  takeBack({ read, answered, muted }) {
+    for (const [id, kind] of this.#up) {
+      if (!muted.has(id) && !alertOver(kind, { read: read.has(id), answered: answered.has(id) })) continue;
+      this.#up.delete(id);
+      this.#app.withdraw_notification(id);
+    }
   }
 
   end() {

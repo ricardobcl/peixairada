@@ -226,6 +226,22 @@ test('a chat’s words are no markup on a desktop that reads it', () => {
   assert.equal(rules.asMarkup('&lt;'), '&amp;lt;');
 });
 
+test('an alert is over once its reply is read or its question answered, and one on something still so stays', () => {
+  const { alertOver } = rules;
+
+  for (const kind of ['reply', 'back']) {
+    assert.ok(alertOver(kind, { read: true }));
+    assert.ok(!alertOver(kind, { answered: true }));
+  }
+
+  assert.ok(alertOver('needs-input', { answered: true }));
+  assert.ok(!alertOver('needs-input', { read: true }), 'a chat that begins to ask takes its own question back');
+
+  for (const kind of ['pr', 'moved', 'lunch', 'plugin', 'unsent', 'loop']) {
+    assert.ok(!alertOver(kind, { read: true, answered: true }), kind);
+  }
+});
+
 test('an alert’s buttons: a yes only where a yes answers, no tick on a question, three at most', () => {
   const words = alert => rules.alertButtons({ sessionId: 'x', ...alert }).map(([label]) => label);
 
