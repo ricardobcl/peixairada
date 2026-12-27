@@ -138,7 +138,7 @@ export {
   windowResetting,
 } from './server/usage.mjs';
 export { movedSaid } from './server/waits.mjs';
-export { cronNext, keepDraft, pruneWakes } from './server/wakes.mjs';
+export { cronNext, keepDraft, nextWake, pruneWakes } from './server/wakes.mjs';
 export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';
 
 if (isMain) {

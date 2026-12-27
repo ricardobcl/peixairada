@@ -6,7 +6,8 @@ import { resultText, snippet } from './transcript/text.mjs';
 // toolUseResult {scheduledFor: ms, clampedDelaySeconds}; {stop: true} cancels), with one `CronCreate` ({cron, prompt,
 // recurring, durable}; CronDelete {id}) for a fixed interval or a time. Both live in the claude that set them (a durable
 // job aside) and fire only while it is idle, as a user line `turnOrigin: "scheduled"` — a meta one for ScheduleWakeup.
-// Such a chat is Watching till the time and a grace after, or till the turn it set comes.
+// Such a chat is Watching till the time and a grace after, or till the turn it set comes. A resume brings a cron back,
+// a one-shot's while its time is ahead, and never a /loop's own pace (hasWake).
 export const WAKE_TOOLS = new Set(['ScheduleWakeup', 'CronCreate', 'CronDelete']);
 const WAKE_GRACE_MS = Number(process.env.WAKE_GRACE_MS || 5 * 60_000); // a fire waits for an idle claude, a recurring job up to a share of its period
 const DAY_MS = 86_400_000;
@@ -170,14 +171,19 @@ export function cronNext(expr, after) {
   return NaN;
 }
 
-/** What wakes it next, for the summary — reads only: a live claude's, set since it started, not past its grace. */
+/** Whether the claude started at `born` has the wake-up: it set it, or a resume brought it back — a cron's, a one-shot's
+ *  while its time was ahead, a recurring one's till it expires. */
+const hasWake = (wake, born) =>
+  wake.from >= born || (wake.kind === 'cron' && (wake.recurring ? wake.ends > born : wake.at > born));
+
+/** What wakes it next, for the summary — reads only: a live claude's own (hasWake), not past its grace. */
 export function nextWake(session, now = Date.now()) {
   if (!session.alive || !session.wakes?.size) return null;
   const born = Number(session.live?.startedAt) || 0;
   let best = null;
 
   for (const wake of session.wakes.values()) {
-    if (wake.from >= born && now <= wake.at + WAKE_GRACE_MS && (!best || wake.at < best.at)) best = wake;
+    if (hasWake(wake, born) && now <= wake.at + WAKE_GRACE_MS && (!best || wake.at < best.at)) best = wake;
   }
 
   return (
@@ -193,9 +199,9 @@ export function nextWake(session, now = Date.now()) {
   );
 }
 
-/** The poll's half: a wake-up of a claude gone goes with it, one past its grace goes — a recurring one to its next time,
- *  till it expires. True when any changed. Gone is seen and gone, as for tasks (pruneTasks): a chat whose registry entry
- *  is not read yet keeps its wake-ups, not shown (nextWake), till one is. */
+/** The poll's half: a /loop's wake-up goes with its claude, a cron waits for a resume (hasWake), and one past its grace
+ *  goes — a recurring one to its next time, till it expires. True when any changed. Gone is seen and gone, as for tasks
+ *  (pruneTasks): a chat whose registry entry is not read yet keeps its wake-ups, not shown (nextWake), till one is. */
 export function pruneWakes(session, now = Date.now()) {
   if (!session.wakes?.size) return false;
 
@@ -206,7 +212,7 @@ export function pruneWakes(session, now = Date.now()) {
   let moved = false;
 
   for (const [key, wake] of session.wakes) {
-    if (gone || wake.from < born) {
+    if (gone ? wake.kind !== 'cron' : session.alive && !hasWake(wake, born)) {
       session.wakes.delete(key);
       continue;
     }

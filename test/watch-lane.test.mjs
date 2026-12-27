@@ -18,6 +18,7 @@ const {
   newSession,
   summary,
   cronNext,
+  nextWake,
   pruneWakes,
   noteSamples,
   noticeReset,
@@ -288,6 +289,31 @@ test('a recurring cron lasts as long as Claude Code keeps it', () => {
   assert.deepEqual([...session.wakes.keys()], ['cron:month']);
   pruneWakes(session, set + 32 * day);
   assert.equal(session.wakes.size, 0);
+});
+
+test('a resume brings back what the chat had set, less a one-shot whose time went by meanwhile', () => {
+  const day = 86_400_000;
+  const now = Date.now();
+  const s2 = live('w3c');
+
+  const once = (id, when) => {
+    fold(s2, call(id, 'CronCreate', { cron: '0 9 4 1 *', prompt: id, recurring: false }, 0));
+    fold(s2, result(id, 'Scheduled.', 1, { id, nextFireAt: when }));
+  };
+
+  once('ahead', now + 8 * day);
+  once('gone by', now + day);
+  s2.live = { pid: 2, startedAt: now + 2 * day };
+  assert.equal(nextWake(s2, now + 3 * day)?.what, 'ahead');
+  pruneWakes(s2, now + 3 * day);
+  assert.deepEqual([...s2.wakes.keys()], ['cron:ahead']);
+
+  // a /loop's own pace is that claude's alone
+  fold(s2, call('sw', 'ScheduleWakeup', { delaySeconds: 1200, prompt: 'p', reason: 'r' }, 2));
+  fold(s2, result('sw', 'Scheduled.', 3, { scheduledFor: now + 4 * day }));
+  assert.equal(nextWake(s2, now + 3 * day).what, 'ahead');
+  pruneWakes(s2, now + 3 * day);
+  assert.deepEqual([...s2.wakes.keys()], ['cron:ahead']);
 });
 
 test('cronNext reads the five fields in local time', () => {
