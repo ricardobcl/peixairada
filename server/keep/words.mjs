@@ -96,13 +96,15 @@ const escaped = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const WHOLE =
   /\b(?:all|every|each|any)\b(?!\s+(?:my|of\s+my|these|those|the\s+(?:two|three|above))\b)[^.\n]{0,50}?\b(?:PRs?|pull requests?)\b/i;
 
+const BY_NUMBER = '(?!\\s*(?:(?:PRs?|pull requests?)\\s*)?#?\\d)'; // "widgets 12/14" is those two, never the repo
+
 /** Whether a repo's PRs are named as one: "the widgets PRs". */
 const wholeOf = (said, name) =>
-  new RegExp(`(?<![\\w./-])${escaped(name)}\\s+(?:open\\s+)?(?:PRs|pull requests)\\b`, 'i').test(said);
+  new RegExp(`(?<![\\w./-])${escaped(name)}${BY_NUMBER}\\s+(?:open\\s+)?(?:PRs|pull requests)\\b`, 'i').test(said);
 
 const LESS_DRAFTS = /\b(?:no|not|except|skip|ignore|without|but)\b[^.\n]{0,20}\bdrafts?\b|\bnon-draft/i;
 
-const wordOf = name => new RegExp(`(?<![\\w./-])${escaped(name)}(?![\\w/-])`, 'i');
+const wordOf = (name, not = '') => new RegExp(`(?<![\\w./-])${escaped(name)}(?![\\w/-])${not}`, 'i');
 
 /** Whole repos your words name: `{ repos, drafts }`, or null for the PRs the chat has. `known` are the `owner/name`s there
  *  are, `here` the one the chat's folder is a checkout of, which they stand for where they name none.
@@ -113,8 +115,12 @@ export function scopeIn(text, { known = [], here = null } = {}) {
   const some = known.filter(repo => wholeOf(said, repo.split('/')[1]));
 
   if (!WHOLE.test(said) && !some.length) return null;
-  const named = known.filter(repo => wordOf(repo).test(said) || wordOf(repo.split('/')[1]).test(said));
-  const repos = [...new Set(named.length ? named : here ? [here] : [])];
+
+  const named = not => known.filter(repo => wordOf(repo, not).test(said) || wordOf(repo.split('/')[1], not).test(said));
+
+  // with no "every PR", the repos said whole alone; with it, each one named but for those named by a PR's number
+  const whole = WHOLE.test(said) ? named(BY_NUMBER) : some;
+  const repos = [...new Set(whole.length || named('').length ? whole : here ? [here] : [])];
 
   return repos.length ? { repos, drafts: /\bdrafts?\b/i.test(said) && !LESS_DRAFTS.test(said) } : null;
 }

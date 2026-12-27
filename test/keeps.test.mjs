@@ -79,6 +79,20 @@ test('your words: what it may do alone, and at which repos', () => {
   });
 
   assert.deepEqual(scopeIn('keep reviewing the widgets PRs', from), { repos: ['acme/widgets'], drafts: false });
+
+  assert.deepEqual(
+    scopeIn('Watch widgets PRs and gadgets 31/45 for changes', from),
+    { repos: ['acme/widgets'], drafts: false },
+    'a repo named by its PRs’ numbers is those PRs',
+  );
+
+  assert.deepEqual(scopeIn('review every PR in widgets, and gadgets#31', from), {
+    repos: ['acme/widgets'],
+    drafts: false,
+  });
+
+  assert.equal(scopeIn('keep reviewing all PRs: gadgets 31 and gadgets PR 45', from), null, 'nor its folder’s');
+  assert.equal(scopeIn('Watch gadgets PRs 31 and 45', from), null);
   assert.equal(scopeIn('keep checking all these PRs', from), null, 'the chat’s own');
   assert.equal(scopeIn('look after all my PRs', from), null);
   assert.equal(scopeIn('all PRs in nowhere', { known: [], here: null }), null);
@@ -336,6 +350,14 @@ test('words of yours begin it: a push and a new PR are one look, and a question 
     await waitFor(() => prompts().length === 2, { what: 'what moved while it was stopped', timeout: 15_000 });
     assert.match(prompts()[1], /widgets#12: ana force-pushed/);
     assert.equal((await summary()).keep.may, 'post', 'its limits stand');
+
+    const fewer = await srv.post(`api/sessions/${chat.id}/keep`, { repos: ['acme/gadgets'] });
+
+    assert.deepEqual(
+      [fewer.body.keep.on, fewer.body.keep.whole, fewer.body.keep.may],
+      [true, false, 'post'],
+      'a repo let go of; one it never had is not taken on',
+    );
 
     await srv.post(`api/sessions/${chat.id}/done`, {});
     await until('done ends it', session => session.done && !session.keep);

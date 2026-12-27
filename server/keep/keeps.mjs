@@ -519,8 +519,16 @@ export function keepSaid(session, wait) {
   };
 }
 
-/** Your word at its foot, or in its menu: on or off, or what it may do alone. Answers why its own watch was not told. */
+/** Your word at its foot, or in its menu: on or off, what it may do alone, or fewer whole repos (`repos`, of those it has).
+ *  Answers why its own watch was not told. */
 export async function setKeep(session, body) {
+  const mine = keeps[session.id];
+
+  if (Array.isArray(body.repos) && mine) {
+    mine.repos = mine.repos.filter(repo => body.repos.includes(repo));
+    kept(session);
+  }
+
   if (LEVELS.includes(body.may) && keeps[session.id]) {
     keeps[session.id].may = body.may;
     kept(session);
