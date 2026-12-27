@@ -380,6 +380,13 @@ export function readerArgs({ schema, tools = null, model = 'haiku', deny = [] })
   ];
 }
 
+/** …and its environment. One with none of the user's settings has none of their CLAUDE.md either (2026-12-27): its folder
+ *  is under the home, so claude took ~/.claude/CLAUDE.md for a project's, and `--setting-sources project` let it in. */
+export const readerEnv = settings => ({
+  ...drawerEnv(),
+  ...(!settings && { CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1' }),
+});
+
 // The user's allow rules come with the Slack reader (2026-11-27, the external audit's lead 4): dontAsk runs what a rule
 // allows, so `mcp__notion__create_page` in ~/.claude/settings.json was the reader's to call on a coworker's post's say
 // (proved in the real-CLI lab: a stand-in server's tool, allowed by the user, was called). `--setting-sources project`
@@ -488,7 +495,7 @@ export function runReader({
     let child;
 
     try {
-      child = spawn(bin, args, { cwd: LUNCH_WORK, env: drawerEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
+      child = spawn(bin, args, { cwd: LUNCH_WORK, env: readerEnv(!!tools), stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (error) {
       return reject(error);
     }

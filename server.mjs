@@ -40,7 +40,16 @@ export { coveredWhy, fileOf, pictureOf } from './server/files.mjs';
 export { folderBack, putBack } from './server/folders.mjs';
 export { ticketsIn } from './server/jira.mjs';
 export { agentText, handoffText } from './server/links.mjs';
-export { cleanLunch, closedOn, dayKey, dishesOn, lunchPhase, readerArgs, readerDenies } from './server/lunch.mjs';
+export {
+  cleanLunch,
+  closedOn,
+  dayKey,
+  dishesOn,
+  lunchPhase,
+  readerArgs,
+  readerDenies,
+  readerEnv,
+} from './server/lunch.mjs';
 export { away, idleMs } from './server/loops/away.mjs';
 export { holdOf, loopRules, loopsSummary, loopsTick, pastLine, startRun } from './server/loops/engine.mjs';
 export { cleanLoop, cleanLoops, cleanRules, cronWords, inQuiet, quietEnd } from './server/loops/model.mjs';
