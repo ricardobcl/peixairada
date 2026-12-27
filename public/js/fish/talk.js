@@ -86,10 +86,14 @@ function fishTalkNews(was, now) {
   if (was && was.v > now.v) ftalk.v = 0; // the server started again
 
   if (fishy.open) void fishTalkLoad().then(fishAnswered);
-  else if (was?.asking && !now.asking) {
-    fishy.unread = true;
-    if (fishMay()) fishLine('<b>It has answered you</b>');
-  }
+  else if (was?.asking && !now.asking) fishUnread(now.failed ? 'failed' : 'answered');
+}
+
+/** What came of your question with the box shut: said by the bar till you open it. */
+function fishUnread(how) {
+  fishy.unread = how;
+  fishDraw();
+  if (fishMay()) fishLine(how === 'failed' ? '<b>It could not answer you</b>' : '<b>It has answered you</b>');
 }
 
 /** Its newest answer, as it comes: what it is about is shown on the list. */
@@ -278,6 +282,7 @@ async function fishSend(words) {
     ftalk.why = `Not asked: ${error.message}`; // your words are where they were
     fishAsk.value = [text, fishAsk.value].filter(Boolean).join('\n');
     if (fishy.open) fishBoxDraw();
+    else fishUnread('failed');
     fishGrow();
   }
 }

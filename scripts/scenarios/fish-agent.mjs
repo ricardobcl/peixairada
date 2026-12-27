@@ -721,13 +721,45 @@ export default async function (ctx) {
   await answered('Nothing new.');
   assert.doesNotMatch(await text('#sbar'), /answered/);
 
+  // …one that failed is not called an answer, nor is one that never got to the server
+  for (const [words, lost] of [
+    ['Is it so?', false],
+    ['Is it so, then?', true],
+  ]) {
+    answers({}, { fail: words });
+
+    if (lost) {
+      await run(
+        `(real => { window.fetch = (url, more) => (String(url).includes('/api/fish/ask') ? new Promise((_, no) => setTimeout(() => no(new TypeError('Load failed')), 700)) : real(url, more)); window.back = () => { window.fetch = real; }; })(window.fetch)`,
+      );
+    }
+
+    await ask(words);
+    await type('Escape');
+
+    await ctx.waitFor(`/could not answer/.test(document.querySelector('.fishseg')?.textContent)`, {
+      what: 'the bar says it failed',
+      timeout: 15_000,
+    });
+
+    if (lost) await run(`window.back()`);
+    await press('.fhit');
+
+    await ctx.waitFor(`document.querySelector('#fishAsk').value === ${JSON.stringify(words)}`, {
+      what: 'its words back',
+    });
+
+    assert.equal(await text('.fishseg'), '2 reviews');
+    await run(`document.querySelector('#fishAsk').value = ''`);
+  }
+
   // ---- Start over, and its Undo
   await act('over');
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'the talk gone' });
   assert.equal(await run(`document.querySelectorAll('#fishBox .fbone').length`), 2, 'what waits, back');
   assert.equal(await text('#fishOver'), 'Undo');
   await act('over');
-  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === ${talked + 2}`, { what: 'the talk back' });
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === ${talked + 4}`, { what: 'the talk back' });
 
   // …a press elsewhere puts the box away
   await run(`document.querySelector('#slist').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
@@ -755,7 +787,7 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('yesterday');
   await press('#fishBox [data-fb="old"]');
-  assert.equal(await run(`document.querySelectorAll('#fishBox .fbm').length`), talked + 2);
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbm').length`), talked + 4);
   assert.equal(await text('#fishBox .fbday'), 'Yesterday');
   await type('Escape');
 

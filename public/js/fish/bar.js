@@ -13,7 +13,7 @@ const fishy = {
   open: false,
   wait: 0, // the timer of a line that could not be said yet
   line: /** @type {any} */ (null), // …of the one up: { el, timer, go: the chat a press opens, ends }
-  unread: false, // it answered with its box shut
+  unread: '', // `answered` or `failed` with its box shut
   from: /** @type {any} */ (null), // what had the keys before the box
   shown: '', // the answer whose thing was shown on the list
 };
@@ -88,21 +88,21 @@ function fishHas() {
 
   if (!count && !fishy.unread && !thinks && !fishy.line) return null;
 
+  const unread = { answered: 'it answered you', failed: 'it could not answer' }[fishy.unread] || '';
+
   const words = [
     count ? `<b>${count}</b><span class="wd"> review${count > 1 ? 's' : ''}</span>` : '',
-    fishy.unread ? '<span>it answered you</span>' : '',
+    fishy.unread ? `<span>${unread}</span>` : '',
   ].filter(Boolean);
 
-  const says = [
-    count ? `${several(count, 'review')} asked of you` : '',
-    fishy.unread ? 'it answered you' : '',
-    thinks ? 'it is thinking' : '',
-  ].filter(Boolean);
+  const says = [count ? `${several(count, 'review')} asked of you` : '', unread, thinks ? 'it is thinking' : ''].filter(
+    Boolean,
+  );
 
   const tip = thinks
     ? 'The fish is thinking about your question'
     : fishy.unread
-      ? 'The fish answered you. A press opens its box'
+      ? `The fish ${fishy.unread === 'failed' ? 'could not answer you. A press says why' : 'answered you. A press opens its box'}`
       : count
         ? `${several(count, 'review')} asked of you, waiting two working hours or more. A press says whose`
         : '';

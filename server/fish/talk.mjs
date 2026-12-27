@@ -68,8 +68,8 @@ function changed() {
   tell();
 }
 
-/** What a page needs to know of it to read it again. */
-export const talkMark = () => ({ v: mark, asking });
+/** What a page needs to know of it to read it again; `failed`: the last question has no answer. */
+export const talkMark = () => ({ v: mark, asking, failed: !asking && !!talk().at(-1)?.bad });
 
 export const talkSaid = () => ({ said: talk(), v: mark, asking, undo: !!wiped });
 

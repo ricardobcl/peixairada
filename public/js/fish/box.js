@@ -52,8 +52,8 @@ function fishOpen() {
   fishy.from = at === document.body ? null : at?.closest('.fline') ? document.querySelector('.fhit') : at;
   fishLineOff();
   fishy.open = true;
-  fbox.old = fishy.unread; // an answer that came with it shut is what you open it for, however old
-  fishy.unread = false;
+  fbox.old = !!fishy.unread; // an answer that came with it shut is what you open it for, however old
+  fishy.unread = '';
   fishBox.hidden = false;
   void fishTalkLoad();
   fishWordsBack();
