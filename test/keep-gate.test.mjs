@@ -1,0 +1,265 @@
+// What a chat that keeps going is refused (2026-12-27, lib/keepgate/): a merge by every name it has, and in a turn no word
+// of yours began what its level asks you for first; whose words began a turn, off a transcript; the hook itself, run as
+// Claude Code runs it — a chat that is not kept never starts node, and a node that fails still lets no merge through.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import './env.mjs';
+import { tmpDir } from '../lib/testserver.mjs';
+import { keepWhy } from '../lib/keepgate/rules.mjs';
+import { aloneIn } from '../lib/keepgate/turn.mjs';
+import { lookText, typedText } from '../server/transcript/text.mjs';
+
+const why = (command, { may = 'all', alone = true, files = {}, branch = 'fix', over = true } = {}) =>
+  keepWhy(
+    'Bash',
+    { command },
+    { may, over },
+    { alone: () => alone, read: name => files[name] || '', branch: () => branch },
+  );
+
+test('a merge is refused by every name it has, whoever asked', () => {
+  for (const command of [
+    'gh pr merge 5',
+    'gh pr merge 5 --squash --admin',
+    'cd /x/widgets && gh pr merge',
+    'gh -R acme/widgets pr merge 5',
+    'gh pr -R acme/widgets merge 5 --auto',
+    'gh pr --repo=acme/widgets merge 5',
+    '/opt/homebrew/bin/gh pr merge 5',
+    'sh -c "gh pr merge 5"',
+    "bash -lc 'gh pr merge 5 --rebase'",
+    'gh "pr" \'merge\' 5',
+    'gh pr \\\n  merge 5',
+    'echo 5 | xargs gh pr merge',
+    'for pr in 5 6; do gh pr merge $pr; done',
+    'gh api -X PUT repos/acme/widgets/pulls/5/merge',
+    'gh api repos/acme/widgets/pulls/$N/merge --method PUT -f merge_method=squash',
+    'gh api repos/acme/widgets/merges -f base=main -f head=fix',
+    'gh api graphql -f query=\'mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }\'',
+    "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'",
+    'curl -X PUT https://api.github.com/repos/acme/widgets/pulls/5/merge',
+    "bash <<'EOF'\ngh pr merge 5\nEOF",
+  ]) {
+    assert.match(why(command, { alone: false }) || '', /^Merging is the user’s/, command);
+  }
+
+  assert.match(
+    why('gh api graphql -F query=@merge.gql', { files: { 'merge.gql': 'mutation { mergePullRequest }' } }),
+    /^Merging/,
+  );
+
+  for (const command of [
+    'git merge origin/main',
+    'gh pr list --search "is:merged"',
+    'gh pr view 5 --json mergeable,mergeStateStatus',
+    'gh pr comment 5 --body "gh pr merge 5 once CI is green"',
+    'gh pr comment 5 --body "$(cat <<\'EOF\'\nThen gh pr merge 5.\nEOF\n)"',
+    'git commit -m "gh pr merge is refused now"',
+    'grep -rn "merge" src',
+  ]) {
+    assert.equal(why(command), null, command);
+  }
+
+  const mcp = (tool, input = {}) =>
+    keepWhy(tool, input, { may: 'all' }, { alone: () => false, read: () => '', branch: () => '' });
+
+  assert.match(mcp('mcp__github__merge_pull_request'), /^Merging/);
+  assert.equal(mcp('mcp__github__get_merge_status'), null);
+});
+
+test('alone, a post waits for you where it asks before it posts, an approval where it asks before that', () => {
+  const approve = 'gh pr review 5 --repo acme/widgets --approve --body "All good."';
+  const changes = 'gh pr review 5 --request-changes --body "Two points."';
+  const reply = 'gh api repos/acme/widgets/pulls/5/comments/7/replies -f body="Fixed, APPROVE next"';
+  const byFile = 'gh api repos/acme/widgets/pulls/5/reviews --input review.json';
+  const files = { 'review.json': '{"event": "APPROVE", "body": "ok"}' };
+
+  for (const command of [approve, changes, reply, byFile, 'git push', 'gh pr comment 5 -b hi']) {
+    assert.match(why(command, { may: 'ask', files }) || '', /asked before anything is posted/, command);
+    assert.equal(why(command, { may: 'ask', files, alone: false }), null, `your turn: ${command}`);
+    assert.equal(why(command, { may: 'all', files }), null, `posts and approves: ${command}`);
+  }
+
+  assert.match(why(approve, { may: 'post' }), /asked before an approval/);
+  assert.match(why(byFile, { may: 'post', files }), /asked before an approval/);
+
+  assert.match(
+    why('gh api repos/acme/widgets/pulls/5/reviews -f event=APPROVE', { may: 'post' }),
+    /before an approval/,
+  );
+
+  for (const command of [changes, reply, 'git push']) assert.equal(why(command, { may: 'post' }), null, command);
+
+  for (const command of [
+    'gh pr view 5 --json reviews',
+    'gh pr checkout 5',
+    'gh api repos/acme/widgets/pulls/5/comments --paginate',
+    'gh api -X GET search/issues -f q="is:pr"',
+    "gh api graphql -f query='query { viewer { login } }'",
+    'git stash push',
+    'npm test',
+  ]) {
+    assert.equal(why(command, { may: 'ask' }), null, command);
+  }
+});
+
+test('alone, it never pushes to the main branch, asks in a dialog, nor sets a clock for its PRs', () => {
+  for (const command of [
+    'git push origin main',
+    'git push origin HEAD:main',
+    'git -C /x push origin fix:refs/heads/master',
+  ]) {
+    assert.match(why(command) || '', /main branch/, command);
+    assert.equal(why(command, { alone: false }), null, 'yours to ask for');
+  }
+
+  assert.match(why('git push', { branch: 'main' }), /main branch/);
+  assert.equal(why('git push -u origin fix/main-menu'), null);
+
+  const ask = { alone: () => true, read: () => '', branch: () => '' };
+  const clock = (tool, input, over = true) => keepWhy(tool, input, { may: 'all', over }, ask);
+
+  assert.match(
+    clock('ScheduleWakeup', { prompt: '/loop review all open PRs in widgets', delaySeconds: 600 }),
+    /No timer/,
+  );
+
+  assert.equal(clock('ScheduleWakeup', { prompt: '/loop review all open PRs', stop: true }), null);
+  assert.equal(clock('ScheduleWakeup', { prompt: 'look whether the deploy is through' }), null);
+  assert.equal(clock('ScheduleWakeup', { prompt: '/loop review all open PRs' }, false), null, 'its own clock wakes it');
+  assert.match(clock('CronCreate', { cron: '*/10 * * * *', prompt: 'check the open PRs for replies' }), /No timer/);
+
+  assert.equal(
+    clock('CronCreate', { cron: '7 9 4 1 *', prompt: 'look at PR 12', recurring: false }),
+    null,
+    'a reminder',
+  );
+
+  assert.match(clock('AskUserQuestion', { questions: [] }), /dialog/);
+  assert.equal(keepWhy('AskUserQuestion', {}, { may: 'all' }, { ...ask, alone: () => false }), null);
+
+  const mcp = (tool, may) => keepWhy(tool, { event: 'APPROVE' }, { may }, ask);
+
+  assert.match(mcp('mcp__claude_ai_Slack__slack_send_message', 'ask'), /before anything is posted/);
+  assert.equal(mcp('mcp__claude_ai_Slack__slack_send_message_draft', 'ask'), null);
+  assert.equal(mcp('mcp__claude_ai_Slack__slack_read_thread', 'ask'), null);
+  assert.match(mcp('mcp__github__create_pull_request_review', 'post'), /before an approval/);
+  assert.equal(mcp('mcp__browser__click', 'ask'), null);
+});
+
+// ---- whose turn it is ------------------------------------------------------------------------------------------------
+const user = (content, more = {}) => ({ type: 'user', message: { role: 'user', content }, ...more });
+const tool = { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a' }] } };
+const said = { type: 'assistant', message: { content: [{ type: 'text', text: 'Done.' }], stop_reason: 'end_turn' } };
+
+const works = {
+  type: 'assistant',
+  message: { content: [{ type: 'tool_use', name: 'Bash' }], stop_reason: 'tool_use' },
+};
+
+const queued = prompt => ({
+  type: 'attachment',
+  attachment: { type: 'queued_command', commandMode: 'prompt', origin: { kind: 'human' }, prompt },
+});
+
+test('whose words began the turn at work, off the transcript’s end', () => {
+  const dir = tmpDir('peix-turn-');
+  const file = join(dir, 's1.jsonl');
+
+  const alone = (...lines) => {
+    writeFileSync(file, `${[user('review them all'), said, ...lines].map(line => JSON.stringify(line)).join('\n')}\n`);
+    return aloneIn(file, 's1');
+  };
+
+  const look = user(lookText('check again', 'widgets#12: ana pushed'));
+
+  assert.equal(alone(user('and approve it'), works, tool), false);
+  assert.equal(alone(look, works, tool), true, 'the board’s look');
+  assert.equal(alone(look, works, tool, queued('approve that one too')), false, 'words of yours in the middle');
+
+  const notice = summary =>
+    user(`<task-notification>\n<task-id>b1</task-id>\n<summary>${summary}</summary>\n</task-notification>`);
+
+  const over = what => notice(`Background command "${what}" completed (exit code 0)`);
+
+  assert.equal(alone(notice('Monitor event: "widgets PR pushes"'), works), true, 'its own watch');
+  assert.equal(alone(over('Watch the widgets PRs for changes'), works), true);
+  assert.equal(alone(notice('Agent "Review PR 5" completed'), works), false, 'what you asked for, come back');
+  assert.equal(alone(look, works, over('Run the suite'), works), true);
+
+  assert.equal(alone(user('look at the PRs', { turnOrigin: 'scheduled', isMeta: true }), works), true, 'its clock');
+  assert.equal(alone(user('hello', { origin: { kind: 'peer' }, isMeta: true }), works), true, 'another chat');
+
+  assert.equal(
+    alone(user(typedText('yes', 'a standing yes to approving on widgets#12, and to nothing else')), works),
+    false,
+  );
+
+  const cut = user(typedText('continue', 'the connection dropped in the middle of the reply, and is back'));
+
+  assert.equal(alone(look, works, cut, works), true, 'picked up: the turn it was');
+  assert.equal(alone(user('go on with it'), works, cut, works), false);
+
+  assert.equal(
+    alone(look, works, { ...user('<system-reminder>\nPlan mode\n</system-reminder>'), isMeta: true }, tool),
+    true,
+    'what Claude Code puts in is nobody’s',
+  );
+
+  // a turn longer than one piece of the file, and an agent's own transcript, a folder in
+  const long = { type: 'user', message: { content: [{ type: 'tool_result', content: 'é'.repeat(300_000) }] } };
+
+  assert.equal(alone(user('do it all'), long, long, works), false);
+  assert.equal(alone(look, long, long, works), true);
+  mkdirSync(join(dir, 's1', 'subagents'), { recursive: true });
+  const agent = join(dir, 's1', 'subagents', 'agent-1.jsonl');
+
+  writeFileSync(agent, `${JSON.stringify(user('review PR 5 and report', { isSidechain: true }))}\n`);
+  assert.equal(aloneIn(agent, 's1'), true, 'its chat’s turn, not its own first words');
+});
+
+test('the hook, as Claude Code runs it', () => {
+  const dir = tmpDir('peix-gate-');
+  const file = join(dir, 'keeps.json');
+  const chat = join(dir, 'kept-1.jsonl');
+  const gate = join(import.meta.dirname, '..', 'lib', 'keepgate', 'gate.sh');
+
+  writeFileSync(chat, `${JSON.stringify(user(lookText('check again', 'widgets#12: ana pushed')))}\n`);
+
+  const run = (id, command, node = process.execPath) => {
+    const { status, stdout, stderr } = spawnSync(gate, [node, file], {
+      input: JSON.stringify({
+        session_id: id,
+        transcript_path: chat,
+        cwd: dir,
+        tool_name: 'Bash',
+        tool_input: { command },
+      }),
+      encoding: 'utf8',
+    });
+
+    const no = stdout && JSON.parse(stdout).hookSpecificOutput;
+
+    return [status, no?.permissionDecision === 'deny' ? no.permissionDecisionReason : stderr];
+  };
+
+  assert.deepEqual(run('kept-1', 'gh pr merge 5'), [0, ''], 'no chat keeps going');
+  writeFileSync(file, JSON.stringify({ 'kept-1': { may: 'ask', over: true } }));
+  assert.match(run('kept-1', 'gh pr merge 5')[1], /Merging is the user’s/);
+  assert.match(run('kept-1', 'gh pr review 5 --approve')[1], /before anything is posted/);
+  assert.deepEqual(run('kept-1', 'npm test'), [0, '']);
+  assert.deepEqual(run('other', 'gh pr merge 5'), [0, ''], 'a chat that is not kept');
+
+  // a node that is gone, or a file cut short
+  assert.equal(run('kept-1', 'gh pr merge 5', '/nowhere/node')[0], 2);
+  assert.equal(run('kept-1', 'gh pr view 5', '/nowhere/node')[0], 0);
+  writeFileSync(file, '{"kept-1": {"may":');
+  assert.equal(run('kept-1', 'gh pr merge 5')[0], 2);
+
+  appendFileSync(chat, `${JSON.stringify(user('post it'))}\n`);
+  writeFileSync(file, JSON.stringify({ 'kept-1': { may: 'ask' } }));
+  assert.deepEqual(run('kept-1', 'gh pr review 5 --approve'), [0, ''], 'your word');
+});
