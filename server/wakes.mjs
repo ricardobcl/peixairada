@@ -9,11 +9,19 @@ import { resultText, snippet } from './transcript/text.mjs';
 // Such a chat is Watching till the time and a grace after, or till the turn it set comes.
 export const WAKE_TOOLS = new Set(['ScheduleWakeup', 'CronCreate', 'CronDelete']);
 const WAKE_GRACE_MS = Number(process.env.WAKE_GRACE_MS || 5 * 60_000); // a fire waits for an idle claude, a recurring job up to a share of its period
-const CRON_MAX_MS = 7 * 86_400_000; // a recurring job expires on its own
+const DAY_MS = 86_400_000;
+const CRON_DAYS = 30; // a recurring job expires on its own: its call's result says when, 7 days on before 2.1.330
 
 export function noteWakeCall(session, block, ts) {
   (session.wakeCalls ||= new Map()).set(block.id, { name: block.name, input: block.input || {}, ts });
   while (session.wakeCalls.size > 20) session.wakeCalls.delete(session.wakeCalls.keys().next().value);
+}
+
+/** When a recurring job set at `from` expires, as its call's result has it. */
+function cronEnds(out, words, from) {
+  const days = Number(/expires after (\d+) days?/i.exec(words)?.[1]) || CRON_DAYS;
+
+  return from + (Number(out?.maxAgeMs) || days * DAY_MS);
 }
 
 /** The call's result: the wake-up it set, its time the harness's own when it says one. True when the wakes changed. */
@@ -70,6 +78,7 @@ export function startWake(session, res, out, ts) {
     cron: input.cron,
     what: snippet(input.prompt || '', 90),
     from,
+    ...(recurring && { ends: cronEnds(out, resultText(res), from) }),
     prompt: String(input.prompt || '').slice(0, 8000),
   });
 
@@ -177,7 +186,8 @@ export function nextWake(session, now = Date.now()) {
       kind: best.kind,
       recurring: best.recurring,
       what: best.what,
-      from: new Date(best.from).toISOString(), // a recurring job ends CRON_MAX_MS on: the card warns the day before
+      from: new Date(best.from).toISOString(),
+      ...(best.ends && { ends: new Date(best.ends).toISOString() }), // a recurring job's: the card warns the day before
       ...(best.cron && { cron: best.cron }),
     }
   );
@@ -202,7 +212,7 @@ export function pruneWakes(session, now = Date.now()) {
     }
 
     if (now <= wake.at + WAKE_GRACE_MS) continue;
-    const next = wake.recurring && now - wake.from < CRON_MAX_MS ? cronNext(wake.cron, now) : NaN;
+    const next = wake.recurring && now < wake.ends ? cronNext(wake.cron, now) : NaN;
 
     if (next > 0) {
       wake.at = next;

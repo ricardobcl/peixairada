@@ -138,7 +138,7 @@ test('ScheduleWakeup: a wake-up at its time, until it fires, is stopped or its g
     kind: 'loop',
     recurring: false,
     what: 'the canary needs twenty minutes',
-    from: at(2), // when it was set: a recurring job's seven days run from it (2026-12-14)
+    from: at(2), // when it was set
   });
 
   // set again: one wake-up a chat, the newer
@@ -245,6 +245,7 @@ test("CronCreate: a job's next run, moved on as it fires, gone with CronDelete",
     recurring: true,
     what: '/babysit-prs',
     from: at(1),
+    ends: new Date(Date.parse(at(1)) + 30 * 86_400_000).toISOString(), // Claude Code's own, where the result says none
     cron: '*/5 * * * *',
   });
 
@@ -265,6 +266,28 @@ test("CronCreate: a job's next run, moved on as it fires, gone with CronDelete",
   fold(session, result('ce', 'Scheduled one-shot task 9c1d (at 14:30). It will fire once then auto-delete.', 5));
   assert.equal(Date.parse(summary(session).wake.at), cronNext('30 14 * * *', Date.parse(at(5))));
   assert.equal(summary(session).wake.recurring, false);
+});
+
+test('a recurring cron lasts as long as Claude Code keeps it', () => {
+  const day = 86_400_000;
+  const session = live('w3b');
+  const set = Date.parse(at(1));
+
+  const make = (id, input, out, words = 'Scheduled.') => {
+    fold(session, call(id, 'CronCreate', { prompt: id, ...input }, 0));
+    fold(session, result(id, words, 1, { id, ...out }));
+  };
+
+  make('month', { cron: '0 9 * * *', recurring: true }, { maxAgeMs: 30 * day });
+  make('week', { cron: '0 9 * * *', recurring: true }, {}, 'Scheduled recurring job. Auto-expires after 7 days.');
+
+  // it ran on: past seven days the older one is over, the other goes on to its thirtieth
+  pruneWakes(session, set + 6 * day);
+  assert.deepEqual([...session.wakes.keys()], ['cron:month', 'cron:week']);
+  pruneWakes(session, set + 9 * day);
+  assert.deepEqual([...session.wakes.keys()], ['cron:month']);
+  pruneWakes(session, set + 32 * day);
+  assert.equal(session.wakes.size, 0);
 });
 
 test('cronNext reads the five fields in local time', () => {

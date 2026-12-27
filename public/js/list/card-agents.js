@@ -611,9 +611,9 @@ function liveOf(session) {
   return { html: ev ? `${ICON.watch}<span>${esc(ev.last)}</span>` : '', n: events };
 }
 
-/** What ends a chat's loop (2026-12-14): the chat; a recurring cron its seven days too, said the day before. */
+/** What ends a chat's loop (2026-12-14): the chat; a recurring cron its own days too, said the day before. */
 function wakeEnds(wake) {
-  const ends = wake.recurring && wake.kind === 'cron' && wake.from ? Date.parse(wake.from) + 7 * DAY_MS : NaN;
+  const ends = wake.ends ? Date.parse(wake.ends) : NaN;
 
   return ends - Date.now() < DAY_MS
     ? ` · <em class="wkend">its cron ends <span data-in="${esc(new Date(ends).toISOString())}"></span></em>`

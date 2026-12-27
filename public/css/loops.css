@@ -685,7 +685,7 @@ main.loops.lhide > #loops {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* a wake line's end: the chat, or a cron's seven days the day before */
+/* a wake line's end: the chat, or a cron's own days the day before */
 .card .wkend {
   color: var(--muted);
 }
