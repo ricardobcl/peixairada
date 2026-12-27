@@ -390,7 +390,8 @@ class App {
   }
 
   #alert(alert) {
-    if (this.window.is_active || alert.quiet || alert.serverNotify) return;
+    // a chat's reply is on its card there; a plugin's words (`front`) are nowhere else
+    if ((this.window.is_active && !alert.front) || alert.quiet || alert.serverNotify) return;
     this.alerts.show(alert);
   }
 

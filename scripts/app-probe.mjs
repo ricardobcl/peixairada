@@ -12,6 +12,8 @@ Gio._promisify(Gio.DataInputStream.prototype, 'read_line_async', 'read_line_fini
 const { app, run, there } = program();
 
 const asks = {
+  /** The window said to be in front, or not: a compositor with no seat gives none the focus. */
+  front: ({ on }) => void Object.defineProperty(there().window, 'is_active', { value: on, configurable: true }),
   /** The window as it stands. */
   state: () => {
     const { window, stack, pane, tray, title, board } = there();

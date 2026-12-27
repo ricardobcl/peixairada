@@ -22,6 +22,15 @@ export default async function ({ ask, page, desk, wait, chats, srv }) {
   const notes = () => desk('notes');
 
   await wait('the list', () => page('!!document.querySelector("#slist > .card")'));
+  // in front a chat's is on its card, and a plugin's nowhere else
+  await ask('front', { on: true });
+  await post(alert);
+  await post({ ...alert, kind: 'plugin', heading: 'Lunch', sessionId: '', front: true });
+  await wait('a plugin’s', async () => (await notes()).some(({ title }) => title === 'Lunch'));
+  assert.equal((await notes()).length, 1, 'a chat’s was shown over its own card');
+  await desk('clear');
+  await ask('front', { on: false });
+
   await ask('close'); // behind: in front it would say nothing
   await wait('hidden', async () => !(await ask('state')).visible);
 

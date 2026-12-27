@@ -105,6 +105,7 @@ const asks = {
       id,
       ...JSON.parse(JSON.stringify(note, (_, value) => value?.recursiveUnpack?.() ?? value)),
     })),
+  clear: () => void notes.clear(),
   /** Alerts as KDE has them, not as GNOME: before the first is shown. */
   kde: () => {
     Gio.bus_unown_name(gtk);
