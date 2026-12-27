@@ -16,6 +16,7 @@ import { isRemoved, notificationsOn, saveState, sessions, titles } from '../stat
 import { planUsage } from '../usage.mjs';
 import { away, wokeAlone } from './away.mjs';
 import { morningBrief } from './brief.mjs';
+import { briefWords, chatHold, runInChat } from './chat.mjs';
 import { autoSaid, didOf } from './did.mjs';
 import { habitSaid, habitsTick } from './habits.mjs';
 import {
@@ -28,7 +29,7 @@ import {
   nextDue,
   quietEnd,
   RECIPES,
-  SPENDS,
+  spends,
   whenWords,
 } from './model.mjs';
 import { outboxSaid, outboxTick } from './outbox.mjs';
@@ -65,9 +66,9 @@ const heldAlerts = []; // alerts the quiet hours hold
 
 /** The week's plan as last asked — asked again USAGE_LOOK_MS on, only while a loop that runs a claude is on. */
 function usageWeek(now) {
-  const spends = autoOf(setup).looks.on || boardLoops().some(loop => loop.on && SPENDS.has(loop.do));
+  const wanted = autoOf(setup).looks.on || boardLoops().some(loop => loop.on && spends(loop));
 
-  if (!usage.asking && now - usage.at > USAGE_LOOK_MS && spends) {
+  if (!usage.asking && now - usage.at > USAGE_LOOK_MS && wanted) {
     usage.asking = true;
     usage.at = now;
 
@@ -151,7 +152,7 @@ export function holdOf(loop, now, rules = loopRules()) {
     };
   }
 
-  return SPENDS.has(loop.do) ? usageHold(rules, now, loop.id === LOOKS_ID || loop.id === KEEPS_ID) : null;
+  return spends(loop) ? usageHold(rules, now, loop.id === LOOKS_ID || loop.id === KEEPS_ID) : null;
 }
 
 export const newRunId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -188,12 +189,24 @@ export function startRun(loop, why) {
 
 /** The run's own work. A result says whether it went well: one that does not is filed as failed (land).
  *  @returns {Promise<{ ok: boolean, found: boolean, said?: string, error?: string, report?: string, brief?: object,
- *    items?: object[], diff?: object, out?: boolean }>} */
+ *    items?: object[], diff?: object, out?: boolean, chat?: string }>} */
 function work(loop, run) {
+  const chatty = loop.land === 'chat' && run.loop !== TRY; // tried, it is only shown
+
+  if (chatty && loop.do === 'read') return runInChat(loop, loop.prompt);
+
   if (loop.do === 'brief') {
     const last = runsOf(loop.id).findLast(past => past.ok && past.id !== run.id);
+    const brief = morningBrief(last ? Date.parse(last.at) : undefined);
 
-    return morningBrief(last ? Date.parse(last.at) : undefined);
+    /** @returns {Promise<any>} */
+    const said = async () => {
+      const now = await brief;
+
+      return chatty && now.found ? runInChat(loop, briefWords(now.brief)) : now;
+    };
+
+    return said();
   }
 
   if (loop.do === 'sweep') return staleSweep();
@@ -217,6 +230,7 @@ function land(loop, run, result) {
     found,
     said: result.said || result.error || '',
     ...(result.error && { error: result.error }),
+    ...(result.chat && { chat: result.chat }),
     ...(result.report && { report: result.report }),
     ...(result.brief && { brief: result.brief }),
     ...(result.items && { items: result.items }),
@@ -239,6 +253,11 @@ function land(loop, run, result) {
         alertHeld(loop, run);
       }
     } else mark.strikes = 0;
+  }
+
+  if (landed === 'chat') {
+    // what it left on Home or asked before it had a chat is said there now
+    for (const past of runsOf(loop.id)) if (past.home || past.waits) patchRun(past, { home: false, waits: false });
   }
 
   if (run.session) {
@@ -397,7 +416,7 @@ export function loopsTick(now = Date.now()) {
     const due = nextDue(loop, mark.dueFrom);
 
     if (!(due <= now) || running.has(loop.id)) continue;
-    const hold = holdOf(loop, now, rules);
+    const hold = holdOf(loop, now, rules) || chatHold(loop);
 
     if (hold) {
       if (hold.why === 'paused' || hold.why === 'failures') mark.dueFrom = now; // nothing is owed for these
@@ -463,7 +482,7 @@ export function loopsSummary(now = Date.now()) {
         ? null
         : rules.paused
           ? { why: 'paused', said: 'every loop is paused' }
-          : mark.holding || (SPENDS.has(loop.do) ? usageNow : null),
+          : mark.holding || (spends(loop) ? usageNow : null),
       last: runs.at(-1) ? runSaid(runs.at(-1)) : null,
       strip: runs.slice(-STRIP).map(past => ({
         id: past.id,

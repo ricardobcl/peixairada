@@ -30,8 +30,6 @@ function keepLast(keep) {
 /** "a#1", "a#1 and a#2", "a#1 and 3 more". */
 const keepNames = labels => (labels.length < 3 ? labels.join(' and ') : `${labels[0]} and ${labels.length - 1} more`);
 
-const keepClock = time => new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
 /** The second line: what wakes it, or why nothing does. */
 function keepWakes(session, keep, asked) {
   if (keep.looking) return `Looking now: ${keep.looking}`;
@@ -43,8 +41,10 @@ function keepWakes(session, keep, asked) {
   if (asked) return 'It still wakes when another PR moves. The question waits for you.';
   const moves = keep.of === 1 ? `${keep.what} moves` : 'one of them moves';
 
+  if (keep.loop) return keep.clock ? `Wakes ${wakeWhen(keep.clock)}. No tokens in between.` : 'Its loop is off.';
+
   if (keep.clock) {
-    const wakes = `Its own clock wakes it at ${keepClock(keep.clock)}`;
+    const wakes = `Its own clock wakes it ${wakeWhen(keep.clock)}`;
 
     return keep.of ? `${wakes}, and the board when ${moves}` : wakes;
   }
@@ -60,9 +60,12 @@ function keepWakes(session, keep, asked) {
 const keepStopBtn = () =>
   footBtn('keepstop', 'Stop', { tip: 'It keeps going no more. Say “continue”, and it goes on' });
 
-/** The first line, when nothing else has it. */
+const keepMayHtml = keep =>
+  `<label class="kmay"><span class="vh">What it may do by itself</span><select id="keepMay" title="What it may do by itself, with nobody here">${KEEP_MAY.map(([may, words]) => `<option value="${may}"${may === keep.may ? ' selected' : ''}>${words}</option>`).join('')}</select></label>`;
+
+/** The first line, when nothing else has it. A loop's chat has no level: it only says. */
 const keepRowHtml = keep =>
-  `<span class="t" role="status"><b>Keeps going</b><span title="${esc(keep.what)}">${esc(keep.what)}</span></span><label class="kmay"><span class="vh">What it may do by itself</span><select id="keepMay" title="What it may do by itself, with nobody here">${KEEP_MAY.map(([may, words]) => `<option value="${may}"${may === keep.may ? ' selected' : ''}>${words}</option>`).join('')}</select></label><span class="knever" title="${keep.ungated ? 'Its Claude was started before the board could refuse it: it is only told so, till the chat is opened anew' : 'Refused by the board, whatever it is told'}">${keep.ungated ? 'told never to merge' : 'never merges'}</span>${keepStopBtn()}`;
+  `<span class="t" role="status"><b>Keeps going</b><span title="${esc(keep.what)}">${esc(keep.what)}</span></span>${keep.loop ? '' : keepMayHtml(keep)}<span class="knever" title="${keep.ungated ? 'Its Claude was started before the board could refuse it: it is only told so, till the chat is opened anew' : 'Refused by the board, whatever it is told'}">${keep.ungated ? 'told never to merge' : 'never merges'}</span>${keepStopBtn()}`;
 
 /** The second line. `own`: the first is something else's, so Stop stands here. */
 const keepUnderHtml = (session, keep, own) =>

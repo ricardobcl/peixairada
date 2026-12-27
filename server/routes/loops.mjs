@@ -55,6 +55,17 @@ export function saveLoops(loops) {
   return null;
 }
 
+/** One loop on or off, from its chat (keep/keeps.mjs). */
+export function switchLoop(id, on) {
+  const loops = boardLoops();
+
+  if (!loops.some(loop => loop.id === id && loop.on !== on)) return;
+  const failed = saveLoops(loops.map(loop => (loop.id === id ? { ...loop, on } : loop)));
+
+  if (failed) console.error(`[peixairada] a loop was not switched ${on ? 'on' : 'off'}: ${failed.error}`);
+  else if (on) loopFresh(id);
+}
+
 const readKept = (runId, ext, max) => {
   try {
     return readFileSync(join(LOOPS_DIR, `${runId}.${ext}`), 'utf8').slice(-max);

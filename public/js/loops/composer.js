@@ -168,7 +168,11 @@ function lcReadsHtml(draft) {
   if (month) out.push(['', `about <b>${month}</b> runs a month`]);
 
   out.push(
-    ['', { read: '<b>some tokens</b> a run', edit: '<b>many tokens</b> a run' }[draft.do] || '<b>no tokens</b>'],
+    [
+      '',
+      { read: '<b>some tokens</b> a run', edit: '<b>many tokens</b> a run' }[draft.do] ||
+        (draft.land === 'chat' ? '<b>few tokens</b> a run' : '<b>no tokens</b>'),
+    ],
     [
       '',
       {
@@ -191,9 +195,11 @@ function lcReadsHtml(draft) {
     '',
     draft.land === 'quiet'
       ? 'lands <b>nowhere</b>: only its history'
-      : draft.land === 'ask'
-        ? '<b>asks you</b>, one notification'
-        : `lands on <b>${draft.land === 'home' ? 'Home' : 'a card'}</b>`,
+      : draft.land === 'chat'
+        ? 'the next message of <b>one chat</b>'
+        : draft.land === 'ask'
+          ? '<b>asks you</b>, one notification'
+          : `lands on <b>${draft.land === 'home' ? 'Home' : 'a card'}</b>`,
   ]);
 
   if (draft.do === 'shell' && draft.land === 'card') out.push(['warn', 'a command has no chat: <b>Home</b> gets it']);
@@ -264,6 +270,7 @@ function lcHtml() {
     ['home', 'leaves it on Home'],
     ['card', 'gives me a card'],
     ['quiet', 'tells nobody'],
+    ...(['brief', 'read'].includes(draft.do) ? [['chat', 'says it in a chat of its own']] : []),
   ])}${draft.do !== 'asker' && (blanks.form === 'hours' || blanks.form === 'cron') ? lcCapHtml(draft) : ''}.</p>`;
 
   const told =

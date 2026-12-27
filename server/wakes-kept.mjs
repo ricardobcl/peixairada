@@ -151,6 +151,10 @@ const goesOn = (session, job) => {
 /** When the board tells it: a recurring one's first time since no claude had it. */
 const tellAt = (job, since) => (job.recurring ? cronNext(job.cron, since) : job.at);
 
+/** What the board types for a time a chat was set to wake at, marked as such (the fold and the gate know it by these). */
+export const wakeText = (words, at, late = '') =>
+  typedText(words, `this chat was set to wake on ${dayTime(at)}${late}`);
+
 const LATE_MS = 5 * 60_000;
 const telling = new Set(); // the chats whose reminder is on its way
 
@@ -168,10 +172,7 @@ async function sendDue(session, due, since, now) {
   let error;
 
   try {
-    ({ error } = await sayTo(
-      session,
-      typedText(words.join('\n\n'), `this chat was set to wake on ${dayTime(at)}${late}`),
-    ));
+    ({ error } = await sayTo(session, wakeText(words.join('\n\n'), at, late)));
   } catch (failed) {
     error = failed.message;
   } finally {

@@ -22,10 +22,15 @@ import { cleanGoal, endsItself, GOALS, goalName } from './goals/kinds.mjs';
 export const LOOP_DO = ['brief', 'sweep', 'asker', 'shell', 'read', 'edit', 'goal'];
 export const BOARD_DO = new Set(['brief', 'sweep', 'asker']);
 export const CLAUDE_DO = new Set(['read', 'edit']);
-/** …and every loop that spends your plan: the week's usage line holds these. */
-export const SPENDS = new Set([...CLAUDE_DO, 'goal']);
-/** Where a run that found something lands: Home, a question to you, a card in the list, or its history alone. */
-export const LOOP_LAND = ['home', 'ask', 'card', 'quiet'];
+const SPENDS = new Set([...CLAUDE_DO, 'goal']);
+
+/** …and every loop that spends your plan, one a chat answers among them: the week's usage line holds these. */
+export const spends = loop => SPENDS.has(loop.do) || loop.land === 'chat';
+/** Where a run that found something lands: Home, a question to you, a card in the list, or its history alone — or the run
+ *  is the next message of one chat (chat.mjs), for a brief and a claude that reads. */
+export const LOOP_LAND = ['home', 'ask', 'card', 'quiet', 'chat'];
+const CHAT_DO = new Set(['brief', 'read']);
+
 export const LOOP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 const RESERVED = new Set([
@@ -45,15 +50,15 @@ const RESERVED = new Set([
 
 const LOOPS_MAX = 50;
 
-// The recipes the composer starts from, and the loops a setup that never named any has (DEFAULT_LOOPS): the three
-// that cost no tokens, off till you turn one on. The rest the proposal of 2026-12-12 offered wait (docs/DECISIONS.md).
+// The recipes the composer starts from, and the loops a setup that never named any has (DEFAULT_LOOPS): three,
+// off till you turn one on: none costs a token but the morning's one short turn, in its chat. The rest the proposal of 2026-12-12 offered wait (docs/DECISIONS.md).
 export const RECIPES = [
   {
     id: 'morning-catch',
     name: 'Morning catch',
     when: { cron: '45 8 * * 1-5' },
     do: 'brief',
-    land: 'home',
+    land: 'chat',
     says: 'Before you sit down: what merged overnight, which PRs came round to you, which chats ask, how much of the week’s plan is left.',
   },
   {
@@ -195,6 +200,7 @@ export function cleanLoop(raw, strict = false, taken = new Set()) {
   const loop = { id: '', name, on: raw.on !== false, when, do: work, land: 'home' };
 
   loop.land = LOOP_LAND.includes(raw.land) ? raw.land : work === 'asker' ? 'ask' : 'home';
+  if (loop.land === 'chat' && !CHAT_DO.has(work)) loop.land = 'home';
   if (typeof raw.recipe === 'string' && RECIPES.some(recipe => recipe.id === raw.recipe)) loop.recipe = raw.recipe;
 
   if (work === 'shell') {

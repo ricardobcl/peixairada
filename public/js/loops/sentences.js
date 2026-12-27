@@ -12,8 +12,10 @@ const LS_LAND = [
   ['home', 'leave it on Home'],
   ['card', 'give me a card'],
   ['quiet', 'tell nobody'],
+  ['chat', 'say it in a chat of its own'],
 ];
 
+const LS_LAND_AWAY = LS_LAND.filter(([key]) => key !== 'chat'); // what is no message of a chat's: a command, a change
 const LS_PACE = [5, 10, 15, 20, 30].map(minutes => [`*/${minutes}`, `every ${minutes} min`]);
 
 const lsAuto = () => lp.data?.auto || null;
@@ -154,7 +156,13 @@ const LS_SAY = {
     `Keep my open PRs${loop.args.repo ? ` in <b>${esc(loop.args.repo)}</b>` : ''} rebased.${lsAsks(loop)}`,
   threads: loop =>
     `When ${lsWho(loop.args.who)} ask me something, look into it and draft an answer. Look ${lsWhen(loop)}.`,
-  brief: loop => `Tell me what merged overnight and what is at my move, ${lsWhen(loop)}.`,
+  brief: loop =>
+    `Tell me what merged overnight and what is at my move, ${lsWhen(loop)}, and ${lsPick(
+      'land',
+      'What it does with it',
+      loop.land,
+      LS_LAND.filter(([key]) => ['chat', 'home'].includes(key)),
+    )}.`,
   sweep: loop => `Find worktrees, branches and shells nobody needs any more, ${lsWhen(loop)}, and ask before one goes.`,
   asker: loop =>
     `Remind me when a chat has asked for ${lsPick(
@@ -164,15 +172,15 @@ const LS_SAY = {
       [5, 10, 15, 30, 60].map(minutes => [minutes, `${minutes} min`]),
     )} while I’m away.`,
   shell: loop =>
-    `${lsNamed(loop)}Run <code>${esc(lsCut(loop.cmd))}</code> in ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick('land', 'What it does with it', loop.land, LS_LAND)}.`,
+    `${lsNamed(loop)}Run <code>${esc(lsCut(loop.cmd))}</code> in ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick('land', 'What it does with it', loop.land, LS_LAND_AWAY)}.`,
   read: loop =>
-    `${lsNamed(loop)}Ask Claude “${esc(lsCut(loop.prompt))}” in ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick('land', 'What it does with it', loop.land, LS_LAND)}. It only reads.`,
+    `${lsNamed(loop)}Ask Claude “${esc(lsCut(loop.prompt))}” in ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick('land', 'What it does with it', loop.land, LS_LAND)}.${loop.land === 'chat' ? '' : ' It only reads.'}`,
   edit: loop =>
     `${lsNamed(loop)}Have Claude do “${esc(lsCut(loop.prompt))}” in a worktree of ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick(
       'land',
       'What it does with it',
       loop.land,
-      LS_LAND.map(([key, words]) => [key, key === 'ask' ? 'ask me before it pushes' : words]),
+      LS_LAND_AWAY.map(([key, words]) => [key, key === 'ask' ? 'ask me before it pushes' : words]),
     )}.`,
 };
 

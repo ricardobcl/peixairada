@@ -122,6 +122,9 @@ function lpRunHtml(loop, run) {
 
   const acts = [
     full.session && full.end ? '<button type="button" class="btn" data-run-act="transcript">Transcript</button>' : '',
+    full.chat && state.sessions.has(full.chat)
+      ? '<button type="button" class="btn pri" data-run-act="chat">Open its chat</button>'
+      : '',
     full.diff?.files ? '<button type="button" class="btn" data-run-act="diff">Diff</button>' : '',
     full.session && full.end
       ? '<button type="button" class="btn pri" data-run-act="drawer" title="Its chat on the list, resumed in a drawer">Continue in a drawer</button>'
@@ -293,6 +296,11 @@ async function lpRunAct(act, el) {
       await api('POST', `/api/loops/runs/${run.id}/seen`, {});
       lp.runs.delete(run.id);
       return lpLoad();
+    }
+
+    if (act === 'chat') {
+      lpClose();
+      return void openSession(run.chat, { locate: true });
     }
 
     if (act === 'drawer') {

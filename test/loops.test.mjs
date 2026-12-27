@@ -42,6 +42,8 @@ const {
   sweepAct,
 } = await import('../server.mjs');
 
+const { briefWords } = await import('../server/loops/chat.mjs');
+
 const FAKE = join(import.meta.dirname, '..', 'scripts', 'fakes', 'fakeloop.mjs');
 const val = (args, flag) => args[args.indexOf(flag) + 1];
 
@@ -710,4 +712,88 @@ test('end to end: the recipes, a command, a claude that reads and one that edits
   } finally {
     await srv.stop();
   }
+});
+
+test('a loop that is a chat: each run is its next message, one chat begun once; Stop there switches the loop off', async () => {
+  const srv = await startTestServer({ fake: true, env: { LOOPS_TICK_MS: '300', WAITS_TICK_MS: '200' } });
+  const cwd = tmpDir('peix-loop-chat-');
+  const loops = async () => (await srv.api('api/loops')).body.loops;
+
+  const chats = async () =>
+    (await srv.api('api/sessions')).body.sessions.filter(session => session.title === 'My week');
+
+  const typed = id =>
+    srv
+      .api(`api/sessions/${id}/messages`)
+      .then(({ body }) => body.entries.filter(entry => entry.look).map(entry => [entry.text, entry.look]));
+
+  try {
+    const { body } = await srv.post('api/loops', {
+      loop: {
+        name: 'My week',
+        when: { cron: '0 9 * * 1' },
+        do: 'read',
+        prompt: 'say how the week went',
+        cwd,
+        land: 'chat',
+      },
+    });
+
+    assert.equal(body.loop.land, 'chat');
+    const { run } = (await srv.post('api/loops/my-week/run', {})).body;
+
+    const done = await waitFor(async () => (await srv.api(`api/loops/runs/${run.id}`)).body.run.end && true, {
+      what: 'it said it',
+    });
+
+    assert.ok(done);
+
+    const [chat] = await waitFor(async () => ((await chats())[0]?.keep ? chats() : null), {
+      what: 'its chat, named for it',
+    });
+
+    assert.deepEqual([chat.keep.on, chat.keep.what, chat.keep.loop], [true, 'My week', 'my-week']);
+    assert.ok(Date.parse(chat.keep.clock) > Date.now(), 'when next');
+    await waitFor(async () => (await typed(chat.id)).length === 1, { what: 'its first message' });
+    const [[words, why]] = await typed(chat.id);
+
+    assert.equal(words, 'say how the week went');
+    assert.match(why, /^this chat was set to wake on /);
+    const landed = (await srv.api(`api/loops/runs/${run.id}`)).body.run;
+
+    assert.deepEqual([landed.landed, landed.chat, landed.home, landed.waits], ['chat', chat.id, false, false]);
+    await waitFor(async () => (await chats())[0].status === 'idle', { what: 'its answer' });
+
+    await srv.post(`api/sessions/${chat.id}/done`, { done: true }); // read, and ticked: its next time brings it back
+    await srv.post('api/loops/my-week/run', {});
+    await waitFor(async () => (await typed(chat.id)).length === 2, { what: 'the next one, in the same chat' });
+    assert.equal((await chats()).length, 1);
+
+    await srv.post(`api/sessions/${chat.id}/keep`, { on: false });
+    assert.equal((await loops()).find(loop => loop.id === 'my-week').on, false);
+    await srv.post(`api/sessions/${chat.id}/keep`, { on: true });
+    assert.equal((await loops()).find(loop => loop.id === 'my-week').on, true);
+  } finally {
+    for (const term of await srv.terminals().catch(() => [])) {
+      await srv.api(`api/terminals/${term.id}`, { method: 'DELETE' });
+    }
+
+    await srv.stop();
+  }
+});
+
+test('the morning’s brief as words: what the board knows, and nothing where there is none', () => {
+  const words = briefWords({
+    merged: [{ ref: 'widgets#12', title: 'Retry declined refunds' }],
+    round: [{ ref: 'gadgets#3', title: 'Rate limits', why: 'ana pushed' }],
+    asking: [],
+    usage: { left: 62 },
+  });
+
+  assert.match(words, /Merged since the last one:\n- widgets#12 Retry declined refunds\n/);
+  assert.match(words, /At my move:\n- gadgets#3 Rate limits \(ana pushed\)\n/);
+  assert.ok(!words.includes('Chats that ask'));
+  assert.match(words, /62% of the week’s plan is left\./);
+
+  assert.equal(cleanLoop({ name: 'x', when: { cron: '0 9 * * 1' }, do: 'sweep', land: 'chat' }).loop.land, 'home');
 });

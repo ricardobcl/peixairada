@@ -63,6 +63,7 @@ const lpLandWords = loop =>
     ask: loop.do === 'edit' ? 'asks you before it pushes' : 'asks you',
     card: 'gives you a card',
     quiet: 'tells nobody',
+    chat: 'says it in its chat',
   })[loop.land] || loop.land;
 
 const LP_WHY = { clock: 'on time', late: 'late', hand: 'by hand', event: 'on its event', try: 'tried once' };
@@ -72,6 +73,7 @@ const LP_LANDED = {
   ask: 'waits on you',
   card: 'a card',
   quiet: 'its history',
+  chat: 'its chat',
   nothing: 'found nothing',
   failed: 'failed',
   told: 'a reminder',

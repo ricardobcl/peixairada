@@ -479,12 +479,18 @@ thing's name opens its rounds and its chat; in the app, **Open it on GitHub** pu
 page, as a chat's PR opens — esc or the first tab is the loop again, ⌘W closes it.
 
 **On a clock.** The board's loops run while no chat does, and hand you a result only when there is one. Three come with it, off until you switch
-one on, and cost no tokens:
+one on:
 **Morning catch** (weekdays 08:45: what merged overnight, the PRs at your move, the chats asking you, how much of the
-week's plan is left), **Stale sweep** (Fridays 17:00: worktrees whose work landed, merged branches untouched for two
-weeks, shells idle for days — a button each, nothing goes on its own; a worktree with something only there is named with
+week's plan is left; a short turn of Claude's in a chat of its own, or on Home with no tokens), **Stale sweep** (Fridays 17:00: worktrees whose work landed, merged branches untouched for two
+weeks, shells idle for days — no tokens, a button each, nothing goes on its own; a worktree with something only there is named with
 why it stays, and has no button) and **Asking while you're out** (a chat that has waited on you a quarter of an hour
 while the Mac sat idle: one more notification).
+
+**A clock can be a chat that comes back.** Morning catch, and any loop where a Claude reads, can say it *in a chat of its
+own*: each run is the next message of that one chat, so Monday's answer stands above last Monday's and you answer it
+there. It [keeps going](#a-chat-that-keeps-going) by its clock: its foot says when next, and Stop switches the loop off. Ticked done, it is back at its
+next time; while it asks you something or is at work, the next one waits. Deleted or done for good, a new one is begun. A morning
+with nothing to say types nothing.
 
 **＋**, then **Edit by hand** writes one as a sentence of menus: *When it is a weekday, 09:00, in widgets, a claude
 reads and reports, and leaves it on Home*. It can be a command, a claude that only reads, or a claude that fixes things

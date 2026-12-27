@@ -15,7 +15,10 @@ import { forgotten, indexing, isDone, isRemoved, keeps, prLogs, saveState, sessi
 import { runningTasks } from '../tasks.mjs';
 import { prParts } from '../loops/goals/kinds.mjs';
 import { repoPrs } from '../loops/goals/prs.mjs';
-import { hiddenRun } from '../loops/store.mjs';
+import { loopById } from '../loops/engine.mjs';
+import { nextDue } from '../loops/model.mjs';
+import { hiddenRun, markOf } from '../loops/store.mjs';
+import { switchLoop } from '../routes/loops.mjs';
 import { shownPr } from '../prs/refs.mjs';
 import { prStatus, queuePr } from '../prs/status.mjs';
 import { statusOf } from '../sessions.mjs';
@@ -28,7 +31,8 @@ import { keepSaid as saidIn, LEVELS, mayIn, onlyPrs, scopeIn, watchesPrs } from 
 
 /** @typedef {{ at: string, end: string, by: string, out: string, why?: string, did?: { approved: string[], changes: string[], said: number } }} Round
  *  @typedef {{ on: boolean, at: string, by: string, repos: string[], drafts: boolean, may: string, over: boolean,
- *    known: Record<string, string[]>, rounds: Round[], off?: { at: string, by: string } | null }} Keep */
+ *    known: Record<string, string[]>, rounds: Round[], off?: { at: string, by: string } | null,
+ *    loop?: string }} Keep `loop`: the board's, whose clock wakes it (loops/chat.mjs) */
 
 const REPO_MS = Number(process.env.KEEP_REPO_MS || 2 * 60_000); // between two looks at a repo's open PRs
 const GRACE_MS = Number(process.env.KEEP_GRACE_MS || 10 * 60_000); // before one with nothing open is over: its PRs are still to come
@@ -246,7 +250,10 @@ export function startKeep(session, how) {
     known: was?.known || {},
     rounds: was?.rounds || [],
     off: null,
+    ...(was?.loop && { loop: was.loop }),
   };
+
+  if (was?.loop) switchLoop(was.loop, true);
 
   console.log(
     `[peixairada] chat ${session.id}: keeps going, by ${by}${keeps[session.id].repos.length ? `, at ${keeps[session.id].repos.length} whole repo(s)` : ''}`,
@@ -264,7 +271,25 @@ export function stopKeep(session, by) {
   const at = Math.max(Date.now(), msOf(clock?.from), msOf(watch?.at)); // what runs now does not begin it again
 
   Object.assign(keep, { on: false, off: { at: iso(at), by } });
+  if (keep.loop && (by === 'words' || by === 'button')) switchLoop(keep.loop, false);
   console.log(`[peixairada] chat ${session.id}: keeps going no more, by ${by}`);
+  kept(session);
+}
+
+/** A loop's chat (loops/chat.mjs): it keeps going by that loop's clock, till one of them is stopped. */
+export function keepLoop(session, loop) {
+  const was = keeps[session.id];
+
+  if (was?.on && was.loop === loop.id) return;
+
+  keeps[session.id] = {
+    ...{ at: iso(Date.now()), by: 'clock', repos: [], drafts: false, may: 'ask', over: false, known: {}, rounds: [] },
+    ...was,
+    on: true,
+    off: null,
+    loop: loop.id,
+  };
+
   kept(session);
 }
 
@@ -404,6 +429,16 @@ function tendKeep(session, now) {
   const keep = keepOn(session);
 
   if (!keep) return;
+
+  if (keep.loop) {
+    // ticked done till its loop's next time; over with the loop, or once that has another chat
+    const loop = loopById(keep.loop);
+
+    if (!loop?.on || markOf(keep.loop).chat !== session.id) stopKeep(session, 'over');
+    else if (takeRounds(session, keep, now)) kept(session);
+    return;
+  }
+
   if (isDone(session)) return stopKeep(session, 'done');
   if (isOver(session, keep, now)) return stopKeep(session, 'over');
   for (const repo of keep.repos) void listRepo(repo, now);
@@ -430,6 +465,8 @@ const listed = names =>
 
 /** What it keeps at, in words. */
 function whatOf(session, keep) {
+  if (keep.loop) return loopById(keep.loop)?.name || 'a loop that is gone';
+
   if (keep.repos.length) {
     return `every open${keep.drafts ? ' or draft' : ''} PR in ${listed(keep.repos.map(repo => repo.split('/')[1]))}`;
   }
@@ -441,6 +478,14 @@ function whatOf(session, keep) {
 
   return clock?.what || watch?.what || 'its PRs';
 }
+
+/** When a loop of the board's is next due. */
+const loopAt = id => {
+  const loop = loopById(id);
+  const at = loop?.on ? nextDue(loop, Date.now()) : NaN;
+
+  return at > 0 ? iso(at) : null;
+};
 
 /** For the page: null for a chat that does not, and did not lately. @param {{ looking: any, due: any, hold: any }} wait */
 export function keepSaid(session, wait) {
@@ -462,6 +507,7 @@ export function keepSaid(session, wait) {
     at: keep.at,
     ...(keep.off && { off: keep.off.at }),
     what: whatOf(session, keep),
+    ...(keep.loop && { loop: keep.loop, clock: loopAt(keep.loop) }),
     whole: !!keep.repos.length,
     may: keep.may,
     of: keepPrs(session, keep).prs.length,
