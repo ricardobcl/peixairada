@@ -120,7 +120,7 @@ const asLine = text =>
 export const dialogArgs = (lines, ok, seconds) => [
   '--question',
   '--title=peixAIrada',
-  '--icon=dialog-warning',
+  '--icon-name=dialog-warning', // zenity 3 knows no --icon, 4 takes both
   '--no-markup',
   '--default-cancel',
   '--cancel-label=Cancel',
@@ -130,18 +130,22 @@ export const dialogArgs = (lines, ok, seconds) => [
   `--text=${lines.map(asLine).join('\n')}`,
 ];
 
-/** The dialog's `ok` pressed: true. Cancel, Esc, nobody there for `seconds`, no display to show it on: false. With no
- *  dialog program a throw — what it asks about is never done unasked. */
+/** The dialog's `ok` pressed: true. Cancel, Esc, nobody there for `seconds`: false. No dialog program, no display to show
+ *  it on, or one that failed is a throw — what it asks about is never done unasked. */
 export async function askDesktop(lines, ok, seconds) {
   const bin = findBin('zenity', 'a plugin cannot be installed from Settings');
 
   if (!bin) throw new Error('zenity is not installed, and it is what asks you outside the page');
+  if (!findDisplay()) throw new Error('there is no desktop to ask you on'); // zenity 3 ends as for a Cancel
 
   return new Promise((done, fail) => {
-    execFile(bin, dialogArgs(lines, ok, seconds), { timeout: (seconds + 30) * 1000 }, error => {
+    execFile(bin, dialogArgs(lines, ok, seconds), { timeout: (seconds + 30) * 1000 }, (error, out, said) => {
       if (!error) return done(true);
-      if (typeof error.code === 'number' || error.killed) return done(false); // 1 Cancel, 5 its timeout, 255 no display
-      fail(error); // it never ran
+      if (error.code === 1 || error.code === 5 || error.killed) return done(false); // Cancel or Esc, its timeout, ours
+      const why = String(said).trim().split('\n').pop() || error.message; // it asked nothing
+
+      console.error(`[peixairada] zenity could not ask: ${why}`);
+      fail(new Error(`zenity could not ask: ${why}`));
     });
   });
 }
