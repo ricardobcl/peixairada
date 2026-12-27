@@ -147,7 +147,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **Loops are the board's** (`server/loops/`, `loopsTick`). A run has a hidden chat (`loopArgs`) or is its loop's chat's next
   message (`loops/chat.mjs`). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`). **What goes
   unasked waits in the outbox** (`outbox.mjs`), by a standing yes (`auto.always`) or its loop's `asks`, never a merge.
-  The limits are `lib/loopgate/`'s (`may`) and macOS's sandbox (`boxRules`), not the prompt's. What starts a claude by the clock asks `holdOf`. → `{loops,goals,outbox,loopgate}.test.mjs`
+  The limits are `lib/loopgate/`'s (`may`) and a sandbox's (`box.mjs`), not the prompt's. What starts a claude by the clock asks `holdOf`. → `{loops,goals,outbox,loopgate}.test.mjs`
 * **A chat that keeps going** (`server/keep/`, `keeps`) begins and ends by your words (`heardKeep`) or
   its Claude's own watch. A hook holds what it may do alone (`lib/keepgate/`), never a merge. → `{keeps,keep-gate}.test.mjs`, `keeps.mjs`
 * **What the board types into a chat by itself** (`waits.mjs`, `standing.mjs`, `pickup.mjs`) **is marked, and no word of

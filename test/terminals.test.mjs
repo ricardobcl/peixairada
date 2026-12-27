@@ -891,6 +891,9 @@ test(
     }
 
     const KEEP = new Set([
+      'SSH_AUTH_SOCK',
+      'GNUPGHOME',
+      'XDG_RUNTIME_DIR',
       'CLAUDE_DIR',
       'CLAUDE_CONFIG_DIR',
       'PATH',

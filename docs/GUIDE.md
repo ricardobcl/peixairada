@@ -809,8 +809,8 @@ Code 2.1.358 or later. The board merges nothing.
   when you leave. A PR no chat has offers to start one, in its checkout, with words you can change. **Have Claude fix it**
   works on yours and shows its commit before you push it. Nothing is written on GitHub but at your press, or by the
   outbox for what you said **Always** to, and a PR that moved since you opened it is shown again instead. That holds outside the prompt: the Claude that reads or
-  fixes one has a `gh` that only reads and a `git` with nowhere to push, in macOS's sandbox, with the board, its key, its
-  drawers and your setup out of its reach. (Claude Code's own sandbox can't start inside that one: with it on in your
+  fixes one has a `gh` that only reads and a `git` with nowhere to push, in macOS's sandbox (on Linux, [bubblewrap's](LINUX.md)), with the board, its key, its
+  drawers and your setup out of its reach. (On a Mac, Claude Code's own sandbox can't start inside that one: with it on in your
   settings, its commands are refused.) Settings › PRs picks the skill that reviews.
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place
   (*Pinned · 2nd of 4*), project, folder, branch, model, where it runs, when it started and its last word; its

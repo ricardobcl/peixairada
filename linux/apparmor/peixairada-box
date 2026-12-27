@@ -1,0 +1,13 @@
+# Lets bubblewrap and pasta make the sandbox a goal's round runs in, on a system that keeps user namespaces from a program
+# with no profile that allows them (Ubuntu 24.04; 26.04 has one of its own for each). It lets every program that runs these two make one by them, and
+# confines neither further. docs/LINUX.md has the two commands that put it in place.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile peixairada-bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+}
+
+profile peixairada-pasta /usr/bin/pasta{,.avx2} flags=(unconfined) {
+  userns,
+}

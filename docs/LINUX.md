@@ -47,6 +47,7 @@ The board's state is in `$XDG_STATE_HOME/peixairada` (`~/.local/state/peixairada
 | systemd 253 | a drawer with a memory group of its own: before it, one that runs out can take the board too |
 | `systemd-inhibit` | keeping the computer awake, the lid closed too |
 | `lsof` | background commands known to have ended; VS Code Web; a worktree of the board's removed once it is done |
+| `bwrap` and `pasta` | loops with a goal, and Claude's Review and Fix on a PR: the sandbox their rounds run in (packages `bubblewrap` and `passt`) |
 | `flock` | a second server kept off the first one's state (`util-linux`: every distribution has it) |
 
 ## Notifications
@@ -81,11 +82,43 @@ But for F11, the browser's own full screen, none of these is a key Firefox or Ch
 defaults. A key your desktop has taken never reaches the page. Ctrl+Alt+T is a terminal on Ubuntu, for one: free it in
 the desktop's keyboard settings, or use the board's own buttons.
 
+## The sandbox a goal's round runs in
+
+A loop with a goal, Claude's Review and Fix on a PR, a loop read from a sentence, and what the board asks of Slack each
+start a claude that nobody watches, on words others wrote. On a Mac it runs in macOS's sandbox; here in one made of
+`bubblewrap` and `pasta`, neither of which needs root. A round in it
+
+- sees none of the board's state (its key, tokens, drawers) but the folders rounds work in, and can only read the setup;
+- has the internet, and nothing on this computer or by its name: not the board's port, nor a database or a server you run
+  here. A test in a round that needs one fails;
+- has a `/run` and a `/tmp` of its own, so no session bus, `systemd --user`, podman, docker or display: each would start
+  a program outside. Your ssh and gpg agents are let in, to sign and to fetch, and `~/.gnupg` is read there, not
+  written: its settings name programs the agent starts. A socket elsewhere is covered if something
+  listens on it as the round starts, and not one made later;
+- sees none of your other programs, nor Claude Code's list of them.
+
+The rest of your files are open to it, as they are on a Mac, and a computer on your own network is in its reach.
+
+The board tries the sandbox as it starts. Where it does not start, or does not hold, all of the above is refused with the
+reason, never run without it. It is tried again once a minute when asked for. Usual reasons:
+
+- **A program is missing**: `scripts/doctor.sh` says which package.
+- **AppArmor, on Ubuntu 24.04**, keeps user namespaces from a program with no profile that allows them: the reason
+  names it. The two commands below, from the board's folder, let `bwrap` and `pasta` have them. That goes for every
+  program that starts these two, so it gives up a part of what Ubuntu holds back. Ubuntu 26.04 lets
+  them by itself.
+
+  ```sh
+  sudo install -m 644 linux/apparmor/peixairada-box /etc/apparmor.d/
+  sudo apparmor_parser -r /etc/apparmor.d/peixairada-box
+  ```
+
+- **The board runs in a container**, or with `NoNewPrivileges` in its unit: there it cannot start.
+- **`HOST` is not this computer's own address**: a board on your network would be in a round's reach.
+
 ## What is not there
 
 - The app and what only it does: the Dock badge, the notch, web pages in the pane, answering from a notification.
-- **Loops with a goal**, a PR's Review and Fix by Claude, a loop read from a sentence, and what the board asks of Slack
-  through a claude: see *Open*. A loop on a clock runs as on a Mac.
 - Installing Zed from the board. One already installed is found.
 - KDE's `kdialog` for the question before a plugin: `zenity` asks it there too. In `kdialog`'s questions Enter presses
   the yes, and with the buttons changed round a yes would be exit code 1, which a program that failed can give as well.
@@ -108,6 +141,7 @@ mounts nothing, and gives the container no way out to the internet:
 scripts/linux.sh check
 scripts/linux.sh test [test/<file>...]       # SHARD=1/2 for a part
 scripts/linux.sh scenarios [<name>...]       # OUT=<folder> for the pictures; BROWSER=firefox for Firefox
+scripts/linux.sh box                         # a goal's round in its sandbox, for real
 scripts/linux.sh service                     # the unit, for real, in a booted Fedora (podman alone)
 ```
 
@@ -118,8 +152,4 @@ words as it is served.
 
 ## Open
 
-- **Goals wait for a sandbox.** On a Mac each round of one runs in macOS's, which keeps the board's port, key, drawers and
-  setup out of its reach however it names them (`server/loops/goals/box.mjs`). Linux has none yet, so no round starts
-  (`noBox`). bubblewrap can hide the files; what it leaves open is the board's port, the session bus and
-  `systemd-run --user`, by which a program is started outside the box. Where it cannot start, goals must stay off.
 - A window of its own, with a tray and keys that work anywhere, is not here yet.

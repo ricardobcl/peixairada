@@ -159,6 +159,8 @@ export const BOARD_ENV = new Set([
   'PS_BIN',
   'FLOCK_BIN',
   'SYSTEMCTL_BIN',
+  'BWRAP_BIN',
+  'PASTA_BIN',
   'UNDO_CLOSE_MS',
   'PORT',
   'HOST',

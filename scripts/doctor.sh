@@ -42,6 +42,8 @@ if [ -z "$BUILD" ]; then
   look want "a Jira token kept in the keyring" libsecret libsecret-tools secret-tool
   look want "the machine kept awake" systemd systemd systemd-inhibit
   look want "PR states" gh gh gh
+  look want "loops with a goal, and a PR's review and fix: their sandbox" bubblewrap bubblewrap bwrap
+  look want "...and its network" passt passt pasta
 fi
 if [ -n "$MISSING$LESS" ] && [ -n "${DNF:-}" ]; then
   if has dnf; then echo "› sudo dnf install$DNF"; elif has apt-get; then echo "› sudo apt install$APT"

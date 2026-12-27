@@ -15,6 +15,9 @@ const { binKnob } = await import('../server/bins.mjs');
 // what a drawer keeps on purpose: Claude Code's own folders, the system's and a tool's names, and the holder's
 // TERM_LINGER_MS, which the holder takes off its PTY itself
 const KEEP = new Set([
+  'SSH_AUTH_SOCK', // what signs, and the session's folder: a goal's box lets the first in and shuts the other (linux/box.mjs)
+  'GNUPGHOME',
+  'XDG_RUNTIME_DIR',
   'CLAUDE_DIR',
   'CLAUDE_CONFIG_DIR',
   'PATH',
