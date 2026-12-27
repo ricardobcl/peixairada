@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { get } from 'node:http';
+import { SERVER_LOG } from '../lib/platform.mjs';
 import { startTestServer, waitFor } from '../lib/testserver.mjs';
 
 test("the page's errors are lines in the log", { timeout: 60_000 }, async () => {
@@ -98,7 +99,7 @@ test('a throw of the server’s own is in the log, and said in words', { timeout
     });
 
     assert.equal(answer.status, 500);
-    assert.equal(answer.error, 'the server failed, and its log says why: ~/Library/Logs/peixairada.log');
+    assert.equal(answer.error, `the server failed, and its log says why: ${SERVER_LOG}`);
     await waitFor(() => /GET \/\/: TypeError: Invalid URL/.test(srv.logText()), { what: 'the throw in the log' });
   } finally {
     await srv.stop();
