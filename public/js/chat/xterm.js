@@ -119,10 +119,17 @@ function ensureXterm(tm) {
   viewport.addEventListener('scroll', () => {
     const buffer = tm.xt.buffer.active;
 
-    if (buffer.viewportY >= buffer.baseY) return;
+    const settling = performance.now() < tm.settleUntil;
+    const atEnd = viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
 
-    const kept =
-      performance.now() < tm.settleUntil || viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
+    if (buffer.viewportY >= buffer.baseY) {
+      // the late one in the same frame as xterm's own move of the scroller is one event, which xterm lets by as its own:
+      // the end drawn with the scroller at the top, where the next turn of the wheel would jump to
+      if (settling && !atEnd) tm.xt._core.viewport?.syncScrollArea?.(true);
+      return;
+    }
+
+    const kept = settling || atEnd;
 
     fitNote(tm, 'scrolled up', { by: buffer.baseY - buffer.viewportY, kept });
     if (kept) tm.xt.scrollToBottom();
@@ -985,6 +992,18 @@ const snapStands = tm => {
   );
 };
 
+/** The attach settles SETTLE_MIN_MS past the frame its screen is drawn in, not past its coming: a busy page draws it 200 ms
+ *  late, and WebKit's scroll event comes after that. */
+function settleOnceDrawn(tm) {
+  const { ws } = tm;
+
+  const drawn = () => {
+    if (tm.ws === ws) tm.settleUntil = Math.min(tm.settleUntil, performance.now() + SETTLE_MIN_MS);
+  };
+
+  toXt(tm, () => tm.xt.write('', () => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+}
+
 function nudgeTerm(tm) {
   if (!tm.xt || tm.ws?.readyState !== 1) return;
 
@@ -1176,7 +1195,7 @@ function openTermSocket(tm, term) {
       if (!tm.snapped) {
         tm.snapped = true;
         fitNote(tm, 'snap', { d: tm.snapSaid && `${tm.snapSaid.cols}x${tm.snapSaid.rows}`, stands: snapStands(tm) });
-        if (snapStands(tm)) tm.settleUntil = Math.min(tm.settleUntil, performance.now() + SETTLE_MIN_MS);
+        if (snapStands(tm)) settleOnceDrawn(tm);
         else nudgeTerm(tm);
         tm.gone = false;
         awaySay(tm);
