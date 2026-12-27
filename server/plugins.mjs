@@ -23,6 +23,7 @@ import { createInterface } from 'node:readline';
 import { readPage } from '../lib/page.mjs';
 import { linuxPage } from '../lib/page-linux.mjs';
 import { apiWhy, PLUGIN_API, PLUGIN_API_MIN } from '../lib/plugin-range.mjs';
+import { IS_LINUX } from '../lib/platform.mjs';
 import { execFileP, inClaudeDir, ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { booted as boardBooted, json, jsonBody } from './http.mjs';
@@ -444,7 +445,8 @@ export async function endLeft(pid, since) {
     .map(line => /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(\S.*?)\s*$/.exec(line))
     .filter(match => match && Number(match[2]) === pid && !match[3].startsWith('Z'));
 
-  const its = match => Number(match[1]) !== pid && Date.parse(`${match[4]} UTC`) >= Math.floor(since / 1000) * 1000;
+  const from = (Math.floor(since / 1000) - (IS_LINUX ? 1 : 0)) * 1000; // its ps counts from a boot known to the second
+  const its = match => Number(match[1]) !== pid && Date.parse(`${match[4]} UTC`) >= from;
 
   if (!left.length || !left.every(its) || !there()) return 0;
   process.kill(-pid, 'SIGKILL');
