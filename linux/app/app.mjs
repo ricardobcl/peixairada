@@ -122,7 +122,7 @@ class App {
 
     this.title = new Adw.WindowTitle({ title: 'peixAIrada' });
     this.overlay = new Gtk.Overlay();
-    this.why = new Adw.StatusPage({ icon_name: 'peixairada-down-symbolic' });
+    this.why = new Adw.StatusPage({ icon_name: 'peixtray-down-symbolic' });
 
     const again = new Gtk.Button({
       label: 'Try again',

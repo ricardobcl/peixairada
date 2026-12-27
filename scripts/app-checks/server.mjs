@@ -6,7 +6,7 @@ export const meta = { down: true, env: {}, app: { PORT: '1' } }; // nothing list
 export default async function ({ ask, wait, asked, desk, log }) {
   await wait('it is said', async () => (await ask('state')).page === 'why');
   assert.match(asked(), /^--user start peixairada\.service$/m);
-  await wait('the tray says it', async () => (await desk('item'))?.IconName === 'peixairada-down-symbolic');
+  await wait('the tray says it', async () => (await desk('item'))?.IconName === 'peixtray-down-symbolic');
   assert.ok((await desk('menu')).some(({ label }) => label === 'Restart the server'));
   await desk('press', { label: 'Restart' });
   await wait('systemd asked', () => /^--user restart peixairada\.service$/m.test(asked()));

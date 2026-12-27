@@ -5,7 +5,7 @@ export default async function ({ ask, page, desk, wait, chats }) {
   const post = message => page(`void window.webkit.messageHandlers.hub.postMessage(${JSON.stringify(message)})`);
 
   await wait('the item', () => desk('item'));
-  assert.equal((await desk('item')).IconName, 'peixairada-quiet-symbolic');
+  assert.equal((await desk('item')).IconName, 'peixtray-quiet-symbolic');
 
   assert.deepEqual(
     (await desk('menu')).map(({ label }) => label),
@@ -24,7 +24,7 @@ export default async function ({ ask, page, desk, wait, chats }) {
 
   const item = await desk('item');
 
-  assert.equal(item.IconName, 'peixairada-symbolic');
+  assert.equal(item.IconName, 'peixtray-wants-symbolic');
   assert.equal(item.XAyatanaLabel, '1', 'a reply is no number: it would drown a question');
   assert.equal(item.ToolTip[3], '1 asking you, 1 new reply');
   assert.equal((await desk('menu'))[1].label, 'May__I <b>  ·  repo-b  ·  waited 12 min');

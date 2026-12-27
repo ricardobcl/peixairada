@@ -123,9 +123,10 @@ export class Tray {
     return token;
   }
 
+  // named apart from the launcher's icon: KDE takes `peixairada-quiet-symbolic` for `peixairada` once that is installed
   #icon() {
-    if (this.down) return 'peixairada-down-symbolic';
-    return this.asks.length + this.replies ? 'peixairada-symbolic' : 'peixairada-quiet-symbolic';
+    if (this.down) return 'peixtray-down-symbolic';
+    return this.asks.length + this.replies ? 'peixtray-wants-symbolic' : 'peixtray-quiet-symbolic';
   }
 
   #label() {
