@@ -9,7 +9,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import './env.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { makeFixture, replyLines } from '../scripts/fixture.mjs';
+import { makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
 
 const {
   autoOf,
@@ -515,6 +515,47 @@ test('nothing is typed under a question to you, nor past a chat’s looks of the
     assert.equal(once.prompts().length, 1);
   } finally {
     await once.srv.stop();
+  }
+});
+
+test('a chat with a watch of its own on PRs is not woken twice for one push', async () => {
+  const { srv, chat, gh, until, say, prompts } = await board({ env: { WAIT_OWN_MS: '2500' } });
+
+  const watch = (task, description) =>
+    appendFileSync(
+      chat.file,
+      `${toolLines({
+        id: chat.id,
+        cwd: chat.cwd,
+        name: 'Monitor',
+        input: { description, timeout_ms: 3_600_000 },
+        result: `Monitor started (task ${task}, expires in 60m).`,
+        at: new Date(),
+      })
+        .map(line => JSON.stringify(line))
+        .join('\n')}\n`,
+    );
+
+  try {
+    await until('GitHub said', session => session.prs[0]?.step);
+    assert.equal((await srv.post(`api/sessions/${chat.id}/terminal`, { cols: 90, rows: 24 })).status, 201);
+    await until('its claude', session => session.alive);
+    watch('mown01', 'widgets PR pushes, replies and reviews');
+    say('Posted: 2 points. I watch it.');
+    await until('it waits, by its own watch', session => session.wait?.sw && session.wait.own);
+    await sleep(900);
+    gh({ 'acme/widgets#12': reviewed(pushed('bbb2')) });
+    await until('the push read', session => session.wait?.due);
+    await sleep(900);
+    assert.equal(prompts().length, 0, 'the watch has its chance');
+    await until('it never woke the chat: the board looks', session => session.wait?.looked);
+    assert.equal(prompts().length, 1);
+  } finally {
+    for (const term of await srv.terminals().catch(() => [])) {
+      await srv.api(`api/terminals/${term.id}`, { method: 'DELETE' });
+    }
+
+    await srv.stop();
   }
 });
 

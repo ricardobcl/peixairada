@@ -10,6 +10,7 @@ function waitWords(wait) {
   if (!wait.sw) return 'You’ll have to ask';
   if (wait.asks) return 'It asks you something first';
   if (wait.hold) return `Won’t look by itself: ${esc(wait.hold)}`;
+  if (wait.own) return `Its own watch wakes it when ${moves}`;
   if (wait.due) return 'It moved. Looks in a moment';
   if (wait.busy) return `Then looks again when ${moves}`;
   return `Looks again when ${moves}`;

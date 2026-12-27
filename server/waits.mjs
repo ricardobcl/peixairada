@@ -7,6 +7,7 @@
 //   · What moves one: a push, a word or a verdict of somebody else's, a draft put up for review, your review asked
 //     again; on your own PR its checks gone red, a conflict, or nothing left between it and its merge.
 //   · When: SETTLE_MS after the last of it, and not while a pushed head's checks still run (CHECKS_MS at most).
+//   · A chat with a watch of its own on PRs is woken by that: the board looks only where it has not, OWN_MS on.
 //   · What it obeys: the limits every loop does (holdOf: paused, the quiet hours, the week's plan, `looks.perDay`), and
 //     CHAT_A_DAY a chat. Never into a claude that is not this board's, nor over a draft of yours (terminals/say.mjs).
 //   · Nothing new stays quiet: a reply that begins so is no reply of the chat's (the fold: `session.looked`), and its
@@ -14,6 +15,7 @@
 // Until the look has answered, the PR's move is held off the chat (`pr.held`: callsChat, notifyPr), and given back to it
 // as it was when no look can be had.
 import { autoOf, LOOKS_ID, wordsOf } from './auto.mjs';
+import { watchesPrs } from './keep/words.mjs';
 import { holdOf, newRunId, sayLoops } from './loops/engine.mjs';
 import { addRun, hiddenRun, patchRun, runById, store } from './loops/store.mjs';
 import { notifyPr } from './prs/acts.mjs';
@@ -37,6 +39,7 @@ import {
   waits,
   waitsFrom,
 } from './state.mjs';
+import { runningTasks } from './tasks.mjs';
 import { cannotSay, drawerOf, sayTo } from './terminals/say.mjs';
 import { killTerm } from './terminals/spawn.mjs';
 import { lookText } from './transcript/text.mjs';
@@ -44,6 +47,7 @@ import { lookText } from './transcript/text.mjs';
 export const WAITS_TICK_MS = Number(process.env.WAITS_TICK_MS || 10_000);
 const SETTLE_MS = Number(process.env.WAIT_SETTLE_MS || 2 * 60_000);
 const AGAIN_MS = SETTLE_MS / 2; // after words that could not be typed
+const OWN_MS = Number(process.env.WAIT_OWN_MS || 10 * 60_000);
 const CHECKS_MS = 30 * 60_000;
 const TAKEN_MS = Number(process.env.WAIT_TAKEN_MS || 3 * 60_000); // words typed that never became a turn
 const KEEP_MS = 14 * 86_400_000; // a chat quiet this long looks no more, unless you switch it on
@@ -182,6 +186,9 @@ function newsOf(url, was) {
 
   return out;
 }
+
+/** Whether the chat has a watch of its own on PRs: a monitor, or a script left running. */
+const ownWatch = session => runningTasks(session).some(task => task.watch && watchesPrs(task.what));
 
 /** Whether a word or a push of yours on GitHub came after the move: you are on it already. */
 const youWere = (url, since) => (prLogs[url]?.ev || []).some(entry => entry.w === '' && msOf(entry.a) > since);
@@ -343,7 +350,7 @@ function begin(rec, wait) {
 }
 
 /** What moved of a wait since it began, noted. True when it has settled and a look is due. */
-function due(rec, wait, now) {
+function due(rec, wait, now, settles = SETTLE_MS) {
   const urls = wait.prs.map(pr => pr.url).filter(url => rec.saw[url]);
 
   // you wrote or pushed there yourself since: it is as you left it
@@ -363,7 +370,7 @@ function due(rec, wait, now) {
     now - rec.due.at < CHECKS_MS &&
     moved.some(url => prStatus.get(url).checks === 'pending' && seenNow(url).head !== rec.saw[url].head);
 
-  return now - rec.due.last >= SETTLE_MS && !checking;
+  return now - rec.due.last >= settles && !checking;
 }
 
 let dirty = false; // a wait begun or moved, for the state file at the tick's end
@@ -398,7 +405,7 @@ function tick(session, now) {
     schedulePush(session);
   }
 
-  if (due(kept, wait, now)) {
+  if (due(kept, wait, now, ownWatch(session) ? OWN_MS : SETTLE_MS)) {
     const day = iso(now).slice(0, 10);
 
     const no =
@@ -472,6 +479,7 @@ export function waitSaid(session) {
     looking,
     busy,
     due: !!rec.due && !looking && !rec.hold,
+    own: ownWatch(session),
     hold: on ? rec.hold || cannotSay(session) : null,
     asks: !!session.closing && !isDone(session),
     looked: session.looked?.quiet ? { at: session.looked.at, why: session.looked.why } : null,
