@@ -62,7 +62,7 @@ browser used beside it. It adds:
   there, and *Quit* is in its menu and the window's (Ctrl+Shift+Q); without one, closing quits. GNOME shows a tray only with an
   extension, *AppIndicator and KStatusNotifierItem Support*: Ubuntu has it on, Fedora in its packages.
 - **Answering from a notification**: *Yes*, *Done* and *In an hour*. One goes by itself once its chat is read or its
-  question answered.
+  question answered, and one whose press could not be done says so.
 - **Files off a page beside a chat**: into your downloads, for a press of yours alone. One a page began by itself is not
   saved, and the window says so.
 - **A server restarted, or busy**: the page stays, and goes on once it answers.

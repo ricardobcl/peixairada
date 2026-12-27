@@ -242,6 +242,20 @@ test('an alert is over once its reply is read or its question answered, and one 
   }
 });
 
+test('what an alert’s button did not do is said by its name', () => {
+  const buttons = [
+    { kind: 'reply', yes: true, sessionId: 'a' },
+    { kind: 'needs-input', sessionId: 'a' },
+    { kind: 'lunch' },
+  ];
+
+  for (const [, what] of buttons.flatMap(rules.alertButtons)) {
+    if (what !== 'lunch-menus') assert.notEqual(rules.notDone(what), 'Not done', what); // that one opens the window
+  }
+
+  assert.equal(rules.notDone('act:x'), 'Not done');
+});
+
 test('an alert’s buttons: a yes only where a yes answers, no tick on a question, three at most', () => {
   const words = alert => rules.alertButtons({ sessionId: 'x', ...alert }).map(([label]) => label);
 

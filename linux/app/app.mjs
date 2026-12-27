@@ -15,7 +15,7 @@ import { Alerts } from './alerts.mjs';
 import { Board } from './board.mjs';
 import { Login } from './login.mjs';
 import { Pane } from './pane.mjs';
-import { codeOf, cut, forwarded, mayHandOn, typedAt } from './rules.mjs';
+import { codeOf, cut, forwarded, mayHandOn, notDone, typedAt } from './rules.mjs';
 import { PORT, log, probe, service, sleep, stateDir, waitUp } from './server.mjs';
 import { Tray } from './tray.mjs';
 import { openOutside, parsed } from './web.mjs';
@@ -27,6 +27,7 @@ const LOOK_EVERY_S = 5;
 const TRAY_WAIT_MS = 15_000; // a desktop still coming up may show its tray late
 const SLOW_TRIES = 6; // of two seconds each, when it takes the call and says nothing
 const RESTART_TRIES = 40;
+const PRESS_TRIES = 12;
 const GONE_AGAIN_MS = 60_000; // a page that ends twice in it is not loaded a third time by itself
 
 const TROUBLE = {
@@ -403,12 +404,22 @@ class App {
   #pressed(what, { kind, sessionId, hash, at }) {
     const say = (...words) => void this.board.say(...words);
 
-    if (what.startsWith('act:')) return say('peixPluginAct', hash, what.slice(4), sessionId);
-    if (what === 'yes') return say('peixYes', sessionId, at);
-    if (what === 'done') return say('peixDone', sessionId);
-    if (what === 'mute') return say('peixMute', sessionId);
-    if (what === 'snooze') return say('peixSnooze', sessionId);
-    if (what === 'lunch-going' || what === 'lunch-snooze') return say('peixLunch', what.slice(6));
+    /** Told to the page, which says itself what a chat would not take; the window says it when there was no page, or no
+     *  server for it: the page would say that where nobody looks. One restarting is waited for. */
+    const tell = async (...words) => {
+      if ((await waitUp(PRESS_TRIES)) === 'ours' && (await this.board.tell(...words))) return;
+      log(`an alert's ${what.replace(/:.*/, '')}: the board was not there`);
+      const snippet = 'The board was not there to do it. Press this to open the chat.';
+
+      this.alerts.show({ kind: 'unsent', heading: notDone(what), snippet, sessionId, hash });
+    };
+
+    if (what.startsWith('act:')) return void tell('peixPluginAct', hash, what.slice(4), sessionId);
+    if (what === 'yes') return void tell('peixYes', sessionId, at);
+    if (what === 'done') return void tell('peixDone', sessionId);
+    if (what === 'mute') return void tell('peixMute', sessionId);
+    if (what === 'snooze') return void tell('peixSnooze', sessionId);
+    if (what === 'lunch-going' || what === 'lunch-snooze') return void tell('peixLunch', what.slice(6));
     this.show();
     if (kind === 'lunch') return say('peixLunch', 'menus');
     if (kind === 'loop' && !sessionId) return say('peixLoop', hash);

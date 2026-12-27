@@ -96,6 +96,14 @@ export class Board {
     else this.view.load_uri(`${ORIGIN}/${hash ? `#${encodeURIComponent(hash)}` : ''}`);
   }
 
+  /** The same, and whether the page was there to hear it. */
+  async tell(call, ...args) {
+    if (!this.shown || !isBoard(parsed(this.view.uri), PORT)) return false;
+    if ((await said(this.view, `typeof window.${call} === 'function'`)) !== true) return false;
+    void this.say(call, ...args);
+    return true;
+  }
+
   /** A word to the page, and only the board's: `call` one of its `window.peix…`, its arguments as JSON. */
   async say(call, ...args) {
     if (!isBoard(parsed(this.view.uri), PORT)) return undefined;

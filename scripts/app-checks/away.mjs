@@ -1,10 +1,14 @@
-// A server held up, then gone, then back: the page stays as it is, never let go of for it.
+// A server held up, then gone, then back: the page stays as it is, is never let go of for it, and what an alert's button
+// could not do is said.
 import assert from 'node:assert/strict';
 import { sleep } from '../../lib/testserver.mjs';
 
-export default async function ({ ask, page, wait, srv }) {
+export default async function ({ ask, page, desk, wait, chats, srv }) {
+  const id = chats[0].id;
   const here = () => page('window.mark ?? null');
   const state = () => ask('state');
+  const press = what => ask('act', { name: 'alert', what: [what, { kind: 'reply', sessionId: id, hash: '', at: '' }] });
+  const notes = () => desk('notes');
 
   await wait('the list', () => page('!!document.querySelector("#slist > .card")'));
   await page('void (window.mark = 1)');
@@ -35,6 +39,13 @@ export default async function ({ ask, page, wait, srv }) {
   await ask('act', { name: 'reload' });
   await sleep(2000);
   assert.deepEqual([(await state()).page, await here()], ['board', 2], 'the page was let go of');
+
+  await press('done');
+  await wait('what was not done, said', async () => (await notes()).length === 1);
+  const [note] = await notes();
+
+  assert.equal(note.title, 'Not marked done');
+  assert.deepEqual(note.buttons ?? [], [], 'the same button again');
 
   // back: the same page goes on
   await srv.restart(); // on its own port

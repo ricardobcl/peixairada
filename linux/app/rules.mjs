@@ -247,6 +247,17 @@ export const cut = (text, most) => ([...text].length > most ? `${[...text].slice
 /** Words as a desktop that reads markup shows them: KDE makes a link of an `<a>` in an alert, a picture of an `<img>`. */
 export const asMarkup = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
+/** What an alert's button did not do, said in its place: the board was not there to do it. */
+export const notDone = what =>
+  ({
+    yes: 'Reply not sent',
+    done: 'Not marked done',
+    snooze: 'Not snoozed',
+    mute: 'Not muted',
+    'lunch-going': 'Lunch not told',
+    'lunch-snooze': 'Lunch not put off',
+  })[what] || 'Not done';
+
 /** Whether an alert still up is over: a reply once it is read, or its chat asks (its buttons would answer the question);
  *  a question once it is answered. The rest — a PR at your move, a branch that moved — say what is still so. */
 export const alertOver = (kind, { read = false, answered = false }) =>
