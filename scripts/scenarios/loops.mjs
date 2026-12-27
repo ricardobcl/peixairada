@@ -310,6 +310,12 @@ export default async function (ctx) {
     assert.equal(out.chats.length, 2, 'its cron and its watch, not the test run');
     assert.match(out.chats[1], /^Watch the widgets PRs for changes.*its own script · in “Retry declined payments”/);
 
+    assert.equal(
+      await ctx.evaluate(`${sel('#lppage .lps[data-id="flaky-look"] .lsname')}?.textContent`),
+      'Flaky look',
+      'one with words of yours says its name first',
+    );
+
     assert.match(out.chats[0], /babysit the PR checks.*Keep it.*\*\/20 \* \* \* \* · in “Retry declined payments”/);
     await ctx.settle();
     await ctx.shot('chats');

@@ -111,7 +111,10 @@ const lsFolder = loop =>
     lcFolders(loop.cwd).map(cwd => [cwd, folderName(cwd)]),
   );
 
-const lsCut = text => (text.length > LS_TOLD ? `${text.slice(0, LS_TOLD).trimEnd()}…` : text);
+const lsCut = text => (text.length > LS_TOLD ? `${text.slice(0, LS_TOLD).replace(/\s+\S*$/, '')}…` : text);
+
+/** The name you gave one that runs words of yours: its sentence begins with them, not with what it is. */
+const lsNamed = loop => (loop.name ? `<b class="lsname">${esc(loop.name)}</b>. ` : '');
 
 /** Each kind of loop, its sentence with its blanks. @type {Record<string, (loop: any) => string>} */
 const LS_SAY = {
@@ -161,11 +164,11 @@ const LS_SAY = {
       [5, 10, 15, 30, 60].map(minutes => [minutes, `${minutes} min`]),
     )} while I’m away.`,
   shell: loop =>
-    `Run <code>${esc(lsCut(loop.cmd))}</code> in ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick('land', 'What it does with it', loop.land, LS_LAND)}.`,
+    `${lsNamed(loop)}Run <code>${esc(lsCut(loop.cmd))}</code> in ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick('land', 'What it does with it', loop.land, LS_LAND)}.`,
   read: loop =>
-    `Ask Claude “${esc(lsCut(loop.prompt))}” in ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick('land', 'What it does with it', loop.land, LS_LAND)}. It only reads.`,
+    `${lsNamed(loop)}Ask Claude “${esc(lsCut(loop.prompt))}” in ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick('land', 'What it does with it', loop.land, LS_LAND)}. It only reads.`,
   edit: loop =>
-    `Have Claude do “${esc(lsCut(loop.prompt))}” in a worktree of ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick(
+    `${lsNamed(loop)}Have Claude do “${esc(lsCut(loop.prompt))}” in a worktree of ${lsFolder(loop)} ${lsWhen(loop)}, and ${lsPick(
       'land',
       'What it does with it',
       loop.land,
