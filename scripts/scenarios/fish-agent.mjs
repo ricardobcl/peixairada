@@ -160,6 +160,22 @@ export default async function (ctx) {
   await act('shut');
   assert.equal(await open(), false, 'its ×');
 
+  // …also where a press on a button leaves the keys on nothing, as WebKit's does
+  await run(`document.querySelector('#sbSwim .fhit').focus()`);
+  await click('#sbSwim .fhit');
+
+  assert.equal(
+    await run(
+      `document.querySelector('#fishBox [data-fb="shut"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))`,
+    ),
+    false,
+    'a press on it takes the keys from nothing',
+  );
+
+  await run(`document.activeElement.blur()`);
+  await act('shut');
+  assert.equal(await focus(), 'fhit', 'the keys back from nowhere');
+
   // …a key that takes them elsewhere puts it away too, what you wrote kept; a dialog gives them back to it
   const hotkey = async letter => {
     const more = {

@@ -37,7 +37,8 @@ function fishOpen() {
 /** Put away. `keys`: back to where they were; false when what you pressed takes them. */
 function fishShut(keys = true) {
   if (!fishy.open) return;
-  const had = fishBox.contains(document.activeElement);
+  const at = document.activeElement;
+  const had = at === document.body || fishBox.contains(at); // on nothing they were its own: WebKit gives a pressed button none
 
   fishy.open = false;
   fishy.news = null;
@@ -179,6 +180,14 @@ fishBox.addEventListener('click', event => {
   if (!button || button.disabled) return;
   FISH_ACTS[button.dataset.fb](button.closest('.fbw, .fbm'), button);
   if (fishy.open) fishAsk.focus({ preventScroll: true }); // the keys stay in it, whatever was pressed or is gone
+});
+
+// a press on one of its buttons, or on what opens it, moves no keys: WebKit gives a pressed button none, and takes them
+// from what had them
+document.addEventListener('mousedown', event => {
+  const at = /** @type {Element} */ (event.target);
+
+  if (fishOn() && at.closest?.('#fishBox [data-fb], #sbSwim, [data-fish]')) event.preventDefault();
 });
 
 // a press anywhere else: away with it, the keys to what was pressed, or back if that takes none
