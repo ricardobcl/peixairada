@@ -457,7 +457,8 @@ function beginKeep(session, rec, wait) {
 
 /** What moved of a wait since it began, noted. True when it has settled and a look is due. */
 function due(rec, wait, now, settles = SETTLE_MS) {
-  const urls = wait.prs.map(pr => pr.url).filter(url => rec.saw[url]);
+  // …of those GitHub has said: after a restart a repo is listed before each of its PRs is asked after
+  const urls = wait.prs.map(pr => pr.url).filter(url => rec.saw[url] && prStatus.has(url));
 
   // you wrote or pushed there yourself since: it is as you left it
   if (!wait.keep) for (const url of urls) if (rec.due && youWere(url, rec.due.at)) rec.saw[url] = seenNow(url);
