@@ -2,7 +2,7 @@
 // question asked outside the page, how long you have been away; a notification is notify.mjs's. Freedesktop's own ways
 // where there is one (xdg-open, logind), so another desktop than GNOME has them too. Each tool is looked for as every CLI
 // is (findBin), and one not installed is said, never worked round.
-import { execFile, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -10,8 +10,40 @@ import { pathToFileURL } from 'node:url';
 import { STATE_FILE } from '../env.mjs';
 import { findBin } from '../bins.mjs';
 
+const DISPLAY_NAMES = ['DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'XDG_CURRENT_DESKTOP', 'XDG_SESSION_TYPE'];
+
+/** Whether there is a display. A service that started before the desktop did has none in its environment (Xfce, i3: no
+ *  graphical-session.target to wait for, scripts/systemd.sh): the session gives it to systemd once it is up, and it is
+ *  taken from there, for all the server starts from then on. */
+export function findDisplay() {
+  const there = () => !!(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+
+  if (there()) return true;
+  const bin = findBin('systemctl', 'the desktop’s display is not looked for');
+
+  if (!bin) return false;
+
+  try {
+    const out = execFileSync(bin, ['--user', 'show-environment'], { encoding: 'utf8', timeout: 2000, stdio: 'pipe' });
+
+    for (const line of out.split('\n')) {
+      const [, name, value] = /^(\w+)=([\w./:@+-]+)$/.exec(line) || []; // one it had to quote is none of these
+
+      if (DISPLAY_NAMES.includes(name)) process.env[name] ||= value;
+    }
+  } catch (error) {
+    console.error(
+      `[peixairada] systemd's environment not read: ${String(error.stderr || error.message).split('\n')[0]}`,
+    );
+  }
+
+  return there();
+}
+
 /** Run and let go: the server neither waits for it nor ends it — a browser xdg-open started may live for days. */
 function letLoose(bin, args, what, token = '') {
+  findDisplay();
+
   const child = spawn(bin, args, {
     detached: true,
     stdio: 'ignore',

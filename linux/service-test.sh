@@ -5,6 +5,8 @@
 #   linux/service-test.sh <podman|docker> <image>
 set -eu
 ENGINE=$1 IMAGE=$2 NAME="peixairada-service-$$"
+# --systemd=always is podman's alone, and docker would want --privileged for the same
+[ "${ENGINE##*/}" = podman ] || { echo "the service's test needs podman: docker boots no systemd without --privileged" >&2; exit 1; }
 trap '"$ENGINE" rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 "$ENGINE" run -d --name "$NAME" --network=none --user 0 --systemd=always --tmpfs /tmp "$IMAGE" /usr/sbin/init >/dev/null
 root() { "$ENGINE" exec -i --user 0 "$NAME" "$@"; }

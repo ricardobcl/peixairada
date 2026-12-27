@@ -8,10 +8,11 @@ import { findBin } from '../bins.mjs';
 import { IS_LINUX } from '../../lib/platform.mjs';
 
 const FLAGS = ['--user', '--scope', '--quiet', '--collect'];
-let works = null; // asked once: whether this user's systemd makes one
+const KEPT = '--property=OOMPolicy=continue'; // the kernel's own killer takes the build, not the claude that ran it
+let works = null; // asked once: whether this user's systemd makes one as it is asked for (a scope's OOMPolicy is 253's)
 
 const canScope = bin =>
-  (works ||= execFileP(bin, [...FLAGS, '--', '/bin/true'], { timeout: 5000 }).then(
+  (works ||= execFileP(bin, [...FLAGS, KEPT, '--', '/bin/true'], { timeout: 5000 }).then(
     () => true,
     error => {
       console.error(
@@ -27,7 +28,7 @@ export const scopeArgs = (id, command) => [
   ...FLAGS,
   `--unit=peixairada-drawer-${id}`,
   `--description=peixAIrada, drawer ${id}`,
-  '--property=OOMPolicy=continue', // the kernel's own killer takes the build, not the claude that ran it
+  KEPT,
   '--',
   ...command,
 ];

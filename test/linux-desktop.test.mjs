@@ -347,3 +347,9 @@ test('an icon picked in the settings goes on the launcher', ON_LINUX, async ctx 
 
   await waitFor(() => !readFileSync(icon).equals(was), { what: 'the launcher’s new icon' });
 });
+  assert.ok(args.includes('--property=OOMPolicy=continue')); // and asked for in the probe: a systemd before 253 refuses it
+
+  assert.match(
+    readFileSync(new URL('../server/linux/scope.mjs', import.meta.url), 'utf8'),
+    /\.\.\.FLAGS, KEPT, '--', '\/bin\/true'/,
+  );

@@ -21,6 +21,14 @@ scripts/service.sh open   # the board in your browser, with its key
 It takes this shell's `PATH` and its `node`: install again after switching Node versions. With no systemd, `npm start`
 runs the board by hand.
 
+It starts with your desktop session where that reaches systemd's `graphical-session.target`, as GNOME's and KDE's do.
+Elsewhere (Xfce, MATE, i3, plain Sway, over ssh) it starts as you log in, and takes the display from systemd's
+environment once it needs one: a session that sets none there wants `systemctl --user import-environment DISPLAY
+WAYLAND_DISPLAY XAUTHORITY` in its startup file.
+
+On a machine you use over ssh alone, systemd ends the board and its drawers a few seconds after your last logout. `loginctl
+enable-linger` keeps them.
+
 `install` also puts peixAIrada among your desktop's programs. Its launcher does what `scripts/service.sh open` does, and
 starts the board first if it was stopped. It wears the icon you pick in
 *Settings › Appearance*.
@@ -35,6 +43,7 @@ The board's state is in `$XDG_STATE_HOME/peixairada` (`~/.local/state/peixairada
 | `xdg-open` | `scripts/service.sh open`, and links opened from the board: one for Slack's app goes to your browser, whose Slack page hands it on |
 | `zenity` | installing a plugin: the board asks you outside the page, and without it refuses |
 | `secret-tool` | a Jira token kept in your keyring |
+| systemd 253 | a drawer with a memory group of its own: before it, one that runs out can take the board too |
 | `systemd-inhibit` | keeping the computer awake, the lid closed too |
 | `lsof` | background commands known to have ended; VS Code Web; a worktree of the board's removed once it is done |
 | `flock` | a second server kept off the first one's state (`util-linux`: every distribution has it) |
@@ -98,7 +107,7 @@ mounts nothing, and gives the container no way out to the internet:
 scripts/linux.sh check
 scripts/linux.sh test [test/<file>...]       # SHARD=1/2 for a part
 scripts/linux.sh scenarios [<name>...]       # OUT=<folder> for the pictures; BROWSER=firefox for Firefox
-scripts/linux.sh service                     # the unit, for real, in a booted Fedora
+scripts/linux.sh service                     # the unit, for real, in a booted Fedora (podman alone)
 ```
 
 A Linux's code is in files of its own (`lib/platform.mjs`, `server/linux/`, `lib/page-linux.mjs`,

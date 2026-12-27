@@ -43,9 +43,12 @@ node_path() {
 }
 
 # In a desktop session the service waits for it: xdg-open, a dialog and a drawer's clipboard need its WAYLAND_DISPLAY,
-# which the session hands systemd as it comes up. With none (ssh, a server) it starts with the user's manager.
+# which the session hands systemd as it comes up. With none (ssh, a server), or a session that never reaches the target
+# (Xfce, MATE, i3, plain Sway), it starts with the user's manager, and looks for the display when it needs it
+# (findDisplay, server/linux/desktop.mjs).
 target() {
-  case "${XDG_SESSION_TYPE:-}" in wayland|x11) echo graphical-session.target;; *) echo default.target;; esac
+  if systemctl --user is-active --quiet graphical-session.target 2>/dev/null; then echo graphical-session.target
+  else echo default.target; fi
 }
 
 # The folders of $1 the service may look for programs in: absolute, there, once each, and nobody else's to write in — a
@@ -125,7 +128,9 @@ case "${1:-}" in
     TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
     unit > "$TMP/$UNIT"
     if command -v systemd-analyze >/dev/null 2>&1; then
-      systemd-analyze --user verify --recursive-errors=no "$TMP/$UNIT" || { echo "the unit does not verify — nothing was changed" >&2; exit 1; }
+      # systemd 250's: without it, a fault in a unit this one names would count as its own
+      ONLY=; ! systemd-analyze --help 2>/dev/null | grep -q -e --recursive-errors || ONLY=--recursive-errors=no
+      systemd-analyze --user verify $ONLY "$TMP/$UNIT" || { echo "the unit does not verify — nothing was changed" >&2; exit 1; }
     fi
     # moved to another target since the last install: its old link goes
     systemctl --user disable "$UNIT" >/dev/null 2>&1 || true
