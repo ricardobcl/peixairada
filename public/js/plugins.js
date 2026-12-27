@@ -1394,7 +1394,7 @@ function pluginAlert(alert) {
     alert = { ...alert, quiet: true };
   } // gone fishing: it counts, and is said when you are back
 
-  if (!alert.quiet && document.visibilityState === 'visible' && document.hasFocus()) chime('reply');
+  if (!inApp && !alert.quiet && document.visibilityState === 'visible' && document.hasFocus()) chime('reply'); // the app's banner has a sound
 
   if (alert.sessionId && !alertViewed(alert) && !(session && asleep(session))) {
     state.unread.set(alert.sessionId, (state.unread.get(alert.sessionId) || 0) + 1);
@@ -1412,8 +1412,9 @@ function pluginAlert(alert) {
   pluginBanner(alert);
 }
 
-/** Its banner: the app's, which says none for a quiet one or with the board in front, else a browser's. */
-function pluginBanner(alert) {
+/** Its banner: the app's, else a browser's; none for a quiet one. With the board in front too (`front`, 2026-12-27): what
+ *  it says is nowhere on the board, but for a catch's, which its line says. */
+function pluginBanner(alert, front = true) {
   if (inApp) {
     post({
       type: 'alert',
@@ -1428,10 +1429,11 @@ function pluginBanner(alert) {
       serverNotify: !!state.serverNotify,
       quiet: !!alert.quiet,
       drawer: false,
+      front,
     });
   }
 
-  if (alert.quiet || alertViewed(alert) || !('Notification' in window)) return;
+  if (alert.quiet || (!front && alertViewed(alert)) || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
 
   const notification = new Notification(alert.heading, {

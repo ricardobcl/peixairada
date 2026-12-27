@@ -55,7 +55,8 @@ extension AppDelegate {
       logLine("alert: kind=\(body["kind"] as? String ?? "?") project=\(body["project"] as? String ?? "?") focused=\(focused) serverNotify=\(body["serverNotify"] as? Bool ?? false) quiet=\(quiet) useUN=\(useUN)")
       // If the user is running a server that already posts its own notifications, don't double up.
       let serverNotifies = body["serverNotify"] as? Bool ?? false
-      if !focused && !serverNotifies && !quiet {
+      // A chat's reply is on its card; a plugin's words (`front`, 2026-12-27) are nowhere else, so they are said in front too.
+      if (!focused || body["front"] as? Bool ?? false) && !serverNotifies && !quiet {
         notify(kind: body["kind"] as? String ?? "reply",
                heading: body["heading"] as? String ?? "",
                project: body["project"] as? String ?? "",

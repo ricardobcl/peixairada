@@ -108,7 +108,7 @@ function backFromFishing() {
   if (!caught.length) return;
   laneNews(`<b>The catch:</b>${caught.join('<i>·</i>')}`);
   chime('reply');
-  if (state.notifications) for (const alert of held) pluginBanner(alert); // each its own: its buttons, what it opens
+  if (state.notifications) for (const alert of held) pluginBanner(alert, false); // each its own, but none in front of you: the line has them
   if (!line) return;
   const plain = line.replace(/<i>·<\/i>/g, ' · ').replace(/<[^>]+>/g, '');
 
