@@ -3,7 +3,7 @@
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { every, held, routeName, stallWords } from '../server/stalls.mjs';
+import { breather, every, held, routeName, stallWords } from '../server/stalls.mjs';
 import { waitFor } from '../lib/testserver.mjs';
 
 const busy = ms => {
@@ -78,6 +78,27 @@ test('the heartbeat speaks only for what has no name, and never for a Mac that s
   assert.equal(said(3_600_000), '');
   held('sweep', () => busy(60));
   assert.equal(said(55), 'N ms by sweep', 'the same one');
+});
+
+test('work of many small pieces lets the rest in between two, once it has had the thread a while', async () => {
+  const breathe = breather();
+  let turns = 0;
+
+  let beat = setImmediate(function next() {
+    turns++;
+    beat = setImmediate(next);
+  });
+
+  await breathe();
+  assert.equal(turns, 0, 'no wait for a piece that took nothing');
+
+  for (let at = 0; at < 20; at++) {
+    busy(5);
+    await breathe();
+  }
+
+  clearImmediate(beat);
+  assert.ok(turns >= 5, `${turns} turns of the loop in 100 ms of work`);
 });
 
 test('a request is named by its path’s words alone', () => {

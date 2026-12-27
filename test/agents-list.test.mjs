@@ -147,6 +147,38 @@ test('a long transcript is read a slice at a time, and comes to the same', { tim
   }
 });
 
+test('the rest is answered while a long transcript is read', { timeout: 60_000 }, async () => {
+  const { claude, dir, chat } = setup([
+    {
+      id: 'long',
+      asked: 'Read it all',
+      ago: 20 * MIN,
+      quiet: 5 * MIN,
+      calls: Array.from({ length: 1500 }, (_, index) => ({
+        name: 'Read',
+        input: { file_path: `/tmp/acme/infra/${index}.md` },
+        result: 'words of it '.repeat(2000),
+      })),
+      said: 'Read.',
+    },
+  ]);
+
+  const srv = await startTestServer({ claudeDir: dir });
+
+  try {
+    let read = null;
+    let answers = 0;
+
+    srv.api(`api/sessions/${chat.id}/agents/long?after=0`).then(answer => (read = answer));
+    for (; !read; answers++) await srv.api('api/alive');
+    assert.equal(read.body.tools, 1500);
+    assert.ok(answers >= 5, `${answers} answers meanwhile`);
+  } finally {
+    await srv.stop();
+    claude.kill();
+  }
+});
+
 test('all of them, past the 40 a summary carries', { timeout: 30_000 }, async () => {
   const { claude, dir, chat } = setup(
     Array.from({ length: 45 }, (_, index) => ({

@@ -15,14 +15,14 @@ const PR = 'https://github.com/acme/widgets/pull/7';
 const TURNS = 3000;
 
 /** A chat whose every line is wide: about 12 MB, the PR it is about named in the middle of it alone. */
-const turns = id =>
+const turns = (id, wide = 700) =>
   Array.from({ length: TURNS }, (_, turn) => [
     ...chatLines({
       id,
       cwd,
       at: new Date(Date.now() - 40 * HOUR + turn * 30_000),
       prompt: `Question ${turn}`,
-      reply: `Reply ${turn}. ${'wide '.repeat(700)}`,
+      reply: `Reply ${turn}. ${'wide '.repeat(wide)}`,
     }),
     ...(turn === 1000 ? [prLinkLine({ id, url: PR, at: new Date(Date.now() - 40 * HOUR + turn * 30_000) })] : []),
   ]).flat();
@@ -59,10 +59,8 @@ async function stream(srv) {
   return { got, of: name => got.filter(one => one.event === name).map(one => one.data), stop: () => reader.cancel() };
 }
 
-const longChat = () => {
-  const fx = makeFixture(tmpDir('peix-fx-'), [
-    { cwd, title: 'Long', prompt: 'Start', reply: 'Started.', lines: turns },
-  ]);
+const longChat = (lines = turns) => {
+  const fx = makeFixture(tmpDir('peix-fx-'), [{ cwd, title: 'Long', prompt: 'Start', reply: 'Started.', lines }]);
 
   return { fx, chat: fx.chats[0] };
 };
@@ -118,6 +116,23 @@ test('a long chat’s end answers at once, and its numbers are told in the whole
       'and a PR named in the middle of it is the chat’s',
     );
 
+    feed.stop();
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('the rest is answered while a long chat is read whole', { timeout: 60_000 }, async () => {
+  const { fx, chat } = longChat(id => turns(id, 2500)); // some 40 slices of it
+  const srv = await startTestServer({ claudeDir: fx.dir, env: { OPEN_BYTES: '200000' } });
+
+  try {
+    const feed = await stream(srv);
+    let answers = 0;
+
+    await srv.api(`api/sessions/${chat.id}/messages`);
+    for (; !feed.of('entries').length; answers++) await srv.api('api/alive');
+    assert.ok(answers >= 5, `${answers} answers meanwhile`);
     feed.stop();
   } finally {
     await srv.stop();
