@@ -113,6 +113,29 @@ test('a secret goes in on stdin, comes out on stdout, and is in no argument', as
   const dir = tmpDir('peix-secret-');
 
   setEnv(ctx, 'SECRET_DIR', dir);
+test(
+  'a child that ends with the server is ended whole, what it started too; one that ended is no longer looked for',
+  ON_LINUX,
+  async () => {
+    const dir = tmpDir('peix-with-us-');
+    const pids = join(dir, 'pids');
+
+    const code = `
+    import { spawn } from 'node:child_process';
+    import { existsSync } from 'node:fs';
+    import { endsWithUs, WITH_US } from ${JSON.stringify(new URL('../server/children.mjs', import.meta.url).href)};
+    endsWithUs(spawn('true', [], { stdio: 'ignore', ...WITH_US }));
+    endsWithUs(spawn('sh', ['-c', 'sleep 60 & echo $$ $! > "$0.new"; mv "$0.new" "$0"; wait', ${JSON.stringify(pids)}], { stdio: 'ignore', ...WITH_US }));
+    setInterval(() => existsSync(${JSON.stringify(pids)}) && process.exit(0), 20);`;
+
+    execFileSync(process.execPath, ['--input-type=module', '-e', code], { timeout: 20_000 });
+    const both = readFileSync(pids, 'utf8').trim().split(' ').map(Number);
+
+    assert.equal(both.length, 2);
+    await waitFor(() => both.every(pid => !alive(pid)), { what: 'both ended' });
+  },
+);
+
 
   const bin = fake(
     ctx,

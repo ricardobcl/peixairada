@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { FALLBACK_SHELL, IS_LINUX } from '../../lib/platform.mjs';
 import { claudeBin, findBin } from '../bins.mjs';
 import { gitOr, gitOut } from '../changes.mjs';
+import { endsWithUs, WITH_US } from '../children.mjs';
 import { privateDir } from '../key.mjs';
 import { saveState, worktreesMade } from '../state.mjs';
 import { drawerEnv } from '../terminals/terms.mjs';
@@ -31,7 +32,10 @@ function runChild(bin, args, { cwd, input = null, timeout = LOOP_TIMEOUT_MS, kee
     let child;
 
     try {
-      child = spawn(bin, args, { cwd, env: drawerEnv(), stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
+      /** @type {import('node:child_process').StdioOptions} */
+      const stdio = [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'];
+
+      child = endsWithUs(spawn(bin, args, { cwd, env: drawerEnv(), stdio, ...WITH_US }));
     } catch (error) {
       return resolve({ code: -1, out: '', error: error.message });
     }
