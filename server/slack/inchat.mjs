@@ -23,6 +23,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { execFileP, ROOT, STATE_FILE } from '../env.mjs';
+import { IS_LINUX } from '../../lib/platform.mjs';
 import { boardUrl, KEY_FILE, privateDir } from '../key.mjs';
 import { broadcast, overhear, schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
@@ -63,6 +64,9 @@ function put(file, text) {
   renameSync(`${file}.new`, file);
 }
 
+/** The key it names, as a Linux's keyboard has it. */
+const words = text => (IS_LINUX ? text.replaceAll('⌥-click', 'Alt-click') : text);
+
 /** The copy as this server's code has it, and beside it the board's address, whether Slack is on and the tools its plugins
  *  lend, for a chat that has not heard of it yet: its first prompt has them. Its folder. */
 export function layMod() {
@@ -75,7 +79,7 @@ export function layMod() {
   put(join(LAID, 'board.json'), JSON.stringify(board));
 
   for (const file of [...scripts.map(name => `hooks/${name}`), ...FILES]) {
-    put(join(dir, file), readFileSync(join(SOURCE, file), 'utf8'));
+    put(join(dir, file), words(readFileSync(join(SOURCE, file), 'utf8')));
   }
 
   for (const name of readdirSync(join(dir, 'hooks'))) {
