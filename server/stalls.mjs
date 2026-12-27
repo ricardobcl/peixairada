@@ -8,9 +8,11 @@ const STALL_MS = 50; // three frames: from here a key typed in a drawer is felt 
 const LOOK_MS = 60_000;
 const BEAT_MS = 100; // the heartbeat's: a stall reads up to so much shorter than it was; a tenth as often as Node's own costs nothing that shows
 const ASLEEP_MS = 5000; // a Mac that slept reads as a stall as long as its sleep
+const SLACK = 1.1; // the heartbeat reads a little over the pieces it was behind for: what ran between them
 
 let stalls = new Map(); // a name → how many times, and the longest
-let longest = 0; // of the pieces with a name, whatever they took
+let longest = 0; // of the turns' named pieces together, whatever they took
+let turn = null; // the loop's own, from its first piece on: { ms, most, name }, what they took, and the longest of them
 let inside = null; // the longest piece within the one at work: a poll is many
 
 /** Runs `fn`, and notes under `name` how long it kept the thread: to its return, for an async one its first await. */
@@ -27,13 +29,34 @@ export function held(name, fn) {
 
     inside = outer;
 
-    if (!outer) note(said, ms);
-    else if (ms > outer.ms) Object.assign(outer, { name: said, ms });
+    if (!outer) {
+      note(said, ms);
+      ranInTurn(said, ms);
+    } else if (ms > outer.ms) Object.assign(outer, { name: said, ms });
   }
 }
 
-function note(name, ms) {
+/** Pieces one after another keep the thread as one does, till the loop turns: slices that let it answer between are not. */
+function ranInTurn(name, ms) {
+  if (!turn) {
+    turn = { ms: 0, most: 0, name: '' };
+    setImmediate(endTurn);
+  }
+
+  turn.ms += ms;
+  if (ms > turn.most) Object.assign(turn, { name, most: ms });
+}
+
+function endTurn() {
+  if (!turn) return;
+  const { ms, most, name } = turn;
+
+  turn = null;
   longest = Math.max(longest, ms);
+  if (ms - (most < STALL_MS ? 0 : most) >= STALL_MS) note(`several in a row, the longest ${name}`, ms);
+}
+
+function note(name, ms) {
   if (ms < STALL_MS) return;
   const was = stalls.get(name) || { times: 0, ms: 0 };
 
@@ -62,10 +85,11 @@ export const routeName = (method, path) =>
     .join('/')}`;
 
 /** What held the server up since this was last asked, in words, '' for nothing. `late`: the most the heartbeat was
- *  behind (ms), whoever kept it — more than any piece with a name did, and something without one was at work. */
+ *  behind (ms), whoever kept it — more than the named pieces of any turn did, and something without one was at work. */
 export function stallWords(late = 0) {
+  endTurn();
   const known = [...stalls].sort(([, left], [, right]) => right.ms - left.ms);
-  const unnamed = late >= STALL_MS && late > longest && late < ASLEEP_MS;
+  const unnamed = late >= STALL_MS && late > longest * SLACK && late < ASLEEP_MS;
 
   stalls = new Map();
   longest = 0;

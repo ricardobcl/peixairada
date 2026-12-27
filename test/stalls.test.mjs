@@ -11,10 +11,12 @@ const busy = ms => {
   return ms;
 };
 
+const turned = () => new Promise(resolve => setImmediate(resolve)); // as a poll's next run, or the next request
+
 /** The words without how long: a loaded machine takes longer. */
 const said = late => stallWords(late).replace(/\d+ ms/g, 'N ms');
 
-test('a piece that kept the thread is named, once however often', () => {
+test('a piece that kept the thread is named, once however often', async () => {
   assert.equal(
     held('quick', () => busy(1)),
     1,
@@ -23,12 +25,13 @@ test('a piece that kept the thread is named, once however often', () => {
 
   assert.equal(said(), '', 'nothing long, nothing said');
   held('sweep', () => busy(60));
+  await turned();
   held('sweep', () => busy(60));
   assert.equal(said(), 'N ms by sweep (the longest of 2)');
   assert.equal(said(), '', 'said once');
 });
 
-test('a poll is told by the step that took it, or by itself where none did', () => {
+test('a poll is told by the step that took it, or by itself where none did', async () => {
   held('poll', () => {
     held('one', () => busy(5));
     held('two', () => busy(70));
@@ -45,8 +48,28 @@ test('a poll is told by the step that took it, or by itself where none did', () 
     }),
   );
 
+  await turned();
   held('after', () => busy(60));
   assert.deepEqual(said().split(', ').sort(), ['N ms by after', 'N ms by broken'], 'a throw leaves nothing open');
+});
+
+test('pieces one after another are told together; slices that let the rest be answered are not', async () => {
+  for (const name of ['one', 'two', 'three', 'four']) held(name, () => busy(name === 'three' ? 35 : 20));
+  assert.equal(said(95), 'N ms by several in a row, the longest three', 'and not by something with no name');
+
+  held('long', () => busy(60));
+  for (let at = 0; at < 4; at++) held('short', () => busy(20));
+  await turned();
+  assert.equal(said(), 'N ms by several in a row, the longest long, N ms by long', 'one of them long too');
+
+  for (let at = 0; at < 5; at++) {
+    held('slice', () => busy(20));
+    await turned();
+  }
+
+  assert.equal(said(), '');
+  held('slice', () => busy(20));
+  assert.equal(said(90), 'N ms by something with no name here', 'slices hide nothing');
 });
 
 test('the heartbeat speaks only for what has no name, and never for a Mac that slept', () => {
