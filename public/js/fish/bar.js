@@ -1,15 +1,15 @@
 // ---- the status bar's fish as an agent: its line and its count (2026-12-24; Settings › General › The fish, off at first) ---
 // The server says who has waited on you (server/fish/waits.mjs), and the fish says each once: one line in its own lane,
 // LINE_MS of it, several as one, and never over what you do (fishMay). The count beside it stays till your reviews are
-// posted. After ten minutes away its line is the lane's (lane-news.js), with who waits on you at the end. A press on the
-// fish, its line or its count opens its box (box.js).
+// posted. After ten minutes away its line names the chat that asks you (lane-news.js), and a press on it goes there; one on
+// the fish, another line of its or its count opens its box (box.js).
 const LINE_MS = 10_000;
 const LINE_IDLE_MS = 3000; // since a key or a press: it never speaks as you type
 
 const fishy = {
   open: false,
   wait: 0, // the timer of a line that could not be said yet
-  line: /** @type {any} */ (null), // …of the one up: { el, timer }
+  line: /** @type {any} */ (null), // …of the one up: { el, timer, go: the chat a press opens }
   unread: false, // it answered with its box shut
   from: /** @type {any} */ (null), // what had the keys before the box
   shown: '', // the answer whose thing was shown on the list
@@ -101,7 +101,8 @@ function fishSpeak() {
 
   if (!unsaid.length || (!fishy.open && state.fish.hours === false)) return;
 
-  if (fishy.open || (fishMay() && fishWaitWords(unsaid).some(words => fishLine(words)))) {
+  // not before the line on coming back, which would take its place: it is said once
+  if (fishy.open || (!outUi.due && fishMay() && fishWaitWords(unsaid).some(words => fishLine(words)))) {
     fishTold(unsaid);
     return;
   }
@@ -140,16 +141,18 @@ function fishTold(waits) {
   });
 }
 
-/** A line on the lane beside the fish. False when the lane has no room for it whole. */
-function fishLine(html) {
+/** A line on the lane beside the fish. `go`: the chat a press on it opens; else its box. False when the lane has no room for
+ *  it whole. */
+function fishLine(html, { id: go = null, tip = 'Open the fish’s box' } = {}) {
   const lane = $('#sbSwim');
 
   fishLineOff();
 
-  const el = html2el(
-    `<button type="button" class="fline" title="Open the fish’s box">${REST_FISH}<span>${html}</span></button>`,
+  const el = /** @type {HTMLButtonElement} */ (
+    html2el(`<button type="button" class="fline">${REST_FISH}<span${go ? ' class="asks"' : ''}>${html}</span></button>`)
   );
 
+  el.title = tip;
   lane.append(el);
 
   if (el.scrollWidth > lane.clientWidth) {
@@ -157,7 +160,7 @@ function fishLine(html) {
     return false;
   }
 
-  fishy.line = { el, timer: setTimeout(fishLineEnd, LINE_MS) };
+  fishy.line = { el, go, timer: setTimeout(fishLineEnd, LINE_MS) };
   el.addEventListener('pointerenter', () => clearTimeout(fishy.line?.timer));
   el.addEventListener('focus', () => clearTimeout(fishy.line?.timer));
 
@@ -196,17 +199,14 @@ function fishLineOff() {
   if (live.mode === 'line') fishStops();
 }
 
-/** Back after ten minutes away: the lane's line said by the fish, with who waits on you. False: the lane says its own. */
-function fishBack(line) {
-  if (!state.config?.fish?.back) return false;
-  const waits = fishWaits();
-  const count = waits.length ? `<i>·</i><span>${several(waits.length, 'review')}</span>` : '';
-
-  if (fishy.open || !fishLine(`${line}${count}`)) return false;
-  if (waits.some(one => !one.said)) fishTold(waits);
-  return true;
-}
+/** Back after ten minutes away: the lane's line said by the fish. False: the lane says it. */
+const fishBack = line => !!state.config?.fish?.back && !fishy.open && fishLine(line.html, line);
 
 $('#sbSwim').addEventListener('click', event => {
-  if (fishOn() && /** @type {Element} */ (event.target).closest('.fhit, .swimmer, .fline')) fishToggle();
+  if (!fishOn() || !(/** @type {Element} */ (event.target).closest('.fhit, .swimmer, .fline'))) return;
+  const go = fishy.line?.go;
+
+  if (!go) return fishToggle();
+  fishLineOff();
+  outGo(go);
 });

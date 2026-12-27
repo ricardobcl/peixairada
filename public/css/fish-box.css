@@ -58,6 +58,29 @@
   margin: 0 7px;
   color: var(--muted);
 }
+/* a chat that asks, on coming back: its title and its question give way, the +2 does not */
+#sbSwim .outt {
+  flex: 0 1 auto;
+  min-width: 5em;
+  max-width: 24em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#sbSwim .outq {
+  flex: 0 1 auto;
+  min-width: 7em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#sbSwim .fline > .asks {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+}
+#sbSwim .fline > .asks i {
+  margin: 0;
+  font-weight: 600;
+}
 #sbSwim .fline em {
   color: var(--needs);
   font-weight: 650;

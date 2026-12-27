@@ -60,7 +60,7 @@ export default async function (ctx) {
       'Search every chat',
       'The fish answers questions',
       'It says who waits for your review',
-      'It says what came while you were out',
+      'It says which chat asked while you were out',
       'In-app editor',
       'External editor',
     ],

@@ -1,7 +1,8 @@
-// A line over the lane (round XIX's M3, M4): news for a few seconds, and a click puts it away. Under the pointer it stays.
+// A line over the lane (round XIX's M3, M4): news for a few seconds. A click puts it away, and opens the chat it names
+// (`id`). Under the pointer it stays.
 const LANE_NEWS_MS = 9000;
 
-function laneNews(html) {
+function laneNews(html, { id = null, tip = 'A click puts it away' } = {}) {
   const lane = $('#sbSwim');
 
   if (!lane?.firstChild) return;
@@ -19,12 +20,13 @@ function laneNews(html) {
 
   el.type = 'button';
   el.className = 'lnews';
-  el.title = 'A click puts it away';
+  el.title = tip;
   el.innerHTML = html;
 
   el.addEventListener('click', event => {
     event.stopPropagation();
     el.remove();
+    if (id) outGo(id);
   });
 
   let timer = setTimeout(go, LANE_NEWS_MS);
@@ -40,8 +42,10 @@ function laneNews(html) {
 }
 
 // While you were out (2026-11-01, round XIX's M3): back after OUT_MS away from the board (another app in front, a lock, a
-// hidden tab), one line says what changed, counted from the board's own state with no model involved. Resuming is the
-// costly moment, and this answers "what did I miss" before you go hunting. Nothing changed, nothing is said.
+// hidden tab), one line names the chat that asked you meanwhile, in its own words, and how many more did, read from the
+// board's own state with no model involved; a press goes there. Asking is Home's test of it (sitAll): a reply that ends on a
+// question too, which the line called *nothing asked* (2026-12-27; it counted what landed as well, on every return).
+// Nothing asked, nothing is said: the list marks what landed.
 const OUT_MS = 10 * 60_000;
 // Gone fishing (2026-11-01, round XIX's M4): a quiet you choose. A sign in the lane for FISH_MIN or till you say; questions
 // still ring; replies and PR moves come in with no banner or chime, and the catch arrives as one line — what landed, the
@@ -96,7 +100,7 @@ function backFromFishing() {
   savePrefs();
   fishingBar();
   renderBar();
-  const line = outLine(since);
+  const line = catchLine(since);
   const more = held.length - FISH_NAMED;
 
   const caught = [
@@ -201,10 +205,19 @@ window.peixFishing = (on, min) => {
   else backFromFishing();
 }; // the harness's: a fishing of any length
 
-const outUi = { at: 0 };
+// When you left, over a reload too: an update, or the server started again, loads the page afresh while you are away.
+const OUT_KEPT = 'peix.out';
+const outUi = { at: Number(sessionStorage.getItem(OUT_KEPT)) || 0, due: false }; // `due`: back, its line about to be said
 
 function wentOut(at = Date.now()) {
-  if (!outUi.at) outUi.at = at;
+  if (outUi.at) return;
+  outUi.at = at;
+
+  try {
+    sessionStorage.setItem(OUT_KEPT, String(at));
+  } catch (error) {
+    console.error('when you left', error); // no room: a reload meanwhile forgets it
+  }
 }
 
 function cameBack() {
@@ -213,37 +226,83 @@ function cameBack() {
   seaBack(); // home's sea takes the hour's light, before it is seen
 
   outUi.at = 0;
+  sessionStorage.removeItem(OUT_KEPT);
   if (!since || Date.now() - since < OUT_MS) return;
   home.out = { since, at: Date.now() }; // home says it first, while it is news (2026-12-12)
   homeSoon();
   if (fishing.until) return; // fishing, the catch will say it
+  outUi.due = true;
 
-  setTimeout(() => {
+  setTimeout(function say() {
+    if (!state.snapshots) {
+      setTimeout(say, 400); // loaded afresh as you came
+      return;
+    }
+
+    outUi.due = false;
     const line = outLine(since);
 
-    if (line && !(fishOn() && fishBack(line))) laneNews(line);
+    if (line && !(fishOn() && fishBack(line))) laneNews(line.html, line);
   }, 400); // the stream's news of the moment first
 }
 
-/** The chats that landed since, and those asking. */
-function outNews(since) {
-  const iso = new Date(since).toISOString();
+// …and loaded in front of you, where the word that you came back came before the page: said now
+setTimeout(() => {
+  if (outUi.at && document.hasFocus()) cameBack();
+}, 0);
 
-  const all = [...state.sessions.values()].filter(
-    session => visible(session) && !session.done && !session.muted && !asleep(session),
-  );
+/** What it asks, as it goes on from *asks*. */
+const outAsks = session =>
+  asking(session)
+    ? askWords(session)
+        .replace(/^Wants permission|^permission prompt$/, 'for permission')
+        .replace(/^Wants its plan approved$/, 'you to approve its plan')
+        .replace(/^input needed$/, 'for your input')
+        .replace(/^A question$/, 'a question')
+    : session.closing;
 
-  const landed = all.filter(
-    session => !asking(session) && session.status !== 'working' && (session.lastReplyAt || '') > iso,
-  );
+/** The chat that asked you last since then, its question, and how many more did — but the one on screen, which says it
+ *  itself. Null for none. */
+function outLine(since) {
+  const seen = placeOpen('main') ? null : state.current;
 
-  return { landed, asks: all.filter(asking) };
+  const [first, ...more] = sitAll()
+    .filter(one => one.session && one.since > since && one.session.id !== seen)
+    .sort((left, right) => right.since - left.since)
+    .map(one => one.session);
+
+  if (!first) return null;
+
+  const others = more.length
+    ? `. ${more.length === 1 ? 'Another chat' : `${more.length} more`} asked you meanwhile`
+    : '';
+
+  return {
+    id: first.id,
+    html: `<b class="outt">${ticks(esc(first.title))}</b> <em>asks</em> <span class="outq">${ticks(esc(outAsks(first)))}</span>${more.length ? ` <i>+${more.length}</i>` : ''}`,
+    tip: `Open “${first.title}”${others}`,
+  };
 }
 
-function outLine(since) {
-  const news = outNews(since);
-  const landed = news.landed.length;
-  const asks = news.asks.length;
+/** The chat a line named, the keys in it. */
+const outGo = id => openSession(id, { locate: true }).then(focusTerm);
+
+/** What came while you fished, counted: the chats that ask you, by Home's test, and those that landed and ask nothing. */
+function catchLine(since) {
+  const iso = new Date(since).toISOString();
+  const calls = new Set(sitAll().flatMap(one => one.session || []));
+  const asks = calls.size;
+
+  const landed = [...state.sessions.values()].filter(
+    session =>
+      visible(session) &&
+      !session.done &&
+      !session.muted &&
+      !asleep(session) &&
+      !calls.has(session) &&
+      session.status !== 'working' &&
+      (session.lastReplyAt || '') > iso,
+  ).length;
 
   if (!landed && !asks) return '';
 

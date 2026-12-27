@@ -46,8 +46,8 @@ setup file, and how the pictures are made.
   keeps showing what the chat does; a click on the word unmutes it.
 - ❓ **Asking** — while a chat waits on your answer, the status bar says how many and how long the oldest has waited; a
   click lists them, longest wait first — how long each has waited and what it asks —, and a row opens it. The
-  launcher's *Asking you* lists them too. Back after a while, a line over the fish says what changed while you were
-  out.
+  launcher's *Asking you* lists them too. Back after ten minutes away, a line over the fish names the chat that
+  asked you meanwhile, with its question, and `+2` for two more; a press goes there. Nothing asked, nothing said.
 - 🎣 **Gone fishing** — a quiet you choose, from the status bar's right-click or the launcher: questions still ring,
   the rest waits 25 minutes and arrives as one line; a plugin's notifications then come each by itself. Red on the
   status bar only ever means a chat is asking you (a failed update or a chat-room error is amber, with a !); while you
@@ -584,8 +584,7 @@ it. Esc, its × or a press anywhere else puts it away, the keys go back where th
 - **It says who waits for your review**, by name and once each, after two working hours and only within them (Monday to
   Friday, 09:30 to 18:30): one line in the bar, never while you type. A review asked for again counts; a bot's PR is
   nobody waiting. The bar keeps the count until your review is posted. Its switch in Settings ends it.
-- **Back after ten minutes away**, its line says what landed, what asks you and who waits. This has a switch of its
-  own.
+- **Back after ten minutes away**, the line about the chat that asked you is the fish's own. This has a switch too.
 - When there is nothing to say it is the bar's pixel fish again. Awake it is drawn on the GPU; with nobody there
   it lies down on its water's bed, shuts its eyes and is drawn no more, and it stands still under macOS's *Reduce motion*.
 

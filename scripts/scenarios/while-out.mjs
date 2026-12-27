@@ -1,6 +1,8 @@
-// While you were out (2026-11-01, round XIX's M3): back after ten minutes away, one line over the fish's lane says what
-// changed. What this checks: a short absence says nothing, a long one with nothing new says nothing, a long one says what
-// landed and whether anything asked, a question is counted, and a click on the line puts it away, opening nothing.
+// While you were out (2026-11-01, round XIX's M3): back after ten minutes away, one line over the fish's lane names the chat
+// that asked you meanwhile. What this checks: a short absence says nothing; a long one says nothing when nothing asked,
+// whatever landed; a reply that ends on a question is a question, named with it, and one more that asks is a `+1`; a press
+// goes to that chat and puts the line away; one on screen is not told of, nor one that asked before you left; and the time
+// you left is kept over a reload, the line said once you are back in front of it. The fish's own line is fish-post.mjs.
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -48,27 +50,25 @@ export default async function (ctx) {
   });
 
   await back();
-  ctx.assert.equal(await line(), '2 landed·nothing asked', 'what landed, and that nothing asked');
+  ctx.assert.equal(await line(), null, 'two landed and nothing asked: the list marks them, nothing said');
 
-  // a click puts it away, and opens nothing
-  const box = await ctx.evaluate(
-    `(r => ({ c: r.height > 15 }))(document.querySelector('#sbSwim .lnews').getBoundingClientRect())`,
-  );
-
-  ctx.assert.ok(box.c, 'it covers the lane');
-  await ctx.evaluate(`document.querySelector('#sbSwim .lnews').click()`);
-  ctx.assert.equal(await line(), null, 'the line gone');
-  ctx.assert.equal(await ctx.evaluate(`window.peix.state().current`), null, 'no chat opened');
-
-  // a question counts, whenever it began
+  // …one ends on a question, and one is up in Claude Code: the last to ask is named, the other counted
   const sleep = spawn('sleep', ['60'], { stdio: 'ignore' });
 
+  const land = (chat, text) =>
+    appendFileSync(
+      chat.file,
+      `${replyLines({ id: chat.id, cwd: chat.cwd, text, at: new Date() })
+        .map(entry => JSON.stringify(entry))
+        .join('\n')}\n`,
+    );
+
   try {
-    const cwd = realpathSync(tmpdir());
+    await away(30);
 
     makeFixture(ctx.fixture.dir, [
       {
-        cwd,
+        cwd: realpathSync(tmpdir()),
         title: 'A question',
         prompt: 'go',
         reply: 'one question',
@@ -78,9 +78,55 @@ export default async function (ctx) {
     ]);
 
     await ctx.waitFor(`document.querySelector('#sbLeft .seg.ask')`, { what: 'the question', timeout: 15000 });
-    await away(30);
+    land(chatA, 'Rebased, and green.\n\nShall I push it to the `retry` branch?');
+    await ctx.waitFor(`window.peix.session('${chatA.id}').closing`, { what: 'its question', timeout: 15000 });
     await back();
-    ctx.assert.match(await line(), /1 asking/, 'said in red, over the rest');
+    const { title } = await ctx.evaluate(`window.peix.session('${chatA.id}')`);
+
+    ctx.assert.equal(await line(), `${title} asks Shall I push it to the retry branch? +1`);
+
+    ctx.assert.equal(
+      await ctx.evaluate(`(el => el.dataset.tip ?? el.title)(document.querySelector('#sbSwim .lnews'))`),
+      `Open “${title}”. Another chat asked you meanwhile`,
+    );
+
+    ctx.assert.ok(
+      await ctx.evaluate(`document.querySelector('#sbSwim .lnews').getBoundingClientRect().height > 15`),
+      'it covers the lane',
+    );
+
+    await ctx.settle();
+    await ctx.shot('asks');
+
+    // a press goes there
+    await ctx.evaluate(`document.querySelector('#sbSwim .lnews').click()`);
+    ctx.assert.equal(await line(), null, 'the line gone');
+    await ctx.waitFor(`window.peix.state().current === '${chatA.id}'`, { what: 'the chat that asks' });
+
+    // on screen, it says it itself; the other asked before you left this time
+    await away(0);
+    land(chatA, 'Pushed.\n\nDo you want the release as well?');
+
+    await ctx.waitFor(`window.peix.session('${chatA.id}').closing?.includes('release')`, {
+      what: 'its next question',
+      timeout: 15000,
+    });
+
+    await ctx.evaluate(`(real => { Date.now = () => real() + 40 * 60000; })(Date.now)`); // forty minutes on
+    await back();
+    ctx.assert.equal(await line(), null, 'the one on screen: nothing said');
+
+    // the page loaded afresh while you were away, the clock with it
+    await away(40 + 30);
+    land(chatB, 'Two ways to do it.\n\nWhich one do you want?');
+
+    await ctx.waitFor(`window.peix.session('${chatB.id}').closing`, { what: 'the other’s question', timeout: 15000 });
+    ctx.assert.equal(await ctx.evaluate(`!!sessionStorage.getItem('peix.out')`), true, 'the time you left is kept');
+    await ctx.reload();
+    await ctx.evaluate(`window.peixFront(true)`);
+    await ctx.waitFor(`document.querySelector('#sbSwim .lnews')`, { what: 'the line, after a reload' });
+    ctx.assert.match(await line(), /asks Which one do you want\?/);
+    ctx.assert.equal(await ctx.evaluate(`sessionStorage.getItem('peix.out')`), null, 'and is let go of');
   } finally {
     sleep.kill();
   }
