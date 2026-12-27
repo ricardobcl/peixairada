@@ -1079,7 +1079,9 @@ read: keep the server on `127.0.0.1` — past it, the key crosses your network u
 | `DB_FILE` | `db/board.db` beside `STATE_FILE` | what Settings › Usage keeps |
 | `KEY_MODE` | — | `lax`: requests without the key answered until the app's page first brings it (the default before 2026-11-06) |
 
-The login agent takes `PORT`, `NOTIFY`, `CHROME` and your `PATH` at `scripts/launchd.sh install`.
+The login agent takes `PORT`, `NOTIFY`, `CHROME` and your `PATH` at `scripts/launchd.sh install`. Banners with no Reply, Yes or
+Done on them come from the agent, not the app: a board set up by `make install` before 0.4 was left so, and
+`scripts/launchd.sh install`, once more, puts it right.
 
 </details>
 

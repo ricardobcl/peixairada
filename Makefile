@@ -6,6 +6,9 @@
 .PHONY: help install server app update
 help:
 	@sed -n '2,5p' Makefile | cut -c3-
+# The app comes last and posts the notifications itself (Reply, Yes and Done on them), so the agent is told not to: at
+# its own install there is no app yet, and it would take them on for good.
+install: export NOTIFY ?= off
 install: server app
 server:
 	npm ci
