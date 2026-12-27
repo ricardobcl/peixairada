@@ -8,7 +8,7 @@ const pageSaid = new Set();
 const pluginSaid = new Set(); // a plugin's faults, counted apart: they never take the board's own places
 
 /** One thing for the server's log: an `error` thrown, a `rejection` nobody caught, a `drawer` put right, an `ask`
- *  nothing answered, a `plugin`'s fault. */
+ *  nothing answered, a `plugin`'s fault, a `find` that failed. */
 function pageSay(kind, message, where = '', stack = '') {
   const once = `${kind} ${message} ${where}`;
   const said = kind === 'plugin' ? pluginSaid : pageSaid;

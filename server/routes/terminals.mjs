@@ -29,7 +29,7 @@ import {
   UNDO_CLOSE_MS,
 } from '../terminals/terms.mjs';
 
-const PAGE_SAYS = ['error', 'rejection', 'drawer', 'ask', 'plugin'];
+const PAGE_SAYS = ['error', 'rejection', 'drawer', 'ask', 'plugin', 'find'];
 
 /** The page's own words, for one line of the log: no key, no control or format character, `max` long at most. */
 function pageWords(value, max) {
@@ -441,7 +441,7 @@ export async function terminalRoutes(req, res, url, path) {
   // every line is the server's, a field a line: no control character in them (a line's end among them), no key.
   if (req.method === 'POST' && path === '/api/page-error') {
     const body = await jsonBody(req);
-    const kind = PAGE_SAYS.includes(body.kind) ? body.kind : '?';
+    const kind = PAGE_SAYS.includes(body.kind) ? body.kind : pageWords(body.kind, 300) || '?';
     const where = pageWords(body.where, 300);
     const stack = pageWords(body.stack, 2000);
     const drawers = Array.isArray(body.drawers) ? body.drawers.slice(0, 8).map(line => pageWords(line, 2000)) : [];

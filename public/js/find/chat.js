@@ -53,7 +53,7 @@ const OLDER_DRAW = 600; // drawn at a time, a frame between
 const OLDER_FILL = 120; // …where nobody asked for them: a chat just opened
 const OLDER_WAIT = 160; // ms a word waits before the server is asked, one typed on asked once
 
-const older = { key: '', before: 0, hits: [], timer: 0 };
+const older = { key: '', before: 0, hits: [], timer: 0, look: '' }; // look: `asking`, or `failed`: none here is not None then
 
 /** The number of the oldest entry on the page, in the chat's whole count. */
 const logFrom = () => (logOf.upto == null || logOf.waiting ? 0 : Math.max(0, logOf.upto - state.entries.length));
@@ -69,8 +69,9 @@ function olderAsk(word) {
 
   if (older.key === key && older.before >= before) return;
   clearTimeout(older.timer);
-  Object.assign(older, { key: logOf.rest ? '' : key, before, hits: [] }); // a chat still being read is asked once its numbers are in (olderFill)
+  Object.assign(older, { key: logOf.rest ? '' : key, before, hits: [], look: '' }); // a chat still being read is asked once its numbers are in (olderFill)
   if (!word || !before || logOf.rest) return;
+  older.look = 'asking';
 
   older.timer = setTimeout(async () => {
     try {
@@ -79,16 +80,19 @@ function olderAsk(word) {
         `/api/sessions/${find.sid}/find?q=${encodeURIComponent(word)}&who=${find.who}&before=${before}`,
       );
 
-      if (older.key !== key || older.before !== before || !find.on) return;
-      older.hits = said.hits;
+      if (older.key !== key || older.before !== before) return;
+      Object.assign(older, { hits: said.hits, look: '' });
+      if (!find.on) return; // kept for the box opened again on it
+
       if (!find.hits.length && said.hits.length) {
         olderStep();
       } // nowhere in what is here: the newest one is up there
       else findSay();
     } catch (error) {
       if (older.key !== key) return;
-      older.key = ''; // asked again with the next look
-      pageSay(`find in a chat's older part: ${error.message}`);
+      Object.assign(older, { key: '', look: 'failed' }); // asked again with the next look
+      if (find.on) findSay();
+      pageSay('find', `a chat's older part was not searched: ${error.message}`);
     }
   }, OLDER_WAIT);
 }
@@ -122,7 +126,7 @@ async function olderStep() {
       return;
     }
   } catch (error) {
-    pageSay(`find: a chat's older part did not come: ${error.message}`);
+    pageSay('find', `a chat's older part did not come: ${error.message}`);
   } finally {
     find.busy = false;
     if (find.on) findSay();
@@ -154,7 +158,7 @@ async function olderFill(from) {
 
     if (said && still() && logFrom() === to && said.gen === gen) await olderDraw(said.entries, still, OLDER_FILL);
   } catch (error) {
-    pageSay(`a long chat's older part did not come: ${error.message}`);
+    pageSay('find', `the older part of a chat just opened did not come: ${error.message}`);
   }
 
   if (findsLog(state.sessions.get(state.current))) findAgain();
@@ -178,7 +182,7 @@ async function olderTo(at) {
 
     if (still() && logFrom() === to && said.gen === logOf.gen) await olderDraw(said.entries, still);
   } catch (error) {
-    pageSay(`find: a chat's older part did not come: ${error.message}`);
+    pageSay('find', `a chat's older part did not come: ${error.message}`);
   }
 }
 
@@ -209,7 +213,8 @@ const LOG_FIND = findKind({
   take: el => find.who === 'all' || !!el.closest(LOG_WHO[find.who]),
   slow: () => state.entries.length > 400,
   more: () => olderHits().reduce((sum, [, times]) => sum + times, 0),
-  count: () => (logOf.rest && !find.hits.length ? '…' : null), // none in its end alone is not None yet
+  count: () => ((logOf.rest || older.look === 'asking') && !find.hits.length ? '…' : null), // none in its end alone is not None yet
+  part: () => older.look === 'failed',
   ran: olderAsk,
 
   step(dir) {

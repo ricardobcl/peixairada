@@ -5,6 +5,7 @@
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { chatLines, makeFixture } from '../fixture.mjs';
+import { waitFor } from '../../lib/testserver.mjs';
 
 const HOUR = 3_600_000;
 const cwd = realpathSync(tmpdir());
@@ -99,6 +100,28 @@ export default async function (ctx) {
     ctx.evaluate(
       `[...document.querySelectorAll('#log > *:not(.presence, .lognew)')].map(el => el.className.replace(/ in\\b/, '') + ' ' + el.textContent).join('\\n')`,
     );
+
+  // the older part not searched, of a word that is not here and of one that is: said, and in the server's log
+  await ctx.reload();
+  await ctx.openChat(chat.id);
+  await ctx.waitFor(`document.querySelectorAll('#log .msg').length === 60`, { what: 'its end alone' });
+  await ctx.cmd('KeyF');
+
+  await ctx.evaluate(
+    `window.fetchWas = window.fetch; window.fetch = (url, ...rest) => /\\/find\\?q=/.test(url) ? Promise.reject(new Error('no answer')) : window.fetchWas(url, ...rest); 0`,
+  );
+
+  await ctx.fill('.fbox input', 'penguin');
+  await ctx.waitFor(`document.querySelector('.fnum').textContent === 'Search failed'`, { what: 'that it failed' });
+  await ctx.shot('not-searched');
+  await ctx.fill('.fbox input', 'retry');
+  await ctx.waitFor(`document.querySelector('.fnum').textContent === '1 of 1+'`, { what: 'that there may be more' });
+
+  await waitFor(() => /the page \(find\): a chat's older part was not searched: ./.test(ctx.server.logText()), {
+    what: 'the log',
+  });
+
+  await ctx.evaluate(`window.fetch = window.fetchWas; 0`);
 
   // the only one of its kind, past what is here once the chat is opened afresh
   await ctx.reload();

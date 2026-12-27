@@ -165,17 +165,23 @@ function findSay() {
   const more = kind.more?.() || 0; // matches past what is on the page: the older part of a long chat
   const all = hits.length + more;
   const place = kind.newest ? hits.length - at : at + 1;
+  const part = kind.part?.(); // not all of it could be searched
 
   const said = !word
     ? ''
     : busy
       ? '…'
-      : (kind.count?.() ?? (all ? `${at < 0 ? 0 : place} of ${all}${hits.length >= FIND_MAX ? '+' : ''}` : 'None'));
+      : (kind.count?.() ??
+        (all
+          ? `${at < 0 ? 0 : place} of ${all}${part || hits.length >= FIND_MAX ? '+' : ''}`
+          : part
+            ? 'Search failed'
+            : 'None'));
 
   const out = find.box.querySelector('.fnum');
 
   if (out.textContent !== said) out.textContent = said;
-  out.classList.toggle('none', said === 'None');
+  out.classList.toggle('none', !!word && !all && said !== '…');
   for (const button of find.box.querySelectorAll('.fup, .fdown')) button.disabled = !all;
 }
 

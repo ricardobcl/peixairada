@@ -339,7 +339,7 @@ function saidAsk() {
       saidIn.ids = said.chats.map(chat => chat.id).filter(id => state.sessions.has(id));
       if (saidIn.ids.length) LIST_FIND.run(false);
     } catch (error) {
-      pageSay(`find: every chat did not answer: ${error.message}`);
+      pageSay('find', `every chat did not answer: ${error.message}`);
     }
   }, EVERY_WAIT);
 }

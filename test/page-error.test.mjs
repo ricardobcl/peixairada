@@ -70,6 +70,12 @@ test("the page's errors are lines in the log", { timeout: 60_000 }, async () => 
     assert.doesNotMatch(srv.logText(), /key=|tkn=|ticket=|\u202e/, 'no key, token or ticket, nor a control character');
     assert.ok(!srv.logText().includes(srv.key), "the board's key nowhere");
 
+    await say({ kind: 'find', message: 'a chat’s older part did not come: HTTP 500' });
+    await say({ kind: `words where a kind goes\n[peixairada] forged ${srv.key}` });
+    await waitFor(() => lines().length >= 8, { what: 'two more' });
+    assert.match(lines()[6], /the page \(find\): a chat’s older part did not come: HTTP 500$/);
+    assert.match(lines()[7], /the page \(words where a kind goes \[peixairada\] forged …\): \?$/);
+
     const bare = await fetch(`${srv.url}api/page-error`, { method: 'POST', body: '{}' });
 
     assert.equal(bare.status, 401, 'keyed, as every route');
