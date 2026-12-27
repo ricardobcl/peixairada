@@ -222,6 +222,8 @@ export default async function (ctx) {
       body: JSON.stringify({ uses: true }),
     });
 
+    await ctx.waitFor(`!document.querySelector('#usesShow').hidden`, { what: 'the page told' });
+
     await click('.fline');
     await ctx.waitFor(`window.peix.state().current === '${plain.id}'`, { what: 'the chat that asks' });
     assert.equal(await run(`document.querySelector('#fishBox').hidden`), true, 'its box left shut');
