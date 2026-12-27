@@ -210,7 +210,7 @@ export function folderFor(text) {
   if (homes.some(Boolean)) return one(homes);
   const words = new Set(text.toLowerCase().match(/[a-z0-9][\w.-]*[a-z0-9]/g) || []);
 
-  // a name of one plain word is a word: only `wallet-api`, or `wallet` set as code, names a checkout
+  // a name of one plain word is a word: only `widgets-api`, or `widgets` set as code, names a checkout
   const coded = new Set([...text.matchAll(/`([\w.-]+)`/g)].map(match => match[1].toLowerCase()));
 
   return one(
