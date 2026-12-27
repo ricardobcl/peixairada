@@ -12,7 +12,7 @@ const WAITING = 120;
 const FOLDERS = 25;
 const PAGE_ROWS = 160;
 const STALE_MS = 30 * 86_400_000;
-const WORDS_MAX = 4000; // of words it writes for a chat
+const WORDS_MAX = 20_000; // of words it writes for a chat: past it they are cut, and it says so
 const SAY_MAX = 1500;
 
 export const SCHEMA = {
@@ -278,7 +278,9 @@ export function answerOf(answer, things) {
 
   if (!text) throw new Error('it said nothing');
   const shown = things.get(answer.show);
-  const words = plain(unseenOut(answer.propose?.words)).slice(0, WORDS_MAX); // what is shown is all that is sent
+  const whole = plain(unseenOut(answer.propose?.words));
+  const words = whole.slice(0, WORDS_MAX); // what is shown is all that is sent
+  const cut = whole.length > WORDS_MAX ? ' It came out too long for one message: its end is missing below.' : '';
   const to = things.get(answer.propose?.to);
 
   const propose =
@@ -289,7 +291,7 @@ export function answerOf(answer, things) {
         : { cwd: to?.kind === 'folder' ? to.id : null, name: to?.kind === 'folder' ? to.name : '', words };
 
   return {
-    text,
+    text: text + cut,
     ...(shown && shown.kind !== 'folder' && { show: { kind: shown.kind, id: shown.id, name: shown.name } }),
     ...(propose && { propose }),
   };

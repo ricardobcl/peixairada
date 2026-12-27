@@ -303,6 +303,12 @@ test('an answer points only at what it was given, and its words are plain', () =
     { cwd: null, name: '', words: 'go' },
     'no such chat: a new one, said so',
   );
+
+  const long = words => answerOf({ say: 'So?', propose: { to: 'c1', words } }, things);
+
+  assert.equal(long('a'.repeat(20_000)).text, 'So?');
+  assert.equal(long('a'.repeat(20_000)).propose.words.length, 20_000, 'whole');
+  assert.match(long('a'.repeat(20_001)).text, /^So\? .*its end is missing/);
 });
 
 test('the server: off, nothing; its waits said once; a question at a time; words sent by a press alone', async () => {
