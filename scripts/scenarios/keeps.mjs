@@ -6,6 +6,7 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
+import { lookText } from '../../server/transcript/text.mjs';
 import { makeFixture, replyLines } from '../fixture.mjs';
 
 const dir = tmpDir('peix-keeps-');
@@ -89,7 +90,6 @@ export default async function (ctx) {
   you('keep reviewing all open or draft PRs in repo-a, and post your reviews');
   await says('its foot', '#waitline .t', 'every open or draft PR in repo-a');
   claude('Posted: 2 points on repo-a#12.');
-  await says('what wakes it', '#waitline .kw', 'Wakes when repo-a#12 moves').catch(() => null);
   await says('what wakes it, a new one too', '#waitline .kw', 'or a new one opens');
   assert.equal(await ctx.evaluate(`document.querySelector('#keepMay').value`), 'post', 'the level your words said');
   assert.equal(await text('#waitline .knever'), 'never merges', 'no claude runs: the next one is refused it');
@@ -161,6 +161,68 @@ export default async function (ctx) {
     timeout: 20_000,
   });
 
+  // while another chat is open: its rounds, said where you left off, folded in the transcript, a mark each on its card
   await ctx.openChat(id);
-  return { tall, offered: await text('#keepline') };
+  const offered = await text('#keepline');
+
+  for (const term of (await ctx.server.terminals()).filter(one => one.exited === null)) {
+    await ctx.server.api(`api/terminals/${term.id}`, { method: 'DELETE' });
+  }
+
+  let at = Date.now();
+
+  for (const [index, answer] of [
+    'Nothing new.',
+    'Nothing new.',
+    'Two points on repo-a#12.',
+    'Nothing new.',
+  ].entries()) {
+    const prompt = lookText('check again', `repo-a#12: noor pushed (${index})`, 1, 'This chat keeps going by itself.');
+
+    write([
+      {
+        type: 'user',
+        uuid: `look-${index}`,
+        sessionId: two.id,
+        cwd: two.cwd,
+        timestamp: new Date((at += 40)).toISOString(),
+        message: { role: 'user', content: prompt },
+      },
+      ...replyLines({ id: two.id, cwd: two.cwd, text: answer, at: new Date((at += 40)) }),
+    ]);
+  }
+
+  await ctx.waitFor(`document.querySelectorAll('${card} .kmarks i').length === 5`, { what: 'its rounds on the card' });
+
+  assert.deepEqual(
+    JSON.parse(
+      await ctx.evaluate(
+        `JSON.stringify([...document.querySelectorAll('${card} .kmarks i')].map(mark => mark.className))`,
+      ),
+    ),
+    ['did', 'quiet', 'quiet', 'did', 'quiet'],
+    'a mark a round',
+  );
+
+  await ctx.openChat(two.id);
+  await says('since you were here', '#waitline .kw', '4 rounds');
+
+  assert.match(
+    await text('#waitline .kw'),
+    /^Since \d\d:\d\d: 4 rounds, 3 with nothing for you\. Its question waits on you\.$|^Since \d\d:\d\d: 4 rounds, 3 with nothing for you\. Nothing waits on you\.$/,
+  );
+
+  await ctx.waitFor(`document.querySelector('#log .qrounds')`, { what: 'the folded rounds' });
+
+  const folded = () =>
+    ctx.evaluate(
+      `JSON.stringify([[...document.querySelectorAll('#log .qrounds')].map(line => line.textContent), [...document.querySelectorAll('#log .msg.looks')].filter(row => row.offsetParent).length])`,
+    );
+
+  assert.deepEqual(JSON.parse(await folded()), [['2 rounds with nothing for you'], 3], 'the newest one stays');
+  await ctx.settle();
+  await ctx.shot('since');
+  await ctx.evaluate(`document.querySelector('#log .qrounds').click()`);
+  assert.equal(JSON.parse(await folded())[1], 5, 'opened');
+  return { tall, offered };
 }

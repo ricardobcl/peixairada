@@ -933,6 +933,7 @@ function tvShowTurn(session, ts, from) {
   const hit = msgs.find(message => message.dataset.ts === ts) || msgs.find(message => message.dataset.ts > ts);
 
   if (!hit) return;
+  keepUnfold(hit);
   hit.scrollIntoView({ block: 'start', behavior: REDUCED.matches ? 'auto' : 'smooth' });
   hit.classList.remove('tvhit');
   void hit.offsetWidth;

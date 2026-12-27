@@ -37,6 +37,9 @@ function keepWakes(session, keep, asked) {
   if (keep.looking) return `Looking now: ${keep.looking}`;
   if (keep.hold) return `Won’t look by itself: ${keep.hold}`;
   if (keep.due) return 'It moved. Looks in a moment';
+  const since = keepSinceSaid(session, keep);
+
+  if (since) return since;
   if (asked) return 'It still wakes when another PR moves. The question waits for you.';
   const moves = keep.of === 1 ? `${keep.what} moves` : 'one of them moves';
 
@@ -96,11 +99,135 @@ $('#waitline').addEventListener('change', event => {
   void setKeep(session, { may: event.target.value }, event.target);
 });
 
+// ---- since you were here, and the rounds that found nothing ----
+// What its rounds came to since you last had the chat open, counted, in the second line till you say something there; and
+// in the transcript the rounds with nothing for you, each run of them one line that a press opens. The newest stays.
+const keepSince = new Map(); // chat → when you last had it open, as it was opened now
+const keepOpened = new Set(); // the runs of quiet rounds you opened, by the first one's end
+
+/** Before the chat is marked seen: what came since is counted from here. */
+function keepLeftAt(session) {
+  if (session?.keep?.on && session.id !== state.current && session.seenAt) keepSince.set(session.id, session.seenAt);
+}
+
+/** "Since Friday 18:46: 14 rounds, approved a#1 and 2 more, 10 with nothing for you. Nothing waits on you.", or ''. */
+function keepSinceSaid(session, keep) {
+  const since = keepSince.get(session.id);
+
+  if (!since || session.lastUserAt > since) return '';
+  const rounds = keep.rounds.filter(round => round.end > since);
+
+  if (!rounds.length) return '';
+  const all = kind => [...new Set(rounds.flatMap(round => round.did?.[kind] || []))];
+  const quiet = rounds.filter(round => round.out === 'quiet').length;
+  const count = `${rounds.length}${rounds.length === keep.rounds.length && rounds.length >= 40 ? ' or more' : ''} round${rounds.length === 1 ? '' : 's'}`;
+
+  const said = [
+    count,
+    all('approved').length && `approved ${keepNames(all('approved'))}`,
+    all('changes').length && `asked for changes on ${keepNames(all('changes'))}`,
+    quiet && (quiet === rounds.length ? 'nothing for you' : `${quiet} with nothing for you`),
+  ].filter(Boolean);
+
+  return `Since ${new Date(since).toDateString() === new Date().toDateString() ? '' : `${dayOf(since)} `}${hhmm(since)}: ${said.join(', ')}. ${session.closing ? 'Its question waits on you.' : 'Nothing waits on you.'}`;
+}
+
+/** The transcript's rounds that found nothing, folded: hidden where they stand, each run under a line of its own. */
+function foldRounds() {
+  const log = $('#log');
+  const rounds = state.sessions.get(state.current)?.keep?.rounds || [];
+  const quiet = rounds.slice(0, -1).filter(round => round.out === 'quiet');
+  const key = [log.dataset.sid, logFrom(), state.entries.length, quiet.at(-1)?.end, quiet.length].join('|');
+
+  if (foldRounds.drawn === key && foldRounds.first === log.firstElementChild) return;
+  for (const line of log.querySelectorAll(':scope > .qrounds')) line.remove();
+  let round = null; // the quiet one the row in hand is of
+  let line = null; // the line its run is under
+  let count = 0;
+
+  const say = () => {
+    if (line) line.textContent = `${count} round${count === 1 ? '' : 's'} with nothing for you`;
+    line = null;
+    count = 0;
+  };
+
+  for (const row of [...log.children]) {
+    const { ts } = /** @type {HTMLElement} */ (row).dataset;
+
+    // a row with no time of its own (a run of tool calls) is of the round it stands in
+    const of = row.matches('.sysline.day, .slklast, .peerq, .presence, .lognew')
+      ? null
+      : ts
+        ? quiet.find(one => one.at <= ts && ts <= one.end) || null
+        : round;
+
+    if (of && !line) {
+      line = html2el(`<button type="button" class="sysline qrounds" data-q="${esc(of.end)}"></button>`);
+      row.before(line);
+    }
+
+    if (of && of !== round) count++;
+    if (!of) say();
+    row.classList.toggle('qr', !!of);
+    if (of) row.classList.toggle('qropen', keepOpened.has(line.dataset.q));
+    if (line) line.setAttribute('aria-expanded', String(keepOpened.has(line.dataset.q)));
+    round = of;
+  }
+
+  say();
+  foldRounds.drawn = key;
+  foldRounds.first = log.firstElementChild;
+}
+
+foldRounds.drawn = '';
+foldRounds.first = /** @type {Element | null} */ (null);
+
+/** A message gone to that is folded away: its run opened. */
+function keepUnfold(message) {
+  if (!message.matches('.qr')) return;
+  let line = message;
+
+  while (line && !line.matches('.qrounds')) line = line.previousElementSibling;
+  if (!line) return;
+  keepOpened.add(line.dataset.q);
+  foldRounds.drawn = '';
+  foldRounds();
+}
+
+$('#log').addEventListener('click', event => {
+  const line = /** @type {Element} */ (event.target).closest('.qrounds');
+
+  if (!line) return;
+  const { q: run } = /** @type {HTMLElement} */ (line).dataset;
+
+  if (!keepOpened.delete(run)) keepOpened.add(run);
+  foldRounds.drawn = '';
+  foldRounds();
+});
+
+const KEEP_MARKS = 12;
+const KEEP_OUT = { did: 'did something', quiet: 'found nothing', ask: 'asked you' };
+
+/** Its last rounds, a mark each: it did something, found nothing, or asked you. */
+function keepMarks({ rounds }) {
+  const last = rounds.slice(-KEEP_MARKS);
+
+  const said = Object.keys(KEEP_OUT)
+    .map(out => [last.filter(round => round.out === out).length, KEEP_OUT[out]])
+    .filter(([count]) => count)
+    .map(([count, words]) => `${count} ${words}`)
+    .join(', ');
+
+  return last.length
+    ? `<span class="kmarks" title="${esc(`Its last rounds: ${said}`)}">${last.map(round => `<i class="${round.out}"></i>`).join('')}<span class="vh">. Its last rounds: ${esc(said)}</span></span>`
+    : '';
+}
+
 /** On its card: that it keeps going, and what it did last. */
 function keptHtml(session) {
   const { keep } = session;
 
   if (!keep?.on || session.done) return '';
 
-  return `<div class="state kept" title="${esc(`Keeps going: ${keep.what}`)}">${LP_GLYPH.loop}<span class="vh">Keeps going: ${esc(keep.what)}. Last: </span><span class="q">${esc(keep.looking ? `looking: ${keep.looking}` : keepLast(keep))}</span></div>`;
+  return `<div class="state kept" title="${esc(`Keeps going: ${keep.what}`)}">${LP_GLYPH.loop}<span class="vh">Keeps going: ${esc(keep.what)}. Last: </span><span class="q">${esc(keep.looking ? `looking: ${keep.looking}` : keepLast(keep))}</span>${keepMarks(keep)}</div>`;
 }

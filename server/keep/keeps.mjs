@@ -345,17 +345,20 @@ export function noteRound(session, round) {
   if (session.rounds.length > ROUNDS_MAX) session.rounds.shift();
 }
 
+/** The round a word of yours on GitHub is of: the one it was said in, by GitHub's clock, else the one just over. */
+const roundOf = (rounds, time) =>
+  rounds.find(round => time >= msOf(round.at) - 5000 && time <= msOf(round.end) + 5000) ||
+  rounds.findLast(round => time > msOf(round.end) && time <= msOf(round.end) + 60_000);
+
 /** What a round did to the PRs, by GitHub's own record of you while it ran. */
-function didIn(round, urls) {
-  const from = msOf(round.at) - 60_000;
-  const till = msOf(round.end) + 60_000;
+function didIn(round, urls, rounds) {
   const did = { approved: [], changes: [], said: 0 };
 
   for (const url of urls) {
     const label = prParts(url)?.label || url;
 
     for (const { w: who, k: kind, s: state, a: at } of prLogs[url]?.ev || []) {
-      if (who !== '' || !(msOf(at) >= from && msOf(at) <= till)) continue;
+      if (who !== '' || roundOf(rounds, msOf(at)) !== round) continue;
       if (kind === 'review' && state === 'APPROVED') did.approved.push(label);
       else if (kind === 'review' && state === 'CHANGES_REQUESTED') did.changes.push(label);
       else if (kind === 'review' || kind === 'comment') did.said++;
@@ -376,7 +379,7 @@ function takeRounds(session, keep, now) {
     const was = had.get(round.end);
 
     if (was && now - msOf(round.end) > DID_MS) continue;
-    const did = didIn(round, urls);
+    const did = didIn(round, urls, session.rounds);
     const some = did.approved.length || did.changes.length || did.said;
     const next = some ? { ...round, did, ...(round.out === 'quiet' && { out: 'did' }) } : was || round;
 

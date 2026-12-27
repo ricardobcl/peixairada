@@ -427,7 +427,11 @@ the same, and a chat begun with "review" and a PR's link offers it.
   one look, and a chat whose Claude has ended is opened again for it.
 - **A question of its own stops nothing.** It stands at the foot till you answer, and the chat goes on with the other
   PRs. The same holds for Look again in every chat.
-- **Its card** says what it did last. It is over once you tick the chat done, or no PR of its is open any more.
+- **Since you were here**: opened again, the second line counts its rounds since you left and says what it approved, where it
+  asked for changes and whether something waits on you. In the transcript, rounds that found nothing fold into one line, which a
+  press opens; under Claude's drawer they are as Claude Code shows them.
+- **Its card** says what it did last, with a mark for each of its last rounds: green did something, grey found nothing,
+  red asked you. It is over once you tick the chat done, or no PR of its is open any more.
 
 ### Loops of the board's
 

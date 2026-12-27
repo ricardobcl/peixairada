@@ -666,6 +666,7 @@ function renderLog() {
   logView.n = state.entries.length;
   if (live && arrived) noteMotion(state.current, 'msg', arrived);
   logEmptySay(log);
+  foldRounds(); // a kept chat's rounds with nothing for you (keeps.js)
 
   renderPresence();
 
@@ -727,6 +728,7 @@ function logOlder(entries) {
 
   state.entries.unshift(...entries);
   Object.assign(logView, { run, group, drawnRun, lastWho, dayKey, n: logView.n + entries.length });
+  foldRounds();
   log.scrollTop = log.scrollHeight - keep;
   watchBlocks();
   tvSoon();
@@ -968,6 +970,7 @@ async function openSession(id, { locate = false } = {}) {
   const was = state.current;
 
   if (id !== was) usedChat();
+  keepLeftAt(state.sessions.get(id));
   if (id !== was) drawer.err = null; // a failure to start a drawer is the chat's it happened on (2026-10-07)
   state.current = id;
   if (id !== was) emit('chat:current', id);
