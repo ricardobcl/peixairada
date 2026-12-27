@@ -75,3 +75,30 @@ test('what has no version in its path, is no binary or is not there runs as it i
     join(dir, 'nowhere', '1.0.0', 'claude'),
   );
 });
+
+test("npm's claude, a binary named claude.exe in a Node version's folders, is cloned too", async () => {
+  const dir = realpathSync(tmpDir('peix-steady-'));
+  const root = join(dir, 'state', 'bin', 'claude');
+  const npm = join(dir, 'node', 'v26.1.0', 'lib', 'node_modules', '@anthropic-ai', 'claude-code', 'bin');
+
+  assert.equal(
+    await steadyClaude(binary(join(npm, 'claude.exe'), 'npm'), root),
+    join(root, npm.replace('v26.1.0', 'current'), 'Claude Code'),
+  );
+});
+
+test("a version manager's shim runs as it is: it picks its tool by the name it was run as", async () => {
+  const dir = realpathSync(tmpDir('peix-steady-'));
+  const root = join(dir, 'state', 'bin', 'claude');
+
+  for (const [manager, shim] of [
+    ['volta', join('Cellar', 'volta', '2.0.2', 'bin', 'volta-shim')],
+    ['mise', join('Cellar', 'mise', '2026.12.3', 'bin', 'mise')],
+  ]) {
+    const link = join(dir, manager, 'claude');
+
+    mkdirSync(join(link, '..'), { recursive: true });
+    symlinkSync(binary(join(dir, shim), manager), link);
+    assert.equal(await steadyClaude(link, root), link, `${manager} knows no tool called Claude Code`);
+  }
+});

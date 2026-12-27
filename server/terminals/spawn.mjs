@@ -170,9 +170,12 @@ async function buildDisclaim() {
 // because Claude Code reads how it was installed off them: a Homebrew one (`/Caskroom/`) never updates itself. The file
 // is `Claude Code`, whatever the install's is: macOS names a bare binary by its file's name, in the question and in
 // System Settings, and the native installer's is the version alone.
-// Only a Mach-O is cloned: a script's grants are its interpreter's, and it needs the files beside it.
+// Only a Mach-O is cloned: a script's grants are its interpreter's, and it needs the files beside it. And only claude's
+// own: a version manager's shim (Volta's `volta-shim`, `mise`) picks its tool by the name it was run as, and has none
+// called `Claude Code`.
 const CLONE_NAME = 'Claude Code';
 const VERSION_PART = /^v?\d+\.\d+(\.\d+)?([-+.][\w.-]*)?$/;
+const CLAUDE_FILES = new Set(['claude', 'claude.exe']); // Homebrew's and mise's, npm's; the native installer's is its version
 const MACHO = new Set(['cffaedfe', 'cefaedfe', 'cafebabe', 'bebafeca']);
 let steadying = null;
 
@@ -188,7 +191,9 @@ export async function steadyClaude(bin, root = join(dirname(STATE_FILE), 'bin', 
   }
 
   const parts = real.split('/');
+  const name = parts.at(-1);
 
+  if (!CLAUDE_FILES.has(name) && !VERSION_PART.test(name)) return bin; // a shim: run by its link's name
   if (!parts.some(part => VERSION_PART.test(part)) || !isMachO(real)) return bin; // a path no update changes, or no binary to clone
   const folders = parts.slice(0, -1).map(part => (VERSION_PART.test(part) ? 'current' : part));
   const out = join(root, ...folders, CLONE_NAME);
