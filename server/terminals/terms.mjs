@@ -157,6 +157,7 @@ export const BOARD_ENV = new Set([
   'MOD_PROOF_MS',
   'WT_ASK_MS',
   'PS_BIN',
+  'FLOCK_BIN',
   'UNDO_CLOSE_MS',
   'PORT',
   'HOST',

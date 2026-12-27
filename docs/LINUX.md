@@ -36,7 +36,8 @@ The board's state is in `$XDG_STATE_HOME/peixairada` (`~/.local/state/peixairada
 | `zenity` | installing a plugin: the board asks you outside the page, and without it refuses |
 | `secret-tool` | a Jira token kept in your keyring |
 | `systemd-inhibit` | keeping the computer awake, the lid closed too |
-| `lsof` | background commands known to have ended; VS Code Web |
+| `lsof` | background commands known to have ended; VS Code Web; a worktree of the board's removed once it is done |
+| `flock` | a second server kept off the first one's state (`util-linux`: every distribution has it) |
 
 ## Notifications
 
