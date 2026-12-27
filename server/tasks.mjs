@@ -224,6 +224,10 @@ const taskOverdue = (task, now = Date.now()) =>
 
 const taskExpired = (session, task, now = Date.now()) => taskDead(session, task, now) || taskOverdue(task, now);
 
+/** Whether a command left running keeps watch, by its words: one that ends by itself (a test run, a build) does not. */
+const WATCHES =
+  /\b(?:watch(?:es|ing)?|monitor(?:s|ing)?|poll(?:s|ing)?|wait(?:s|ing)?)\b|\bfor changes\b|\bkeeps? an eye\b/i;
+
 /** What is still running, for the summary — nothing on a chat whose claude is gone. Reads only: the pruning is
  *  pruneTasks, on the poll (2026-09-27; the summary used to delete on the way, twelve times a minute from the app's
  *  watchdog alone). */
@@ -239,6 +243,7 @@ export function runningTasks(session) {
         id,
         kind: task.kind,
         what: task.what,
+        ...((task.kind === 'monitor' || WATCHES.test(task.what)) && { watch: true }),
         at: task.at,
         until: task.until ? new Date(task.until).toISOString() : null,
         events: task.events,

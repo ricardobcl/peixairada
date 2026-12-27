@@ -160,9 +160,9 @@ function lpChatRows() {
       );
     }
 
-    for (const task of (session.tasks || []).filter(one => one.kind === 'monitor')) {
+    for (const task of (session.tasks || []).filter(one => one.watch)) {
       rows.push(
-        `<div class="lprow chat" data-chat="${esc(session.id)}" title="${esc(taskLine(task))}"><span class="lpg">${ICON.watch}</span><span class="lpn">${esc(task.what || 'a monitor')}</span><span class="lpr"></span><span class="lpm">monitor · ${where}${task.events ? ` · ${task.events} event${task.events === 1 ? '' : 's'}` : ''}</span></div>`,
+        `<div class="lprow chat" data-chat="${esc(session.id)}" title="${esc(taskLine(task))}"><span class="lpg">${ICON.watch}</span><span class="lpn">${esc(task.what || 'a monitor')}</span><span class="lpr"></span><span class="lpm">${task.kind === 'monitor' ? 'monitor' : 'its own script'} · ${where}${task.events ? ` · ${task.events} event${task.events === 1 ? '' : 's'}` : ''}</span></div>`,
       );
     }
   }

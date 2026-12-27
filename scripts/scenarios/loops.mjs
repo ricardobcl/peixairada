@@ -281,6 +281,20 @@ export default async function (ctx) {
             toolUseResult: { id: 'job-babysit' },
             at: new Date(now - 5 * 60_000),
           }),
+          // two commands left running: a watch of its own, and a test run, which ends by itself
+          ...[
+            ['bwatch01', 'Watch the widgets PRs for changes'],
+            ['bsuite02', 'Run the full suite'],
+          ].flatMap(([task, description]) =>
+            toolLines({
+              id,
+              cwd,
+              name: 'Bash',
+              input: { command: './run.sh', description, run_in_background: true },
+              result: `Command running in background with ID: ${task}.`,
+              at: new Date(now - 5 * 60_000),
+            }),
+          ),
           ...replyLines({ id, cwd, text: 'Every 20 minutes, while this chat runs.', at: new Date(now - 4 * 60_000) }),
         ],
       },
@@ -293,6 +307,9 @@ export default async function (ctx) {
 
     await ctx.waitFor(`!!${sel('#lppage .lprow.chat [data-keep]')}`, { what: 'the chat’s loop, Keep it' });
     out.chats = await ctx.evaluate(`[...document.querySelectorAll('#lppage .lprow.chat')].map(row => row.textContent)`);
+    assert.equal(out.chats.length, 2, 'its cron and its watch, not the test run');
+    assert.match(out.chats[1], /^Watch the widgets PRs for changes.*its own script · in “Retry declined payments”/);
+
     assert.match(out.chats[0], /babysit the PR checks.*Keep it.*\*\/20 \* \* \* \* · in “Retry declined payments”/);
     await ctx.settle();
     await ctx.shot('chats');
