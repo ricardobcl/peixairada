@@ -546,7 +546,9 @@ export function fold(session, line) {
         pushEntry(session, { role: 'user', kind: 'text', text: typed.words, look: typed.why, ts, uuid: line.uuid });
         if (line.midTurn) return true;
         session.typed = { at: ts, words: typed.words, why: typed.why };
-        if (typed.words === 'yes') begunBy(session, 'you', ts); // yours, given before; a turn picked up is whose it was
+        // a yes is yours, given before; a turn picked up is whose it was
+        if (typed.words === 'yes') begunBy(session, 'you', ts);
+        else if (typed.why.startsWith('this chat was set to wake on ')) begunBy(session, 'clock', ts);
         if (session.closing) countYes(session, typed.words);
         session.closing = '';
         session.look = null;

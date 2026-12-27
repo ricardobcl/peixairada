@@ -156,7 +156,7 @@ function lpChatRows() {
       const cron = session.wake.cron;
 
       rows.push(
-        `<div class="lprow chat" data-chat="${esc(session.id)}" title="${esc(`${session.wake.what || ''}${cron ? `\ncron ${cron}` : ''}\nIt ends with its chat — Keep it runs it as the board's`)}"><span class="lpg">${LP_GLYPH.loop}</span><span class="lpn">${esc(session.wake.what || (cron ? 'its cron' : 'its /loop'))}</span><span class="lpr"><button type="button" class="lpkeep" data-keep="${esc(session.id)}">Keep it</button></span><span class="lpm">${cron ? `<code>${esc(cron)}</code>` : '/loop'} · ${where} · wakes <span data-in="${esc(session.wake.at)}"></span></span></div>`,
+        `<div class="lprow chat" data-chat="${esc(session.id)}" title="${esc(`${session.wake.what || ''}${cron ? `\ncron ${cron}` : ''}${wakeStays(session) ? '\nShould its Claude end, the board tells it' : "\nIt ends with its chat — Keep it runs it as the board's"}`)}"><span class="lpg">${LP_GLYPH.loop}</span><span class="lpn">${esc(session.wake.what || (cron ? 'its cron' : 'its /loop'))}</span><span class="lpr"><button type="button" class="lpkeep" data-keep="${esc(session.id)}">Keep it</button></span><span class="lpm">${cron ? `<code>${esc(cron)}</code>` : '/loop'} · ${where} · wakes <span data-in="${esc(session.wake.at)}"></span></span></div>`,
       );
     }
 

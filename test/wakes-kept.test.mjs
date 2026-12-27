@@ -1,6 +1,6 @@
-// A chat's wake-ups past the claude that set them (2026-12-27, server/wakes-kept.mjs): kept over a restart of the board, said
-// once no claude runs them, back with a resume, and their drawer left standing again. Two reminders for January had gone
-// with their idle drawers, and nothing said so.
+// A chat's wake-ups past the claude that set them (2026-12-27, server/wakes-kept.mjs): kept over a restart of the board, the
+// board's once no claude runs them, typed into the chat as their time comes, back with a resume, and their drawer left
+// standing again. Two reminders for January had gone with their idle drawers, and nothing said so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -17,6 +17,7 @@ process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
 
 const { carryWakes, newSession, sessions, summary, tendWakes } = await import('../server.mjs');
+const { keeps } = await import('../server/state.mjs');
 const DAY = 86_400_000;
 
 /** The alerts, as a page hears them. */
@@ -59,7 +60,7 @@ async function srvEvents({ url, key }) {
 }
 
 test(
-  'a reminder outlives its claude: kept over a restart, said once, back with a resume',
+  'a reminder outlives its claude: kept over a restart, the board’s, back with a resume',
   { timeout: 60_000 },
   async () => {
     const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
@@ -113,28 +114,26 @@ test(
       await waitFor(async () => (await now()).alive, { what: 'its claude, after the restart' });
       assert.equal((await now()).wake?.at, when.toISOString(), 'the restart kept it');
 
-      // its claude ended: said once, on its card till a resume
+      // its claude ended: the board has it, on its card till a resume
       heard = await alertsOf(srv);
       await srv.api(`api/terminals/${first.id}`, { method: 'DELETE' });
-      const off = await waitFor(async () => (await now()).wakeOff, { what: 'the card to say it is off' });
+      const off = await waitFor(async () => (await now()).wakeKept, { what: 'the card to have it' });
 
       assert.deepEqual([off.at, off.what], [when.toISOString(), 'raise the network fee work again']);
       assert.equal((await now()).wake, null);
-      assert.equal(heard.wakes().length, 1);
-      assert.match(heard.wakes()[0].heading, /^Won’t wake by itself/);
-      assert.match(heard.wakes()[0].snippet, /^Its wake-up on \w{3} \d+ \w{3,4}, \d\d:\d\d went with its Claude\./);
+      assert.equal(heard.wakes().length, 0, 'nothing is lost, and nothing said');
       heard.stop();
 
       await srv.restart();
       heard = await alertsOf(srv);
       await sleep(3500);
-      assert.equal((await now()).wakeOff?.at, when.toISOString(), 'the card says it still');
+      assert.equal((await now()).wakeKept?.at, when.toISOString(), 'the card says it still');
       assert.equal(heard.wakes().length, 0, 'and no second alert');
 
       // resumed: Claude Code sets it again, and the drawer is left standing past DRAWER_IDLE_MS with no page on it
       const again = await resume();
 
-      await waitFor(async () => (await now()).wake?.at === when.toISOString() && !(await now()).wakeOff, {
+      await waitFor(async () => (await now()).wake?.at === when.toISOString() && !(await now()).wakeKept, {
         what: 'the wake-up back',
       });
 
@@ -177,7 +176,7 @@ const leave = (session, at = t0) => {
   session.alive = false;
   tendWakes(session, at);
   tendWakes(session, at + 61_000);
-  return summary(session).wakeOff;
+  return summary(session).wakeKept;
 };
 
 test('a /loop’s own pace is not a resume’s to bring back: its card says nothing of it', () => {
@@ -190,6 +189,18 @@ test('a /loop’s own pace is not a resume’s to bring back: its card says noth
 
   tendWakes(alone, t0);
   assert.equal(leave(alone), undefined);
+
+  // …but in a chat that keeps going by it, where the board goes on with it
+  const going = chatWith('k12', { loop: { ...pace, prompt: '/loop look at the canary' } });
+  const at = new Date(t0).toISOString();
+
+  Object.assign(keeps, {
+    k12: { on: true, at, by: 'loop', repos: [], drafts: false, may: 'ask', over: true, known: {}, rounds: [] },
+  });
+
+  tendWakes(going, t0);
+  assert.equal(leave(going).what, 'the canary');
+  delete keeps.k12;
 });
 
 test('a claude started again within the minute is none lost', () => {
@@ -204,9 +215,9 @@ test('a claude started again within the minute is none lost', () => {
   session.alive = false;
   tendWakes(session, t0 + 20_000);
   tendWakes(session, t0 + 70_000);
-  assert.equal(summary(session).wakeOff, undefined, 'the minute runs from its last claude');
+  assert.equal(summary(session).wakeKept, undefined, 'the minute runs from its last claude');
   tendWakes(session, t0 + 81_000);
-  assert.equal(summary(session).wakeOff.what, 'look');
+  assert.equal(summary(session).wakeKept.what, 'look');
 });
 
 test('a chat with no claude that the board never saw run: its crons still ahead, never a branch’s copied ones', () => {
@@ -228,13 +239,66 @@ test('a chat with no claude that the board never saw run: its crons still ahead,
   assert.equal(leave(branch), undefined);
 });
 
-test('its time come with nothing to run it: off its card', () => {
-  const session = chatWith('k7', { 'cron:a': cron(t0 + 8 * DAY) });
+test('its time come with no claude: typed into the chat, once, as the board’s words', { timeout: 60_000 }, async () => {
+  const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
+  const chat = fx.chats[1];
 
-  tendWakes(session, t0);
-  assert.ok(leave(session));
-  assert.equal(tendWakes(session, t0 + 8 * DAY + 10 * 60_000), true);
-  assert.equal(summary(session).wakeOff, undefined);
+  const srv = await startTestServer({
+    claudeDir: fx.dir,
+    fake: true,
+    env: { WAKE_OFF_MS: '500', REGISTRY_POLL_MS: '300' },
+  });
+
+  const now = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
+
+  const told = () =>
+    readFileSync(chat.file, 'utf8')
+      .split('\n')
+      .filter(line => line.includes('was set to wake on'));
+
+  try {
+    const { terminal } = (await srv.post(`api/sessions/${chat.id}/terminal`, { cols: 90, rows: 24 })).body;
+
+    await waitFor(async () => (await now()).alive, { what: 'its claude' });
+    const at = Date.now() + 7000;
+
+    appendFileSync(
+      chat.file,
+      `${toolLines({
+        id: chat.id,
+        cwd: chat.cwd,
+        name: 'CronCreate',
+        input: { cron: '7 9 4 1 *', prompt: 'raise the network fee work again', recurring: false },
+        result: 'Scheduled one-shot task ab12cd34. Session-only.',
+        toolUseResult: { id: 'ab12cd34', recurring: false, durable: false, nextFireAt: at },
+      })
+        .map(line => JSON.stringify(line))
+        .join('\n')}\n`,
+    );
+
+    await waitFor(async () => (await now()).wake, { what: 'its wake-up' });
+    await srv.api(`api/terminals/${terminal.id}`, { method: 'DELETE' });
+    await waitFor(async () => (await now()).wakeKept, { what: 'the board to have it' });
+    assert.equal(told().length, 0, 'not before its time');
+    await waitFor(() => told().length, { what: 'its reminder', timeout: 20_000 });
+    assert.ok(Date.now() >= at);
+
+    assert.match(
+      told()[0],
+      /raise the network fee work again\\n\\n\[peixAIrada typed this: this chat was set to wake on /,
+    );
+
+    await waitFor(async () => (await now()).alive, { what: 'its claude, opened for it' });
+    await sleep(1500);
+    assert.equal(told().length, 1, 'once');
+    assert.equal((await now()).wakeKept, undefined, 'and off its card');
+  } finally {
+    for (const term of await srv.terminals().catch(() => [])) {
+      await srv.api(`api/terminals/${term.id}`, { method: 'DELETE' });
+    }
+
+    await srv.stop();
+  }
 });
 
 test('a /clear takes the wake-ups along: they go off there, and a resume of the chat that set them brings them back', () => {
@@ -251,20 +315,20 @@ test('a /clear takes the wake-ups along: they go off there, and a resume of the 
 
     for (const at of [1000, 70_000, 140_000]) for (const session of [from, to]) tendWakes(session, t0 + at);
 
-    assert.equal(summary(from).wakeOff, undefined, 'nothing is off');
+    assert.equal(summary(from).wakeKept, undefined, 'nothing is off');
     assert.equal(summary(to).wake.what, 'the canary');
     assert.equal(to.wakes.size, 2);
 
     // the claude ends: the cron is its first chat's to bring back, the /loop nobody's
     assert.equal(leave(to, t0 + 200_000), undefined);
     tendWakes(from, t0 + 270_000);
-    assert.equal(summary(from).wakeOff.what, 'look');
+    assert.equal(summary(from).wakeKept.what, 'look');
 
     // resumed, that chat has it again
     from.alive = true;
     from.live = { pid: 3, startedAt: t0 + 300_000 };
     tendWakes(from, t0 + 300_000);
-    assert.deepEqual([summary(from).wakeOff, summary(from).wake.what], [undefined, 'look']);
+    assert.deepEqual([summary(from).wakeKept, summary(from).wake.what], [undefined, 'look']);
   } finally {
     for (const session of [from, to]) sessions.delete(session.id);
   }
@@ -285,7 +349,7 @@ test('a claude started on the chat a /clear went on in has none of the first one
     tendWakes(to, t0 + 10_000);
     assert.equal(summary(to).wake, null);
     tendWakes(from, t0 + 20_000);
-    assert.equal(summary(from).wakeOff.what, 'look', 'said at once, by the chat it comes back in');
+    assert.equal(summary(from).wakeKept.what, 'look', 'said at once, by the chat it comes back in');
   } finally {
     for (const session of [from, to]) sessions.delete(session.id);
   }

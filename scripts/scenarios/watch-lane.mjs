@@ -396,9 +396,9 @@ export default async function (ctx) {
     appendFileSync(bk.file, `${reminder.map(entry => JSON.stringify(entry)).join('\n')}\n`);
     await new Promise(done => setTimeout(done, 1500)); // a look of the poll's, its claude there
     sleeps[6].kill();
-    const mark = `document.querySelector('#slist > .card[data-id="${bk.id}"] .wkoff')`;
+    const mark = `document.querySelector('#slist > .card[data-id="${bk.id}"] .wkheld')`;
 
-    await ctx.waitFor(`!!${mark}`, { what: 'the reminder off, on its card' });
+    await ctx.waitFor(`!!${mark}`, { what: 'the reminder, the board’s now, on its card' });
     await ctx.settle();
 
     out.off = await ctx.evaluate(
@@ -414,13 +414,8 @@ export default async function (ctx) {
     await ctx.settle();
     out.off.compact = await ctx.evaluate(`${mark}.getBoundingClientRect().width > 20`);
     await ctx.shot('watch-off-compact', { x: 0, y: 0, width: 420, height: 700 });
-    ctx.assert.equal(out.off.said, 'won’t wake');
-
-    ctx.assert.match(
-      out.off.tip,
-      /^Set to wake .+ \d\d:\d\d — raise the canary again\. No Claude runs here: resume the chat and it is set again$/,
-    );
-
+    ctx.assert.match(out.off.said, /^wakes at \d\d:\d\d$/, 'the soonest: its /loop, which the board goes on with');
+    ctx.assert.match(out.off.tip, /^Its reminder: .+\. No Claude runs here, so the board tells it then$/);
     ctx.assert.deepEqual([out.off.wide, out.off.compact, out.off.rank], [true, true, 'ready']);
     return out;
   } finally {

@@ -341,13 +341,13 @@ export default async function (ctx) {
 
     await ctx.openChat(chats[0].id);
     out.head = await ctx.evaluate(`!!document.getElementById('keepLoopBtn')`);
-    assert.ok(out.head, 'the header’s row');
+    assert.ok(!out.head, 'nothing to keep: a cron is the board’s once its Claude ends');
 
     out.wake = await ctx.evaluate(
       `document.querySelector('#slist > .card[data-id="${chats[0].id}"] .state.live')?.textContent || ''`,
     );
 
-    assert.match(out.wake, /ends with this chat/);
+    assert.match(out.wake, /again after$/, 'and says nothing of ending');
   } finally {
     sleeper.kill();
   }

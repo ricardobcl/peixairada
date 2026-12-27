@@ -286,8 +286,8 @@ function renderHead(session) {
       keepable(session).length && !handing(session)
         ? `<button class="hmi" id="keepAtBtn" title="It looks again by itself whenever one of its PRs moves, asks before it posts, and never merges. Stop is at the chat’s foot">${LP_GLYPH.loop}<span class="lbl">Keep going</span><span class="k"></span></button>`
         : '',
-      session.wake && !session.keep?.on
-        ? `<button class="hmi" id="keepLoopBtn" title="${esc(`This chat loops${session.wake.cron ? ` (cron ${session.wake.cron})` : ' (/loop)'} and the loop ends with it — keep it as one of the board's: its words, folder and pace in the composer`)}">${LP_GLYPH.loop}<span class="lbl">Keep its loop on the board</span><span class="k"></span></button>`
+      session.wake && !wakeStays(session)
+        ? `<button class="hmi" id="keepLoopBtn" title="${esc(`This chat loops (/loop) and the loop ends with it — keep it as one of the board's: its words, folder and pace in the composer`)}">${LP_GLYPH.loop}<span class="lbl">Keep its loop on the board</span><span class="k"></span></button>`
         : '',
       canTick(session) && session.prs?.length && !session.forGood
         ? `<button class="hmi" id="forGoodBtn" title="Tick it done and forget its PRs: a push, a review or a reply on one no longer brings it back, moves it up or alerts you — a word in it, or ↩, ends that">${ICON.tick}<span>Done for good</span><span class="k"></span></button>`

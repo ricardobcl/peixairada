@@ -339,8 +339,8 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   `<state dir>/terms/<id>.sock` (**< 104 bytes**), adopted at boot (`adoptHolders`). It writes to the PTY by `toPty`
   alone. → `terminals.test.mjs`, `holder.test.mjs`
 * **A drawer shows while the chat runs here** and goes when the process exits; an idle one ends itself
-  (`DRAWER_IDLE_MS`), never while asking or set to wake. A resume brings a cron back (`hasWake`); one nothing runs is
-  said (`tendWakes`). → `{idle-drawer,wakes-kept}.test.mjs`
+  (`DRAWER_IDLE_MS`), never while asking or set to wake. A resume brings a cron back (`hasWake`); one nothing runs the
+  board types (`tendWakes`). → `{idle-drawer,wakes-kept}.test.mjs`
 * **The GPU draws the column's terminals (`prefs.termGpu`), never the tiles'**: WebKit keeps 16 WebGL contexts a page
   (`GPU_MAX` is 8). A resize draws at once (`drawNow`). → `term-gpu.mjs`
 * **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws

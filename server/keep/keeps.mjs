@@ -22,6 +22,7 @@ import { statusOf } from '../sessions.mjs';
 import { cannotSay, drawerOf, sayTo } from '../terminals/say.mjs';
 import { typedText } from '../transcript/text.mjs';
 import { nextWake } from '../wakes.mjs';
+import { heldWake } from '../wakes-kept.mjs';
 import { writeGate } from './gate.mjs';
 import { keepSaid as saidIn, LEVELS, mayIn, onlyPrs, scopeIn, watchesPrs } from './words.mjs';
 
@@ -193,8 +194,8 @@ const ALONE_SAID = {
 /** What a look says to a chat that keeps going: what it may do alone, the PRs that are new to it, the question of its
  *  that nobody answered yet, and that its own schedule is not needed. */
 export function keepText(session, keep, fresh) {
-  const { clock } = ownRun(session);
-  const cron = clock?.cron && keep.over && onlyPrs(promptOf(session, clock));
+  const { clock, prompt } = ownRun(session);
+  const cron = clock?.cron && keep.over && onlyPrs(prompt);
 
   return [
     'This chat keeps going by itself, and nobody is here now.',
@@ -307,11 +308,12 @@ export function heardKeep(session, text, at) {
 
 /** Its own watch on PRs, or a clock it set to come back by itself, running now. */
 export function ownRun(session) {
-  const wake = nextWake(session);
+  const held = heldWake(session); // one the board has, its claude gone
+  const wake = held ? { ...held, at: iso(held.at), from: iso(held.from) } : nextWake(session);
   const clock = wake && (wake.kind === 'loop' || wake.recurring) ? wake : null;
   const watch = runningTasks(session).find(task => task.watch && watchesPrs(task.what)) || null;
 
-  return { clock, watch, prompt: clock ? promptOf(session, clock) : '' };
+  return { clock, watch, prompt: held?.prompt || (clock ? promptOf(session, clock) : '') };
 }
 
 const promptOf = (session, wake) =>
@@ -452,7 +454,7 @@ export function keepSaid(session, wait) {
     return null;
   }
 
-  const { clock, watch } = keep.on ? ownRun(session) : { clock: null, watch: null };
+  const { clock, watch, prompt } = keep.on ? ownRun(session) : { clock: null, watch: null, prompt: '' };
   const term = drawerOf(session);
 
   return {
@@ -463,7 +465,7 @@ export function keepSaid(session, wait) {
     whole: !!keep.repos.length,
     may: keep.may,
     of: keepPrs(session, keep).prs.length,
-    ...(clock && !(keep.over && onlyPrs(promptOf(session, clock))) && { clock: clock.at }),
+    ...(clock && !(keep.over && onlyPrs(prompt)) && { clock: clock.at }),
     ...(watch && { watch: true }),
     ...wait,
     ungated: !!session.alive && !term?.gate, // a claude started before this, or elsewhere: merging is only asked of it

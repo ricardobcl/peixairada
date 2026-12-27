@@ -603,7 +603,7 @@ function liveOf(session) {
 
   if (!ev && session.wake) {
     return {
-      html: `${ICON.wake}<span title="${esc(`Claude set itself to wake ${wakeWhen(session.wake.at)}${session.wake.recurring ? ', and again after' : ''}${session.wake.what ? ` — ${session.wake.what}` : ''}. The loop ends with this chat; Loops (⌥⌘Z) keeps it as the board's`)}"><b>wakes</b> ${esc(wakeWhen(session.wake.at))} · <span data-in="${esc(session.wake.at)}"></span>${session.wake.recurring ? ' · again after' : ''}${wakeEnds(session.wake)}</span>`,
+      html: `${ICON.wake}<span title="${esc(`Claude set itself to wake ${wakeWhen(session.wake.at)}${session.wake.recurring ? ', and again after' : ''}${session.wake.what ? ` — ${session.wake.what}` : ''}. ${wakeStays(session) ? 'The board tells it then, should its Claude have ended' : "The loop ends with this chat; Loops (⌥⌘Z) keeps it as the board's"}`)}"><b>wakes</b> ${esc(wakeWhen(session.wake.at))} · <span data-in="${esc(session.wake.at)}"></span>${session.wake.recurring ? ' · again after' : ''}${wakeEnds(session)}</span>`,
       n: events,
     };
   }
@@ -611,13 +611,19 @@ function liveOf(session) {
   return { html: ev ? `${ICON.watch}<span>${esc(ev.last)}</span>` : '', n: events };
 }
 
-/** What ends a chat's loop (2026-12-14): the chat; a recurring cron its own days too, said the day before. */
-function wakeEnds(wake) {
-  const ends = wake.ends ? Date.parse(wake.ends) : NaN;
+/** Whether the board goes on with its wake-up once its Claude ends (the server's wakes-kept.mjs): a cron, or the pace of
+ *  a chat that keeps going. */
+const wakeStays = session => session.wake.kind === 'cron' || !!session.keep?.on;
+
+/** What ends a chat's loop (2026-12-14): a /loop's own pace, the chat; a recurring cron, its days, said the day before. */
+function wakeEnds(session) {
+  const ends = session.wake.ends ? Date.parse(session.wake.ends) : NaN;
 
   return ends - Date.now() < DAY_MS
     ? ` · <em class="wkend">its cron ends <span data-in="${esc(new Date(ends).toISOString())}"></span></em>`
-    : ' · <span class="wkend">ends with this chat</span>';
+    : wakeStays(session)
+      ? ''
+      : ' · <span class="wkend">ends with this chat</span>';
 }
 
 function fillLive(root) {

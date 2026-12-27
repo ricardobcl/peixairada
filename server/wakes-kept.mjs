@@ -2,20 +2,27 @@
 // quit, the Mac restarted — took them with it in silence: a reminder for a day in January went with its drawer a day on.
 //
 // While a claude runs, the state file has what it is set to wake for (`wakesKept`), read back before a long chat's tail
-// is: a call further back than that was lost with a restart of the board. Once none has run for WAKE_OFF_MS, the chat says so
-// in one alert, and its card carries what a resume brings back (`wakeOff`) till one does or its time comes, which is said too:
-// the reminder is late, not lost. A /loop's own pace comes back with nothing. A chat you ticked done says nothing.
+// is: a call further back than that was lost with a restart of the board. Once none has run for WAKE_OFF_MS the board has
+// them (`told`), the card with their day (`wakeKept`), and at its time each is typed into the chat, a claude resumed for it
+// (sendDue): once, however late, where the Mac slept or the board was down. A resume before that sets them again in its
+// claude. A /loop's own pace comes back with nothing, so it goes on by the board in a chat that keeps going, and is said to
+// have ended in any other. A chat you ticked done is told nothing.
 //
 // A /clear leaves the claude running, and what it is set for goes off in the chat it went on in; a /resume into another
 // chat drops it, and a resume brings a cron back in the chat that set it alone (each tried on Claude Code 2.1.358). So the wake-ups go along (carryWakes), each with
-// its `home`, and once that claude is gone it is the home that says so, ticked done by the /clear or not (`went`).
+// its `home`, and once that claude is gone it is the home that is told, ticked done by the /clear or not (`went`).
+import { keepOn } from './keep/keeps.mjs';
+import { onlyPrs } from './keep/words.mjs';
 import { namedTitle } from './looks.mjs';
+import { holdOf } from './loops/engine.mjs';
 import { hiddenRun } from './loops/store.mjs';
 import { alertProject, headed, hushOf, nativeNotify } from './notify.mjs';
 import { summary } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { isDone, isRemoved, saveState, sessions, wakesKept } from './state.mjs';
-import { hasWake, pruneWakes, WAKE_GRACE_MS } from './wakes.mjs';
+import { sayTo } from './terminals/say.mjs';
+import { typedText } from './transcript/text.mjs';
+import { cronNext, hasWake, pruneWakes } from './wakes.mjs';
 
 const WAKE_OFF_MS = Number(process.env.WAKE_OFF_MS || 60_000); // a claude moved to a drawer, or started again, is none lost
 
@@ -59,7 +66,6 @@ const dayTime = ms => {
 };
 
 const soonest = jobs => [...jobs].sort((left, right) => left.at - right.at)[0];
-const more = jobs => (jobs.length > 1 ? ` (and ${jobs.length - 1} more)` : '');
 
 function alertWake(session, jobs, words, snippet) {
   if (isDone(session) && !jobs.some(job => job.went)) return;
@@ -135,30 +141,70 @@ function handHome(jobs) {
   return jobs.filter(job => !homes.has(job.home));
 }
 
-/** No claude has run it for long enough: what is off said once, a one-shot's time gone by when it does.
- *  @param {{ jobs: Job[], told?: string }} kept */
-function tellOff(session, kept, now) {
-  const { jobs, told } = kept;
-  const mine = handHome(jobs);
-  const past = job => job.kind === 'cron' && (job.recurring ? job.ends <= now : job.at + WAKE_GRACE_MS < now);
-  const missed = mine.filter(job => past(job) && !job.recurring);
-  const ahead = mine.filter(job => job.kind === 'cron' && !past(job));
-  const next = soonest(ahead);
+/** Whether the board goes on with a /loop's own pace: one the chat keeps going by, and that it does not look for itself. */
+const goesOn = (session, job) => {
+  const loop = job.kind === 'loop' && keepOn(session);
 
-  for (const job of missed) alertWake(session, [job], 'Missed its wake-up', `${dayTime(job.at)}: ${job.what}`);
+  return !!loop && !!job.prompt && !job.prompt.startsWith('<<') && !(loop.over && onlyPrs(job.prompt));
+};
 
-  if (!told && next) {
-    alertWake(
+/** When the board tells it: a recurring one's first time since no claude had it. */
+const tellAt = (job, since) => (job.recurring ? cronNext(job.cron, since) : job.at);
+
+const LATE_MS = 5 * 60_000;
+const telling = new Set(); // the chats whose reminder is on its way
+
+/** What came due, typed into the chat: one turn for all of it. Let go of first, so a restart tells nothing twice. */
+async function sendDue(session, due, since, now) {
+  const at = tellAt(soonest(due), since);
+  const late = now - at > LATE_MS ? ', late: no Claude and no board was awake for it' : '';
+
+  const words = due.map(job =>
+    job.kind === 'loop' && !/^\/loop\b/.test(job.prompt) ? `/loop ${job.prompt}` : job.prompt || job.what,
+  );
+
+  telling.add(session.id);
+  console.log(`[peixairada] chat ${session.id}: told what it set itself to do at ${dayTime(at)}${late && ', late'}`);
+  let error;
+
+  try {
+    ({ error } = await sayTo(
       session,
-      ahead,
-      'Won’t wake by itself',
-      `${next.recurring ? `Its schedule (${next.cron})` : `Its wake-up on ${dayTime(next.at)}`}${more(ahead)} went with its Claude. Resume the chat and it is set again`,
-    );
-  } else if (!told && !missed.length && mine.some(job => job.kind === 'loop')) {
-    loopOver(session, mine);
+      typedText(words.join('\n\n'), `this chat was set to wake on ${dayTime(at)}${late}`),
+    ));
+  } catch (failed) {
+    error = failed.message;
+  } finally {
+    telling.delete(session.id);
   }
 
-  return keep(session.id, ahead, told || new Date(now).toISOString());
+  if (error) alertWake(session, due, 'Missed its wake-up', `${dayTime(at)}: ${soonest(due).what}. Not told: ${error}`);
+}
+
+/** No claude has run it for long enough: the board has its wake-ups, and tells those whose time has come.
+ *  @param {{ jobs: Job[], told?: string }} kept */
+function holdWakes(session, kept, now) {
+  if (telling.has(session.id)) return false;
+  const gone = Number.isFinite(session.wakesGoneAt) ? session.wakesGoneAt : now;
+  const since = Date.parse(kept.told || '') || gone;
+  const mine = handHome(kept.jobs).filter(job => !isDone(session) || job.went);
+
+  const held = mine.filter(job =>
+    job.kind === 'cron' ? !(job.recurring && tellAt(job, since) > job.ends) : goesOn(session, job),
+  );
+
+  if (!kept.told && !held.length && mine.some(job => job.kind === 'loop') && !keepOn(session)) loopOver(session, mine);
+  const due = held.filter(job => tellAt(job, since) <= now);
+  const no = due.length && holdOf({ id: 'wakes', do: 'wake' }, now);
+
+  if (!due.length || (no && no.why !== 'quiet')) return keep(session.id, held, new Date(since).toISOString());
+
+  // a recurring one goes on in the claude opened for this, and by the board after it
+  const left = held.filter(job => job.recurring || !due.includes(job));
+
+  keep(session.id, left, new Date(now).toISOString());
+  void sendDue(session, due, since, now);
+  return true;
 }
 
 /** The poll's look at a chat's wake-ups: pruned, kept, and said when nothing runs them. True when its card changed. */
@@ -204,7 +250,7 @@ export function tendWakes(session, now = Date.now()) {
   const moved = pruneWakes(session, now);
 
   if (!kept || now - session.wakesGoneAt < WAKE_OFF_MS) return moved;
-  return tellOff(session, kept, now) || moved;
+  return holdWakes(session, kept, now) || moved;
 }
 
 const hasLoop = (session, born) => (session.wakes?.get('loop')?.from ?? -1) >= born;
@@ -213,17 +259,29 @@ const hasLoop = (session, born) => (session.wakes?.get('loop')?.from ?? -1) >= b
 const goesOffElsewhere = (id, key) =>
   Object.values(wakesKept).some(kept => kept.jobs.some(job => job.home === id && job.key === key));
 
-/** What a resume would bring back, for the summary, once it was said — reads only. */
-export function wakeOff(session) {
+/** The next one the board has, claude or none: what a chat keeps going by (keep/keeps.mjs). @returns {Job | null} */
+export function heldWake(session) {
+  const jobs = session.alive
+    ? []
+    : (wakesKept[session.id]?.jobs || []).filter(job => job.kind === 'cron' || goesOn(session, job));
+
+  return jobs.length ? soonest(jobs) : null;
+}
+
+/** What the board will tell it, for the summary, once no claude has it — reads only. */
+export function wakeKept(session) {
   const kept = session.alive ? null : wakesKept[session.id];
 
-  if (!kept?.told) return null;
-  const next = soonest(kept.jobs);
+  if (!kept?.told || !kept.jobs.length) return null;
+  const since = Date.parse(kept.told);
+  const next = kept.jobs.map(job => ({ ...job, at: tellAt(job, since) })).sort((left, right) => left.at - right.at)[0];
+  const no = holdOf({ id: 'wakes', do: 'wake' }, Date.now());
 
   return {
     at: new Date(next.at).toISOString(),
     recurring: next.recurring,
     what: next.what,
     ...(next.cron && { cron: next.cron }),
+    ...(no?.why === 'paused' && { hold: no.said }),
   };
 }
