@@ -65,6 +65,31 @@ export function letGo(order, { shown, kept, sparing = null, room = 16 }) {
   return gone;
 }
 
+// ---- a file a page gives --------------------------------------------------------------------------------------------
+
+const PRESS_MS = 5000; // a page's script may fetch a while before it hands over what you pressed for
+
+/** Whether a page beside a chat may save a file: the load it came by followed a press of yours, or you pressed something
+ *  on the page just now. Else a page only looked at could fill the disk, or leave a program among your downloads. */
+export const maySave = ({ asked = false, pressedAt = 0 }, now) => asked || now - pressedAt < PRESS_MS;
+
+/** Whether an answer is a file to keep, whatever the engine could show of it. */
+export const isAttachment = disposition => /^\s*attachment\b/i.test(disposition || '');
+
+/** A page's name for its file, as one in your downloads: no folder, nothing hidden or unseen, no longer than one may be. */
+export function fileName(suggested) {
+  const plain = String(suggested || '')
+    .replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, '')
+    .replace(/^.*\//, '')
+    .replace(/^[.\s]+|\s+$/g, '');
+
+  const [, stem = '', ext = ''] = /^(.+?)((?:\.tar)?\.[^.]{1,16})?$/.exec(plain) || [];
+  let short = stem;
+
+  while (new TextEncoder().encode(short).length > 200) short = [...short].slice(0, -1).join('');
+  return [short || 'download', ext];
+}
+
 const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
 export const COOKIES_MAX = 20;

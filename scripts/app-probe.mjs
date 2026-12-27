@@ -54,6 +54,14 @@ const asks = {
 
     return view && { muted: view.is_muted };
   },
+  /** A press on the page beside the chat, as its gesture hears one. */
+  pressed: ({ key }) => {
+    const all = there().pane.viewOf(key).observe_controllers();
+
+    Array.from({ length: all.get_n_items() }, (_, index) => all.get_item(index))
+      .find(one => one instanceof Gtk.GestureClick && one.propagation_phase === Gtk.PropagationPhase.CAPTURE)
+      .emit('pressed', 1, 5, 5);
+  },
   /** Find on the page that has the keys, and what its box says. */
   find: async ({ key, word = null }) => {
     const { find } = there().pane;

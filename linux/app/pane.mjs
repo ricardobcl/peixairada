@@ -14,6 +14,7 @@ import {
   COOKIES_MAX,
   addressOf,
   cookieOk,
+  isAttachment,
   isEditor,
   isLocal,
   isLogged,
@@ -21,6 +22,7 @@ import {
   isWeb,
   letGo,
   mayAskOut,
+  maySave,
   cut,
 } from './rules.mjs';
 import { Find } from './find.mjs';
@@ -90,7 +92,12 @@ export class Pane {
     this.window = window;
     this.overlay = overlay;
     this.board = board;
-    this.downloaded = downloaded;
+
+    this.downloads = {
+      may: view => this.#maySave(view),
+      tell: (what, ...more) => downloaded(what, ...more),
+    };
+
     this.tell = tell;
 
     this.find = new Find({
@@ -107,8 +114,7 @@ export class Pane {
       if (!this.#stores.has(key)) {
         const address = addressOf(key);
 
-        const store =
-          this.#opened.get(address) || keepDownloads(WebKit.NetworkSession.new_ephemeral(), this.downloaded);
+        const store = this.#opened.get(address) || keepDownloads(WebKit.NetworkSession.new_ephemeral(), this.downloads);
 
         this.#opened.delete(address);
         this.#stores.set(key, store);
@@ -117,8 +123,8 @@ export class Pane {
       return this.#stores.get(key);
     }
 
-    if (!isEditor(key) && isLocal(at)) return (this.#local ||= keepDownloads(storeAt('local'), this.downloaded));
-    return (this.#web ||= keepDownloads(storeAt('web'), this.downloaded));
+    if (!isEditor(key) && isLocal(at)) return (this.#local ||= keepDownloads(storeAt('local'), this.downloads));
+    return (this.#web ||= keepDownloads(storeAt('web'), this.downloads));
   }
 
   /** The page of `key`, made at its first show. */
@@ -140,7 +146,7 @@ export class Pane {
       }),
     });
 
-    const page = { view, place: new Place(view), seen: false, load: null };
+    const page = { view, place: new Place(view), seen: false, load: null, ours: true, asked: false, pressedAt: 0 };
 
     this.#pages.set(key, page);
     view.connect('decide-policy', (_, decision, kind) => this.#policy(key, view, decision, kind));
@@ -173,14 +179,36 @@ export class Pane {
 
     const press = new Gtk.GestureClick({ button: 0, propagation_phase: Gtk.PropagationPhase.CAPTURE });
 
-    press.connect('pressed', () => void this.board.say('peixPaneFocus', key)); // its half has the keys now
+    press.connect('pressed', () => {
+      page.pressedAt = Date.now();
+      void this.board.say('peixPaneFocus', key); // its half has the keys now
+    });
+
     view.add_controller(press);
+
+    const typed = new Gtk.EventControllerKey({ propagation_phase: Gtk.PropagationPhase.CAPTURE });
+
+    typed.connect('key-pressed', () => {
+      page.pressedAt = Date.now();
+      return false; // the page's
+    });
+
+    view.add_controller(typed);
     page.place.insert_before(this.overlay, this.find.bar); // under the find box
 
     const order = [...this.#pages.keys()];
 
     for (const old of letGo(order, { shown: this.shown, kept: this.#kept, sparing: key })) this.#drop(old);
     return [page, true];
+  }
+
+  /** Whether a file `view` gives was asked for: a page let go of since has nobody to ask. */
+  #maySave(view) {
+    const page = [...this.#pages.values()].find(one => one.view === view);
+
+    if (!page || !maySave(page, Date.now())) return false;
+    page.asked = false; // one load, one file
+    return true;
   }
 
   #small(key) {
@@ -370,6 +398,7 @@ export class Pane {
       this.#tell(key, 'start', page.seen);
     } else if (event === WebKit.LoadEvent.COMMITTED && page.load && !page.load.why) {
       page.seen = true;
+      page.asked = false; // what was pressed for is here: a file after it is the page's own doing
       page.load.up = true;
       this.#show();
       this.#tell(key, 'up');
@@ -419,6 +448,8 @@ export class Pane {
     if (!page) return;
 
     const { view, load } = page;
+
+    if (['go', 'retry', 'reload', 'back', 'forward'].includes(what)) page.ours = true;
 
     if (what === 'retry' || (what === 'reload' && load?.why)) {
       page.load = null;
@@ -472,7 +503,9 @@ export class Pane {
 
   #policy(key, view, decision, kind) {
     if (kind === WebKit.PolicyDecisionType.RESPONSE) {
-      if (decision.is_mime_type_supported()) return false;
+      const headers = decision.get_response().get_http_headers();
+
+      if (decision.is_mime_type_supported() && !isAttachment(headers?.get_one('Content-Disposition'))) return false;
       decision.download();
       return true;
     }
@@ -485,6 +518,13 @@ export class Pane {
     const held = action.get_modifiers();
     const behind = !!(held & Gdk.ModifierType.CONTROL_MASK) && !(held & Gdk.ModifierType.SHIFT_MASK);
     const middle = action.get_mouse_button() === 2;
+    const page = this.#pages.get(key);
+
+    if (page && kind === WebKit.PolicyDecisionType.NAVIGATION_ACTION) {
+      // the board's load is your press on it; one the page begins by itself ends what you had asked for
+      page.asked = yours || page.ours || (page.asked && action.is_redirect());
+      page.ours = false;
+    }
 
     if (!isWeb(at)) {
       if (['about', 'blob', 'data'].includes(at?.scheme)) return false;

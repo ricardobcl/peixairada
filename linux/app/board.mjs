@@ -39,7 +39,7 @@ export class Board {
 
     this.view = new WebKit.WebView({
       user_content_manager: this.content,
-      network_session: keepDownloads(storeAt('board'), downloaded),
+      network_session: keepDownloads(storeAt('board'), { may: () => true, tell: downloaded }),
       hexpand: true,
       vexpand: true,
       settings: new WebKit.Settings({

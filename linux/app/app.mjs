@@ -15,7 +15,7 @@ import { Alerts } from './alerts.mjs';
 import { Board } from './board.mjs';
 import { Login } from './login.mjs';
 import { Pane } from './pane.mjs';
-import { codeOf, forwarded, mayHandOn, typedAt } from './rules.mjs';
+import { codeOf, cut, forwarded, mayHandOn, typedAt } from './rules.mjs';
 import { PORT, log, probe, service, sleep, stateDir, waitUp } from './server.mjs';
 import { Tray } from './tray.mjs';
 import { openOutside, parsed } from './web.mjs';
@@ -63,11 +63,16 @@ class App {
     // a file's name and a site's are words, never markup
     const toasted = (title, more = {}) => new Adw.Toast({ title, use_markup: false, ...more });
 
-    const downloaded = path => {
-      const toast = toasted(`Downloaded ${GLib.path_get_basename(path)}`, { button_label: 'Show' });
+    const downloaded = (what, name, more) => {
+      if (what === 'refused') {
+        return this.toasts.add_toast(toasted(`A file from ${cut(name, 60)}, not asked for, was not saved`));
+      }
+
+      if (what === 'failed') return this.toasts.add_toast(toasted(`${cut(name, 60)} was not saved: ${more}`));
+      const toast = toasted(`Downloaded ${name}`, { button_label: 'Show' });
 
       toast.connect('button-clicked', () =>
-        new Gtk.FileLauncher({ file: Gio.File.new_for_path(path) }).open_containing_folder(this.window, null, null),
+        new Gtk.FileLauncher({ file: Gio.File.new_for_path(more) }).open_containing_folder(this.window, null, null),
       );
 
       this.toasts.add_toast(toast);

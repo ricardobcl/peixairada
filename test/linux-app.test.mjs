@@ -84,6 +84,31 @@ test('room for sixteen: the oldest of another chat’s goes first, never one on 
   ]);
 });
 
+const { fileName, isAttachment, maySave } = rules;
+
+test('a page saves a file for a press of yours: the load it came by, or one on the page just now', () => {
+  assert.ok(maySave({ asked: true }, 1e6));
+  assert.ok(maySave({ pressedAt: 1e6 - 4000 }, 1e6));
+  assert.ok(!maySave({ pressedAt: 1e6 - 6000 }, 1e6));
+  assert.ok(!maySave({}, 1e6));
+  assert.ok(isAttachment('attachment; filename="a.pdf"'));
+  assert.ok(isAttachment(' Attachment'));
+  for (const other of ['inline; filename="attachment.pdf"', '', null]) assert.ok(!isAttachment(other));
+});
+
+test('a file is named as one in your downloads may be, whatever its page calls it', () => {
+  const named = name => fileName(name).join('');
+
+  assert.equal(named('report.pdf'), 'report.pdf');
+  assert.deepEqual(fileName('a.b.tar.gz'), ['a.b', '.tar.gz']);
+  assert.equal(named('../../.bashrc'), 'bashrc');
+  assert.equal(named('/etc/passwd'), 'passwd');
+  assert.equal(named('inv\u202eoice\n.pdf'), 'invoice.pdf');
+  for (const none of ['', null, '..', '.', ' ']) assert.equal(named(none), 'download');
+  assert.ok(new TextEncoder().encode(named(`${'é'.repeat(300)}.pdf`)).length <= 204);
+  assert.match(named(`${'x'.repeat(300)}.pdf`), /x\.pdf$/);
+});
+
 test('a cookie is a token, printable, and no longer than one may be', () => {
   const good = { name: 'sid', value: 'a b=c', path: '/' };
 

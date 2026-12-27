@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import WebKit from 'gi://WebKit?version=6.0';
+import { fileName } from './rules.mjs';
 import { log } from './server.mjs';
 
 const PORTS = { http: 80, https: 443 };
@@ -38,33 +39,48 @@ export function openOutside(address, window) {
 /** A name in the downloads folder nothing has yet. */
 function freeName(suggested) {
   const dir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) || GLib.get_home_dir();
-  const name = GLib.path_get_basename(suggested || 'download').replace(/^\.+/, '') || 'download';
-  const [, stem, ext] = /^(.+?)((?:\.tar)?\.[^.]+)?$/.exec(name);
-  let path = GLib.build_filenamev([dir, name]);
+  const [stem, ext] = fileName(suggested);
+  let path = GLib.build_filenamev([dir, `${stem}${ext}`]);
 
   for (let count = 1; GLib.file_test(path, GLib.FileTest.EXISTS); count++) {
-    path = GLib.build_filenamev([dir, `${stem} (${count})${ext || ''}`]);
+    path = GLib.build_filenamev([dir, `${stem} (${count})${ext}`]);
   }
 
   return path;
 }
 
-/** `session`'s downloads kept in the downloads folder, over nothing; `done(path)` once one is there. */
-export function keepDownloads(session, done) {
+/** `session`'s downloads kept in the downloads folder, over nothing, those `may(view)` lets: every one there is comes by
+ *  here, a link's, a script's and an answer's alike. `tell(what, name, more)`: 'saved' at a path, 'failed' for a reason,
+ *  or 'refused', the name its site's. */
+export function keepDownloads(session, { may, tell }) {
   session.connect('download-started', (_, download) => {
-    let failed = false;
+    let failed = null;
+
+    if (!may(download.get_web_view())) {
+      const site = parsed(download.get_request().get_uri())?.host || 'a page';
+
+      log(`download: one from ${site} not asked for, not saved`);
+      download.cancel();
+      return tell('refused', site);
+    }
 
     download.connect('decide-destination', (_download, suggested) => {
       download.set_destination(freeName(suggested));
       return true;
     });
 
-    download.connect('failed', () => {
-      failed = true;
+    download.connect('failed', (_download, error) => {
+      failed = error;
     });
 
     download.connect('finished', () => {
-      if (!failed && download.get_destination()) done(download.get_destination());
+      const path = download.get_destination();
+      const name = path ? GLib.path_get_basename(path) : 'A file';
+
+      if (!failed) return void (path && tell('saved', name, path));
+      if (failed.matches(WebKit.DownloadError, WebKit.DownloadError.CANCELLED_BY_USER)) return;
+      log(`download: ${failed.message}`);
+      tell('failed', name, failed.message);
     });
   });
 
