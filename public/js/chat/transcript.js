@@ -416,6 +416,7 @@ const logView = {
   lastWho: null,
   dayKey: '',
   atEnd: true, // it stands at its end, as the last scroll left it
+  size: '', // the size it had then
 };
 
 // A chat's words are its own from the click on: the last chat's go at once, its name being the header's already, and
@@ -854,12 +855,18 @@ function logNew(replies, arrived = 0) {
   noteMotion(state.current, 'pill', replies);
 }
 
+const logSize = log => `${log.clientWidth} ${log.clientHeight}`;
+
 $('#log').addEventListener(
   'scroll',
   () => {
     const log = $('#log');
 
-    logView.atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    const size = logSize(log);
+
+    // Firefox moves it itself as its lines wrap anew, and says so before the resize: nobody scrolled
+    if (size === logView.size) logView.atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    logView.size = size;
     if (logView.atEnd) logNew(0);
     if (!SCROLL_TIMELINES) $('#shead').style.setProperty('--shade', Math.min(1, log.scrollTop / 24).toFixed(2)); // the header's shadow, by hand
   },
@@ -870,6 +877,8 @@ $('#log').addEventListener(
 // end stays in sight (2026-12-26). A chat's: Home, drawn in the same box, is read from its top
 new ResizeObserver(() => {
   const log = $('#log');
+
+  logView.size = logSize(log);
 
   if (state.current && logView.atEnd && log.clientWidth && !findsLog(state.sessions.get(state.current))) {
     log.scrollTop = log.scrollHeight;
