@@ -10,6 +10,14 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 
 ## Open
 
+- (2026-12-27) Left by the audit of 2026-12-26. Words: a page reloaded while the server is away loses the keys it kept,
+  quitting the app the chat's unsent ones; a draft whose first line is empty reads as none. Loops: a Slack send is
+  believed on Claude's word where it made no call; a clean, level branch in the main checkout is still rebased; a
+  round's sandbox can't build Swift or start Chrome; after a sleep, a Mac used by ssh alone holds them. A plugin's
+  urgent alert waits up to 25 min while fishing. Several answers at once, and a dialog without numbers, are answered in
+  the chat alone.
+- (2026-12-27) Unchecked for real: a read reply's banner leaving Notification Center, the first Downloads permission, a
+  round of a goal loop on a real PR in its sandbox.
 - (2026-12-24) A file's page, cut off: whether it can still look up a host's name is unmeasured; its WebRTC is shut in
   the app and Chrome, not in other browsers. Let on, it can send, blind, to this Mac's ports.
 - (2026-12-24) The button on a query or a command in a reply is on trial: does it get pressed, or is it noise?
@@ -58,9 +66,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-11-01) A web page's bottom corners are square on the chat sheet; rounding them is the shell's job.
 - (2026-10-17) The board chat has no anonymous participants. If wanted: a keyed lane (device keypair, room secret in an
   invite link, signed, encrypted messages on free Nostr relays), or a Cloudflare Durable Object for history and bans.
-- (2026-10-15) With the page open for hours, WebKit memory grew ~6 MB a minute on a busy board; cause unknown. Not seen
-  again (2026-12-26): a newer headless WebKit was flat over 3 000 session events; an open chat at work grows ~40 KB a
-  step, most of it let go at a switch. To close it: one `npm run perf` with the screen unlocked.
+- (2026-10-15) With the page open for hours, WebKit memory grew ~6 MB a minute, cause unknown; not seen again
+  (2026-12-26). To close it: one `npm run perf` with the screen unlocked.
 - (2026-10-14) Left from the whole-board review: xterm's `onBinary` isn't byte-safe; the drawer snapshot lacks DECSCUSR;
   the worktree guard and sweep miss trees deleted by hand and editors open on a tree; ⌘R on a page can reload the wrong
   one; `drawer-switch` and `pr-turn` are flaky under load.
@@ -146,7 +153,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   slides and clicks.
 - (2026-10-31) Branching a chat into a new worktree: it needs a branch name and base, and the chat's uncommitted work
   would not follow.
-- (2026-10-31) Posting straight to a chat's socket: the frame is undocumented and signing needs the chat's key.
+- (2026-10-31) Posting straight to a chat's socket: undocumented, and it needs the chat's key.
 - (2026-10-31) A dot for a row's project (reads as a state light); system blue for the open row (says nothing of the
   chat).
 - (2026-10-30) Animating loops through custom properties, conic gradients, `background-position` or `box-shadow`:
@@ -162,8 +169,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-10-16) The board's key as a cookie: cookies are per host, not per port, so every local server would get it.
 - (2026-10-15) A force update or rebase over local work: discarding work is the user's command, never the board's
   click.
-- (2026-10-14) A real full-screen Space beside the notch: system full screen stops below the housing, and a private-API
-  Space gets no Mission Control tile and needs SIP off.
+- (2026-10-14) A real full-screen Space beside the notch: system full screen stops below the housing.
 - (2026-10-14) Bringing back the removed switches (simple colours, exact project colours, auto-resume countdown, edge
   light, live-tile stack): cut as experimental.
 - (2026-10-14) Symlinking node_modules into in-repo worktrees: unneeded, and the classifier blocks removing it.
@@ -187,8 +193,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   repo.
 - (2026-10-10) Interactive tiles: resizing the PTY makes Claude Code repaint on every promotion.
 - (2026-10-10) ⌥⌘/ for the keys sheet: on a Portuguese layout that key types `-`.
-- (2026-10-09) A brightness threshold for lifting dark project colours: it switches looks at an arbitrary line. OKLCH
-  lightness is clamped instead.
+- (2026-10-09) A brightness threshold for lifting dark project colours: OKLCH lightness is clamped instead.
 - (2026-10-09) Sticky lane heads: they fought the list's top pill and the timeline.
 - (2026-10-08) A per-chat diff count on the poll: it would run git per folder on every poll.
 - (2026-10-07) A reply box under an ended chat: it read as if it could still answer.
@@ -197,27 +202,21 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-09-28) Settings for code folding, date format, the port, the ⌥⌘ keys, the idle-drawer timeout and the shell:
   the user removed them or didn't want them.
 - (2026-09-28) GitHub's notifications API as the PR trigger: it doesn't cover pushes.
-- (2026-09-21) Cloning with git instead of gh: gh already talks to GitHub for PRs, knows the account's protocol, and
-  says plainly when a repo does not exist.
+- (2026-09-21) Cloning with git instead of gh: gh knows the account's protocol and says when a repo does not exist.
 - (2026-09-21) ⌥⌘O as one flat list of oracle chats: the user picked environment first, then that environment's chats.
-- (2026-09-21) Knowing a chat's environment only while its drawer runs: a stored record, because a cluster is what an
-  oracle chat is about long after its drawer has gone.
-- (2026-09-20) tmux to keep drawer chats alive across server restarts: its prefix key, status bar, smallest-client
-  resizing and TMUX quirks get in Claude Code's way. A small holder process per drawer does the job.
-- (2026-09-20) Rewriting a folder's `.vscode/settings.json` as JSON to set its Peacock colour: comments and formatting
-  would be lost, so the board edits the JSONC as text.
-- (2026-09-20) One web view per chat: several chats in one folder would each load a whole editor workbench, so
-  views are kept per page.
-- (2026-09-20) Finding node at launch through an interactive login shell: it kept breaking. The app ships the node that
-  ran `npm install`, which also matches node-pty's ABI.
-- (2026-09-20) Making VS Code's tab follow a chat the board took over: the extension only watches
-  `~/.claude/sessions/`. The dead tab is an accepted cost of the takeover.
-- (2026-09-19) Rewriting the app in Go or Rust: Node reads Claude Code's files and drives a PTY well; a rewrite would
-  redo the transcript parser for nothing.
+- (2026-09-21) Knowing a chat's environment only while its drawer runs: stored, since the chat is about it long after.
+- (2026-09-20) tmux to keep drawers over a restart: its prefix key, status bar and smallest-client resizing get in
+  Claude Code's way; a holder process per drawer does it.
+- (2026-09-20) Rewriting a folder's `.vscode/settings.json` as JSON for its Peacock colour: comments would be lost; it
+  is edited as text.
+- (2026-09-20) One web view per chat: chats in one folder would each load a whole editor; views are kept per page.
+- (2026-09-20) Finding node at launch through a login shell: it kept breaking; the app ships the node that ran `npm
+  install`.
+- (2026-09-20) Making VS Code's tab follow a chat the board took over: the dead tab is an accepted cost.
+- (2026-09-19) Rewriting the app in Go or Rust: it would redo the transcript parser for nothing.
 - (2026-09-19) Chatting through the Agent SDK instead of the real `claude` in a PTY: the TUI gives permission prompts,
   plan mode, slash commands and questions for free.
-- (2026-09-19) Attaching to a live session through its own socket: it cannot answer a pending permission prompt, the
-  only reason to want it, and its message format is undocumented.
+- (2026-09-19) Attaching to a live session through its own socket: undocumented, and it cannot answer a permission prompt.
 - (2026-09-19) Hooks in `~/.claude/settings.json` to surface permission prompts: the board writes nothing under
   `~/.claude`.
 - (2026-09-19) Signing the app for distribution: it is signed for this Mac only.
