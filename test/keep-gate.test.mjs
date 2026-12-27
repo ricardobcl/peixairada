@@ -358,6 +358,13 @@ test('whose words began the turn at work, off the transcript’s end', () => {
   const cut = user(typedText('continue', 'the connection dropped in the middle of the reply, and is back'));
 
   assert.equal(alone(look, works, cut, works), true, 'picked up: the turn it was');
+
+  for (const machine of ['Mac', 'computer']) {
+    const slept = user(typedText('continue', `the ${machine} slept in the middle of the reply, and is awake again`));
+
+    assert.equal(alone(look, works, slept, works), true, `picked up after a sleep, by what a ${machine} says of it`);
+  }
+
   assert.equal(alone(user('go on with it'), works, cut, works), false);
 
   assert.equal(
