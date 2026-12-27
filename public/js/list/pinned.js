@@ -93,7 +93,7 @@ const watchEnds = session =>
         ...(session.tasks || []).map(
           task => `${task.kind === 'monitor' ? 'monitor' : 'running'}${task.what ? ` · ${task.what}` : ''}`,
         ),
-        ...(session.wake ? [`the wake-up at ${hhmm(session.wake.at)}`] : []),
+        ...(session.wake ? [`the wake-up ${wakeWhen(session.wake.at)}`] : []),
       ].join(' and ');
 
 // a time of day as the board writes one, and how far off it is (a wake-up's: `data-in`, written by fillAges)
@@ -122,6 +122,9 @@ const whenSay = ts => {
         ? `${WD3[date.getDay()]} ${hhmm(date)}`
         : `${fmtDate(date)} ${hhmm(date)}`;
 };
+
+/** When a wake-up goes off: `at 14:30`, and past today its day too. */
+const wakeWhen = at => (dayOf(at) === 'Today' ? `at ${hhmm(at)}` : whenSay(at));
 
 const prLabelOf = url => {
   for (const session of state.sessions.values()) {
@@ -164,7 +167,9 @@ const relIn = ts => {
     ? 'due now'
     : minutes < 60
       ? `in ${minutes} min`
-      : `in ${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+      : minutes < 48 * 60
+        ? `in ${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`
+        : `in ${Math.round(minutes / 1440)} days`;
 };
 
 const tickArmed = new Map();

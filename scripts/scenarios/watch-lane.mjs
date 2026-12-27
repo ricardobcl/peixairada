@@ -382,6 +382,17 @@ export default async function (ctx) {
       ...replyLines({ id: bk.id, cwd, text: 'Set for next week.' }),
     ];
 
+    // …one that has a claude says its day, not its hour alone
+    const early = reminder.map(entry =>
+      JSON.stringify(entry).replaceAll(bk.id, ci.id).replaceAll('ab12cd34', 'ef56ab78'),
+    );
+
+    appendFileSync(ci.file, `${early.join('\n')}\n`);
+    await ctx.waitFor(`${card}?.querySelector('.state.live.wake')`, { what: 'its reminder on its live line' });
+    await ctx.settle();
+    out.far = await ctx.evaluate(`${card}.querySelector('.state.live.wake').textContent`);
+    ctx.assert.match(out.far, /wakes \d\d-\d\d-\d{4} \d\d:\d\d · in 8 days/);
+
     appendFileSync(bk.file, `${reminder.map(entry => JSON.stringify(entry)).join('\n')}\n`);
     await new Promise(done => setTimeout(done, 1500)); // a look of the poll's, its claude there
     sleeps[6].kill();
