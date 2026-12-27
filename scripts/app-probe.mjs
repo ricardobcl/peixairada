@@ -48,6 +48,12 @@ const asks = {
 
     return answer === undefined || answer === null ? null : JSON.parse(answer);
   },
+  /** The page of a tab, in sight or not: null once it is let go of. */
+  kept: ({ key }) => {
+    const view = there().pane.viewOf(key);
+
+    return view && { muted: view.is_muted };
+  },
   /** Find on the page that has the keys, and what its box says. */
   find: async ({ key, word = null }) => {
     const { find } = there().pane;

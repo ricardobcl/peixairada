@@ -5,6 +5,7 @@
 // another, for a cookie has no port. A page opened logged in has one of its own, in memory.
 import Adw from 'gi://Adw?version=1';
 import Gdk from 'gi://Gdk?version=4.0';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject?version=2.0';
 import Gtk from 'gi://Gtk?version=4.0';
 import Soup from 'gi://Soup?version=3.0';
@@ -25,6 +26,9 @@ import {
 import { Find } from './find.mjs';
 import { log } from './server.mjs';
 import { keepDownloads, openOutside, parsed, said, storeAt } from './web.mjs';
+
+/** How long a closed tab's page is kept, for its tab to come back to. */
+const CLOSED_S = Number(GLib.getenv('PEIX_CLOSED_S')) || 60;
 
 /** A page's place: as big as the board says, whatever the view in it would like to be. */
 const Place = GObject.registerClass(
@@ -77,6 +81,7 @@ export class Pane {
   #web = null;
   #local = null;
   #kept = [];
+  #going = new Map(); // a closed tab's page → the timer it is let go of by
   shown = [];
   focus = null;
   full = null; // the page that has the whole screen: a video's
@@ -191,10 +196,37 @@ export class Pane {
     if (page) void said(page.view, 'void document.exitFullscreen()');
   }
 
+  /** A closed tab's page, no chat's any more: silent at once, and gone after a while, its scripts with it. */
+  #closed(key) {
+    const { view } = this.#pages.get(key);
+
+    this.#back(key);
+    view.is_muted = true;
+
+    const timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, CLOSED_S, () => {
+      this.#going.delete(key);
+      this.#drop(key);
+      return GLib.SOURCE_REMOVE;
+    });
+
+    this.#going.set(key, timer);
+  }
+
+  /** …its tab back before that: the page as you left it. */
+  #back(key) {
+    const timer = this.#going.get(key);
+
+    if (!timer) return;
+    this.#going.delete(key);
+    GLib.source_remove(timer);
+    this.#pages.get(key).view.is_muted = false;
+  }
+
   #drop(key) {
     const page = this.#pages.get(key);
 
     if (!page) return;
+    this.#back(key);
     if (this.full === key) this.window.unfullscreen();
     this.#small(key);
     if (this.find.key === key) this.find.close({ keys: false });
@@ -210,6 +242,7 @@ export class Pane {
     const places = panes.filter(pane => typeof pane?.key === 'string' && isWeb(parsed(addressOf(pane.key))));
 
     this.#kept = keys.map(String);
+    for (const key of this.#kept) this.#back(key);
     this.shown = places.map(pane => pane.key);
 
     for (const place of places) {
@@ -397,6 +430,8 @@ export class Pane {
       this.#show();
       return this.#tell(named, 'done');
     }
+
+    if (what === 'closed') return this.#closed(named);
 
     if (what === 'stop') {
       view.stop_loading();
