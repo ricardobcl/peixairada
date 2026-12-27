@@ -3,6 +3,7 @@
 #   scripts/linux.sh check                 # npm run check, and the shell scripts linted
 #   scripts/linux.sh test [file...]        # npm test, or those files (SHARD=1/2 for a part)
 #   scripts/linux.sh scenarios [args...]   # the browser scenarios, in its Chromium, or its Firefox: BROWSER=firefox (-- drawer, --shard 1/4)
+#   scripts/linux.sh box                   # a goal's round in its sandbox, for real: a container that lets one be made in it
 #   scripts/linux.sh service               # the systemd unit for real: installed, restarted, removed, in a booted Fedora
 #   scripts/linux.sh shell                 # a shell in it, on a copy of the working tree
 #   scripts/linux.sh build                 # the image alone
@@ -67,6 +68,17 @@ case "$WHAT" in
     # shellcheck disable=SC2046  # no test's name has a space
     [ $# -gt 0 ] || set -- $(git ls-files -co --exclude-standard 'test/*.test.mjs')
     inside node --import ./test/env.mjs --test --test-concurrency="${JOBS:-6}" ${SHARD:+--test-shard="$SHARD"} "$@";;
+  box)
+    build
+    # bubblewrap wants no capability at all and a /proc of its own, pasta the tunnel, and one inside the other that a
+    # program may have more in a namespace than out of it (no-new-privileges stops that too). The other runs get none of it
+    CAPS="--cap-drop=ALL --security-opt=label=disable --device=/dev/net/tun -e BOX=must"
+    case "$("$ENGINE" --version 2>/dev/null)" in
+      *podman*) CAPS="$CAPS --security-opt=unmask=/proc/*";;
+      *) CAPS="$CAPS --security-opt=systempaths=unconfined --security-opt=seccomp=unconfined --security-opt=apparmor=unconfined";;
+    esac
+    set -f # the /proc/* above is podman's to read
+    inside node --import ./test/env.mjs --test --test-name-pattern='in a box' test/goals.test.mjs;;
   scenarios)
     build; nowhere
     if [ -z "${OUT:-}" ]; then inside npm run scenarios -- "$@"; exit; fi
@@ -85,5 +97,5 @@ case "$WHAT" in
     "$ENGINE" run -d --init --name "$NAME" "$IMAGE:$TAG" sleep infinity >/dev/null
     tree | "$ENGINE" exec -i "$NAME" tar -xf -
     "$ENGINE" exec -it "$NAME" zsh;;
-  *) sed -n '2,13p' "$0"; exit 1;;
+  *) sed -n '2,14p' "$0"; exit 1;;
 esac

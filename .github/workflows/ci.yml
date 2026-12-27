@@ -109,13 +109,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [check, test 1/2, test 2/2, service, scenarios 1/4, scenarios 2/4, scenarios 3/4, scenarios 4/4, firefox 1/4, firefox 2/4, firefox 3/4, firefox 4/4]
+        what: [check, test 1/2, test 2/2, box, service, scenarios 1/4, scenarios 2/4, scenarios 3/4, scenarios 4/4, firefox 1/4, firefox 2/4, firefox 3/4, firefox 4/4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Ubuntu keeps user namespaces from programs it has no profile for, and Chromium's sandbox in the image is one
-      - name: let Chromium's own sandbox run
+      # Ubuntu keeps user namespaces from programs it has no profile for: Chromium's sandbox in the image, and a goal's box
+      - name: let the sandboxes in the image be made
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: scripts/linux.sh build
       - name: scripts/linux.sh ${{ matrix.what }}
