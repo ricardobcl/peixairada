@@ -30,9 +30,13 @@ export function boardKey() {
 
 /** Sixteen bytes of the kernel's, in hex: GLib's own numbers can be told from the ones before, and answered in advance. */
 function unguessed() {
-  const bytes = Gio.File.new_for_path('/dev/urandom').read(null).read_bytes(16, null).toArray();
+  const kernel = Gio.File.new_for_path('/dev/urandom').read(null);
 
-  return [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  try {
+    return [...kernel.read_bytes(16, null).toArray()].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  } finally {
+    kernel.close(null); // at once: one is opened at every look, and an idle window hardly collects its garbage
+  }
 }
 
 const session = new Soup.Session({ timeout: 2, proxy_resolver: null });
