@@ -99,7 +99,7 @@ already say them this way; [the guide](GUIDE.md#keys) lists the Mac's, which rea
 | ⌘⏎ · ⌘-click · ⌃⌘F | Ctrl+⏎ · Ctrl-click · F11 |
 
 But for F11, the browser's own full screen, none of these is a key Firefox or Chrome keeps for itself, nor one of GNOME's
-defaults. A key your desktop has taken never reaches the page. Ctrl+Alt+T is a terminal on Ubuntu, for one: free it in
+defaults. A key your desktop has taken never reaches the page. Ctrl+Alt+T is a terminal on Ubuntu and with KDE's Konsole: free it in
 the desktop's keyboard settings, or use the board's own buttons.
 
 ## What is not there
@@ -152,4 +152,5 @@ change: it opens on your desktop, on your own board.
   setup out of its reach however it names them (`server/loops/goals/box.mjs`). Linux has none yet, so no round starts
   (`noBox`). bubblewrap can hide the files; what it leaves open is the board's port, the session bus and
   `systemd-run --user`, by which a program is started outside the box. Where it cannot start, goals must stay off.
-- The window has been tried on GNOME alone.
+- The window has been used on Fedora's GNOME alone. Its checks pass on Ubuntu 24.04 and 26.04 too, on a desktop with no screen. On KDE's Plasma 6.8 it was tried once, in a container: the tray, its menu, the
+  task bar's count, and an alert and its buttons.
