@@ -1,14 +1,22 @@
 // ---- the fish awake (2026-12-24) ----------------------------------------------------------------------------------------
 // The bar's pixel fish is it at rest. Awake it is a living one (public/lazy/fish.js, loaded the first time), on one canvas
-// over the board: half out of the bar beside its line, in the water of its box, and across the list to the card an answer
-// is about. It is drawn only while it is up: half the frames when it only hovers, none once you have been still for
-// FISH_STILL_MS, and its WebGL context goes back KEEP_MS after its box shut. Where there is no WebGL 2 the pixel fish does the
-// same; under reduced motion it stands still in its water.
-const FISH_LEN = 68; // its body, px, and the canvas round it
+// over the board. At its own place it changes where it is: beside its line it grows out of the bar's pixels, and goes back
+// into them. To go elsewhere it goes under, and comes up nose first in the water of its box; from there it swims across
+// the list to the card an answer is about. In its box it keeps to the left FISH_KEEPS px, facing the words, and settles:
+// each rest is longer than the last. Once you have been still for FISH_STILL_MS it lies down on its water's bed, shuts its
+// eyes, and is drawn no more. It is drawn only while it is up, half the frames when it only hovers, and its WebGL context
+// goes back KEEP_FISH_MS after its box shut. Where there is no WebGL 2 the pixels stay in the bar; under reduced motion
+// it stands still in its water.
+const FISH_LEN = 68; // its body, px, and the canvas round it…
+const LINE_LEN = 44; // …beside its line, whole over the bar…
+const PIXEL_LEN = 19; // …and as the bar's pixels, 26 across with its tail
 const FISH_W = Math.round(FISH_LEN * 4.5);
 const FISH_H = Math.round(FISH_LEN * 3.3);
+const FISH_KEEPS = 110; // of its box's width, from the left: the words have the rest
+const FISH_BACK = 0.28; // its canvas's middle, behind the point of it that has its place, in lengths of its body
 const FISH_STILL_MS = 30_000;
 const KEEP_FISH_MS = 60_000;
+const FISH_LIT_MS = 3200;
 
 const live = {
   kit: /** @type {any} */ (null), // the module
@@ -18,7 +26,10 @@ const live = {
   pen: /** @type {any} */ (null), // its Renderer
   canvas: /** @type {any} */ (null),
   fx: /** @type {any} */ (null), // its bubbles, drops and rings
-  mode: '', // '' asleep, line, sink, talk, swim
+  mode: '', // '' its pixels, line, sink, dive, talk, swim
+  was: { mode: '', at: 0 }, // …and the one before, till when
+  from: [0, 0], // where its pixels are beside its line
+  spot: [0, 0], // its place in its water, off the water's left edge and its middle
   strip: { left: 0, top: 0, width: 0, height: 0 }, // its water: the box's, or the bar's edge beside its line
   wake: 0, // 0 its pixels … 1 itself
   deep: 0, // how far under the list's words it is
@@ -28,11 +39,12 @@ const live = {
   readsTill: 0,
   stirred: 0,
   thinks: false,
-  lit: '', // the chat whose card it lights, on whichever node that is…
-  dark: 0, // …and the timer that puts it out
   sayFor: 0,
   moodTill: 0,
-  next: { roam: 3, puff: 3, star: 0 },
+  lit: '', // the chat whose card it lights, on whichever node that is…
+  dark: 0, // …and the timer that puts it out
+  moves: 0, // times it has shifted since it came up
+  next: { roam: 0, star: 0 }, // seconds till it shifts, and till the next star
   raf: 0, // its next frame…
   nap: 0, // …or the timer that asks for it, as it hovers
   at: 0,
@@ -40,7 +52,7 @@ const live = {
   colors: /** @type {any} */ ({}),
 };
 
-const FISH_MOODS = { sleepy: [0.8, 0, 0], curious: [0, 0, 1], glad: [0, 1, 0], calm: [0.06, 0, 0] };
+const FISH_MOODS = { curious: [0, 0, 1], glad: [0, 1, 0], calm: [0.06, 0, 0] };
 
 function fishFeels(mood, seconds = 0) {
   if (!live.fish) return;
@@ -104,15 +116,27 @@ function fishColors() {
   };
 }
 
+// the other half, or an accent of your own: it changes with it where it is
+const fishDyed = new MutationObserver(() => {
+  if (!live.mode) return;
+  fishColors();
+  if (!live.raf && !live.nap) fishPaint();
+});
+
+fishDyed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-frame'] });
+fishDyed.observe(colorsSheet, { childList: true });
+
 /** Up in `mode`, at a place; `wake`: how far it is itself already. */
 function fishPut(mode, left, top, wake) {
   const { fish } = live;
+  const len = wake ? FISH_LEN : PIXEL_LEN;
 
   fishColors();
-  Object.assign(fish, { x: left, y: top, vx: 0, vy: 0, face: 1, faceTo: 1, yaw: 0.1, path: [], front: 0 });
+  Object.assign(fish, { len, x: left, y: top, vx: 0, vy: 0, face: 1, faceTo: 1, yaw: 0.1, path: [], front: 0 });
+  Object.assign(fish, { asleep: 0, asleepTo: 0, finUp: wake ? 1 : 0.2 }); // its pixels hold their fins in: they go up as it wakes
   fish.hist = fish.hist.map(() => [0.1, 0, 0]);
   Object.assign(live, { mode, wake, deep: 0, bits: [], leg: null, look: null, sayFor: 0, stirred: performance.now() });
-  $('#sbSwim').classList.toggle('fup', mode === 'talk');
+  if (mode === 'talk') $('#sbSwim').classList.add('fup'); // the bar's pixels are away till it stops
   fishSize();
 }
 
@@ -138,7 +162,8 @@ function fishGoes() {
   live.canvas.style.display = live.fx.style.display = 'block';
 
   if (REDUCED.matches) {
-    for (let step = 0; step < 110; step++) live.fish.step(1 / 60); // where it would be by then
+    Object.assign(live.fish, { blinkIn: 99, len: live.mode === 'talk' ? FISH_LEN : LINE_LEN });
+    for (let step = 0; step < 200; step++) live.fish.step(1 / 60); // where it would be by then
     live.wake = 1;
     fishPaint();
     return;
@@ -156,6 +181,7 @@ function fishRests() {
 }
 
 function fishStops() {
+  live.was = { mode: live.mode, at: performance.now() };
   live.mode = '';
   fishRests();
   $('#sbSwim').classList.remove('fup');
@@ -165,61 +191,90 @@ function fishStops() {
   live.free = setTimeout(() => live.mode || fishFree(), KEEP_FISH_MS);
 }
 
-/** You are there: it looks, and moves again if it had stopped. */
+/** You are there: it opens its eyes and rises, and is drawn again if it had stopped. */
 function fishStir() {
   if (!live.mode) return;
-  const slept = !live.raf && !live.nap;
-
   live.stirred = performance.now();
-  if (!slept || REDUCED.matches) return;
-  fishFeels('calm');
-  fishGoes();
+  live.fish.asleepTo = 0;
+  if (!live.raf && !live.nap && !REDUCED.matches) fishGoes();
 }
 
 // ---- where it is ----------------------------------------------------------------------------------------------------------
 
-/** Its line is up: it rises out of the bar beside it. */
+/** Its line is up: it grows out of the bar's own pixels beside it, where they are, and stands whole over the bar. */
 async function fishRise(el) {
   if (!(await fishWanted(() => el.isConnected && !fishy.open))) return;
   const lane = el.getBoundingClientRect();
-  const spot = lane.left + 48;
+  const own = el.querySelector('svg').getBoundingClientRect();
+  const middle = own.left + own.width / 2;
+  const half = LINE_LEN * 0.7;
 
   live.strip = { left: lane.left, top: lane.top - 56, width: 190, height: 56 + lane.height };
+  live.from = [middle + PIXEL_LEN * FISH_BACK, own.top + own.height / 2];
   el.classList.add('live');
-  fishPut('line', spot - 14, lane.top + 44, 0);
-  live.fish.go(spot, lane.top + 17, { hurry: 0.35, face: 1 });
+  fishPut('line', live.from[0], live.from[1], 0);
+
+  live.fish.go(Math.max(middle, lane.left + half) + LINE_LEN * FISH_BACK, lane.bottom - 3 - LINE_LEN * 0.37, {
+    hurry: 0.1,
+    face: 1,
+  });
+
   fishFeels('curious', 2);
   fishGoes();
-  if (!REDUCED.matches) setTimeout(() => live.mode === 'line' && fishDrops(12, true), 420);
 }
 
+/** Its line's time is up: back into its pixels, where they were. */
 function fishSink() {
   if (live.mode !== 'line') return;
   live.mode = 'sink';
   fishGoes(); // it may have dozed off, the line held by the pointer
-  live.fish.go(live.fish.x + 26, live.strip.top + live.strip.height + 20, { hurry: 0.5, face: 1 });
+  live.fish.asleepTo = 0;
+  live.fish.go(live.from[0], live.from[1], { hurry: 0.1, face: 1 });
   setTimeout(() => live.mode === 'sink' && fishStops(), 500);
 }
 
-/** Its box is up: it comes up in the water at its top. */
+/** From beside its line to its box: under the bar's edge, nose down. */
+async function fishPlunges() {
+  const { fish, strip } = live;
+
+  live.mode = 'dive';
+  live.bits = [];
+  $('#sbSwim').classList.add('fup');
+  fishGoes();
+  fish.go(fish.x + 24, strip.top + strip.height + 70, { hurry: 2, face: 1 });
+  Object.assign(fish, { vx: 70, vy: 150, gather: 0 }); // at once: you pressed
+  await new Promise(done => setTimeout(done, 190));
+}
+
+/** Its box is up: it comes up in the water at its top, nose first, and turns to the words. */
 async function fishUp() {
+  const beside = live.was.mode === 'line' && performance.now() - live.was.at < 100;
+
   if (live.mode) fishStops();
   if (!(await fishWanted(() => fishy.open))) return;
+  if (beside && !REDUCED.matches) await fishPlunges();
+  if (!fishy.open) return void (live.mode && fishStops());
   live.strip = fishWater();
-  const { left, top, height } = live.strip;
+  live.spot = fishPlaces();
+  live.moves = 0;
+  live.next = { roam: fishRest(), star: 0 };
+  const [left, middle] = fishSpot();
 
-  fishPut('talk', left + 60, top + height + 24, 0.3);
-  live.fish.go(left + 88, top + height / 2, { hurry: 0.55, face: 1 });
+  fishPut('talk', left - 22, live.strip.top + live.strip.height + 30, 1);
+  live.fish.go(left, middle, { hurry: 0.55, face: 1 });
+  live.fish.gather = 0; // nobody sees it draw itself together down there
   fishFeels(fishWaits().length ? 'curious' : 'calm', 1.8);
   fishGoes();
 }
 
 const fishDown = () => live.mode && fishStops();
 
+/** Its box's water, down to the bed: a line under it is no water. */
 const fishWater = () => {
-  const { left, top, width, height } = $('#fishBox .fbtop').getBoundingClientRect();
+  const water = $('#fishBox .fbtop');
+  const { left, top, width } = water.getBoundingClientRect();
 
-  return { left, top, width, height };
+  return { left, top, width, height: water.clientHeight };
 };
 
 /** The box grows upwards as you talk, or moves with the list and the window: its water goes along, and the fish with it. */
@@ -237,11 +292,7 @@ function fishFollows() {
     live.fish.y += down;
   }
 
-  if (live.mode === 'talk') {
-    live.fish.tx += across;
-    live.fish.ty += down;
-  }
-
+  if (live.mode === 'talk') [live.fish.tx, live.fish.ty] = fishSpot();
   fishSize();
   if (!live.raf && !live.nap) fishPaint();
 }
@@ -257,6 +308,7 @@ new ResizeObserver(() => {
 
   if (!across && !down) return;
   live.strip = { ...live.strip, left: lane.left, top: lane.top - 56 };
+  live.from = [live.from[0] + across, live.from[1] + down];
   live.fish.x += across;
   live.fish.tx += across;
   live.fish.y += down;
@@ -264,21 +316,74 @@ new ResizeObserver(() => {
   fishSize();
 }).observe($('#sbSwim'));
 
-/** What an answer is about, when its card is in sight: it swims there and back, and the card lights up. */
+const fishCard = id => (id ? document.querySelector(`#slist > .card[data-id="${CSS.escape(id)}"]`) : null);
+
+/** The light on a card: on its chat's, whichever node that is by now. */
+function fishLight(id, last = FISH_LIT_MS) {
+  live.lit = id;
+  clearTimeout(live.dark);
+  if (id) live.dark = setTimeout(() => fishLight(''), last);
+  fishLit();
+}
+
+function fishLit() {
+  const lit = fishCard(live.lit);
+
+  for (const card of document.querySelectorAll('#slist > .card.fishlit')) {
+    card.classList.toggle('fishlit', card === lit);
+  }
+
+  lit?.classList.add('fishlit');
+}
+
+new MutationObserver(() => live.lit && fishLit()).observe($('#slist'), { childList: true }); // a card drawn anew is another node
+
+/** What an answer is about, when its card is in sight: the card lights up, and it swims there, stays a moment, and back. */
 function fishShow(id) {
-  const card = document.querySelector(`#slist > .card[data-id="${CSS.escape(id)}"]`);
-  const at = card?.getBoundingClientRect();
+  const at = fishCard(id)?.getBoundingClientRect();
   const list = $('#slist').getBoundingClientRect();
   const foot = $('#fishBox').getBoundingClientRect().top;
 
   if (!at?.width || at.bottom < list.top + 24 || at.top + 24 > foot) return; // out of sight: its button is there
-  if (live.mode !== 'talk' || REDUCED.matches) return fishLight(id);
+  fishLight(id);
+  if (live.mode !== 'talk' || REDUCED.matches) return;
   live.mode = 'swim';
-  live.leg = { back: false, time: 0, id };
+  live.leg = { id, back: false, time: 0, stays: 0, look: null, clear: false };
   fishRing(live.fish.x, live.strip.top + 8);
-  fishSwim(at.right - 100, Math.min(at.bottom - 24, foot - 30), 1);
+  fishSwim(...fishByCard(at), -1);
   used('fish:swim', { place: 'else' });
   noteMotion(id, 'fish:swim');
+}
+
+/** Where it stands at a card: at its right end, level with it, never over its box. */
+const fishByCard = at => [
+  at.right - 78,
+  Math.min(at.top + at.height / 2, $('#fishBox').getBoundingClientRect().top - 26),
+];
+
+/** Whether it would lie over words or a mark there: by a card's empty end it is as solid as in its water. */
+function fishCovers(left, top) {
+  const own = { left: left - FISH_LEN * 0.95, right: left + FISH_LEN * 0.45, top: top - 22, bottom: top + 22 };
+  const range = document.createRange();
+
+  /** What of `rect` shows in `within`, more than a pixel of it under the fish. */
+  const under = (rect, within = rect) =>
+    Math.min(rect.right, within.right, own.right) - Math.max(rect.left, within.left, own.left) > 1 &&
+    Math.min(rect.bottom, within.bottom, own.bottom) - Math.max(rect.top, within.top, own.top) > 1;
+
+  const covers = el => {
+    if (el.matches('svg, img, .mxs')) return under(el.getBoundingClientRect());
+
+    return [...el.childNodes].some(node => {
+      if (node.nodeType !== Node.TEXT_NODE || !node.data.trim()) return false;
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].some(rect => under(rect, el.getBoundingClientRect()));
+    });
+  };
+
+  return [...$('#slist').children].some(
+    row => under(row.getBoundingClientRect()) && [...row.querySelectorAll('*')].some(covers),
+  );
 }
 
 /** Off, the faster the farther: a second and a half, whatever the way; over the list alone, never the chat beside it. */
@@ -294,53 +399,51 @@ function fishSwim(left, top, face) {
   });
 }
 
-/** The light on a card: on its chat's, whichever node that is by now. */
-function fishLight(id) {
-  live.lit = id;
-  clearTimeout(live.dark);
-  if (id) live.dark = setTimeout(() => fishLight(''), 3200);
-  fishLit();
-}
-
-function fishLit() {
-  const lit = live.lit && document.querySelector(`#slist > .card[data-id="${CSS.escape(live.lit)}"]`);
-
-  for (const card of document.querySelectorAll('#slist > .card.fishlit')) {
-    card.classList.toggle('fishlit', card === lit);
-  }
-
-  if (lit) lit.classList.add('fishlit');
-}
-
-new MutationObserver(() => live.lit && fishLit()).observe($('#slist'), { childList: true }); // a card drawn anew is another node
-
+/** On its way to a card, by it, or on its way back; where it goes may move meanwhile, and it goes along. */
 function fishSwims(dt) {
   const { leg, fish, strip } = live;
-  const away = Math.hypot(fish.tx - fish.x, fish.ty - fish.y);
+  const at = leg.back ? null : fishCard(leg.id)?.getBoundingClientRect();
+  const [left, top] = at?.width ? fishByCard(at) : fishSpot();
 
   leg.time += dt;
-  if (leg.time < 2.5 && (away > fish.len || fish.path.length)) return; // near enough to say which
+  if (fish.path.length) fish.path[fish.path.length - 1] = [left, top];
+  else [fish.tx, fish.ty] = [left, top];
 
-  if (!leg.back) {
-    fishLight(leg.id);
-    live.leg = { back: true, time: 0 };
-    return fishSwim(strip.left + 110, strip.top + strip.height / 2, -1);
+  if (at?.width) {
+    if (!fish.there && leg.time < 4) return;
+
+    if (!leg.stays) {
+      fishLight(leg.id, 2600);
+      leg.clear = !fishCovers(left, top);
+    }
+
+    leg.stays += dt;
+    leg.look = { x: at.left + 90, y: at.top + 20, z: 90 }; // at its title
+    if (leg.stays < 1.8) return;
   }
 
-  live.mode = 'talk';
-  live.next.roam = 5;
+  if (!leg.back) {
+    live.leg = { ...leg, back: true, time: 0, stays: 0, look: null, clear: false };
+    return fishSwim(...fishSpot(), 1);
+  }
+
+  if (leg.time < 3 && (fish.path.length || Math.abs(fish.y - top) > 9 || Math.abs(fish.x - left) > fish.len)) return;
+  Object.assign(live, { mode: 'talk', leg: null });
+  live.next.roam = fishRest();
   fishRing(fish.x, strip.top + 8);
-  fish.go(strip.left + 100, strip.top + strip.height / 2, { hurry: 0.4, face: -1 });
 }
 
 // ---- what it does ---------------------------------------------------------------------------------------------------------
-/** A question is out: it breathes the app's own star till the answer comes, and then it speaks. */
+/** A question is out: it breathes the app's own star till the answer comes, and then it speaks, turned a little to you. */
 function fishThinks(on) {
   if (on === live.thinks) return;
   live.thinks = on;
   fishStir();
   fishFeels(on ? 'curious' : 'calm');
-  if (!on) live.sayFor = 1.6;
+  if (on) return;
+  live.bits = live.bits.map(bit => (bit.kind === 'star' ? { ...bit, gone: 0 } : bit)); // its words are back where they rose
+  live.sayFor = 1.6;
+  live.next.roam = Math.max(live.next.roam, 8); // it keeps still while you read
 }
 
 /** You type: it reads along. */
@@ -350,6 +453,7 @@ function fishReads() {
 
   live.look = { x: box.left + 24 + ((fishAsk.value.length % 46) / 46) * (box.width - 40), y: box.top + 12, z: 90 };
   live.readsTill = performance.now() + 1300;
+  live.next.roam = Math.max(live.next.roam, 4); // and it keeps still meanwhile
   fishStir();
 }
 
@@ -365,25 +469,6 @@ document.addEventListener(
 
 const some = (least, most) => least + Math.random() * (most - least);
 
-/** Drops off the bar's edge as it comes up, and with `pixels` its own, come off it as it wakes. */
-function fishDrops(count, pixels = false) {
-  const { fish, bits, strip } = live;
-
-  for (let drop = 0; drop < count; drop++) {
-    bits.push({
-      kind: pixels ? 'pixel' : 'drop',
-      x: fish.x + some(-0.5, 0.5) * fish.len * (pixels ? 1 : 0.5),
-      y: Math.min(strip.top + 53, fish.y + some(-8, 8)),
-      vx: some(-45, 45),
-      vy: -some(40, pixels ? 100 : 170),
-      size: some(0.9, pixels ? 2.4 : 2.2),
-      time: 0,
-      life: 1.2,
-      dark: Math.random() < 0.3,
-    });
-  }
-}
-
 const fishRing = (left, top) => {
   for (let ring = 0; ring < 3; ring++) {
     live.bits.push({ kind: 'ring', x: left, y: top, time: -ring * 0.14, life: 0.95 });
@@ -392,40 +477,51 @@ const fishRing = (left, top) => {
 
 const fishBreath = kind => {
   const [left, top] = live.fish.nose;
+  const vy = some(26, 44);
 
   live.bits.push({
     kind,
     x: left,
     y: top - 2,
     size: some(1.2, 3.4),
-    vy: some(26, 44),
-    lean: live.fish.face * 9,
+    vy,
+    lean: live.fish.face * 34,
     time: 0,
-    life: 1.7,
+    life: kind === 'star' ? 1.7 : Math.max(0.3, Math.min(1.7, (top - live.strip.top - 6) / vy)), // a bubble ends at the top of the water
   });
 };
 
-/** In its box: it goes from one place in its water to another now and then, blows a bubble, looks at you. */
-function fishRoams(dt) {
-  const { fish, next, strip } = live;
+/** How long it keeps its place: longer each time. */
+const fishRest = () => Math.min(60, 6 * 2 ** live.moves) * some(0.8, 1.2);
+/** A place in its water, its nose short of the words and its tail short of the edge. */
+const fishPlaces = () => [FISH_KEEPS - 32 + some(-7, 7), some(-1, 4)];
 
+/** …on the page now: asleep, down on the bed. */
+function fishSpot() {
+  const { strip, spot, fish, kit } = live;
+  const deep = kit.smooth(0, 0.6, fish.asleep) * (strip.height / 2 - FISH_LEN * 0.3);
+
+  return [strip.left + spot[0], strip.top + strip.height / 2 + spot[1] * (1 - fish.asleep) + deep];
+}
+
+/** In its box: it keeps its place, and now and then it shifts a little, with a bubble. */
+function fishRoams(dt) {
+  const { fish, next, thinks } = live;
+
+  fish.front = live.sayFor ? 0.35 : 0;
+  [fish.tx, fish.ty] = fishSpot();
   for (const what of Object.keys(next)) next[what] -= dt;
 
-  if (live.thinks && next.star <= 0) {
+  if (thinks && next.star <= 0) {
     next.star = 0.7;
     fishBreath('star');
-  } else if (!live.thinks && next.puff <= 0) {
-    next.puff = some(4, 9);
-    fishBreath('bubble');
   }
 
-  if (next.roam > 0) return;
-  next.roam = some(5, 10);
-  fish.front = Math.random() < 0.3 ? 0.6 : 0;
-
-  fish.go(strip.left + some(60, Math.max(70, Math.min(180, strip.width - 150))), strip.top + strip.height / 2, {
-    face: Math.random() < 0.5 ? 1 : -1,
-  });
+  if (next.roam > 0 || thinks || fish.asleepTo) return;
+  live.moves++;
+  next.roam = fishRest();
+  live.spot = fishPlaces();
+  fishBreath('bubble');
 }
 
 // ---- its frames -----------------------------------------------------------------------------------------------------------
@@ -435,8 +531,8 @@ function fishFrame(now) {
   if (live.pen.lost) return fishStops(); // the browser took it back: the pixels again, a new one at the next wake
   const { fish } = live;
 
-  const calm =
-    ['talk', 'line'].includes(live.mode) && live.wake >= 1 && !live.thinks && Math.hypot(fish.vx, fish.vy) < 12;
+  const home = ['talk', 'line'].includes(live.mode);
+  const calm = (home || live.leg?.stays) && live.wake >= 1 && !live.thinks && Math.hypot(fish.vx, fish.vy) < 12;
 
   const dt = Math.min(0.1, Math.max(0, (now - live.at) / 1000));
 
@@ -449,10 +545,10 @@ function fishFrame(now) {
     return;
   }
 
-  // nobody there: it dozes off where it is, and nothing is drawn till you stir
-  if (!live.bits.length && now - live.stirred > (document.hasFocus() ? FISH_STILL_MS : 3000)) {
-    if (fish.lidTo < 0.5) fishFeels('sleepy');
-    if (fish.lid > 0.7) return;
+  // nobody there: it lies down and shuts its eyes, and nothing is drawn till you stir
+  if (home && !live.bits.length && now - live.stirred > (document.hasFocus() ? FISH_STILL_MS : 3000)) {
+    fish.asleepTo = 1;
+    if (fish.asleep > 0.98) return;
   }
 
   // to hover, thirty a second do: a frame asked for is a pass over the page, whatever is drawn in it
@@ -466,58 +562,54 @@ function fishMoves(dt, now) {
   const { fish, mode } = live;
   const low = mode === 'line' || mode === 'sink';
   const { clamp, damp, mix, smooth } = live.kit;
-  const was = fish.y;
+  const long = fish.len;
 
   live.wake = clamp(live.wake + (mode === 'sink' ? -dt / 0.5 : dt / 0.95), 0, 1);
-  live.deep = damp(live.deep, mode === 'swim' ? 1 : 0, 9, dt);
-  fish.len = mix(low ? 19 : 40, FISH_LEN * (low ? 0.86 : 1), smooth(0, 1, live.wake) ** 1.25);
+  live.deep = damp(live.deep, mode === 'swim' && !live.leg.clear ? 1 : 0, 9, dt);
+  if (mode !== 'dive') fish.len = mix(PIXEL_LEN, low ? LINE_LEN : FISH_LEN, smooth(0, 0.55, live.wake)); // it grows first, in its pixels…
+  if (low) fish.y -= (fish.len - long) * 0.24; // …from its foot up
   if (live.readsTill && now > live.readsTill) Object.assign(live, { look: null, readsTill: 0 });
-  fish.gaze = fish.path.length || mode === 'swim' ? null : live.look;
+  fish.gaze = live.leg ? live.leg.look : live.look;
   if (live.moodTill && now > live.moodTill) fishFeels(live.thinks ? 'curious' : 'calm');
   live.sayFor = Math.max(0, live.sayFor - dt);
   fish.say = live.sayFor ? 0.25 + 0.25 * Math.sin(now / 70) : 0;
   for (let left = dt; left > 0; left -= 1 / 30) fish.step(Math.min(left, 1 / 30)); // a late frame, in steps it can take
 
-  const edge = live.strip.top + 66;
-
-  if (mode === 'line' && was > edge && fish.y <= edge) fishDrops(7);
   if (mode === 'talk') fishRoams(dt);
   if (mode === 'swim') fishSwims(dt);
 
   for (const bit of live.bits) {
     bit.time += dt;
-    if (bit.vx === undefined) continue;
-    bit.vy += 520 * dt;
-    bit.x += bit.vx * dt;
-    bit.y += bit.vy * dt;
+    if ('gone' in bit) bit.gone += dt / 0.15;
   }
 
-  live.bits = live.bits.filter(bit => bit.time < bit.life);
+  live.bits = live.bits.filter(bit => bit.time < bit.life && !(bit.gone >= 1));
 }
 
 function fishPaint() {
   const { fish, pen, canvas, colors, deep, wake, strip, mode } = live;
   const { mix, smooth } = live.kit;
-  const middle = fish.x - Math.cos(fish.yaw) * fish.len * 0.28;
   const whole = fish.len * 1.37;
-  const cells = mix(26, Math.max(27, whole * 1.6), smooth(0.18, 0.95, wake) ** 2.2); // the bar's 26 pixels, ever finer
-  const left = middle - FISH_W / 2;
-  const top = fish.y - FISH_H / 2;
+  const cells = mix(26, Math.max(27, whole * 1.6), smooth(0.4, 1, wake) ** 1.8); // the bar's 26 pixels, and then ever finer
+  const sharp = value => Math.round(value * pen.dpr) / pen.dpr; // the canvas on the screen's own pixels, the fish between them
+  const left = sharp(fish.x - Math.cos(fish.yaw) * fish.len * FISH_BACK - FISH_W / 2);
+  const top = sharp(fish.y - FISH_H / 2);
 
   pen.draw(fish, {
-    cx: middle,
-    cy: fish.y,
+    cx: left + FISH_W / 2,
+    cy: top + FISH_H / 2,
     block: wake >= 1 ? 0 : Math.max(1 / pen.dpr, whole / cells),
-    pix: 1 - smooth(0.25, 0.75, wake),
+    pix: 1 - smooth(0.35, 0.75, wake),
     deep: deep * 0.9,
     dim: mix(0.62, colors.dark ? 0.44 : 0.36, deep),
     caustics: smooth(0.5, 1, wake),
     above: mode === 'talk' ? Math.max(0, strip.top - 9 - top) : 0, // its back may show over its water's edge
     below: mode === 'swim' ? 0 : Math.max(0, top + FISH_H - strip.top - strip.height),
+    bed: mode === 'talk' ? strip.left - left : null, // the bed's dots (fish-box.css: .fbtop::after), in front of it
     ...{ dark: colors.dark, ink: colors.ink, ink2: colors.ink2, water: colors.water },
   });
 
-  canvas.style.transform = `translate(${left.toFixed(2)}px, ${top.toFixed(2)}px)`;
+  canvas.style.transform = `translate(${left}px, ${top}px)`;
   canvas.style.mixBlendMode = deep > 0.45 ? (colors.dark ? 'lighten' : 'multiply') : 'normal'; // under the words
   fishPaintBits();
 }
@@ -539,18 +631,8 @@ function fishPaintBits() {
 
 /** @type {Record<string, (pencil: any, bit: any, part: number, colors: any) => void>} */
 const FISH_BITS = {
-  drop(pencil, bit, part, colors) {
-    pencil.globalAlpha = 0.42 * (1 - part);
-    pencil.fillStyle = colors.line;
-    pencil.fillRect(bit.x - bit.size, bit.y - bit.size, bit.size * 2, bit.size * 2);
-  },
-  pixel(pencil, bit, part, colors) {
-    pencil.globalAlpha = 1 - part;
-    pencil.fillStyle = bit.dark ? colors.ink2 : colors.ink;
-    pencil.fillRect(bit.x - bit.size, bit.y - bit.size, bit.size * 2, bit.size * 2);
-  },
   ring(pencil, bit, part, colors) {
-    const across = 14 + 62 * Math.sqrt(part);
+    const across = 12 + 30 * Math.sqrt(part); // short of the words
 
     pencil.globalAlpha = 0.34 * (1 - part) ** 1.5;
     pencil.strokeStyle = colors.line;
@@ -583,9 +665,9 @@ const FISH_BITS = {
     const reach = (rays === 0 ? 2.4 : rays === 4 ? 5.6 : 9) * pop;
 
     pencil.save();
-    pencil.translate(bit.x + bit.lean * part + Math.sin(bit.time * 4 + bit.size) * 2, bit.y - 30 * bit.time);
+    pencil.translate(bit.x + bit.lean * (0.15 + part), bit.y - 20 * part); // up and ahead of it, one after another, inside the water
     pencil.rotate(part * 0.5);
-    pencil.globalAlpha = Math.min(1, (1 - part) * 3.2);
+    pencil.globalAlpha = Math.min(1, (1 - part) * 3.2) * (1 - (bit.gone ?? 0));
     pencil.fillStyle = pencil.strokeStyle = colors.ink;
     pencil.lineCap = 'round';
     pencil.lineWidth = 2.6;

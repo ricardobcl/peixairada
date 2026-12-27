@@ -11,8 +11,10 @@ const TAU = Math.PI * 2;
 /** How many places the spine is given at, and how far they reach: from the nose, in lengths of the body, past the tail fin. */
 const KNOTS = 30;
 const REACH = 1.75;
-/** How far the eye that sees it is from the page, px. */
+/** How far the eye that sees it is from the page, px, and how far over it: its tail beats sideways, which from its flank is
+ *  only nearer and farther. */
 const EYE_FAR = 900;
+const FROM_ABOVE = 0.2;
 
 export const clamp = (value, low, high) => (value < low ? low : value > high ? high : value);
 export const mix = (from, to, part) => from + (to - from) * part;
@@ -66,7 +68,7 @@ const FLANK = curve(
   [0, 0.03, 0.075, 0.132, 0.186, 0.202, 0.176, 0.096, 0.04, 0.016],
 );
 
-const EYE = { along: 0.232, up: 0.086, radius: 0.07, out: 0.7 };
+const EYE = { along: 0.232, up: 0.088, radius: 0.078, out: 0.68 };
 
 /** A half wave over 0…1, its top moved by `lean`. */
 const hump = (part, lean) => Math.sin(Math.PI * part ** lean);
@@ -97,11 +99,13 @@ const MIDDLE_FINS = [
   { cells: [24, 9], flex: 0.16, at: ridgeFin(-1, 0.62, 0.84, 0.15, part => 0.03 + 0.1 * hump(part, 0.75) ** 0.8) },
 ];
 
-/** The fins in pairs, the pectorals and the pelvics: a fan off a root on the flank, how `broad`, opened over `angles`. */
-const PAIRED_FINS = [
-  { at: [0.45, -0.085, 0.95], broad: 0.12, angles: [0.3, -0.8], reach: part => 0.175 + 0.075 * hump(part, 0.8) },
-  { at: [0.47, -0.25, 0.35], broad: 0.05, angles: [-0.45, -1.1], reach: part => 0.1105 + 0.0595 * hump(part, 1) },
-];
+/** The pair it sculls with, the pectorals: a fan off a root on the flank, how `broad`, opened over `angles`. */
+const PECTORAL = {
+  at: [0.45, -0.085, 0.95],
+  broad: 0.075,
+  angles: [0.32, -0.78],
+  reach: part => 0.15 + 0.11 * hump(part, 0.62),
+};
 
 const KIND = { body: 0, middle: 1, paired: 2, eye: 3 };
 
@@ -132,7 +136,7 @@ function skinNormal(along, angle) {
 
 /**
  * The mesh. `place` is where a corner is along, over and beside the spine, and its KIND; `detail` four numbers the
- * shaders read by kind (see where each is made); `facing` its normal, but a paired fin's: which pair, and which side.
+ * shaders read by kind (see where each is made); `facing` its normal, but a paired fin's: which side.
  */
 function buildMesh() {
   const place = [];
@@ -192,21 +196,21 @@ function buildMesh() {
   });
 
   // detail: along the fin, out from its root, and how far back and up that corner is from the root
-  PAIRED_FINS.forEach(({ at, broad, angles, reach }, pair) => {
-    for (const side of [1, -1]) {
-      sheet(fins, 16, 8, (part, out) => {
-        const angle = mix(angles[0], angles[1], part);
-        const length = reach(part) * out;
-        const root = broad * (part - 0.5);
+  const { at, broad, angles, reach } = PECTORAL;
 
-        return {
-          place: [at[0] + root * 0.4, at[1] + root, side * FLANK(at[0]) * at[2], KIND.paired],
-          detail: [part, out, length * Math.cos(angle), length * Math.sin(angle)],
-          facing: [pair, side, 0],
-        };
-      });
-    }
-  });
+  for (const side of [1, -1]) {
+    sheet(fins, 16, 8, (part, out) => {
+      const angle = mix(angles[0], angles[1], part);
+      const length = reach(part) * out;
+      const root = broad * (0.5 - part); // its upper ray off the root's top, so the fan opens and never crosses itself
+
+      return {
+        place: [at[0] + root * 0.4, at[1] + root, side * FLANK(at[0]) * at[2], KIND.paired],
+        detail: [part, out, length * Math.cos(angle), length * Math.sin(angle)],
+        facing: [0, side, 0],
+      };
+    });
+  }
 
   return { corners: [place, detail, facing], solid, fins };
 }
@@ -223,8 +227,9 @@ const SHARED = `#version 300 es
 precision highp float;
 const int BODY = ${KIND.body}, MIDDLE = ${KIND.middle}, PAIRED = ${KIND.paired};
 const float EYE_FAR = ${EYE_FAR}.;
+const vec3 UP = vec3(0., ${Math.cos(FROM_ABOVE).toFixed(6)}, ${Math.sin(FROM_ABOVE).toFixed(6)}); // as seen from a little above
 const float GILL = .4; // where its gill is, along the body
-uniform float time, mouth, gill;`;
+uniform float time, mouth, gill, wide;`;
 
 const FISH_VERTEX = `${SHARED}
 layout(location = 0) in vec4 place;
@@ -235,7 +240,8 @@ uniform vec3 spineTo[${KNOTS}]; // which way it heads
 uniform vec2 halfView; // half the canvas, px
 uniform float middle, size, finUp, squash; // the canvas's middle, y down; the fish's length
 uniform vec2 wave; // the swimming wave: its phase, and how far it throws a fin
-uniform vec4 flap; // the pectorals' angles, left and right, the pelvics', and how hard they scull
+uniform vec3 flap; // the pectorals' angles, left and right, and how hard they scull
+uniform vec2 lift; // …and how high each pectoral's tip is held
 uniform vec3 gaze;
 out vec3 world, normal, pupil, upward, ahead;
 out vec4 detail;
@@ -248,7 +254,7 @@ void spine(float along, out vec3 at, out vec3 to, out vec3 up, out vec3 right) {
   vec4 here = mix(spineAt[before], spineAt[before + 1], part);
   at = here.xyz;
   to = normalize(mix(spineTo[before], spineTo[before + 1], part));
-  vec3 level = normalize(cross(to, vec3(0., 1., 0.))), over = cross(level, to);
+  vec3 level = normalize(cross(to, UP)), over = cross(level, to);
   right = level * cos(here.w) + over * sin(here.w);
   up = over * cos(here.w) - level * sin(here.w);
 }
@@ -274,24 +280,23 @@ void main() {
     // a sheet whose far edge trails behind its root, so the spine's own wave runs on through it
     spine(along, at, to, up, right);
     float loose = corner.y * corner.y * corner.w, beat = wave.x - along * 7.5 - corner.y * 1.6;
-    float sway = loose * (sin(beat) * wave.y + .14 * sin(time * 1.7 + corner.x * 5. + corner.y * 2.));
+    float sway = loose * (sin(beat) * wave.y + (.1 + .22 * flap.z) * sin(time * 2.1 + corner.x * 5. + corner.y * 2.));
     at += (up * spot.y * mix(1., finUp, corner.y) * (1. - squash * .4) + right * sway) * size;
     normal = normalize(right + to * .5 * loose * cos(beat) + up * .12 * sin(corner.x * 40.));
   } else if (kind == PAIRED) {
     side = facing.y;
     float lag = corner.y * corner.y;
-    float angle = facing.x < .5
-      ? (side > 0. ? flap.x : flap.y) + lag * .55 * sin(time * 5.2 + corner.x * 2.2 + side) * flap.w
-      : flap.z + lag * .1 * sin(time * 2.3 + corner.x * 2.);
+    float angle = (side > 0. ? flap.x : flap.y) + lag * .55 * sin(time * 5.2 + corner.x * 2.2 + side) * flap.z;
     spine(along, at, to, up, right);
     vec3 outward = right * side, back = outward * sin(angle) - to * cos(angle);
-    at += (up * (spot.y + corner.w) + right * spot.z + back * corner.z) * size;
+    float rise = (side > 0. ? lift.x : lift.y) * corner.y;
+    at += (up * (spot.y + corner.w + rise) + right * spot.z + back * corner.z) * size;
     normal = normalize(outward * cos(angle) + to * sin(angle));
   } else {
     side = corner.y;
     spine(along, at, to, up, right);
     normal = to * facing.x + up * facing.y + right * facing.z;
-    at += (up * spot.y * (1. - squash * .55) + right * spot.z + normal * corner.x) * size;
+    at += (up * spot.y * (1. - squash * .55) + right * spot.z + normal * corner.x * (1. + .13 * wide)) * size;
     upward = up;
     ahead = to;
     // the pupil goes after what it looks at, as far as an eye on that side can
@@ -308,11 +313,13 @@ in vec3 world, normal, pupil, upward, ahead;
 in vec4 detail;
 in float side;
 flat in int kind;
-uniform float dark, caustics, lid, joy, brow, wide;
+uniform float dark, caustics, lid, joy, brow, pix;
+uniform vec3 ink, ink2, water; // the bar's fish, its stripes and its eye
 out vec4 colour;
+float striped = 0., eyed = 0.; // what a spot is to the bar's fish, which has only those three
 
-const vec3 BACK = ${asLight('#a8431f')}, FLANK = ${asLight('#dc6c3c')}, BELLY = ${asLight('#fbd9b4')};
-const vec3 FIN = ${asLight('#c9552a')}, FIN_TIP = ${asLight('#ef9a68')};
+const vec3 BACK = ${asLight('#a8431f')}, FLANK = ${asLight('#dc6c3c')}, BELLY = ${asLight('#ffe6c4')};
+const vec3 FIN = ${asLight('#c9552a')}, FIN_TIP = ${asLight('#f7a066')};
 const vec3 STRIPE = ${asLight('#7a2f16')}, INK = ${asLight('#54200f')};
 const float TOON = .62; // how much of a drawing it is, the rest a real fish
 const float JAW = .085; // how far along its mouth reaches
@@ -350,20 +357,20 @@ float caustic(vec2 at, float now) {
 
 /** Lit as a drawing is: a shade, a tone and a light, with hard edges, and ink where it turns away. */
 vec3 drawn(vec3 base, vec3 facing, vec3 eye, float gloss, float ripple) {
-  vec3 sun = normalize(vec3(-.32, .86, .52));
+  vec3 sun = normalize(vec3(-.32, .72, .68));
   float towards = dot(facing, sun), soft = max(fwidth(towards), .012);
   float lit = smoothstep(.02 - soft, .10 + soft, towards), top = smoothstep(.62 - soft, .70 + soft, towards);
-  vec3 shade = base * mix(mix(vec3(.70, .52, .47), vec3(.52, .40, .42), dark), vec3(1.04), lit);
+  vec3 shade = base * mix(mix(vec3(.80, .60, .52), vec3(.66, .47, .45), dark), vec3(1.04), lit);
   shade *= 1. + top * vec3(.24, .20, .14);
   shade += base * base * smoothstep(.25, .75, -facing.y) * .22;
   shade *= 1. + ripple * lit * .45;
-  shade += smoothstep(.972 - soft, .982 + soft, max(0., dot(facing, normalize(sun + eye)))) * .42 * gloss;
+  shade += smoothstep(.986 - soft, .991 + soft, max(0., dot(facing, normalize(sun + eye)))) * vec3(.46, .38, .26) * gloss;
   return mix(shade, INK, smoothstep(.66, .92, 1. - max(0., dot(facing, eye))) * .45);
 }
 
 /** Lit as a wet thing is: sky and sun, light back up off the board, a shine, and a rim of the water's colour. */
 vec3 real(vec3 base, vec3 facing, vec3 eye, float gloss, float sheen, float ripple) {
-  vec3 sun = normalize(vec3(-.35, .86, .5)), tint = mix(vec3(1.), base * 2.2 + .2, .6);
+  vec3 sun = normalize(vec3(-.35, .72, .66)), tint = mix(vec3(1.), base * 2.2 + .2, .6);
   float direct = max(0., dot(facing, sun) * .62 + .38), shine = max(0., dot(facing, normalize(sun + eye)));
   vec3 sky = mix(vec3(.34, .33, .31), vec3(.66, .70, .70), facing.y * .5 + .5) * mix(1.05, .62, dark);
   vec3 shade = base * (sky * .55 + direct * direct * vec3(1.42, 1.32, 1.18) * (1. + ripple * 1.25));
@@ -387,7 +394,7 @@ vec3 body(vec3 facing, vec3 eye, float ripple) {
 
   // the scales, each lying over the one behind it; none where they would be finer than the pixels
   vec2 grid = vec2(along * 17., arc * 8.);
-  float shown = .5536 * smoothstep(GILL - .07, GILL + .10, along) * fall(.86, .99, along);
+  float shown = .34 * smoothstep(GILL - .07, GILL + .10, along) * fall(.86, .99, along);
   shown *= fall(.3, .85, max(fwidth(grid.x), fwidth(grid.y)));
   float edge = 0., tilt = 0., own = 0.;
   for (int back = 2; back >= 0; back--) {
@@ -403,8 +410,6 @@ vec3 body(vec3 facing, vec3 eye, float ripple) {
   }
   skin *= 1. + shown * ((own - .5) * .18 - edge * .34 + .08);
   skin += shown * .03 * smoothstep(.1, .55, 1. - edge) * smoothstep(0., .5, own) * BELLY;
-  skin *= .962 + .076 * clouds(vec2(along * 26., arc * 14.));
-  skin = mix(skin, BACK, .1064 * smoothstep(.55, .75, clouds(vec2(along * 5. + 2., arc * 3.))) * (1. - arc));
   vec3 uneven = vec3(hash(vec2(own, 1.7)), hash(vec2(own, 4.1)), hash(vec2(own, 9.3))) - .5;
   facing = normalize(facing + shown * uneven * .34);
   float sheen = .3 * (1. + shown * (tilt * .5 + .35 - edge * .6));
@@ -412,23 +417,23 @@ vec3 body(vec3 facing, vec3 eye, float ripple) {
   // the pixel fish's three stripes
   float bars = 0.;
   for (float bar = 0.; bar < 3.; bar++) {
-    float thick = (.027 - bar * .004) * fall(.05, .62 - bar * .03, abs(level + .22));
-    bars = max(bars, fall(thick - .004, thick + .008, abs(along - GILL - .165 - bar * .135 - .045 * bulge)));
+    float thick = (.027 - bar * .004) * (1. + .5 * pix) * fall(.05, .62 - bar * .03, abs(level + .22));
+    bars = max(bars, fall(thick - .004, thick + .008, abs(along - GILL - .165 - bar * .135 - .045 * bulge)) * smoothstep(.002, .012, thick));
   }
-  skin = mix(skin, STRIPE, bars * .52);
+  skin = mix(skin, STRIPE, bars * .78);
+  striped = bars;
 
   // the gill's cover, lifting as it breathes, and the one stroke that draws it
   float past = along - (GILL + .001 + .045 * bulge - .02 * level), cover = fall(.55, .95, abs(level));
   skin *= 1. - cover * (.22 + .5 * gill) * exp(-pow(max(0., past) / (.010 + .012 * gill), 1.2)) * step(0., past);
   skin *= 1. + cover * .16 * exp(-pow(max(0., -past) / .02, 1.5)) * step(past, 0.);
-  float cheek = fall(0., .012, abs(along - .165 - .02 * bulge)) * smoothstep(.1, .5, arc) * fall(.7, .95, arc);
   float beyond = max(0., abs(level + .02) - .50) * .30, blur = fwidth(past) + .002;
   float stroke = fall(.0185 - blur, .0185 + blur, length(vec2(past + .006, beyond)));
-  skin = mix(skin * (1. - .16 * cheek), STRIPE * .75, stroke * TOON);
+  skin = mix(skin, STRIPE * .75, stroke * TOON);
 
   // the mouth: a line from the lip up to its corner, open as it breathes and speaks
-  float corner = .5392 + .17 * max(0., -brow), low = clamp((1. - arc) / (1. - corner), 0., 1.);
-  float jaw = JAW * (.42 + .58 * low * low), gape = mouth * JAW * .60 * sqrt(max(0., 1. - low * low));
+  float corner = .5392 + .17 * max(0., -brow) - .05 * joy, low = clamp((1. - arc) / (1. - corner), 0., 1.);
+  float jaw = JAW * (1. + .3 * joy) * (.42 + .58 * low * low), gape = mouth * JAW * .60 * sqrt(max(0., 1. - low * low));
   float line = .005744 * (.45 + .55 * low), soft = fwidth(along) * .75 + .001;
   float lip = fall(line - soft, line + soft, max(jaw - along, along - jaw - gape));
   skin = mix(skin, mix(vec3(.09, .012, .01), INK * .8, TOON), lip * smoothstep(corner - .035, corner + .01, arc) * .9);
@@ -445,18 +450,21 @@ vec3 eyeball(vec3 facing, vec3 eye) {
   float iris = dot(facing, normalize(mix(axis, normalize(pupil), .8))), soft = fwidth(iris) + .004;
   float edge = .7 - .16 * wide;
   vec3 ball = mix(vec3(.93, .90, .84), vec3(.022, .014, .012), smoothstep(edge - soft, edge + soft, iris));
+  eyed = smoothstep(edge - soft, edge + soft, iris);
   ball = mix(ball, INK, fall(.30 - soft, .30 + soft, dot(facing, axis))) * (.86 + .14 * smoothstep(-.3, .5, facing.y));
   ball += pow(max(0., dot(facing, normalize(normalize(vec3(-.35, .8, .62)) + eye))), 160.) * 2.6;
   ball += pow(max(0., dot(facing, normalize(normalize(vec3(.6, -.3, .7)) + eye))), 60.) * .22;
 
   // the lid comes down over it, tipped by the brow; glad, it is shut in an arc
-  float across = dot(facing, normalize(ahead)), height = dot(facing, normalize(upward)) + brow * across;
-  float thin = fwidth(height) + .01, hem = mix(1.25, -.22, lid), glad = smoothstep(.35, .6, joy);
-  float smile = fall(.15 - thin, .15 + thin, abs(height - .34 + 1.15 * across * across)) * step(abs(across), .74);
-  float lash = fall(.13 - thin, .13 + thin, abs(height - hem)) * step(.10, lid) * (1. - glad);
+  vec3 drawnAt = normalize(axis + eye * 1.6), fore = normalize(ahead - drawnAt * dot(ahead, drawnAt));
+  float across = dot(facing, fore), height = dot(facing, normalize(cross(fore, drawnAt)) * -side) + brow * across;
+  float thin = fwidth(height) + .01, glad = smoothstep(.35, .6, joy);
+  float hem = mix(1.25, -.3, lid) - .5 * lid * (1. - across * across);
+  float smile = fall(.2 - thin, .2 + thin, abs(height - .42 + 1.2 * across * across)) * step(abs(across), .84);
+  float lash = fall(.17 - thin, .17 + thin, abs(height - hem)) * step(.10, lid) * (1. - glad);
   vec3 skin = light(mix(FLANK * 1.06, BACK, .08), facing, eye, .1, .1, 0.);
-  ball = mix(ball, skin, max(smoothstep(hem - thin, hem + thin, height), glad));
-  return mix(ball, INK, max(lash, smile * glad) * .9);
+  ball = mix(ball, skin, max(max(smoothstep(hem - thin, hem + thin, height), glad), smoothstep(.88, .98, lid)));
+  return mix(ball, INK * .7, max(lash, smile * glad) * .95);
 }
 
 /** A fin: rays that fork on their way out, thinner between them. */
@@ -468,12 +476,12 @@ vec4 fin(vec3 facing, vec3 eye, float ripple) {
   float ribs = mix(smoothstep(.55, .95, one), smoothstep(.5, .95, two), smoothstep(.45, .75, far));
   ribs *= fall(.35, .9, fwidth(ray)) * .783;
   float hem = 1. - .38 * (.035 * (1. - one) + .02 * hash(vec2(floor(ray), float(which))));
-  vec3 skin = mix(mix(FIN, FIN_TIP, smoothstep(.2, 1., far)), STRIPE, smoothstep(.86, .97, far) * .35);
-  skin *= mix(1.08, .74, ribs);
+  vec3 skin = mix(mix(FIN, FIN_TIP, smoothstep(.1, .9, far)), STRIPE, smoothstep(.84, .95, far) * (kind == PAIRED ? .75 : .5 - .35 * dark));
+  skin *= mix(mix(1.08, .74, ribs), mix(.86, 1.3, ribs), dark);
   if (dot(facing, eye) < 0.) facing = -facing;
   float through = .5 + .5 * abs(dot(facing, normalize(vec3(-.35, .86, .5))));
-  vec3 shade = light(skin, facing, eye, .25, .12, ripple * .8) + skin * through * .32;
-  float solid = mix(mix(.97, .5, smoothstep(0., .95, far)) + ribs * .3, .97, TOON * .8);
+  vec3 shade = light(skin, facing, eye, .25, .12, ripple * .8) + skin * through * mix(.32, .42, dark);
+  float solid = mix(mix(.97, .5, smoothstep(0., .95, far)) + ribs * .3, .97, mix(TOON * .8, .9, dark));
   return vec4(shade, clamp(solid * (kind == PAIRED ? .86 : 1.), 0., .98) * fall(hem - .03, hem, far));
 }
 
@@ -485,7 +493,8 @@ void main() {
     : vec4(eyeball(facing, eye), 1.);
   if (seen.a < .01) discard;
   vec3 shade = max(seen.rgb, 0.);
-  colour = vec4(pow(shade / (1. + .18 * shade), vec3(1. / 2.2)) * seen.a, seen.a);
+  shade = pow(shade / (1. + .18 * shade), vec3(1. / 2.2));
+  colour = vec4(mix(shade, mix(mix(ink, ink2, striped), water, eyed), pix) * seen.a, seen.a);
 }`;
 
 /** One triangle over the whole canvas. */
@@ -502,11 +511,22 @@ in vec2 at;
 uniform sampler2D fish;
 uniform vec2 canvas;
 uniform float block, pix, time, dim, deep;
-uniform vec3 ink, ink2, water;
+uniform vec3 water, bed; // where its water's bed begins, from the canvas's lower left, and how wide a dot is (0: none)
 out vec4 colour;
+
+/** The rows of dots its water ends in stand in front of it: fewer the higher, none over the fifth. */
+bool bedded(vec2 spot) {
+  if (bed.z == 0.) return false;
+  vec2 dots = floor((spot - bed.xy) / bed.z);
+  float row = dots.y, column = mod(dots.x, 8.);
+  return row < 1. || row == 1. && mod(column, 2.) == 0. || row == 2. && mod(column, 2.) == 1.
+    || row == 3. && mod(column, 4.) == 1. || row == 5. && column == 3.;
+}
 
 void main() {
   vec2 from = at * canvas;
+  colour = vec4(0.);
+  if (bedded(from)) return;
   from.x += deep * 3.2 * sin(from.y * .09 + time * 4.);
   if (block > 1.05) {
     vec2 middle = (floor(from / block) + .5) * block;
@@ -514,10 +534,9 @@ void main() {
     for (int spot = 0; spot < 9; spot++)
       mean += texture(fish, (middle + vec2(spot / 3 - 1, spot % 3 - 1) * block * .3) / canvas);
     mean /= 9.;
-    vec3 own = mean.rgb / max(mean.a, .001);
-    float grey = dot(own, vec3(.3, .59, .11));
-    vec3 bar = grey < .13 ? water : grey < .36 ? ink2 : ink; // the bar's fish has three colours: its eye is the water's
-    colour = mix(mean, vec4(mix(own, bar, pix), 1.) * step(.42, mean.a), smoothstep(1.05, 2.4, block));
+    vec4 heart = texture(fish, middle / canvas); // a block of the bar's own is one colour whole, never a mean
+    vec3 own = mix(mean.rgb / max(mean.a, .001), heart.rgb / max(heart.a, .001), pix * step(.9, heart.a));
+    colour = mix(mean, vec4(own, 1.) * step(.42, mean.a), max(pix, smoothstep(1.05, 2.4, block)));
   } else colour = texture(fish, from / canvas);
   colour.rgb = mix(colour.rgb, water * colour.a, deep * dim);
   colour *= 1. - deep * dim * .55;
@@ -698,7 +717,8 @@ export class Renderer {
    * While it wakes: `block`, how wide its blocks are, px (0: none), and `pix`, how much of the bar's colours they have
    * (1: only those). Under something: `deep`, how much of it is (0…1), and `dim`, how far that takes it to the water.
    * `ink`, `ink2` and `water` are the bar's fish, its stripes and what is behind it, each #rrggbb. `caustics` (0…1):
-   * the ripples' light on it. `above` and `below`: so many px at the canvas's top and foot are left empty.
+   * the ripples' light on it. `above` and `below`: so many px at the canvas's top and foot are left empty; `bed`: where
+   * the bed of its water begins, px off the canvas's left, whose dots stand in front of it over what is left empty.
    */
   draw(
     fish,
@@ -713,6 +733,7 @@ export class Renderer {
       caustics = 1,
       above = 0,
       below = 0,
+      bed = null,
       ink = '#b4532d',
       ink2 = '#6c321b',
       water = '#f1f0ec',
@@ -722,6 +743,8 @@ export class Renderer {
     const { gl, spineAt, spineTo } = this;
     const { width, height } = this.canvas;
     const { t: time, mouth, gill, finUp, squash, lid, joy, brow, wide } = fish;
+
+    const inks = { ink: channels(ink), ink2: channels(ink2), water: channels(water) };
 
     fish.spine(spineAt, spineTo);
     for (let knot = 0; knot < KNOTS; knot++) spineAt[knot * 4] -= cx;
@@ -734,9 +757,12 @@ export class Renderer {
     this.use(this.body, {
       ...{ time, mouth, gill, finUp, squash, lid, joy, brow, wide, caustics, middle: cy, size: fish.len },
       dark: dark ? 1 : 0,
+      ...inks,
+      pix,
       halfView: [this.width / 2, this.height / 2],
       wave: [fish.phase, 0.55 * fish.amp + 0.1],
-      flap: [fish.flapL, fish.flapR, fish.pelvic, fish.scull],
+      flap: [fish.flapL, fish.flapR, fish.scull],
+      lift: [fish.liftL, fish.liftR],
       gaze: [fish.gx - cx, -fish.gy, fish.gz],
     });
 
@@ -761,7 +787,8 @@ export class Renderer {
 
     this.use(this.last, {
       ...{ pix, deep, dim, time, block: block * this.dpr, canvas: [width, height] },
-      ...{ ink: channels(ink), ink2: channels(ink2), water: channels(water) },
+      water: inks.water,
+      bed: bed === null ? [0, 0, 0] : [bed * this.dpr, below * this.dpr, 2 * this.dpr],
     });
 
     // the canvas is empty at each frame's start, so what the scissors keep out stays so
@@ -787,6 +814,9 @@ export class Renderer {
 
 /** How fast it swims when nothing hurries it, px a second. */
 const CRUISE = 230;
+/** How steep it swims at most, and how long it gathers itself before it sets off, its eyes there already. */
+const STEEPEST = 1.25;
+const GATHERS = 0.15;
 /** Which way it faces at rest: along the page, turned this much towards you. */
 const TOWARDS_YOU = 0.32;
 /** Its head's turns are kept this many times a second, for as long as its tail is behind them. */
@@ -824,17 +854,25 @@ export class Fish {
     // how it swims: a few beats, then a glide
     this.t = Math.random() * 100;
     this.beating = false;
-    this.beatFor = 0;
-    this.burst = 0;
     this.phase = 0;
     this.amp = 0.25;
+    this.there = false; // at its place, held there by its fins
+    this.gather = 0; // for how long still it draws itself together, about to go
+    this.bend = this.bendV = 0; // its whole body curved, over 0 its nose and its tail towards you
 
     // its fins, its gills, its mouth
     this.flapL = this.flapR = 0.6;
-    this.pelvic = 0.35;
+    this.liftL = this.liftR = 0;
+    this.oar = 0; // where the pectorals are in their stroke
+    this.brake = 0; // 1: they are held out to stop it
     this.scull = this.finUp = 1;
     this.effort = this.breath = this.gill = this.mouth = 0;
+    // how far off its place it is as it hovers, across, down and bent, and where that drifts to
+    this.drift = [0, 0, 0];
+    this.driftTo = [0, 0, 0];
+    this.driftIn = 0;
     this.say = 0; // how far its mouth is held open: more than its breath while it speaks
+    this.asleep = this.asleepTo = 0; // 1: eyes shut, fins folded, hardly a beat; where it lies is up to who draws it
 
     // its face: what it shows, and what it was told to
     this.lid = 0; // 0 open … 1 shut
@@ -864,6 +902,12 @@ export class Fish {
     this.ty = toY;
     this.hurry = hurry;
     this.faceTo = face;
+    this.there = false;
+
+    // at rest, and somewhere to go: it draws itself together first
+    if (Math.hypot(this.vx, this.vy) < 40 && Math.hypot(toX - this.x, toY - this.y) > this.len * 0.6) {
+      this.gather = GATHERS;
+    }
   }
 
   /** The same, as a fish gets there: a steep way is swum in a bend, which stays `within` those two x. */
@@ -893,10 +937,17 @@ export class Fish {
     const across = this.tx - this.x;
     const down = this.ty - this.y;
     const away = Math.hypot(across, down);
-    const near = !this.path.length && away < this.len * 0.35;
+    const close = Math.max(this.len * 0.35, Math.hypot(this.vx, this.vy) * 0.1);
 
-    this.turn(dt, near, across, down);
+    // once there it is there, though it comes in a little too far: its fins put that right, it does not turn for it
+    this.there = !this.path.length && away < (this.there ? this.len : close);
+    const near = this.there;
+
+    this.asleep = damp(this.asleep, this.asleepTo, this.asleepTo ? 1.6 : 6, dt);
+    this.gather = Math.max(0, this.gather - dt);
+    if (!this.gather) this.turn(dt, near, across, down);
     this.advance(dt, near, across, down, away);
+    this.curl(dt, near, across);
     this.breathe(dt);
     this.express(dt);
     this.look(dt, near || !away ? 0 : across / away, near || !away ? 0 : down / away);
@@ -905,7 +956,8 @@ export class Fish {
 
   /** Head first to where it goes; there, the way it was asked to face. A turn comes round towards you. */
   turn(dt, near, across, down) {
-    if (!near && Math.abs(across) > 6) this.face = across < 0 ? -1 : 1;
+    // it turns round for what is behind it, not for what is over it
+    if (!near && Math.abs(across) > Math.max(6, Math.abs(down) * 0.25)) this.face = across < 0 ? -1 : 1;
     else if (near && this.faceTo) this.face = this.faceTo;
 
     const side = this.face < 0 ? Math.PI - TOWARDS_YOU : TOWARDS_YOU;
@@ -915,59 +967,94 @@ export class Fish {
     this.yawV = clamp(this.yawV, -9, 9);
     this.yaw += this.yawV * dt;
 
-    const climb = near ? 0 : clamp(Math.atan2(-down, Math.max(Math.abs(across), this.len * 0.5)), -0.95, 0.95);
+    // its nose at where it is off to, and once it is on its way along the way it goes, so that it never slides
+    const going = smooth(0.8, 2.6, Math.hypot(this.vx, this.vy) / this.len);
+    const ahead = mix(Math.max(Math.abs(across), this.len * 0.25), Math.abs(this.vx), going);
+    const rest = 0.1 * this.brake - 0.07 * this.asleep;
+    const climb = near ? rest : clamp(Math.atan2(mix(-down, -this.vy, going), ahead), -STEEPEST, STEEPEST);
 
-    this.pitch = damp(this.pitch, climb + 0.035 * Math.sin(this.t * 0.9), near ? 3 : 5, dt);
-    this.roll = damp(this.roll, clamp(-this.yawV * 0.05, -0.4, 0.4), 6, dt);
+    this.pitch = damp(this.pitch, climb + 0.02 * Math.sin(this.t * 0.9), near ? 5 : 9, dt);
+    this.roll = damp(this.roll, clamp(-this.yawV * 0.05, -0.4, 0.4) + 0.1 * this.asleep, 6, dt);
   }
 
+  /** Its tail drives it the way it points, in beats and glides; the last of the way its pectorals stop it. */
   advance(dt, near, across, down, away) {
     const { hurry, len } = this;
-    const fast = hurry > 0.3; // no gliding then
+    const awake = 1 - 0.8 * this.asleep;
+    const speed = Math.hypot(this.vx, this.vy);
+    const cruise = CRUISE * (1 + 0.9 * hurry);
 
-    this.beatFor -= dt;
+    // as fast as it can still stop from, but not for a bend on the way
+    const stops = len * 1.5 * (1 + 0.6 * hurry);
+    const top = this.path.length ? cruise : cruise * Math.sqrt(Math.min(1, away / stops));
 
-    if (this.beatFor <= 0) {
-      this.beating = !this.beating || fast;
-      this.beatFor = 0.35 + Math.random() * (this.beating ? 0.5 : 0.7);
+    // some beats, till it goes faster than it needs to; then it glides, straight, till it has slowed down
+    if (near || this.gather) this.beating = false;
+    else if (this.beating ? speed > top * 1.08 : speed < top * (hurry > 0.3 ? 0.92 : 0.72)) {
+      this.beating = !this.beating;
     }
 
-    const thrust = near ? 0 : this.beating || fast || away > 260 ? 1 : 0.25;
+    const headX = Math.cos(this.yaw) * Math.cos(this.pitch);
+    const headY = -Math.sin(this.pitch);
+    const straight = away ? clamp(0.15 + (headX * across + headY * down) / away, 0.1, 1) : 0; // little while it still turns
+    const pace = away ? ((this.beating ? top * 1.3 : top * 0.6) * straight) / away : 0;
 
-    this.burst = damp(this.burst, thrust, thrust > this.burst ? 9 : 3, dt);
+    const [goalX, goalY] = near
+      ? [(across + this.drift[0] * awake) * 3.2, (down + this.drift[1] * awake) * 3.2]
+      : this.gather
+        ? [-headX * len * 0.45, -headY * len * 0.45] // back a little, on its fins
+        : [across * pace, down * pace];
 
-    // it slows down as it gets there, but not at a bend on the way, and goes little while it is still turning
-    const cruise = clamp(this.path.length ? 1e3 : away * (1 + hurry), 0, CRUISE * (1 + 1.3 * hurry));
-    const turned = near ? 1 : clamp(0.25 + 0.75 * Math.cos(this.yaw) * this.face, 0.12, 1);
-    const pace = away ? (cruise * (0.55 + 0.45 * this.burst) * turned) / away : 0;
-    const speed = Math.hypot(this.vx, this.vy);
+    const rate = near ? 5.5 : this.gather ? 8 : this.beating ? 4 + 1.5 * Math.min(1, hurry) : speed > top ? 7 : 1.3;
 
-    this.vx = damp(this.vx, across * pace, near ? 4 : 3.2, dt);
-    this.vy = damp(this.vy, down * pace, near ? 4 : 3.2, dt);
+    this.vx = damp(this.vx, goalX, rate, dt);
+    this.vy = damp(this.vy, goalY, rate, dt);
     this.x += this.vx * dt;
-    this.y += this.vy * dt + Math.sin(this.t * 1.15) * 0.035 * len * dt;
+    this.y += this.vy * dt;
 
-    // its tail beats as fast as it goes
-    const turning = Math.abs(this.yawV) * 0.12;
-    const swing = near ? 0.2 + Math.min(0.5, turning) : 0.35 + 0.65 * this.burst + hurry * 0.25;
+    // wide and slow enough to be seen; none as it glides, but for a turn
+    const turning = Math.abs(this.yawV) * 0.1;
+    const idle = near ? 0.16 * awake : 0.05;
+    const swing = this.beating ? 1 + 0.3 * Math.min(1, hurry) : idle + Math.min(0.4, turning);
+    const lengths = speed / len; // a second
 
-    this.amp = damp(this.amp, swing, 6, dt);
-    this.phase += TAU * (0.85 + (speed / len) * 1.15 + hurry * 1.4 + turning) * dt;
+    this.amp = damp(this.amp, swing, this.beating ? 11 : 5, dt);
+    this.phase += TAU * (this.beating ? 1.6 + 3.9 * (1 - Math.exp(-lengths / 4)) : 0.7 * awake + turning) * dt;
 
-    // stretched as it shoots off, squashed as it stops
+    // stretched as it shoots off, squashed as it gathers itself and as it stops
     const push = (speed - (this.speed ?? speed)) / dt / len;
+    const pressed = this.gather ? -0.14 : clamp(push * 0.012, -0.14, 0.12);
 
     this.speed = speed;
-    this.squashV += ((clamp(push * 0.022, -0.2, 0.2) - this.squash) * 190 - this.squashV * 15) * dt;
+    this.squashV += ((pressed - this.squash) * 190 - this.squashV * 15) * dt;
     this.squash = clamp(this.squash + this.squashV * dt, -0.22, 0.22);
+    // it glides in with its pectorals held out
+    const stopping = !this.beating && !this.gather && !this.path.length && away < stops;
+
+    this.brake = damp(this.brake, stopping ? smooth(0.25, 1.1, lengths) : 0, 9, dt);
   }
 
-  /** Faster after an effort; and the fins that hold it still, folded back at speed. */
+  /** Its whole body, bent as it gathers itself, whips past straight as it goes; at rest it is never quite straight. */
+  curl(dt, near, across) {
+    const about = this.gather && across * this.face < 0; // it will turn round: its nose starts that way
+    const goal = this.gather ? (about ? 0.75 : 0.5) * -this.face : near ? this.drift[2] * (1 - this.asleep) : 0;
+
+    this.bendV += ((goal - this.bend) * (near ? 14 : 260) - this.bendV * (near ? 6 : 16)) * dt;
+    this.bend += this.bendV * dt;
+
+    this.drift = this.drift.map((value, at) => damp(value, this.driftTo[at], 1.1, dt));
+    this.driftIn -= dt;
+    if (this.driftIn > 0) return;
+    this.driftIn = 0.7 + Math.random() * 2.2;
+    this.driftTo = [0.06 * this.len, 0.05 * this.len, 0.4].map(most => (Math.random() - 0.5) * most);
+  }
+
+  /** Faster after an effort; and the fins that hold it still, folded back at speed and asleep, held out to stop it. */
   breathe(dt) {
     const lengths = this.speed / this.len; // a second
 
     this.effort = damp(this.effort, clamp(lengths / 2 + this.hurry, 0, 1), this.effort < lengths / 2 ? 1.5 : 0.25, dt);
-    this.breath += TAU * (0.75 + this.effort * 1.1) * dt;
+    this.breath += TAU * (0.75 - 0.4 * this.asleep + this.effort * 1.1) * dt;
 
     const drawn = 0.5 + 0.5 * Math.sin(this.breath);
     const sip = 0.42 * (0.5 + 0.5 * Math.sin(this.breath + 1.2)) ** 2;
@@ -975,14 +1062,25 @@ export class Fish {
     this.gill = damp(this.gill, drawn ** 1.6 * (0.6 + 0.4 * this.effort), 14, dt);
     this.mouth = damp(this.mouth, Math.max(this.say, sip), 14, dt);
 
-    const fold = smooth(0.8, 2.2, lengths);
-    const beat = this.t * TAU * 1.05;
+    // an oar's stroke: quick back, slow forward and higher; harder the farther it is off its place
+    const fold = Math.max(smooth(0.8, 2.2, lengths) * (1 - this.brake), this.asleep);
+    const off = Math.hypot(this.tx + this.driftTo[0] - this.x, this.ty + this.driftTo[1] - this.y) / this.len;
 
+    this.oar += TAU * (0.8 + 1.1 * clamp(off * 12, 0, 1)) * (1 - 0.8 * this.brake) * dt;
     this.scull = damp(this.scull, 1 - 0.65 * fold, 4, dt);
-    this.flapL = mix(0.62 + 0.42 * Math.sin(beat) + 0.12 * Math.sin(beat * 0.37), 0.16, fold);
-    this.flapR = mix(0.62 + 0.42 * Math.sin(beat + 2.4) + 0.12 * Math.sin(beat * 0.41), 0.16, fold);
-    this.pelvic = 0.3 + 0.1 * Math.sin(this.t * 1.7) * (1 - fold);
-    this.finUp = damp(this.finUp, 1 - 0.35 * fold, 4, dt);
+
+    for (const [flap, lift, late] of /** @type {['flapL' | 'flapR', 'liftL' | 'liftR', number][]} */ ([
+      ['flapL', 'liftL', 0],
+      ['flapR', 'liftR', 2.2 + 0.9 * Math.sin(this.t * 0.31)],
+    ])) {
+      const at = this.oar + late;
+      const rows = 0.95 + 0.62 * Math.sin(at + 0.5 * Math.sin(at));
+
+      this[flap] = damp(this[flap], mix(mix(rows, 0.16, fold), 1.5, this.brake), 20, dt);
+      this[lift] = damp(this[lift], 0.07 * Math.cos(at) * (1 - fold) * (1 - this.brake) + 0.05 * this.brake, 20, dt);
+    }
+
+    this.finUp = damp(this.finUp, 1 - 0.35 * fold + 0.1 * this.brake, 6, dt);
   }
 
   /** Its face, towards what it was told to show, with a blink now and then. */
@@ -998,7 +1096,7 @@ export class Fish {
     const blink = this.blinkT < 0.2 ? Math.sin((Math.PI * this.blinkT) / 0.2) : 0;
 
     this.lidHeld = damp(this.lidHeld, this.lidTo, 9, dt);
-    this.lid = Math.max(this.lidHeld, blink);
+    this.lid = Math.max(this.lidHeld, blink, smooth(0.45, 0.7, this.asleep)); // shut in a moment: half a lid looks cross
     this.joy = damp(this.joy, this.joyTo, 10, dt);
     this.brow = damp(this.brow, this.browTo, 9, dt);
     this.wide = damp(this.wide, this.wideTo, 8, dt);
@@ -1054,12 +1152,22 @@ export class Fish {
       const [yaw, pitch, roll] = this.past(0.03 + lag);
       const swing = 0.07 + 0.42 * clamp(along - 0.1, 0, 0.95) ** 1.4 + 0.1 * Math.max(0, along - 1);
       const wave = Math.sin(this.phase - (along < 1 ? along * 5.6 : 5.6 + (along - 1) * 2.6));
-      const heading = yaw + this.amp * swing * wave;
+      const heading = yaw + this.amp * swing * wave + this.bend * (along - PIVOT);
 
       headings[knot * 3] = Math.cos(heading) * Math.cos(pitch);
       headings[knot * 3 + 1] = Math.sin(pitch);
       headings[knot * 3 + 2] = Math.sin(heading) * Math.cos(pitch);
       places[knot * 4 + 3] = roll;
+    }
+
+    // seen from a little above: what is nearer is lower
+    const [sine, cosine] = [Math.sin(FROM_ABOVE), Math.cos(FROM_ABOVE)];
+
+    for (let knot = 0; knot < KNOTS; knot++) {
+      const [up, near] = [headings[knot * 3 + 1], headings[knot * 3 + 2]];
+
+      headings[knot * 3 + 1] = up * cosine - near * sine;
+      headings[knot * 3 + 2] = up * sine + near * cosine;
     }
 
     places.set([this.x, -this.y, 0], pivot * 4);

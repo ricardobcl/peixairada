@@ -76,9 +76,32 @@
 #sbSwim.fup .swimmer {
   visibility: hidden;
 }
+/* the bed of its water, in the bar's own pixels: it comes up from behind these dots and lies on them (body.js: `bed`) */
+#fishBox .fbtop {
+  position: relative;
+}
+#fishBox .fbtop::after {
+  --near: color-mix(in srgb, var(--watch) 24%, transparent);
+  --far: color-mix(in srgb, var(--watch) 15%, transparent);
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  background:
+    linear-gradient(var(--near) 0 100%) 0 100% / 2px 2px repeat-x,
+    linear-gradient(90deg, var(--near) 2px, transparent 0) 0 calc(100% - 2px) / 4px 2px repeat-x,
+    linear-gradient(90deg, var(--far) 2px, transparent 0) 2px calc(100% - 4px) / 4px 2px repeat-x,
+    linear-gradient(90deg, var(--far) 2px, transparent 0) 2px calc(100% - 6px) / 8px 2px repeat-x;
+  pointer-events: none;
+}
+/* the card it is about, in its water's teal: terracotta and red are a question's */
 #slist > .card.fishlit {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: 1.5px solid color-mix(in srgb, var(--watch) 62%, transparent);
+  outline-offset: -1.5px;
+  background-image: linear-gradient(0deg, color-mix(in srgb, var(--watch) 8%, transparent) 0 100%);
+}
+#slist > .card.asking.fishlit {
+  outline-offset: -4px; /* inside its red line, which stays */
 }
 #sbar button.fishseg {
   gap: 0;

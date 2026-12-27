@@ -1,6 +1,8 @@
 // The bar's fish alive (public/lazy/fish.js). Its body is numbers alone, so it is swum here by the clock's own steps: it
-// gets where it is told, it never loses a number on the way, and it comes to rest. Its picture is drawn once in headless
-// Chrome, from the board's page under its policy: the shaders compile, a fish is on the canvas, and its context is given back.
+// gets where it is told, it never loses a number on the way, and it comes to rest; it turns round for what is behind it
+// alone; asleep its eyes are shut and it hardly stirs. Its picture is drawn once in headless Chrome, from the board's page
+// under its policy: the shaders compile, a fish is on the canvas with the water's bed in front of it, and its context is
+// given back.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -61,6 +63,57 @@ for (const fps of [60, 20]) {
   });
 }
 
+/** `seconds` of it, sixty steps each, and what `read` says of every one. */
+const steps = (fish, seconds, read) =>
+  Array.from({ length: seconds * 60 }, () => {
+    fish.step(1 / 60);
+    return read(fish);
+  });
+
+test('it turns round for what is behind it, and not to come a little back', () => {
+  const fish = new Fish({ len: 68, x: 100, y: 100 });
+
+  fish.go(100, 100, { face: 1 });
+  steps(fish, 4, () => 0);
+  fish.go(88, 100, { face: 1 }); // its place shifts a little
+  const faced = steps(fish, 5, ({ yaw }) => Math.cos(yaw));
+
+  assert.ok(Math.min(...faced) > 0.8, `it kept its side: ${Math.min(...faced).toFixed(2)}`);
+  assert.ok(Math.abs(fish.x - 88) < 5, `and went there: ${fish.x.toFixed(1)}`);
+
+  fish.go(-300, 100, { face: 1 });
+  assert.ok(Math.min(...steps(fish, 8, ({ yaw }) => Math.cos(yaw))) < -0.8, 'far off, it heads there');
+  assert.ok(Math.cos(fish.yaw) > 0.8, 'and faces you with its words again');
+});
+
+test('asleep its eyes are shut and it hardly stirs; stirred, it is up at once', () => {
+  const fish = new Fish({ len: 68, x: 100, y: 100 });
+
+  fish.go(100, 100, { face: 1 });
+  steps(fish, 4, () => 0);
+  const awake = fish.phase;
+
+  steps(fish, 4, () => 0);
+  const beat = fish.phase - awake;
+
+  fish.asleepTo = 1;
+  steps(fish, 4, () => 0);
+  const slept = fish.phase;
+
+  assert.ok(
+    steps(fish, 4, ({ lid }) => lid).every(lid => lid > 0.99),
+    'its eyes stay shut',
+  );
+
+  assert.ok(fish.phase - slept < beat / 2, 'its tail slower');
+  assert.ok(Math.hypot(fish.x - 100, fish.y - 100) < 5, 'where it was');
+
+  fish.asleepTo = 0;
+  fish.blinkIn = 9;
+  steps(fish, 1, () => 0);
+  assert.ok(fish.lid < 0.2, `its eyes open: ${fish.lid.toFixed(2)}`);
+});
+
 test(
   'it is drawn from the board’s own page, and gives its context back',
   { timeout: 60_000, skip: !existsSync(CHROME) && `no Chrome at ${CHROME}` },
@@ -87,6 +140,8 @@ test(
         fish.step(1 / 60);
         renderer.draw(fish);
         const said = { size: [canvas.width, canvas.height], body: pixel(200, 140), corner: pixel(2, 2), error: renderer.gl.getError(), lost: renderer.lost };
+        renderer.draw(fish, { bed: 0, below: 60 }); // the water ends 60 px over the canvas's foot, at its middle: the bed is in front
+        const bed = { row: [200, 201].map(across => pixel(across, 121)[3]), above: pixel(200, 145)[3] };
         renderer.free();
         renderer.draw(fish);
         renderer.size(100, 70, 2);
@@ -97,13 +152,14 @@ test(
         const taken = new Renderer(document.createElement('canvas'));
         taken.gl.getExtension('WEBGL_lose_context').loseContext();
         await new Promise(resolve => setTimeout(resolve, 200));
-        return { ...said, freed: renderer.lost && renderer.gl.isContextLost(), why, taken: taken.lost };
+        return { ...said, bed, freed: renderer.lost && renderer.gl.isContextLost(), why, taken: taken.lost };
       })()`);
 
       assert.deepEqual(seen.size, [400, 280]);
       assert.equal(seen.body[3], 255, 'the fish is in the middle');
       assert.ok(seen.body[0] > seen.body[2] + 40, `and it is orange: ${seen.body}`);
       assert.deepEqual(seen.corner, [0, 0, 0, 0], 'over nothing');
+      assert.deepEqual(seen.bed, { row: [0, 0], above: 255 }, 'behind the dots of the bed, and whole over them');
       assert.equal(seen.error, 0);
       assert.equal(seen.lost, false);
       assert.equal(seen.freed, true, 'free() gives the context back');

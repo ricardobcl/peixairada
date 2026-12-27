@@ -581,8 +581,8 @@ you were writing stays.
   its switch in Settings, ends it.
 - **Back after ten minutes away**, its line says what landed, what asks you and who waits, and the box has each a press
   away. This has a switch of its own.
-- When there is nothing to say it is the bar's pixel fish again. Awake it is drawn on the GPU, stops when nobody is
-  there, and stands still under macOS's *Reduce motion*.
+- When there is nothing to say it is the bar's pixel fish again. Awake it is drawn on the GPU; with nobody there
+  it lies down on its water's bed, shuts its eyes and is drawn no more, and it stands still under macOS's *Reduce motion*.
 
 It knows the board, not what was said in your chats: for that it points you to the chat. Each question is one
 `claude -p` with no tools: roughly 7,000 tokens of your plan on a board of 40 chats (an estimate from the size of what is
