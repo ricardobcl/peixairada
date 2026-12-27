@@ -261,7 +261,12 @@ test(
 );
 
 test('the setup’s auto', () => {
-  assert.deepEqual(autoOf({}).looks, { on: true, only: '', words: 'check again', perDay: 40 });
+  assert.deepEqual(
+    autoOf({}).looks,
+    { on: false, only: '', words: 'check again', perDay: 40 },
+    'off at first: it spends the plan',
+  );
+
   assert.equal(cleanAuto({ looks: { only: 'some' } }).auto.looks.only, '', 'every chat, or the pinned ones');
 
   assert.deepEqual(cleanAuto({ looks: { on: false, words: ' check\nagain ' } }, true).auto, {
@@ -329,7 +334,7 @@ async function board({
   env = {},
   prs = { 'acme/widgets#12': reviewed() },
   prompt = `review ${PR}`,
-  auto = null,
+  auto = /** @type {Record<string, any>} */ ({}),
   wait = null, // what the state file has of its wait
 } = {}) {
   const dir = tmpDir('peix-waits-');
@@ -365,7 +370,7 @@ async function board({
     srv.api(path, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
   await put('api/loops/rules', { quiet: null, usageLine: null });
-  if (auto) await put('api/auto', auto);
+  await put('api/auto', { ...auto, looks: { on: true, ...auto.looks } });
 
   const summary = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
   const until = (what, test) => waitFor(async () => (one => test(one) && one)(await summary()), { what });

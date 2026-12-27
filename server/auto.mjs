@@ -1,6 +1,6 @@
 // What the board does by itself, without a loop of yours to write (2026-12-23): the setup's `auto`, shaped here — no
 // state, no I/O. Each part is one habit: `looks`, a chat that waits on somebody looks again when its PR moves
-// (waits.mjs); `pickup`, a reply the Mac's sleep or a lost connection cut off goes on (pickup.mjs); `early`, a PR asked of you is read before you open it (prs/early.mjs); `paste`, the words a
+// (waits.mjs), off until you turn it on (each look is a turn of your plan's); `pickup`, a reply the Mac's sleep or a lost connection cut off goes on (pickup.mjs); `early`, a PR asked of you is read before you open it (prs/early.mjs); `paste`, the words a
 // link pasted on the list goes with (paste.mjs); `always`, your standing yeses
 // (loops/outbox.mjs). A key never set is the default, worked out when asked (autoOf).
 import { EFFORTS } from './loops/goals/kinds.mjs';
@@ -10,7 +10,7 @@ const WORDS_MAX = 400;
 export const LOOKS_ID = 'looks';
 export const KEEPS_ID = 'keeps'; // the looks of the chats that keep going (keep/keeps.mjs) // its runs' loop id (loops/store.mjs), so the limits every loop obeys hold it too
 export const LOOKS_LINE = 95; // …but the usage line: a look is one short turn, and Friday's PRs move too
-export const DEFAULT_LOOKS = { on: true, only: '', words: 'check again', perDay: 40 };
+export const DEFAULT_LOOKS = { on: false, only: '', words: 'check again', perDay: 40 };
 
 export const PICKUP_ID = 'pickup'; // its runs' loop id
 export const DEFAULT_PICKUP = { on: true };

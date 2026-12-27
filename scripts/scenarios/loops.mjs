@@ -54,7 +54,7 @@ export default async function (ctx) {
 
   assert.deepEqual(
     out.place.ids,
-    ['looks', 'pickup', 'early', 'morning-catch'],
+    ['pickup', 'looks', 'early', 'morning-catch'],
     'two of the board’s that nobody wanted stand behind ＋',
   );
 
@@ -67,8 +67,8 @@ export default async function (ctx) {
 
   assert.equal(await ctx.evaluate(`document.activeElement?.id`), 'lppage');
   await ctx.shot('keys');
-  assert.equal(await arrow('ArrowDown'), 'looks');
   assert.equal(await arrow('ArrowDown'), 'pickup');
+  assert.equal(await arrow('ArrowDown'), 'looks');
   await ctx.evaluate(`${sel('#lppage')}.focus()`);
   assert.equal(await arrow('ArrowUp'), 'morning-catch');
 

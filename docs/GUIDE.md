@@ -668,8 +668,10 @@ it covers that alone.
 ### A chat that waits looks again by itself
 
 When a turn ends and what is left is somebody else's — a review, a push, CI —, the chat's foot says on whom it waits.
-Once the PR moves, the board types *check again* into the chat, as you would, and says under it what moved. A chat that
-holds several PRs is one wait: one look, told which moved.
+With the switch there on, the board types *check again* into the chat once the PR moves, as you would, and says under it
+what moved. It is **off at first**: each look is a turn of Claude's, on your plan, and starts the chat's Claude again
+where it has ended. **Settings › Loops** › *Looks again by itself* turns it on for every chat. A chat that holds several
+PRs is one wait: one look, told which moved.
 
 - **Nothing new stays quiet.** The card keeps its place and says *looked 14:10, nothing new*: no alert, no bold title,
   a tick stands. Anything to decide is a reply like any other.
@@ -680,7 +682,7 @@ holds several PRs is one wait: one look, told which moved.
   week's plan, where loops stop at your own line. 8 a day at most for one chat and 40 over all.
 - **When it cannot**, the foot says why and the PR calls you as before: the chat runs in VS Code or another terminal, a
   draft of yours is in its prompt, its folder is gone.
-- A turn that ended before this version, or over two weeks ago, looks at nothing until you switch it on there.
+- Turned on for every chat, a turn that ended over two weeks ago looks at nothing until you switch it on there.
 
 ## The rail, the list's bar and the properties
 

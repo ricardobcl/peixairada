@@ -56,7 +56,7 @@ test(
           loops: null, // never named: the recipes' (2026-12-14)
           loopRules: { paused: false, usageLine: 85, quiet: { from: '22:00', to: '08:00' }, perDay: 20 },
           auto: {
-            looks: { on: true, only: '', words: 'check again', perDay: 40 },
+            looks: { on: false, only: '', words: 'check again', perDay: 40 },
             pickup: { on: true },
             early: { on: false, since: '', effort: 'xhigh', perDay: 10 },
             paste: { pr: 'review', slack: 'check, and draft a reply' },
@@ -118,7 +118,7 @@ test(
           loops: null,
           loopRules: { paused: false, usageLine: 85, quiet: { from: '22:00', to: '08:00' }, perDay: 20 },
           auto: {
-            looks: { on: true, only: '', words: 'check again', perDay: 40 },
+            looks: { on: false, only: '', words: 'check again', perDay: 40 },
             pickup: { on: true },
             early: { on: false, since: '', effort: 'xhigh', perDay: 10 },
             paste: { pr: 'review', slack: 'check, and draft a reply' },

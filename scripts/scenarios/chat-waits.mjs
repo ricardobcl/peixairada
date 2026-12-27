@@ -73,6 +73,12 @@ export default async function (ctx) {
     body: JSON.stringify({ quiet: null, usageLine: null }),
   });
 
+  await ctx.server.api('api/auto', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ looks: { on: true } }), // off at first
+  });
+
   await ctx.openChat(two.id);
 
   appendFileSync(
