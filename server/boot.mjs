@@ -51,6 +51,7 @@ import { findTasks, pruneTasks, sweepTasks } from './tasks.mjs';
 import { dropUntracked, initTokenStore, scanTokens, tallyTokens, tokensTouched } from './tokens.mjs';
 import { holderSend } from './terminals/holder.mjs';
 import { sweepDrawers } from './terminals/idle.mjs';
+import { refreshMod } from './slack/inchat.mjs';
 import { adoptHolders } from './terminals/spawn.mjs';
 import { terms, TERMS_DIR } from './terminals/terms.mjs';
 import { tailFile } from './transcript/read.mjs';
@@ -201,6 +202,7 @@ export async function main() {
   setTimeout(startFind, 2000); // the words of every chat (2026-12-21), on a thread of its own
   pollUsage(); // the plan's windows, polled whether or not a page is open, for the panel's graph (2026-11-29)
   await adoptHolders(); // before the registry: a drawer's own process is what makes a chat's live process "mine"
+  refreshMod(); // the plugin their claudes run, as this server has it (2026-12-27)
   adoptRounds(); // the loops' rounds still at work (2026-12-14): known for the board's own before the registry names their claudes
   loadRegistry();
   sweepHeads(Date.now(), true); // the checkouts' branches as they stand, judged in silence: a move from before the restart is no news

@@ -263,9 +263,10 @@ const draftProps = session =>
 // press away. Only the last, and for a day: one you sent from Slack itself is still a draft to the board.
 const DRAFT_LINE_MS = 86_400_000;
 
-/** The draft the line has, or null. */
+/** The draft the line has, or null: none where its claude draws the draft in the chat itself (the server's
+ *  slack/inchat.mjs). */
 function draftLined(session) {
-  if (!session?.terminal || !slackOn()) return null;
+  if (!session?.terminal || session.terminal.inChat || !slackOn()) return null;
   const draft = (session.slackDrafts || []).filter(known => !known.own).at(-1);
 
   return draft &&

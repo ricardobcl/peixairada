@@ -29,6 +29,7 @@ import { privateDir } from '../key.mjs';
 import { ptyHelper } from '../pty.mjs';
 import { pidAlive } from '../registry.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
+import { expectMod, modArgs } from '../slack/inchat.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import { envs, indexing, saveState, sessions } from '../state.mjs';
 import { connectHolder, endedByHello, holderSend } from './holder.mjs';
@@ -449,6 +450,12 @@ async function startTerm({
 
   const said = args.map(arg => (arg === '' ? "''" : arg)).join(' '); // the log's: the prompt is yours, and not the log's to keep
 
+  // Slack in the chat itself (2026-12-27): the plugin its claude draws it with. A session attached to runs elsewhere, and a
+  // launcher starts its claude its own way: the line under the drawer is theirs
+  const mod = !editor && !task && !shell && !attach ? await modArgs(bin) : [];
+
+  args.push(...mod);
+
   // the words alone (2026-11-06): a handoff quotes Claude's replies and PR titles, and a control character in them is
   // nobody's to send — a carriage return, an escape — so only tabs and newlines stay
   if (prompt && !editor && !task && !shell) {
@@ -492,6 +499,7 @@ async function startTerm({
     ...(fork && { fork }),
     ...(attach && { attach, claudePid }),
     ...(disclaim && { disclaim }),
+    ...(mod.length && { mod: true }),
     startedAt: new Date().toISOString(),
   };
 
@@ -505,7 +513,7 @@ async function startTerm({
 
     child = spawn(process.execPath, [HOLDER, TERMS_DIR, id], {
       cwd,
-      env: drawerEnv(),
+      env: { ...drawerEnv(), PEIXAIRADA_DRAWER: id },
       detached: true,
       stdio: ['ignore', log, log],
     });
@@ -576,6 +584,7 @@ async function startTerm({
   }
 
   terms.set(id, term);
+  expectMod(term);
 
   console.log(
     `[peixairada] terminal ${id}: ${editor || (run ? `a run, “${run.title}”` : shell ? basename(LOGIN_SHELL) : task ? `task ${task}` : `claude${said ? ` ${said}` : ''}${args.includes('--') ? ' -- <a prompt of yours>' : ''}`)} in ${cwd} (pid ${term.pid}, holder ${term.holderPid}, ${term.engine})`,
@@ -626,6 +635,7 @@ const drawerFrom = meta => ({
   cols: meta.cols,
   rows: meta.rows,
   resume: !!meta.resume,
+  mod: !!meta.mod,
   startedAt: meta.startedAt,
   pid: meta.pid,
   holderPid: meta.holderPid,
@@ -671,6 +681,7 @@ async function adoptHolder(file, tries = 0) {
     }
 
     terms.set(id, term);
+    expectMod(term);
     noteEnv(term.sessionId, term.task); // a launcher's drawer from before the record existed, or from before a restart
 
     if (term.exited !== null) {

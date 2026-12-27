@@ -4,6 +4,7 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { oneLink, openInSlack } from '../slack/app.mjs';
 import { catchUp, lookSaid, RANGES } from '../slack/catchup.mjs';
 import { draftWords, putAway } from '../slack/drafts.mjs';
+import { chatNews, openBeside } from '../slack/inchat.mjs';
 import { dropLast, lastSaid, writeLast } from '../slack/lastword.mjs';
 import { sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
@@ -12,6 +13,14 @@ import { sessions } from '../state.mjs';
 
 export async function slackRoutes(req, res, url, path) {
   if (!path.startsWith('/api/slack')) return NEXT;
+
+  // the plugin of a drawer's claude (slack/inchat.mjs): its chat's news, held till there is some, that Slack is off too
+  if (req.method === 'GET' && path === '/api/slack/chat') {
+    const heard = chatNews(url.searchParams.get('term') || '', url.searchParams.get('seen') || '', res);
+
+    return heard || json(res, 404, { error: 'no drawer of the board has that name' });
+  }
+
   if (!slackOn()) return json(res, 409, { error: 'Slack is off — Settings › Slack' });
 
   if (req.method === 'GET' && path === '/api/slack/thread') {
@@ -43,6 +52,15 @@ export async function slackRoutes(req, res, url, path) {
     const text = session && draftWords(session, url.searchParams.get('draft') || '');
 
     return text ? json(res, 200, { text }) : json(res, 404, { error: 'that draft is not in this chat' });
+  }
+
+  // Open in Slack, pressed in the chat itself
+  if (req.method === 'POST' && path === '/api/slack/beside') {
+    const body = await jsonBody(req);
+
+    return openBeside(String(body.term || ''), String(body.url || ''))
+      ? json(res, 200, { ok: true })
+      : json(res, 400, { error: 'not a Slack link of a chat in a drawer' });
   }
 
   if (req.method === 'POST' && path === '/api/slack/away') {

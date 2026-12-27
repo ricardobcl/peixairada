@@ -1,0 +1,419 @@
+// Slack in the chat itself (2026-12-27): the plugin the board gives a drawer's claude — when, and from where —, its
+// chat's news and Open in Slack, over the board's routes (server/slack/inchat.mjs); and the plugin
+// (lib/claude-mod), with a stand-in for what Claude Code hands it. On the real one: scripts/scenarios/slack-inchat-real.mjs.
+import './env.mjs';
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { askBoard } from '../lib/claude-mod/hooks/board.mjs';
+import { isLong, whenWords } from '../lib/claude-mod/hooks/draw.mjs';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { threadSaid, tsOf } from '../scripts/fakes/slackwords.mjs';
+import { makeFixture, toolLines } from '../scripts/fixture.mjs';
+
+const place = { id: 'C0PAYMENTS1', kind: 'channel', name: 'payments' };
+const at = minutes => new Date(Date.UTC(2026, 11, 23, 10, minutes));
+const url = `https://acme.slack.com/archives/${place.id}/p${tsOf(at(0)).replace('.', '')}`;
+const DRAFT = 'mcp__claude_ai_Slack__slack_send_message_draft';
+const READ = 'mcp__claude_ai_Slack__slack_read_thread';
+
+const took = JSON.stringify({
+  channel_link: `https://acme.slack.com/archives/${place.id}`,
+  channel_info: { channel_id: place.id, name: place.name, is_dm: false },
+});
+
+/** A board with one chat about a Slack thread, its claude the fake one of `version`. */
+async function board({ version = '2.1.358', slack = {} } = {}) {
+  const dir = tmpDir('peix-inchat-');
+
+  const {
+    chats: [chat],
+  } = makeFixture(dir, [{ cwd: process.cwd(), title: 'Refunds', prompt: `check ${url}`, reply: 'On it.' }]);
+
+  const srv = await startTestServer({ claudeDir: dir, fake: true, env: { FAKE_VERSION: `${version} (Claude Code)` } });
+
+  await srv.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ slack }),
+  });
+
+  return { srv, chat };
+}
+
+/** Its drawer, and what its claude was started with. */
+async function drawer(srv, chat) {
+  const answer = await srv.post(`api/sessions/${chat.id}/terminal`, { cols: 100, rows: 30 });
+
+  assert.ok([200, 201].includes(answer.status), JSON.stringify(answer.body));
+  return waitFor(() => srv.holders().find(holder => holder.sessionId === chat.id) || null, { what: 'its drawer' });
+}
+
+const terminalOf = async (srv, chat) =>
+  (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id)?.terminal;
+
+test('only a claude new enough for it, with Slack on, is given the plugin', { timeout: 30_000 }, async () => {
+  for (const { given, setup } of [
+    { given: false, setup: { version: '2.1.357' } },
+    { given: false, setup: { slack: null } },
+    { given: true, setup: { version: '2.2.0' } },
+  ]) {
+    const { srv, chat } = await board(setup);
+
+    try {
+      const { args } = await drawer(srv, chat);
+
+      assert.deepEqual(args.slice(0, 2), ['--resume', chat.id]);
+      assert.equal(args.includes('--plugin-dir'), given, JSON.stringify(setup));
+      if (!given) assert.equal((await terminalOf(srv, chat)).inChat, false);
+    } finally {
+      await srv.stop();
+    }
+  }
+});
+
+test('the plugin runs from a copy beside the state file, its board’s address and key file by it', async () => {
+  const { srv, chat } = await board();
+
+  try {
+    const { args } = await drawer(srv, chat);
+    const dir = args[args.indexOf('--plugin-dir') + 1];
+    const told = JSON.parse(readFileSync(join(dirname(dir), 'board.json'), 'utf8'));
+
+    assert.equal(dirname(dirname(dir)), srv.dir);
+    assert.equal(statSync(dirname(dir)).mode & 0o777, 0o700);
+
+    for (const file of ['.claude-plugin/plugin.json', 'hooks/hooks.json', 'hooks/register.mjs', 'hooks/read.mjs']) {
+      assert.equal(
+        readFileSync(join(dir, file), 'utf8'),
+        readFileSync(new URL(`../lib/claude-mod/${file}`, import.meta.url), 'utf8'),
+        file,
+      );
+    }
+
+    assert.equal(told.url, srv.url);
+    assert.ok(existsSync(told.keyFile));
+
+    assert.equal(
+      JSON.stringify(told).includes(readFileSync(told.keyFile, 'utf8').trim()),
+      false,
+      'where the key is, not the key',
+    );
+
+    // the server started again brings the copy to its own code: a chat that runs follows it
+    writeFileSync(join(dir, 'hooks', 'draw.mjs'), '// an older one');
+    writeFileSync(join(dir, 'hooks', 'gone.mjs'), '// one no longer there');
+    await srv.restart();
+    await waitFor(() => !existsSync(join(dir, 'hooks', 'gone.mjs')), { what: 'the copy brought up' });
+    assert.match(readFileSync(join(dir, 'hooks', 'draw.mjs'), 'utf8'), /export function threadCard/);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('the chat’s news: held till there is some, and one asker a chat', async () => {
+  const { srv, chat } = await board();
+
+  try {
+    const { id } = await drawer(srv, chat);
+    const ask = seen => srv.api(`api/slack/chat?term=${id}&seen=${seen}`);
+
+    assert.equal((await srv.api('api/slack/chat?term=t0-none')).status, 404);
+    assert.equal((await fetch(`${srv.url}api/slack/chat?term=${id}`)).status, 401, 'no key, no news');
+
+    const { body: first } = await ask('');
+
+    assert.deepEqual([first.on, first.ws, first.drafts], [true, 'acme', []]);
+    assert.equal((await terminalOf(srv, chat)).inChat, true);
+
+    // a draft of its claude's
+    const next = ask(first.seen);
+
+    appendFileSync(
+      chat.file,
+      `${toolLines({
+        id: chat.id,
+        cwd: process.cwd(),
+        name: DRAFT,
+        input: { channel_id: place.id, message: 'fixed' },
+        result: took,
+      })
+        .map(line => JSON.stringify(line))
+        .join('\n')}\n`,
+    );
+
+    const { body: second } = await next;
+
+    assert.notEqual(second.seen, first.seen);
+
+    assert.deepEqual(
+      second.drafts.map(({ kind, name, sent }) => [kind, name, !!sent]),
+      [['channel', 'payments', false]],
+    );
+
+    assert.equal(JSON.stringify(second).includes('fixed'), false, 'the words are the chat’s own already');
+
+    // the plugin loaded anew: the ask of before is told to stop
+    const old = ask(second.seen);
+
+    await waitFor(async () => (await terminalOf(srv, chat)).inChat, { what: 'its ask' });
+    const fresh = ask(second.seen);
+
+    assert.equal((await old).status, 410);
+
+    // Slack switched off is news too
+    await srv.api('api/config', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ slack: null }),
+    });
+
+    assert.deepEqual([(await fresh).body.on, (await fresh).body.drafts], [false, []]);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('Open in Slack, pressed in the chat, is the page’s to do: a Slack link of a drawer’s chat alone', async () => {
+  const { srv, chat } = await board();
+
+  try {
+    const { id } = await drawer(srv, chat);
+
+    assert.equal((await srv.post('api/slack/beside', { term: id, url })).status, 200);
+    assert.equal((await srv.post('api/slack/beside', { term: id, url: 'https://acme.example/x' })).status, 400);
+    assert.equal((await srv.post('api/slack/beside', { term: 't0-none', url })).status, 400);
+  } finally {
+    await srv.stop();
+  }
+});
+
+// ---- the plugin, with a stand-in for Claude Code ----
+
+const KEY = 'ab'.repeat(32);
+
+/** What a plugin is handed, `answer()` the board's; and what it asked. */
+function engine({ answer = () => ({}), proves = KEY, messages = [], term = '' } = {}) {
+  const asked = [];
+  const toasts = [];
+  const clock = { now: 1_000_000 };
+
+  const $ = {
+    plugin: { root: '/state/claude-mod/peixairada' },
+    fs: {
+      read: async file =>
+        file.endsWith('board.json') ? '{"url":"http://127.0.0.1:1/","keyFile":"/state/key"}' : `${KEY}\n`,
+    },
+    env: { get: async () => term },
+    session: { id: async () => 'chat-1', messages: async () => messages },
+    clock: { now: async () => clock.now, after: (ms, fn) => void (ms ? null : queueMicrotask(fn)) },
+    tool: { list: async () => [{ name: READ }], call: async () => ({ deny: 'no such thread' }) },
+    http: {
+      fetch: async (where, how = /** @type {any} */ ({})) => {
+        const { method = 'GET', headers = {}, body } = how;
+        const path = where.replace('http://127.0.0.1:1/', '');
+
+        if (path === 'api/alive') {
+          const proof = createHmac('sha256', proves).update(`peix-alive:${headers['x-peix-nonce']}`).digest('hex');
+
+          return { ok: true, status: 200, headers: { 'x-peix-proof': proof }, text: '{}' };
+        }
+
+        asked.push({ path, method, key: headers['x-peix-key'], body: body && JSON.parse(body) });
+        const said = await answer();
+
+        return { ok: !said.status, status: said.status || 200, headers: {}, text: JSON.stringify(said) };
+      },
+    },
+    ui: {
+      resolve: () => ({ Box: 'Box', Text: 'Text', Button: 'Button' }),
+      invalidate: () => {},
+      toast: text => toasts.push(text),
+      copy: async () => ({ isCopied: true }),
+    },
+  };
+
+  return { $, asked, toasts, clock };
+}
+
+globalThis.h = (kind, props, ...children) => ({ kind, props: props || {}, children: children.flat() });
+
+const textOf = node =>
+  node && typeof node === 'object'
+    ? node.children.map(textOf).join('')
+    : node === false || node == null
+      ? ''
+      : String(node);
+
+const buttons = node =>
+  node && typeof node === 'object'
+    ? [...(node.kind === 'Button' ? [node] : []), ...node.children.flatMap(buttons)]
+    : [];
+
+let loads = 0;
+
+/** The plugin loaded anew, as Claude Code loads it: its hooks by component. */
+async function load() {
+  const { register } = await import(`../lib/claude-mod/hooks/register.mjs?${++loads}`);
+  const hooks = {};
+
+  register((event, matcher, hook) => {
+    hooks[matcher?.component || event] = hook || matcher;
+  });
+
+  return hooks;
+}
+
+const call = (id, tool, input, output) => ({ tool_use_id: id, tool, input, output: [{ type: 'text', text: output }] });
+
+const threadCall = (id, messages) =>
+  call(id, READ, { channel_id: place.id, message_ts: tsOf(messages[0].at) }, threadSaid(messages, { place }));
+
+const draftCall = (id, message) => call(id, DRAFT, { channel_id: place.id, message }, took);
+
+const said = count =>
+  Array.from({ length: count }, (_, index) => ({ who: 'Ana Prado', at: at(index), text: `word ${index}` }));
+
+const own = { kind: 'own', props: {}, children: ['Called claude_ai_Slack'] };
+
+const draw = (hooks, $, calls, props = {}) =>
+  hooks.ToolGroup($, { props: { calls, isCallsOnly: true, ...props } }, async () => own);
+
+test('the board gets the key once it proved it has it, and nobody else does', async () => {
+  const wrong = engine({ proves: 'cd'.repeat(32) });
+
+  await assert.rejects(askBoard(wrong.$, 'GET', 'api/slack/chat'), /the board does not answer/);
+  assert.deepEqual(wrong.asked, []);
+
+  const right = engine({ answer: () => ({ status: 409, error: 'Slack is off' }) });
+
+  await assert.rejects(askBoard(right.$, 'POST', 'api/slack/send', { draft: 'd1' }), {
+    message: 'Slack is off',
+    status: 409,
+  });
+
+  assert.deepEqual(right.asked, [{ path: 'api/slack/send', method: 'POST', key: KEY, body: { draft: 'd1' } }]);
+});
+
+test('a thread is a card in the place of its call, folded when long; another call keeps its row', async () => {
+  const hooks = await load();
+  const { $ } = engine();
+  const short = await draw(hooks, $, [threadCall('a', said(3))]);
+
+  assert.match(textOf(short), /Slack thread · #payments · 3 messages.*word 0.*word 1.*word 2/);
+  assert.doesNotMatch(textOf(short), /Called/);
+
+  const calls = [threadCall('b', said(9))];
+  const long = await draw(hooks, $, calls);
+
+  assert.match(textOf(long), /word 0.*6 more.*word 7.*word 8/);
+  assert.doesNotMatch(textOf(long), /word 3/);
+
+  buttons(long)
+    .find(button => textOf(button) === '6 more')
+    .props.onPress();
+
+  assert.match(textOf(await draw(hooks, $, calls)), /word 3.*Fold/);
+
+  assert.match(textOf(await draw(hooks, $, calls, { isCallsOnly: false })), /^Called/, 'a group with more in it');
+  assert.equal(await draw(hooks, $, calls, { isExpanded: true }), own, 'ctrl+o shows Claude Code’s own');
+  assert.equal(await draw(hooks, $, [call('c', READ, {}, 'thread_not_found')]), own, 'an error’s words are no thread');
+  assert.equal(await draw(hooks, $, [{ ...threadCall('d', said(2)), isRunning: true }]), own);
+});
+
+test('three threads in one go are a line each; the thread read again has one card, the last', async () => {
+  const hooks = await load();
+  const { $ } = engine();
+
+  const other = (id, minute) =>
+    threadCall(id, [
+      { who: 'Rui Mota', at: at(minute), text: `thread ${minute}` },
+      ...said(1).map(one => ({ ...one, at: at(59) })),
+    ]);
+
+  const three = await draw(hooks, $, [other('a', 20), other('b', 30), other('c', 40)]);
+
+  assert.equal(buttons(three).filter(button => textOf(button) === 'Show').length, 3);
+
+  await draw(hooks, $, [other('d', 20)]);
+  assert.equal(await draw(hooks, $, [other('a', 20)]), own, 'the read of before');
+});
+
+test('a draft sends its own words through the board, at the second press and not in the same breath', async () => {
+  const hooks = await load();
+  let answer = {};
+  const { $, asked, clock } = engine({ answer: () => answer });
+  const calls = [draftCall('d1', 'fixed\ntry again')];
+
+  const press = async label =>
+    buttons(await draw(hooks, $, calls))
+      .find(button => textOf(button) === label)
+      .props.onPress();
+
+  assert.match(textOf(await draw(hooks, $, calls)), /Slack draft · #paymentsfixed\ntry againSend…Copy/);
+  await press('Copy');
+  assert.match(textOf(await draw(hooks, $, calls)), /Copied/);
+
+  await press('Send…');
+  assert.match(textOf(await draw(hooks, $, calls)), /It goes to #payments as you/);
+  await press('Send it now');
+  assert.deepEqual(asked, [], 'a double-click on Send… is not a yes');
+
+  clock.now += 1000;
+  answer = { status: 502, error: 'Not sent: no connector here' };
+  await press('Send it now');
+
+  assert.deepEqual(asked.at(-1), {
+    path: 'api/slack/send',
+    method: 'POST',
+    key: KEY,
+    body: { chat: 'chat-1', draft: 'd1', text: 'fixed\ntry again' },
+  });
+
+  assert.match(textOf(await draw(hooks, $, calls)), /Not sent: no connector here/);
+
+  // no word from the board: it may have gone, and the next press says it is another
+  $.http.fetch = async () => Promise.reject(new Error('gone'));
+  await press('Send…');
+  clock.now += 1000;
+  await press('Send it now');
+  assert.match(textOf(await draw(hooks, $, calls)), /may have gone.*Look in Slack before you send it again/s);
+  await press('Send…');
+  assert.ok(buttons(await draw(hooks, $, calls)).some(button => textOf(button) === 'Send it again'));
+  assert.equal(asked.length, 1);
+
+  // the same place drafted again: the words written over have no card
+  await draw(hooks, $, [draftCall('d2', 'better words')]);
+  assert.equal(await draw(hooks, $, calls), own);
+});
+
+test('who a draft names is said by the name the chat read, and sent as it was written', async () => {
+  const hooks = await load();
+  const { $, asked, clock } = engine();
+
+  await draw(hooks, $, [threadCall('a', [{ who: 'Ana Prado', id: 'U0ANA00001', at: at(0), text: 'and now?' }])]);
+  const calls = [draftCall('d1', '<@U0ANA00001> fixed, <@U0RUI00002> too')];
+
+  const press = async label =>
+    buttons(await draw(hooks, $, calls))
+      .find(button => textOf(button) === label)
+      .props.onPress();
+
+  assert.match(textOf(await draw(hooks, $, calls)), /@Ana Prado fixed, <@U0RUI00002> too/);
+  await press('Send…');
+  clock.now += 1000;
+  await press('Send it now');
+  assert.equal(asked.at(-1).body.text, '<@U0ANA00001> fixed, <@U0RUI00002> too');
+});
+
+test('the words folded, and the times, as they are drawn', () => {
+  const now = new Date(2026, 11, 23, 18, 0);
+
+  assert.equal(whenWords(new Date(2026, 11, 23, 9, 5).toISOString(), now), '09:05');
+  assert.equal(whenWords(new Date(2026, 11, 22, 9, 5).toISOString(), now), '22 Dec 09:05');
+  assert.equal(whenWords(undefined, now), '');
+  assert.equal(isLong({ messages: [{ text: 'x'.repeat(900) }] }), true);
+  assert.equal(isLong({ messages: [{ text: 'short' }] }), false);
+});

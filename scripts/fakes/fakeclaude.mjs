@@ -23,6 +23,12 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { homedir, userInfo } from 'node:os';
 import { randomUUID } from 'node:crypto';
 
+// asked which it is: too old for the board's plugin (server/slack/inchat.mjs) unless a test says otherwise
+if (process.argv[2] === '--version') {
+  console.log(`${process.env.FAKE_VERSION || '1.0.0'} (Claude Code)`);
+  process.exit(0);
+}
+
 const CLAUDE_DIR = process.env.CLAUDE_DIR;
 
 // The real one by what it is, not how it is spelt (2026-10-03: a string compare let `~/.claude/`, `~/.Claude`, a

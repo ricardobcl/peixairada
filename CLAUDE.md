@@ -2,13 +2,13 @@
 
 One board for every Claude Code chat on this Mac, read off what it writes to `~/.claude`: no private API.
 
-[README.md](README.md) and [docs/GUIDE.md](docs/GUIDE.md) are for the user. This file holds what a session needs to
-change the code safely: each bullet a rule, the names to grep for and its test (after →), nothing a head comment says. [docs/DECISIONS.md](docs/DECISIONS.md) holds what is open, decided against and
-decided. **The why of a change goes in its commit body** (`git log -S <name>`). The app's shell has its own:
-[mac/CLAUDE.md](mac/CLAUDE.md).
+README.md and docs/GUIDE.md are for the user. This file holds what a session needs to change the code safely: each
+bullet a rule, the names to grep for and its test (after →), nothing a head comment says. docs/DECISIONS.md holds what
+is open and decided. **The why of a change goes in its commit body** (`git log -S <name>`). The app's
+shell has its own: mac/CLAUDE.md.
 
 **Keep this file near 32 000 characters**; `npm run check` fails it over 36 000. A bullet that grows is cut back to
-its rule; a feature is described in its file's head.
+its rule; a feature is told in its file's head.
 
 ## Repo rules
 
@@ -20,7 +20,7 @@ its rule; a feature is described in its file's head.
 * **Plain JS, type-checked** (checkJs, strict off; types are JSDoc). The page's script is checked whole, as served
   (`typecheck-page.mjs`; `public/page.d.ts`: the vendored globals). No `@ts-ignore`;
   `@ts-expect-error` only with its reason.
-* **No empty catch.** Handle the error, or say in a comment why letting it go is safe.
+* **No empty catch.** Handle the error, or say why letting it go is safe.
 * **No one-letter names**. Below, `s` is a session, `g` a half and `e` an event or error.
 * **Parallel work goes in a worktree** (`scripts/worktree.sh new <name>`). Land it on main by
   fast-forward, else cherry-pick, then `done <name>`. → `worktree-script.test.mjs`
@@ -34,7 +34,7 @@ scripts/worktree.sh new <name> | list | done <name>... | prune
 mac/build.sh install  # the app into /Applications, after Swift changes
 npm test  # node:test over test/ (≈80 s)
 npm run check  # static: lint, types, the page, swiftc, doc budgets
-npm run verify -- "<js>"  # one expression on the live board in headless Chrome
+npm run verify -- "<js>"  # one expression on the live board
 npm run webkit -- "<body>"  # in WebKit; --shot, the compositor's frame
 npm run shell  # the real shell, checked by its window's pixels (≈20 s)
 npm run perf  # the board's cost in WebKit, and the animation rules (≈40 s)
@@ -79,7 +79,7 @@ npm run scenarios  # all; `-- drawer` narrows
 | Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
 | PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`), not Claude's listings (`LIST_MIN`); a short ref shows once GitHub finds it (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`); a bare key only in the site's projects, shown once Jira answers (`shownTickets`). → `jira.test.mjs` |
-| Slack threads | The links in its words, what its Claude's connector answered (`server/slack/read.mjs`): in memory alone, said only with the setup's `slack`, drawn by `slackHtml`, never `md()`. → `slack*.test.mjs`, `slack-*.mjs` |
+| Slack threads | The links in its words, what its Claude's connector answered (`hooks/read.mjs`): in memory alone, only with the setup's `slack`, drawn by `slackHtml`, never `md()`. → `slack*.test.mjs`, `slack-*.mjs` |
 | Branch drift | `gitBranch` against each live checkout's HEAD (`sweepHeads`); a move the chat's own git doesn't explain (`ownMove`) waits `MOVE_SLACK_MS`. → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept only per Settings › Usage, all off at first (`tracking`). → `tracking.test.mjs` |
 | Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`); who wins a name (`shadowed`). → `skills.test.mjs`, `agents-library.test.mjs` |
@@ -169,7 +169,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **The status bar: left what waits on you, right the machine** (`renderBar`); narrow, it gives way in `BAR_FIT`'s
   order. → `status-bar.mjs`, `bar-fit.mjs`
 * **The fish as an agent** (`js/fish/`, `server/fish/`), off at first: a question sends `boardWords`, never a transcript;
-  what it proposes goes at your press. Awake, it rests once nobody stirs. → `fish-*.mjs`
+  what it proposes goes at your press. → `fish-*.mjs`
 * **Every `pre` in the transcript is inside a `.codebox`** (`md()`): style it through the box.
 
 ### Motion
@@ -280,7 +280,9 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   (`cloneFor`), a gone worktree remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
 * **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
-* **A Slack link opens by `slackOpen` alone**, one Slack tab a chat. → `slack-side.mjs`
+* **A Slack link opens by `slackOpen` alone**, one Slack tab a chat. **In a drawer the board's plugin in its claude draws
+  Slack** (`lib/claude-mod`, `slack/inchat.mjs`: `term.inChat`); its Send is the board's.
+  → `slack-{side,inchat-real}.mjs`, `slack-inchat.test.mjs`
 * **A Slack draft, or a last word (`lastword.mjs`), is sent by your second press alone**
   (`sendDraft`): its place off the server's record, one call, once (`may.once`), its end read off the tool's answer.
   → `slack-{drafts,last,line}.mjs`
@@ -414,4 +416,4 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.
 * Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.
-* Logs: `~/Library/Logs/peixairada{-app,}.log` (the app, the agent's server).
+* Logs: `~/Library/Logs/peixairada{-app,}.log`.

@@ -74,6 +74,11 @@ export default [
     files: ['scripts/**', 'test/**', 'lib/cdp.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
+  // the plugin of a drawer's claude: Claude Code's own ground, no node and no page
+  {
+    files: ['lib/claude-mod/**'],
+    languageOptions: { globals: { h: 'readonly' } },
+  },
   {
     files: ['public/page.js'],
     languageOptions: { sourceType: 'script', globals: pageGlobals },

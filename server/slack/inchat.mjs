@@ -1,0 +1,239 @@
+// Slack in the chat itself (2026-12-27). A drawer's terminal covers the board's transcript, and only Claude Code draws in
+// it: so the claude of a drawer started with Slack on is given a plugin (lib/claude-mod, `--plugin-dir`), which draws the
+// threads it read and the messages it drafted in its own chat. The plugin runs from a copy beside the state file, for
+// Claude Code writes its types into the folder it loads, and follows it as it changes: a chat that runs has a new version
+// at the server's next start. Nothing goes under ~/.claude, and a claude not of the board's has none of it.
+//
+// Two ways, one wire: the plugin asks for its chat's news and is held until there is some (`chatNews`: what became of its
+// drafts), and it asks for a send as the page does. An ask that stands is how the board knows the plugin is there
+// (`term.inChat`): the line under the drawer goes.
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+import { execFileP, ROOT, STATE_FILE } from '../env.mjs';
+import { boardUrl, KEY_FILE, privateDir } from '../key.mjs';
+import { broadcast, overhear, schedulePush } from '../sse.mjs';
+import { sessions } from '../state.mjs';
+import { terms } from '../terminals/terms.mjs';
+import { draftsSaid } from './drafts.mjs';
+import { slackLinks } from './read.mjs';
+import { slackOn } from './threads.mjs';
+
+const SOURCE = join(ROOT, 'lib', 'claude-mod');
+const LAID = join(dirname(STATE_FILE), 'claude-mod');
+const OLDEST = [2, 1, 358]; // the Claude Code it was made on: an older one may know no such plugin
+const HOLD_MS = 5 * 60_000; // an ask with nothing to hear is answered all the same
+const GONE_MS = 40_000; // with no ask that long the plugin is not there: it was not loaded, or its claude is stuck
+
+const versions = new Map(); // a claude's file → its version, or null
+const waiting = new Map(); // a drawer's id → the ask of its plugin that stands: {res, seen, timer}
+
+const FILES = ['.claude-plugin/plugin.json', 'hooks/hooks.json'];
+
+/** Write a file of the copy if it says otherwise: written beside itself and renamed, for a claude may be reading it. */
+function put(file, text) {
+  if (existsSync(file) && readFileSync(file, 'utf8') === text) return;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(`${file}.new`, text, { mode: 0o600 });
+  renameSync(`${file}.new`, file);
+}
+
+/** The copy as this server's code has it, and the board's address beside it. Its folder. */
+export function layMod() {
+  privateDir(LAID);
+  const dir = join(LAID, 'peixairada');
+  const scripts = readdirSync(join(SOURCE, 'hooks')).filter(name => name.endsWith('.mjs'));
+
+  put(join(LAID, 'board.json'), JSON.stringify({ url: boardUrl(), keyFile: KEY_FILE }));
+
+  for (const file of [...scripts.map(name => `hooks/${name}`), ...FILES]) {
+    put(join(dir, file), readFileSync(join(SOURCE, file), 'utf8'));
+  }
+
+  for (const name of readdirSync(join(dir, 'hooks'))) {
+    if (name.endsWith('.mjs') && !scripts.includes(name)) rmSync(join(dir, 'hooks', name), { force: true });
+  }
+
+  return dir;
+}
+
+/** Which Claude Code a binary is, `[2, 1, 358]`: off its path, where the installer has it, else by asking it. */
+async function versionOf(bin) {
+  let real;
+  let key;
+
+  try {
+    real = realpathSync(bin);
+    key = `${real} ${statSync(real).mtimeMs}`; // npm updates it in place
+  } catch {
+    return null; // not there: the spawn says so
+  }
+
+  if (!versions.has(key)) {
+    const inPath = /\/claude(?:-code)?(?:\/versions)?\/(\d+)\.(\d+)\.(\d+)(?=\/|$)/.exec(real);
+
+    const said =
+      inPath ||
+      /^(\d+)\.(\d+)\.(\d+)/.exec(
+        await execFileP(real, ['--version'], { timeout: 5000 }).then(
+          ({ stdout }) => stdout,
+          () => '', // no version said: too old to know of, or not claude's
+        ),
+      );
+
+    versions.set(key, said ? said.slice(1, 4).map(Number) : null);
+  }
+
+  return versions.get(key);
+}
+
+const newEnough = version => {
+  const at = version ? version.findIndex((part, index) => part !== OLDEST[index]) : -2;
+
+  return at === -1 || (at >= 0 && version[at] > OLDEST[at]);
+};
+
+/** What a claude the board starts is given for it: nothing with Slack off, or one too old for it. */
+export async function modArgs(bin) {
+  if (!slackOn() || !newEnough(await versionOf(bin))) return [];
+
+  try {
+    return ['--plugin-dir', layMod()];
+  } catch (error) {
+    console.error(`[peixairada] Slack is not drawn in the chat: ${error.message}`); // the chat starts without it
+    return [];
+  }
+}
+
+/** The copy brought to this server's code, for the claudes that run it from before. */
+export function refreshMod() {
+  if (![...terms.values()].some(term => term.mod && term.exited === null)) return;
+
+  try {
+    layMod();
+  } catch (error) {
+    console.error(`[peixairada] Slack in the chat stays as it was: ${error.message}`); // the last copy runs on
+  }
+}
+
+// ---- whether a drawer's claude has it ----
+
+function setInChat(term, on) {
+  clearTimeout(term.inChatTimer);
+  if (!on || !waiting.has(term.id)) term.inChatTimer = on ? setTimeout(() => setInChat(term, false), GONE_MS) : null;
+  term.inChatTimer?.unref();
+  if (!!term.inChat === on) return;
+  term.inChat = on;
+  const session = sessions.get(term.sessionId);
+
+  if (session) schedulePush(session); // its summary has the drawer's
+}
+
+/** A drawer started with the plugin, or adopted: taken to have it till it has not asked for a while. */
+export const expectMod = term => {
+  if (term.mod && term.exited === null) setInChat(term, true);
+};
+
+// ---- the news ----
+
+function newsOf(term) {
+  const session = sessions.get(term.sessionId);
+  const on = slackOn();
+  const bag = session?.slack;
+  const link = bag && (bag.from || bag.links.at(-1));
+  const drafts = ((on && session && draftsSaid(session)) || []).filter(draft => !draft.own);
+  const news = { on, ws: link?.ws || null, drafts: drafts.map(({ words: _words, title: _title, ...draft }) => draft) };
+
+  return { seen: createHash('sha256').update(JSON.stringify(news)).digest('hex').slice(0, 16), ...news };
+}
+
+function answer(term, news) {
+  const ask = waiting.get(term.id);
+
+  if (!ask) return;
+  waiting.delete(term.id);
+  clearTimeout(ask.timer);
+  ask.res.writeHead(200, { 'content-type': 'application/json' });
+  ask.res.end(JSON.stringify(news));
+  setInChat(term, true); // …until it asks again
+}
+
+/** The ask that stands is answered once there is something to say. */
+function look(term) {
+  const ask = waiting.get(term.id);
+
+  if (!ask) return;
+  const news = newsOf(term);
+
+  if (news.seen !== ask.seen) answer(term, news);
+}
+
+/** A drawer's plugin asks for its chat's news: held till there is some past what it has seen. False: no such drawer. */
+export function chatNews(id, seen, res) {
+  const term = terms.get(id);
+
+  if (!term || term.exited !== null) return false;
+
+  // an ask of before, its plugin loaded anew since: that one is to ask no more, or the two would answer each other
+  const before = waiting.get(id);
+
+  if (before) {
+    clearTimeout(before.timer);
+    waiting.delete(id);
+    before.res.writeHead(410, { 'content-type': 'application/json' });
+    before.res.end(JSON.stringify({ error: 'another plugin asks for this chat' }));
+  }
+
+  overhear.add(heard); // the first ask of all
+
+  const ask = { res, seen, timer: setTimeout(() => answer(term, newsOf(term)), HOLD_MS) };
+
+  ask.timer.unref();
+  waiting.set(id, ask);
+
+  res.on('close', () => {
+    if (waiting.get(id) !== ask) return;
+    clearTimeout(ask.timer);
+    waiting.delete(id);
+    setInChat(term, !!term.inChat);
+  });
+
+  setInChat(term, true);
+  look(term);
+  return true;
+}
+
+/** Slack was switched, or its place: every chat's plugin hears of it. */
+export const inChatLook = () => {
+  for (const id of waiting.keys()) look(terms.get(id));
+};
+
+function heard(event, data) {
+  if (event !== 'session' && event !== 'terminal') return;
+
+  for (const id of waiting.keys()) {
+    const term = terms.get(id);
+
+    if (term && (event === 'terminal' ? data.id === id : data.id === term.sessionId)) look(term);
+  }
+}
+
+/** Open in Slack, pressed in a chat: the page the press was made in opens it, as any Slack link. */
+export function openBeside(id, url) {
+  const [link] = slackLinks(url);
+  const chat = terms.get(id)?.sessionId;
+
+  if (!link || !chat) return false;
+  broadcast('slackOpen', { chat, url: link.url || url });
+  return true;
+}

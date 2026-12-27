@@ -107,6 +107,13 @@ function slackOpen(link, session, app = slackByApp() !== slkSide.alt) {
   );
 }
 
+/** Open in Slack, pressed in a chat's terminal: opened by the page it was pressed in. */
+function slackAsk({ chat, url }) {
+  const link = slackTarget(url);
+
+  if (link && chat === state.current && document.hasFocus()) slackOpen(link, state.sessions.get(chat), slackByApp());
+}
+
 /** Where a tab's page is now: the first time a workspace's client opens, its team's id is learnt, and the thread asked
  *  for opened by it. */
 function slackAt(key, url) {

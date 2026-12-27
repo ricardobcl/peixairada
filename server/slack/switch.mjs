@@ -3,10 +3,12 @@
 import { schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
 import { catchReset } from './catchup.mjs';
+import { inChatLook } from './inchat.mjs';
 import { watchReset } from './watch.mjs';
 
 export function slackReset() {
   for (const session of sessions.values()) if (session.slack) schedulePush(session);
   watchReset();
   catchReset();
+  inChatLook();
 }

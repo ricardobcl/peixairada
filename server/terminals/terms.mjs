@@ -108,6 +108,7 @@ export function termSummary(term) {
         clients: term.clients.size,
         connected: !!(term.sock && !term.sock.destroyed),
         lastSnapshotChars: term.lastSnap,
+        inChat: !!term.inChat, // its claude draws Slack in the chat (slack/inchat.mjs)
       }
     : null;
 }
@@ -122,7 +123,8 @@ export const cleanEnv = () =>
 export function termEnv() {
   const env = cleanEnv();
 
-  // PEIXAIRADA_DRAWER tells a script that its shell is a drawer (launchd.sh and build.sh check it).
+  // PEIXAIRADA_DRAWER tells a script that its shell is a drawer (launchd.sh and build.sh check it): which one, in a
+  // drawer, for the plugin of its claude (slack/inchat.mjs).
   return {
     ...env,
     TERM: 'xterm-256color',

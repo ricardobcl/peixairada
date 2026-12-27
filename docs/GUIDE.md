@@ -143,9 +143,16 @@ setup file, and how the pictures are made.
   from is on its card by its first words, and in its header, its ··· and its properties beside its PRs and tickets; a
   click opens it. The header's mark shows it over whatever the chat shows, a terminal too, with *Open in Slack* beside it; ⌥-click goes to Slack at once. A Slack link opens beside the chat, in Slack's own page, where you sign in once as in a browser; ⌥-click
   opens Slack's app. Settings › Slack turns the two round. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
+- 🧵 **Slack in Claude's own chat** — in a chat that runs here, a thread its Claude reads is drawn right there, in the
+  terminal: who wrote, when and what, a long one folded to its first message and its last two until you press *more*. A
+  message Claude drafts is there too, with *Copy* and *Send…*, which a second press sends. *Open in Slack*
+  opens the thread there. ⌃O shows Claude Code's own rows
+  again. The board draws it with a small plugin of its own, given to each claude it starts while Settings › Slack is on
+  (Claude Code 2.1.358 or later), and writes nothing under `~/.claude`. A chat that was already running has it once it is
+  resumed, one a `task` started too.
 - ✏️ **Slack drafts** — a Slack message the chat's Claude drafts is a box in the chat, and in its ··· and properties:
-  to whom, in which thread, and the words, yours to edit and copy. While the chat runs in a drawer, the last one has a line
-  under the terminal for a day: a press on its words opens the box, *Send…* and *Copy* are beside them, and × puts the line away
+  to whom, in which thread, and the words, yours to edit and copy. Where Claude's own chat does not draw it,
+  the last one has a line under the terminal for a day: a press on its words opens the box, *Send…* and *Copy* are beside them, and × puts the line away
   for good, not the draft. *Open the thread* goes to the draft in Slack, an edit of
   yours copied to paste over it. *Send…* says where it goes, and a second press sends it: a small claude makes that one
   call through your Claude's Slack connector, once, with exactly those words, in about 10 seconds. It goes as you, and
