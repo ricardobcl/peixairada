@@ -65,8 +65,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-11-01) A web page's bottom corners are square on the chat sheet; rounding them is the shell's job.
 - (2026-10-17) The board chat has no anonymous participants. If wanted: a keyed lane (device keypair, room secret in an
   invite link, signed, encrypted messages on free Nostr relays), or a Cloudflare Durable Object for history and bans.
-- (2026-10-15) With the page open for hours, WebKit memory grew ~6 MB a minute, cause unknown; not seen again
-  (2026-12-26). To close it: one `npm run perf` with the screen unlocked.
 - (2026-10-14) Left from the whole-board review: xterm's `onBinary` isn't byte-safe; the drawer snapshot lacks DECSCUSR;
   the worktree guard and sweep miss trees deleted by hand and editors open on a tree; ⌘R on a page can reload the wrong
   one; `drawer-switch` and `pr-turn` are flaky under load.
