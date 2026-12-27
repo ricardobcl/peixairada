@@ -25,10 +25,13 @@ const HERE = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
 const KEPT = GLib.build_filenamev([stateDir, 'window.json']);
 const LOOK_EVERY_S = 5;
 const TRAY_WAIT_MS = 15_000; // a desktop still coming up may show its tray late
+const SLOW_TRIES = 6; // of two seconds each, when it takes the call and says nothing
+const RESTART_TRIES = 40;
 const GONE_AGAIN_MS = 60_000; // a page that ends twice in it is not loaded a third time by itself
 
 const TROUBLE = {
   silent: ['The board isn’t answering', 'Its server is not running, or is still starting.'],
+  slow: ['The board is slow to answer', 'Its server is there, and busy. The board is shown as soon as it answers.'],
   stranger: [
     'That is not your board',
     `Something else answers on port ${PORT}, and could not prove it holds your board’s key. It was given nothing.`,
@@ -83,6 +86,7 @@ class App {
       heard: message => this.#heard(message),
       trouble: why => this.#trouble(why),
       up: () => this.#up(),
+      kept: () => this.toasts.add_toast(toasted('The board’s server isn’t answering: not loaded again')),
       downloaded,
     });
 
@@ -228,6 +232,8 @@ class App {
 
       let answer = await probe();
 
+      if (answer === 'slow') answer = await waitUp(SLOW_TRIES); // there already: a second one would find the port taken
+
       if (answer === 'silent') {
         const why = await service('start');
 
@@ -242,13 +248,19 @@ class App {
     }));
   }
 
+  /** The page stays where it is shown: it finds the new server by itself, with your words and its place in it. */
   async restart() {
-    this.stack.visible_child_name = 'waits';
+    if (!this.board.shown) this.stack.visible_child_name = 'waits';
 
     const why = await service('restart');
 
     if (why) log(`the service: ${why}`);
-    await this.start();
+    if (!this.board.shown) return this.start();
+
+    const answer = await waitUp(RESTART_TRIES);
+
+    this.tray.say({ down: answer === 'silent' || answer === 'stranger' });
+    if (answer === 'stranger') this.board.lost(answer);
   }
 
   #up() {
@@ -269,7 +281,7 @@ class App {
     this.silent = why === 'silent';
     this.again.label = this.silent ? 'Restart the server' : 'Try again';
     this.stack.visible_child_name = 'why';
-    this.tray?.say({ down: why !== 'gone' });
+    this.tray?.say({ down: why === 'silent' || why === 'stranger' });
     if (why !== 'gone') return;
 
     const now = Date.now();
@@ -286,7 +298,7 @@ class App {
     const answer = await probe();
 
     if (this.#starting) return;
-    this.tray.say({ down: answer !== 'ours' });
+    this.tray.say({ down: answer === 'silent' || answer === 'stranger' });
     if (answer !== 'ours' || this.#gaveUp || this.board.shown || this.board.view.is_loading) return;
     this.board.load(this.#wanted);
   }

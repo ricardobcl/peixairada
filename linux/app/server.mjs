@@ -43,7 +43,8 @@ const session = new Soup.Session({ timeout: 2, proxy_resolver: null });
 
 Gio._promisify(Soup.Session.prototype, 'send_and_read_async', 'send_and_read_finish');
 
-/** What answers on the port: 'ours', 'silent' or 'stranger'. It is sent a nonce and no key: only the board can answer
+/** What answers on the port: 'ours', 'silent', 'slow' — something took the call and said nothing in time, as a server held
+ *  up or a computer just awake does — or 'stranger'. It is sent a nonce and no key: only the board can answer
  *  with the nonce's HMAC under the key (aliveProof, server/key.mjs). */
 export async function probe() {
   const key = boardKey();
@@ -58,8 +59,8 @@ export async function probe() {
 
   try {
     await session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, null);
-  } catch {
-    return 'silent'; // refused, or no answer in time
+  } catch (error) {
+    return error.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.TIMED_OUT) ? 'slow' : 'silent';
   }
 
   const want = GLib.compute_hmac_for_string(
@@ -95,11 +96,11 @@ export function service(verb) {
 
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Until it is the board that answers, or something else does, or `tries` quarters of a second went by. */
+/** Until it is the board that answers, or something else does, or `tries` looks a quarter of a second apart went by. */
 export async function waitUp(tries) {
   let said = await probe();
 
-  while (said === 'silent' && tries-- > 0) {
+  while ((said === 'silent' || said === 'slow') && tries-- > 0) {
     await sleep(250);
     said = await probe();
   }

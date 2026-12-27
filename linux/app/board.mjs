@@ -7,20 +7,23 @@
 import GLib from 'gi://GLib';
 import WebKit from 'gi://WebKit?version=6.0';
 import { isBoard, isWeb, mayHandOn } from './rules.mjs';
-import { ORIGIN, PORT, boardKey, log, probe } from './server.mjs';
+import { ORIGIN, PORT, boardKey, log, waitUp } from './server.mjs';
 import { keepDownloads, openOutside, parsed, said, storeAt } from './web.mjs';
 
 const WORLD = 'peixairada';
+const SLOW_TRIES = 4;
 const { TOP_FRAME } = WebKit.UserContentInjectedFrames;
 const { START } = WebKit.UserScriptInjectionTime;
 
 export class Board {
   #keyGiven = null;
 
-  /** `heard(message)` each thing the page says; `trouble(why)` 'silent', 'stranger' or 'gone'; `up()` it is there. */
-  constructor({ window, heard, trouble, up, downloaded }) {
+  /** `heard(message)` each thing the page says; `trouble(why)` 'silent', 'slow', 'stranger' or 'gone'; `up()` it is there;
+   *  `kept()` it was to load again and stays as it is, for want of a server. */
+  constructor({ window, heard, trouble, up, kept, downloaded }) {
     this.window = window;
     this.trouble = trouble;
+    this.kept = kept;
     this.shown = false;
     this.content = new WebKit.UserContentManager();
     this.content.register_script_message_handler('hub', WORLD);
@@ -69,17 +72,18 @@ export class Board {
       if (error.matches(WebKit.NetworkError, WebKit.NetworkError.CANCELLED)) return true;
       if (error.matches(WebKit.PolicyError, WebKit.PolicyError.FRAME_LOAD_INTERRUPTED_BY_POLICY_CHANGE)) return true;
       this.failed = true;
-      this.#lost('silent');
+      this.lost('silent');
       return true;
     });
 
     this.view.connect('web-process-terminated', () => {
       log('board: its web process ended');
-      this.#lost('gone');
+      this.lost('gone');
     });
   }
 
-  #lost(why) {
+  /** Not to be shown any more, and why. */
+  lost(why) {
     this.shown = false;
     this.trouble(why);
   }
@@ -165,11 +169,15 @@ export class Board {
 
     if (!reload && address.includes('#') && this.shown && sans(address) === sans(this.view.uri)) return false; // within the page
 
-    void probe().then(answer => {
+    // a slow server is waited for: a page let go of now would be gone for a moment's work of its
+    void waitUp(SLOW_TRIES).then(answer => {
       if (answer === 'ours') return decision.use();
       decision.ignore();
       log(`board: ${answer === 'stranger' ? 'something else answers' : 'nothing answers'} on ${PORT}`);
-      this.#lost(answer);
+      if (this.shown && answer !== 'stranger') {
+        this.kept();
+      } // it finds its server again by itself
+      else this.lost(answer);
     });
 
     return true;
