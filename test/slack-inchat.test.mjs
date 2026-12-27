@@ -1,5 +1,5 @@
 // Slack in the chat itself (2026-12-27): the plugin the board gives a drawer's claude — when, and from where —, its
-// chat's news and Open in Slack, over the board's routes (server/slack/inchat.mjs); and the plugin
+// chat's news, a press on a link and Open in Slack, over the board's routes (server/slack/inchat.mjs); and the plugin
 // (lib/claude-mod), with a stand-in for what Claude Code hands it. On the real one: scripts/scenarios/slack-inchat-real.mjs.
 import './env.mjs';
 import assert from 'node:assert/strict';
@@ -113,7 +113,7 @@ test('the plugin runs from a copy beside the state file, its board’s address a
   }
 });
 
-test('the chat’s news: held till there is some, and one asker a chat', async () => {
+test('the chat’s news: held till there is some, a press on a link with it, and one asker a chat', async () => {
   const { srv, chat } = await board();
 
   try {
@@ -125,7 +125,7 @@ test('the chat’s news: held till there is some, and one asker a chat', async (
 
     const { body: first } = await ask('');
 
-    assert.deepEqual([first.on, first.ws, first.drafts], [true, 'acme', []]);
+    assert.deepEqual([first.on, first.ws, first.drafts, first.ask], [true, 'acme', [], null]);
     assert.equal((await terminalOf(srv, chat)).inChat, true);
 
     // a draft of its claude's
@@ -154,6 +154,25 @@ test('the chat’s news: held till there is some, and one asker a chat', async (
     );
 
     assert.equal(JSON.stringify(second).includes('fixed'), false, 'the words are the chat’s own already');
+
+    // a press on a link: the chat says whether it shows the thread
+    for (const shown of [true, false]) {
+      const waits = ask(second.seen);
+      const press = srv.post('api/slack/show', { chat: chat.id, url });
+      const { body } = await waits;
+
+      assert.deepEqual(
+        [body.ask.key, body.ask.channel, body.ask.thread],
+        [`${place.id}:${tsOf(at(0))}`, place.id, tsOf(at(0))],
+      );
+
+      assert.equal((await srv.post('api/slack/shown', { ask: body.ask.id, shown })).body.heard, true);
+      assert.equal((await press).body.shown, shown);
+    }
+
+    // nobody says: it is not shown, and the page opens it
+    assert.equal((await srv.post('api/slack/show', { chat: chat.id, url })).body.shown, false);
+    assert.equal((await srv.post('api/slack/show', { chat: chat.id, url: 'https://acme.example/' })).body.shown, false);
 
     // the plugin loaded anew: the ask of before is told to stop
     const old = ask(second.seen);

@@ -145,8 +145,9 @@ setup file, and how the pictures are made.
   opens Slack's app. Settings › Slack turns the two round. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
 - 🧵 **Slack in Claude's own chat** — in a chat that runs here, a thread its Claude reads is drawn right there, in the
   terminal: who wrote, when and what, a long one folded to its first message and its last two until you press *more*. A
-  message Claude drafts is there too, with *Copy* and *Send…*, which a second press sends. *Open in Slack*
-  opens the thread there. ⌃O shows Claude Code's own rows
+  message Claude drafts is there too, with *Copy* and *Send…*, which a second press sends. A click on a Slack link shows its
+  thread under your message, and another puts it away; one Claude has not read is asked of Slack by that chat's own
+  connector, and Claude hears nothing of it. ⌥-click, or *Open in Slack*, opens Slack. ⌃O shows Claude Code's own rows
   again. The board draws it with a small plugin of its own, given to each claude it starts while Settings › Slack is on
   (Claude Code 2.1.358 or later), and writes nothing under `~/.claude`. A chat that was already running has it once it is
   resumed, one a `task` started too.
@@ -972,7 +973,7 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
 press in PRs: answers, reviews, a check run again, a merge), the plan-usage call (while a page shows it, and on its
-own while Settings › Usage keeps it), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
+own while Settings › Usage keeps it), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), a Slack thread whose link you click in a chat, where Claude has not read it (asked by that chat's connector), `claude -p` for a Slack draft you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go), for a question to the fish (once it is on, as you ask: your words and the talk's last ones,
 your chats' titles, projects and states, the PRs in the PRs place, your plan's use, the names of the settings and keys)

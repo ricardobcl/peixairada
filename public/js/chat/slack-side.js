@@ -107,6 +107,38 @@ function slackOpen(link, session, app = slackByApp() !== slkSide.alt) {
   );
 }
 
+// ---- a link in the terminal of a chat's claude (2026-12-27) ----
+// With the board's plugin in that claude (the server's slack/inchat.mjs), a press shows the thread in the chat itself, and
+// ⌥ goes where a press does elsewhere. The chat says whether it shows it: no answer, and the link opens as ever.
+
+/** The chat that would show a link's thread itself, or null. */
+function slackHere(tm, url) {
+  const session = state.sessions.get(tm.sessionId);
+
+  return slackOn() && tm.kind === 'claude' && session?.terminal?.inChat && slackLink(url) ? session : null;
+}
+
+/** A press on a web link in a terminal: true when it is a thread's, and the chat was asked to show it. */
+function slackInChat(tm, url) {
+  const session = slackHere(tm, url);
+
+  if (!session) return false;
+  const link = slackLink(url);
+  const open = () => slackOpen(link, session, slackByApp());
+
+  used('open:slack');
+
+  if (slkSide.alt) open();
+  else {
+    slackSeen(link);
+
+    // no word of the board's: it starts again, and the page itself opens it
+    api('POST', '/api/slack/show', { chat: session.id, url: link.url }).then(({ shown }) => shown || open(), open);
+  }
+
+  return true;
+}
+
 /** Open in Slack, pressed in a chat's terminal: opened by the page it was pressed in. */
 function slackAsk({ chat, url }) {
   const link = slackTarget(url);

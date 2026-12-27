@@ -1,5 +1,7 @@
-/** A web link clicked in a drawer: a PR on its tab, any other page where Settings › General › Links says. */
-const termWebLink = (_e, uri) => (GH_PR.test(uri) ? showPr(uri.match(GH_PR)[0]) : openExternal(uri));
+/** A web link clicked in a drawer: a PR on its tab, a Slack thread in the chat, any other page where Settings › General ›
+ *  Links says. */
+const termWebLink = (tm, uri) =>
+  GH_PR.test(uri) ? showPr(uri.match(GH_PR)[0]) : slackInChat(tm, uri) || openExternal(uri);
 
 function ensureXterm(tm) {
   if (tm.xt) return;
@@ -17,8 +19,8 @@ function ensureXterm(tm) {
     // before the web-links addon, has nothing but confirm() and window.open() without a handler: in the app's view both
     // are a no, and no click on a link in a drawer opened anything (2026-11-25). http(s) only, as xterm's default.
     linkHandler: {
-      activate: (event, uri) => tm.linkPress && termWebLink(event, uri), // guardLinks
-      hover: (event, uri) => termSays(tm, () => linkTip({ href: uri })).hover(event),
+      activate: (_event, uri) => tm.linkPress && termWebLink(tm, uri), // guardLinks
+      hover: (event, uri) => termSays(tm, () => linkTip({ href: uri, tm })).hover(event),
       leave: tipOff,
     },
     allowProposedApi: true, // xterm 5.5 keeps `unicode`, which the widths' add-on registers with, behind it
@@ -88,8 +90,8 @@ function ensureXterm(tm) {
   tm.xt.registerLinkProvider({ provideLinks: (lineNumber, cb) => cb(termWords(tm, lineNumber)) }); // the transcript's own
 
   tm.xt.loadAddon(
-    new WebLinksAddon.WebLinksAddon((event, uri) => tm.linkPress && termWebLink(event, uri), {
-      hover: (event, uri) => termSays(tm, () => linkTip({ href: uri })).hover(event),
+    new WebLinksAddon.WebLinksAddon((_event, uri) => tm.linkPress && termWebLink(tm, uri), {
+      hover: (event, uri) => termSays(tm, () => linkTip({ href: uri, tm })).hover(event),
       leave: tipOff,
     }),
   );

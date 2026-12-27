@@ -1,13 +1,15 @@
 // Slack in the chat itself (2026-12-27), on the real Claude Code: the plugin the board gives a drawer's claude
 // (lib/claude-mod, server/slack/inchat.mjs) draws the thread it read and the message it drafted under their calls, a long
-// thread folded; Send… is two presses and the board's own send. The line under the drawer is gone. Switched off, the cards
-// go. A lab of its own (lib/reallab.mjs): no API, nothing spent. No Claude Code here, or one too old, and it says so and
-// passes.
+// thread folded; Send… is two presses and the board's own send; a Slack link pressed shows its thread under the message,
+// asked of the chat's connector when it was not read, and the page opens it when the chat cannot. The line under the
+// drawer is gone. Switched off, the cards go. A lab of its own (lib/reallab.mjs): no API, nothing spent, a made-up
+// connector (fakeslack.mjs). No Claude Code here, or one too old, and it says so and passes.
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { realLab } from '../../lib/reallab.mjs';
+import { waitFor } from '../../lib/testserver.mjs';
 import { threadSaid, tsOf } from '../fakes/slackwords.mjs';
 import { chatLines, replyLines, toolLines } from '../fixture.mjs';
 
@@ -15,6 +17,7 @@ const lab = realLab();
 const fake = name => fileURLToPath(new URL(`../fakes/${name}`, import.meta.url));
 const plan = join(lab.dir, 'plan.json');
 const log = join(lab.dir, 'loop.log');
+const slack = join(lab.dir, 'slack.json');
 const id = randomUUID();
 const at = minutes => new Date(Date.now() - 3_600_000 + minutes * 60_000);
 const place = { id: 'C0PAYMENTS1', kind: 'channel', name: 'payments' };
@@ -32,6 +35,12 @@ const long = Array.from({ length: 9 }, (_, index) => ({
   text: `Step ${index + 1} of the rollout is ${index % 2 ? 'done' : 'next'}`,
 }));
 
+const unread = [
+  { who: 'Ines Vale', at: at(-20), text: 'Is the ledger job slow for anyone else?' },
+  { who: 'Rui Mota', at: at(-15), text: 'Yes, since the index went' },
+];
+
+const lost = tsOf(at(-30));
 const words = 'found it: the retry stops at the second 409\nfix is up, the refund goes out today';
 
 const read = (thread, when) =>
@@ -74,6 +83,7 @@ if (lab.bin) {
     ...said('and the rollout?', 'Let me see.', at(26)),
     ...read(long, at(27)),
     ...replyLines({ id, cwd: lab.proj, text: 'Step 9 is next.', at: at(28) }),
+    ...said(`later: ${linkOf(tsOf(unread[0].at))} and ${linkOf(lost)}`, 'Noted.', at(30)),
   ];
 
   let parent = null;
@@ -87,6 +97,24 @@ if (lab.bin) {
   writeFileSync(
     join(lab.cfg, 'projects', lab.proj.replace(/[^a-zA-Z0-9]/g, '-'), `${id}.jsonl`),
     `${lines.map(line => JSON.stringify(line)).join('\n')}\n`,
+  );
+
+  writeFileSync(slack, JSON.stringify({ [`${place.id}:${tsOf(unread[0].at)}`]: { place, messages: unread } }));
+  const setup = join(lab.cfg, '.claude.json');
+
+  writeFileSync(
+    setup,
+    JSON.stringify({
+      ...JSON.parse(readFileSync(setup, 'utf8')),
+      mcpServers: {
+        claude_ai_Slack: {
+          type: 'stdio',
+          command: process.execPath,
+          args: [fake('fakeslack.mjs')],
+          env: { FAKESLACK: slack },
+        },
+      },
+    }),
   );
 }
 
@@ -111,8 +139,8 @@ export default async function (ctx) {
   const gone = (text, what) =>
     ctx.waitFor(`!window.peix.screen(0).some(row => row.includes(${JSON.stringify(text)}))`, { what, timeout: 8000 });
 
-  /** A press of the mouse on words in the terminal. */
-  const press = async text => {
+  /** A press of the mouse on words in the terminal; ⌥ held or not. */
+  const press = async (text, { alt = false } = {}) => {
     const find = () =>
       ctx.evaluate(`(() => {
         const rows = window.peix.screen(0);
@@ -134,17 +162,29 @@ export default async function (ctx) {
       assert.ok(spot, `“${text}” on the screen`);
     }
 
-    const mouse = (type, buttons) =>
+    const mouse = (type, buttons, dx = 0) =>
       ctx.send('Input.dispatchMouseEvent', {
         type,
-        x: spot.x,
+        x: spot.x + dx,
         y: spot.y,
         button: buttons === null ? 'none' : 'left',
         buttons: buttons || 0,
         clickCount: buttons === null ? 0 : 1,
+        modifiers: alt ? 1 : 0,
       });
 
-    await mouse('mouseMoved', null);
+    // xterm drops the link under the pointer when its row is drawn again: moved onto it until the pointer says it is on one
+    for (let attempt = 0; ; attempt++) {
+      await mouse('mouseMoved', null, attempt % 2 ? 0 : -20);
+      await mouse('mouseMoved', null);
+      await ctx.sleep(80);
+
+      const on = await ctx.evaluate(`!!document.querySelector('#termBody .xterm-screen.xterm-cursor-pointer')`);
+
+      if (on || !text.startsWith('https:')) break;
+      assert.ok(attempt < 50, `the pointer on the link ${text}`);
+    }
+
     await mouse('mousePressed', 1);
     await mouse('mouseReleased', 0);
   };
@@ -185,12 +225,32 @@ export default async function (ctx) {
   await press('[ Fold ]');
   await gone('Step 4 of the rollout', 'the thread folded again');
 
-  // out of the chat, by the card's own button
+  // a link of a message: its thread, asked of the connector, under it; again, and it goes
+  await press(linkOf(tsOf(unread[0].at)));
+  await has('Is the ledger job slow for anyone else?', 'the thread the link names');
+  await ctx.shot('3-link');
+  await press(linkOf(tsOf(unread[0].at)));
+  await gone('Is the ledger job slow for anyone else?', 'the thread put away');
+  await press(linkOf(lost));
+  await has('Slack did not give the thread', 'why a thread cannot be shown');
+  await press(linkOf(lost));
+  await gone('Slack did not give the thread', 'that line put away');
+
+  // one whose card is there: the card itself
+  await press(linkOf(tsOf(short[0].at)));
+  await gone('Looking. The provider answered', 'the card folded to its line');
+  await press('[ Show ]');
+  await has('Looking. The provider answered', 'the card back');
+
+  // out of the chat: ⌥, and the card's own button
   await ctx.evaluate(`window.__opened = []; window.open = url => (window.__opened.push(url), null); 0`);
   await ctx.evaluate(`document.querySelector('#termBody textarea').focus()`);
+  await press(linkOf(tsOf(unread[0].at)), { alt: true });
+  await ctx.waitFor(`window.__opened.length === 1`, { what: '⌥ opens it outside' });
   await press('[ Open in Slack ]');
-  await ctx.waitFor(`window.__opened.length === 1`, { what: 'the button opens it outside' });
-  assert.deepEqual(await ctx.evaluate(`window.__opened`), [linkOf(tsOf(short[0].at))]);
+  await ctx.waitFor(`window.__opened.length === 2`, { what: 'the button opens it outside' });
+
+  assert.deepEqual(await ctx.evaluate(`window.__opened`), [linkOf(tsOf(unread[0].at)), linkOf(tsOf(short[0].at))]);
 
   // Send… asks once more; Enter, typed for the prompt, is no yes
   const sends = () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).length : 0);
@@ -247,6 +307,16 @@ export default async function (ctx) {
   await ctx.shot('5-sent');
   assert.equal(sends(), 2);
   assert.doesNotMatch(await screen(), /\[ Send…|\[ Copy \]/, 'nothing left to press but its link');
+
+  // the board's server started again: the plugin finds it, proves it and asks on
+  await ctx.server.restart();
+
+  await waitFor(
+    async () => (await ctx.server.post('api/slack/show', { chat: id, url: linkOf(tsOf(unread[0].at)) })).body.shown,
+    { what: 'the plugin back with the server', timeout: 15_000, every: 500 },
+  );
+
+  await has('Is the ledger job slow for anyone else?', 'the thread, by a press after the restart');
 
   // Slack off: Claude Code's own rows
   await config(null);

@@ -241,7 +241,7 @@ function openWord(tm, { href, word }, event) {
   const session = state.sessions.get(tm.sessionId);
 
   if (openClaimed(href, session) || namedOpen(session, href)) return;
-  if (/^https?:/i.test(href)) termWebLink(event, href);
+  if (/^https?:/i.test(href)) termWebLink(tm, href);
   else openPath(href);
 }
 
@@ -268,7 +268,12 @@ function termWords(tm, lineNumber) {
       tm,
       () =>
         link.title ||
-        linkTip({ href: link.href, title: link.word && pathLink(tm.sessionId, link.word)?.title, path: !!link.word }),
+        linkTip({
+          href: link.href,
+          title: link.word && pathLink(tm.sessionId, link.word)?.title,
+          path: !!link.word,
+          tm,
+        }),
     ),
   }));
 

@@ -4,7 +4,7 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { oneLink, openInSlack } from '../slack/app.mjs';
 import { catchUp, lookSaid, RANGES } from '../slack/catchup.mjs';
 import { draftWords, putAway } from '../slack/drafts.mjs';
-import { chatNews, openBeside } from '../slack/inchat.mjs';
+import { chatNews, openBeside, showInChat, shownInChat } from '../slack/inchat.mjs';
 import { dropLast, lastSaid, writeLast } from '../slack/lastword.mjs';
 import { sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
@@ -19,6 +19,12 @@ export async function slackRoutes(req, res, url, path) {
     const heard = chatNews(url.searchParams.get('term') || '', url.searchParams.get('seen') || '', res);
 
     return heard || json(res, 404, { error: 'no drawer of the board has that name' });
+  }
+
+  if (req.method === 'POST' && path === '/api/slack/shown') {
+    const body = await jsonBody(req);
+
+    return json(res, 200, { heard: shownInChat(String(body.ask || ''), body.shown === true) });
   }
 
   if (!slackOn()) return json(res, 409, { error: 'Slack is off — Settings › Slack' });
@@ -52,6 +58,14 @@ export async function slackRoutes(req, res, url, path) {
     const text = session && draftWords(session, url.searchParams.get('draft') || '');
 
     return text ? json(res, 200, { text }) : json(res, 404, { error: 'that draft is not in this chat' });
+  }
+
+  // a Slack link pressed in a chat's terminal: shown there, or the page opens it
+  if (req.method === 'POST' && path === '/api/slack/show') {
+    const body = await jsonBody(req);
+    const session = sessions.get(String(body.chat || ''));
+
+    return json(res, 200, { shown: !!session && (await showInChat(session, String(body.url || ''))) });
   }
 
   // Open in Slack, pressed in the chat itself

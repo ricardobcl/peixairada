@@ -23,19 +23,20 @@ function localPage(url) {
   }
 }
 
-/** The places a press can send a link to, in words. `path`: it is a file's. */
-function linkWays(url, path = false) {
+/** The places a press can send a link to, in words. `path`: it is a file's; `tm`, the terminal it is in. */
+function linkWays(url, path = false, tm = null) {
   if (path) return `click: beside · ⌘: behind · ⌥: in ${editor().name}`;
   if (/^mailto:/i.test(url)) return 'click: a new mail';
   if (!IN_PANE.test(url)) return '';
+  if (tm && slackHere(tm, url)) return `click: its thread, here · ⌥: ${slackByApp() ? 'Slack’s app' : 'beside'}`;
   if (slackOn() && slackTarget(url)) return slackByApp() || !inApp ? 'click: Slack' : 'click: beside · ⌥: Slack’s app';
   if (!inApp) return 'click: a new tab of this browser';
   return inBoard(url) ? 'click: beside · ⌘: behind · ⌥: your browser' : 'click: your browser';
 }
 
 /** What a link says under the pointer: its title, or its address, and where a press sends it. */
-function linkTip({ href = '', title = '', path = false }) {
-  const ways = linkWays(href, path);
+function linkTip({ href = '', title = '', path = false, tm = null }) {
+  const ways = linkWays(href, path, tm);
   const [, host = '', rest = ''] = /^https?:\/\/([^/?#]+)([^?#]*)/i.exec(href) || [];
   const said = title || `${host}${rest.length > 60 ? `${rest.slice(0, 60)}…` : rest.replace(/\/$/, '')}`;
 

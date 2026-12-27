@@ -5,9 +5,9 @@
 // at the server's next start. Nothing goes under ~/.claude, and a claude not of the board's has none of it.
 //
 // Two ways, one wire: the plugin asks for its chat's news and is held until there is some (`chatNews`: what became of its
-// drafts), and it asks for a send as the page does. An ask that stands is how the board knows the plugin is there
-// (`term.inChat`): the line under the drawer goes.
-import { createHash } from 'node:crypto';
+// drafts, a press on a Slack link in its terminal), and it asks for a send as the page does. An ask that stands is how the
+// board knows the plugin is there (`term.inChat`): the line under the drawer goes, and a press on a link is the chat's.
+import { createHash, randomUUID } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -34,9 +34,12 @@ const LAID = join(dirname(STATE_FILE), 'claude-mod');
 const OLDEST = [2, 1, 358]; // the Claude Code it was made on: an older one may know no such plugin
 const HOLD_MS = 5 * 60_000; // an ask with nothing to hear is answered all the same
 const GONE_MS = 40_000; // with no ask that long the plugin is not there: it was not loaded, or its claude is stuck
+const SHOWN_MS = 1500; // what a press waits for the chat to say it shows the thread
 
 const versions = new Map(); // a claude's file → its version, or null
 const waiting = new Map(); // a drawer's id → the ask of its plugin that stands: {res, seen, timer}
+const pressed = new Map(); // a drawer's id → the press its plugin has not heard yet
+const asks = new Map(); // a press → what hears whether it shows
 
 const FILES = ['.claude-plugin/plugin.json', 'hooks/hooks.json'];
 
@@ -163,8 +166,11 @@ function answer(term, news) {
   if (!ask) return;
   waiting.delete(term.id);
   clearTimeout(ask.timer);
+  const press = pressed.get(term.id) || null;
+
+  pressed.delete(term.id);
   ask.res.writeHead(200, { 'content-type': 'application/json' });
-  ask.res.end(JSON.stringify(news));
+  ask.res.end(JSON.stringify({ ...news, ask: press }));
   setInChat(term, true); // …until it asks again
 }
 
@@ -175,7 +181,7 @@ function look(term) {
   if (!ask) return;
   const news = newsOf(term);
 
-  if (news.seen !== ask.seen) answer(term, news);
+  if (news.seen !== ask.seen || pressed.has(term.id)) answer(term, news);
 }
 
 /** A drawer's plugin asks for its chat's news: held till there is some past what it has seen. False: no such drawer. */
@@ -228,7 +234,40 @@ function heard(event, data) {
   }
 }
 
-/** Open in Slack, pressed in a chat: the page the press was made in opens it, as any Slack link. */
+// ---- a press on a link ----
+
+/** A Slack link pressed in a chat's terminal: whether the chat shows its thread, which it says itself. */
+export function showInChat(session, url) {
+  const [link] = slackLinks(url);
+  const term = [...terms.values()].find(one => one.sessionId === session.id && one.inChat && one.exited === null);
+
+  if (!link || !term) return Promise.resolve(false);
+  const id = randomUUID();
+
+  return new Promise(resolve => {
+    const done = shown => {
+      clearTimeout(timer);
+      asks.delete(id);
+      if (pressed.get(term.id)?.id === id) pressed.delete(term.id);
+      resolve(shown);
+    };
+
+    const timer = setTimeout(() => done(false), SHOWN_MS);
+
+    asks.set(id, done);
+    pressed.set(term.id, { id, key: link.key, channel: link.channel, thread: link.thread });
+    look(term);
+  });
+}
+
+export function shownInChat(id, shown) {
+  const done = asks.get(id);
+
+  done?.(shown);
+  return !!done;
+}
+
+/** …and its Open in Slack: the page the press was made in opens it, as any Slack link. */
 export function openBeside(id, url) {
   const [link] = slackLinks(url);
   const chat = terms.get(id)?.sessionId;
