@@ -240,11 +240,7 @@ export async function main() {
   chatReset(); // the chat's repo read; with none, an invitation looked for CHAT_INVITES_MS on (or as Settings › Chat opens): no gh at boot for a board with no chat
 
   if (awakeOn) {
-    try {
-      keepAwake(true);
-    } catch (error) {
-      console.error(`[peixairada] could not keep the Mac awake: ${error.message}`);
-    }
+    keepAwake(true).catch(error => console.error(`[peixairada] could not keep the Mac awake: ${error.message}`));
   } // the switch outlives a restart
 
   keepLid();

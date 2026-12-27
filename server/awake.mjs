@@ -86,13 +86,14 @@ export function keepLid() {
   });
 }
 
-/** The switch: on starts caffeinate (once), off ends it. Answers the state, or throws when caffeinate cannot run. */
-export function keepAwake(on) {
+/** The switch: on starts caffeinate (once), off ends it. Answers the state, or throws when it cannot be. */
+export async function keepAwake(on) {
   if (IS_LINUX) {
-    holdLinux('awake', on).then(sayAwake, error => {
-      console.error(`[peixairada] could not keep this computer awake: ${error.message}`);
+    try {
+      await holdLinux('awake', on);
+    } finally {
       sayAwake();
-    });
+    }
 
     return awakeState();
   }

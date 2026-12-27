@@ -117,10 +117,6 @@ test('askDesktop: only its own button is a yes; its words cannot forge a line; n
   await assert.rejects(desktop.askDesktop(['x'], 'ok', 5), 'one that never ran is no answer');
 });
 
-test('a secret goes in on stdin, comes out on stdout, and is in no argument', async ctx => {
-  const dir = tmpDir('peix-secret-');
-
-  setEnv(ctx, 'SECRET_DIR', dir);
 test(
   'a child that ends with the server is ended whole, what it started too; one that ended is no longer looked for',
   ON_LINUX,
@@ -144,6 +140,29 @@ test(
   },
 );
 
+test('showArgs: the file is selected by its address, whatever its name, and never opened', () => {
+  const args = desktop.showArgs('/tmp/a b/-x#1 é.txt');
+
+  assert.deepEqual(args.slice(0, 2), ['--user', 'call']);
+  assert.deepEqual(args.slice(-5), ['ShowItems', 'ass', '1', 'file:///tmp/a%20b/-x%231%20%C3%A9.txt', '']);
+});
+
+test('readIdle: GNOME’s count, else logind’s hint, else unknown', async ctx => {
+  const bin = fake(ctx, 'BUSCTL_BIN', '[ "$1" = --user ] && echo "t 754000"');
+
+  assert.equal(await desktop.readIdle(), 754_000);
+  writeFileSync(bin, '#!/bin/sh\n[ "$1" = --user ] && exit 1\nprintf "b true\\nt 1000000000\\n"\n');
+  assert.equal(await desktop.readIdle(1_600_000), 600_000);
+  writeFileSync(bin, '#!/bin/sh\n[ "$1" = --user ] && exit 1\nprintf "b false\\nt 0\\n"\n');
+  assert.equal(await desktop.readIdle(), 0);
+  writeFileSync(bin, '#!/bin/sh\nexit 1\n');
+  assert.ok(Number.isNaN(await desktop.readIdle()));
+});
+
+test('a secret goes in on stdin, comes out on stdout, and is in no argument', async ctx => {
+  const dir = tmpDir('peix-secret-');
+
+  setEnv(ctx, 'SECRET_DIR', dir);
 
   const bin = fake(
     ctx,
@@ -332,6 +351,12 @@ test('a drawer’s scope: only as the service, only where systemd makes one, the
 
   setEnv(ctx, 'PEIXAIRADA_UNIT', '1');
   assert.deepEqual(await inScope('t1-abc', command), command, `refused by ${bin}: as it is, and it still opens`);
+  assert.ok(args.includes('--property=OOMPolicy=continue')); // and asked for in the probe: a systemd before 253 refuses it
+
+  assert.match(
+    readFileSync(new URL('../server/linux/scope.mjs', import.meta.url), 'utf8'),
+    /\.\.\.FLAGS, KEPT, '--', '\/bin\/true'/,
+  );
 });
 
 test('an icon picked in the settings goes on the launcher', ON_LINUX, async ctx => {
@@ -355,9 +380,19 @@ test('an icon picked in the settings goes on the launcher', ON_LINUX, async ctx 
 
   await waitFor(() => !readFileSync(icon).equals(was), { what: 'the launcher’s new icon' });
 });
-  assert.ok(args.includes('--property=OOMPolicy=continue')); // and asked for in the probe: a systemd before 253 refuses it
 
-  assert.match(
-    readFileSync(new URL('../server/linux/scope.mjs', import.meta.url), 'utf8'),
-    /\.\.\.FLAGS, KEPT, '--', '\/bin\/true'/,
-  );
+test('Awake with nothing to hold it awake is a failure the press hears, not only the log', ON_LINUX, async ctx => {
+  const srv = await startTestServer({ env: { SYSTEMD_INHIBIT_BIN: '/usr/bin/false' } });
+
+  ctx.after(() => srv.stop());
+
+  const { status, body } = await srv.api('api/awake', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ awake: true }),
+  });
+
+  assert.equal(status, 500);
+  assert.match(body.error, /systemd-inhibit/);
+  assert.equal(body.awake, false);
+});
