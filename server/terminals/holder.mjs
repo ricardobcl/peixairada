@@ -198,8 +198,11 @@ function termExited(term, code) {
     !term.editor &&
     Date.now() - Date.parse(term.startedAt) < SOON_MS;
 
+  term.untold = failed;
+
   term.ending = (failed ? lastWords(term) : Promise.resolve(null)).then(why => {
     term.why = why;
+    term.untold = false;
     if (failed) sayExited(term);
   });
 
@@ -211,6 +214,15 @@ function termExited(term, code) {
       term.sock?.destroy();
     }
   }, TERM_LINGER_MS).unref();
+}
+
+/** One that ended before its holder could say hello, which carries the code alone. */
+export function endedByHello(term) {
+  const code = term.exited;
+
+  if (code === null) return;
+  term.exited = null;
+  termExited(term, code);
 }
 
 function sayExited(term) {

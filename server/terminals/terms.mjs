@@ -100,7 +100,7 @@ export function termSummary(term) {
         ran: term.run ? (term.ran ?? null) : null,
         task: term.task || null,
         startedAt: term.startedAt,
-        exited: term.exited,
+        exited: term.untold ? null : term.exited, // not before its last words are in (termExited)
         why: term.why ?? null, // what a claude that failed as it started had printed
         closing: term.closing || null,
         cols: term.cols,

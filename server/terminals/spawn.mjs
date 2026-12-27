@@ -31,7 +31,7 @@ import { pidAlive } from '../registry.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import { envs, indexing, saveState, sessions } from '../state.mjs';
-import { connectHolder, holderSend } from './holder.mjs';
+import { connectHolder, endedByHello, holderSend } from './holder.mjs';
 import {
   drawerEnv,
   HOLDER,
@@ -581,6 +581,7 @@ async function startTerm({
     `[peixairada] terminal ${id}: ${editor || (run ? `a run, “${run.title}”` : shell ? basename(LOGIN_SHELL) : task ? `task ${task}` : `claude${said ? ` ${said}` : ''}${args.includes('--') ? ' -- <a prompt of yours>' : ''}`)} in ${cwd} (pid ${term.pid}, holder ${term.holderPid}, ${term.engine})`,
   );
 
+  endedByHello(term);
   broadcast('terminal', termSummary(term));
   const session = spec.sessionId && sessions.get(spec.sessionId);
 
