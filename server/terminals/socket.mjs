@@ -14,10 +14,11 @@ import { setLastTouchAt } from '../update.mjs';
 // One WebSocket per attached page. Binary frames carry output — first the screen as it stands (the holder's
 // headless terminal serialized: scrollback, cells, cursor, modes), then the PTY's bytes as they come; text frames
 // are JSON in both directions: {t:'in', d}, {t:'type', d, send, empty, n}, {t:'resize', cols, rows} and {t:'clear'} up,
-// {t:'snap', cols, rows, exact} (just before the snapshot: Ghostty's save is `exact`), {t:'clear'}, {t:'typed', n, why}
-// and {t:'exit', code} down. Output that arrives while the snapshot is on its way waits in `ws.hold` and follows it,
-// minus what the snapshot already contains (`upto`), so the page sees the screen and then, in order, only what
-// came after it. A clear rides in that same queue — it is numbered like output, and wipes the page in its place.
+// {t:'snap', cols, rows, exact} (just before the snapshot: Ghostty's save is `exact`), {t:'clear'}, {t:'typed', n, why},
+// {t:'sized', cols, rows} (where among the output the PTY took a size) and {t:'exit', code} down. Output that arrives
+// while the snapshot is on its way waits in `ws.hold` and follows it, minus what the snapshot already contains (`upto`),
+// so the page sees the screen and then, in order, only what came after it. A clear rides in that same queue — it is
+// numbered like output, and wipes the page in its place.
 const wss = new WebSocketServer({ noServer: true, maxPayload: 8 << 20 }); // a page sends keys, a paste at most
 // What the board types for you into a claude — a banner's reply, a review, a handoff, /focus — is `type`, never `in`
 // (2026-11-27, the external audit's lead 5): typed, and ⏎ after it when `send`, only while that claude asks nothing,

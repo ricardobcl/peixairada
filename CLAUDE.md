@@ -343,9 +343,9 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   board types (`tendWakes`). → `{idle-drawer,wakes-kept}.test.mjs`
 * **The GPU draws the column's terminals (`prefs.termGpu`), never the tiles'**: WebKit keeps 16 WebGL contexts a page
   (`GPU_MAX` is 8). A resize draws at once (`drawNow`). → `term-gpu.mjs`
-* **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws
-  no frame between a resize and its repaint (`holdFrames`); a TUI's grid waits for its repaint (`paintsItself`).
-  → `drawer-repaint.mjs`
+* **Nothing reaches a screen while it refits**: the holder waits for `refit`'s `done`; the page draws no frame from a
+  resize to its repaint (`holdFrames`), a TUI's grid waits too (`paintsItself`), what came before `sized` on the old
+  one. → `drawer-{repaint,late-lines}.mjs`
 * **A half's xterm that stops drawing is put right** (`term-heal.js`). Every wait that adds to `refits` takes its own
   off, or leaves what will. → `drawer-stuck.mjs`
 * **An xterm is emptied by `emptyScreen` alone**, never `xt.reset()`, and read through `write('', cb)`: it parses later.

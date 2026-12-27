@@ -133,6 +133,11 @@ function onHolderMsg(term, message) {
       if (ws.hold) ws.hold.push({ seq: message.seq, buf: msg });
       else ws.send(msg);
     }
+  } else if (message.t === 'sized') {
+    const msg = JSON.stringify({ t: 'sized', cols: message.cols, rows: message.rows });
+
+    // a page still waiting for its snapshot has no grid of its own to change yet
+    for (const ws of term.clients) if (ws.readyState === 1 && !ws.hold) ws.send(msg);
   } else if (message.t === 'snap') {
     const waiter = term.snapQ.shift();
 

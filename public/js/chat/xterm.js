@@ -241,9 +241,32 @@ const toXt = (tm, piece) => {
   else piece();
 };
 
+/** Where among what is held the PTY took the size awaited (`sized`). */
+const SIZED = () => {};
+
+/** The holder's PTY took a size: what came before it was drawn for the grid as it is, and is no part of the repaint. */
+function ptySized(tm, { cols, rows }) {
+  const due = tm.hold || tm.gridDue;
+
+  tm.saysSized = true;
+  if (!due || due.cols !== cols || due.rows !== rows || tm.held.includes(SIZED)) return;
+  tm.held.push(SIZED);
+  if (!tm.hold) return;
+  tm.hold.got = 0;
+  if (!tm.sizeTimer) tm.hold.arm(REPAINT_WAIT_MS);
+}
+
+/** How many of the held pieces are the old grid's: those before the PTY's new size, all of them while it has not taken one
+ *  it was told — none known with a holder from before it said so. */
+function heldBefore(tm, grid) {
+  const at = tm.held.indexOf(SIZED);
+
+  return at >= 0 ? at : grid.told && tm.saysSized ? tm.held.length : 0;
+}
+
 /** What was held, written in order: the bytes in a row as one write, which xterm parses whole before it draws (2026-11-05:
  *  a frame landing between two of them showed a repaint's top and not its bottom). */
-function flushHeld(tm) {
+function flushHeld(tm, count = tm.held.length) {
   let bytes = [];
 
   const write = () => {
@@ -260,7 +283,7 @@ function flushHeld(tm) {
     tm.xt.write(all);
   };
 
-  for (const piece of tm.held.splice(0)) {
+  for (const piece of tm.held.splice(0, count)) {
     if (typeof piece === 'function') {
       write();
       piece();
@@ -281,6 +304,9 @@ function unhold(tm) {
   tm.gridDue = null;
   if (grid) fitNote(tm, 'grid', { to: `${grid.cols}x${grid.rows}` });
   if (!grid || (grid.cols === tm.xt.cols && grid.rows === tm.xt.rows)) return flushHeld(tm);
+  // Drawn for the grid as it is, and on it (2026-12-27): on the next one the last lines of a reply stood rows off, and the
+  // repaint's clear took them, on this page alone, until the chat was opened again.
+  flushHeld(tm, heldBefore(tm, grid));
   tm.refits = 1;
 
   tm.xt.write('', () => {
@@ -391,6 +417,7 @@ function awaitRepaint(tm, size, told) {
 
   hold.cols = size.cols;
   hold.rows = size.rows;
+  if (told) hold.told = true;
   if (told) hold.got = 0;
   if (told) hold.arm(REPAINT_WAIT_MS);
   else if (fresh) hold.arm(0);
@@ -405,7 +432,7 @@ function endHold(tm, hold = tm.hold) {
   clearTimeout(hold.timer);
   clearTimeout(hold.cap);
   tm.hold = null;
-  tm.gridDue = tm.ws === hold.ws ? { cols: hold.cols, rows: hold.rows } : null;
+  tm.gridDue = tm.ws === hold.ws ? { cols: hold.cols, rows: hold.rows, told: !!hold.told } : null;
   fitNote(tm, 'let go', { to: `${hold.cols}x${hold.rows}`, same: tm.ws === hold.ws, refits: tm.refits });
   unhold(tm);
   setTimeout(() => fitTerm(tm)); // the layout moved meanwhile, or the screen stopped being a TUI's: the fit's own word
@@ -1189,6 +1216,7 @@ function openTermSocket(tm, term) {
     tm.retry = 0;
     tm.snapped = false;
     tm.snapSaid = null;
+    tm.saysSized = false;
     tm.followsLook = false; // until its save says so
     tm.saidLook = null;
     cardsDrop(tm);
@@ -1240,6 +1268,7 @@ function openTermSocket(tm, term) {
     // `snap`: the screen that follows, its size and whether it is the one drawn
     if (message.t === 'snap') tm.snapSaid = message;
     else if (message.t === 'cards') cardsHeard(tm, message.cards);
+    else if (message.t === 'sized') ptySized(tm, message);
     else if (message.t === 'exit') termEnded(tm, message.code, message.why);
     else if (message.t === 'clear') toXt(tm, () => tm.xt.write('', () => tm.xt.clear())); // after what is already queued, or it repaints over the clear (see termhold)
   };
