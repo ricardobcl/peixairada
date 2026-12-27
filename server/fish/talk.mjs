@@ -118,9 +118,11 @@ async function boardNow(page) {
 
 /** A question put. Answers at once, with why not, if not; what Claude says comes into the talk. */
 export function askFish(text, page) {
-  const words = typeof text === 'string' ? text.trim().slice(0, ASK_MAX) : '';
+  const words = typeof text === 'string' ? text.trim() : '';
+  const count = words.length.toLocaleString('en-US');
 
   if (!words) return 'say something';
+  if (words.length > ASK_MAX) return `it is ${count} characters, and I read ${ASK_MAX.toLocaleString('en-US')} at most`;
   if (asking) return 'I am still on the last one';
 
   const before = talk()

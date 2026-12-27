@@ -415,6 +415,11 @@ test('the server: off, nothing; its waits said once; a question at a time; words
     });
 
     assert.equal((await send('api/fish/ask', { text: ' ' })).status, 409);
+    const long = await send('api/fish/ask', { text: 'word '.repeat(1000) });
+
+    assert.equal(long.status, 409);
+    assert.equal(long.error, 'it is 4,999 characters, and I read 4,000 at most');
+    assert.deepEqual((await talk()).said, [], 'none of it asked');
 
     const asked = await send('api/fish/ask', {
       text: 'Who is it?',
