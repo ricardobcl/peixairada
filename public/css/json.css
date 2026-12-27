@@ -109,6 +109,11 @@
   background: var(--find-hit);
   color: inherit;
 }
+/* the piece ⌘F is on (find/file.js) */
+.jsnh.now mark {
+  background: var(--g-primary);
+  color: #fff;
+}
 .jsnh + .jsnh {
   margin-top: 8px;
 }

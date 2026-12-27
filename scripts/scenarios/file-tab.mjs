@@ -51,7 +51,9 @@ export default async function (ctx) {
 
   put('docs/mark.svg', drawing);
   put('data/orders.csv', 'order,customer,total\nA-1,"Doe, Jan",12.50\nA-2,"She said ""yes""",7.00\nA-3,Kim,130.25\n');
-  put('data/report.json', JSON.stringify({ orders: [{ id: 'A-1', total: 12.5 }], open: true }, null, 2));
+  const orders = Array.from({ length: 120 }, (_, at) => ({ id: `A-${at}`, state: at % 3 ? 'paid' : 'refused' }));
+
+  put('data/report.json', JSON.stringify({ orders, open: true }, null, 2));
 
   put(
     'data/run.log',
@@ -265,6 +267,42 @@ export default async function (ctx) {
   await walk('data', 'report.json');
   await has(`view.querySelector('.fvtree')?.textContent.includes('orders')`, 'the tree');
   await ctx.shot('tree');
+
+  // its find: the pieces that have the words, ⏎ from one to the next, past those drawn at first and round
+  const piece = `(() => {
+    const now = [...${view}.querySelectorAll('.jsnh.now')], edge = ${view}.querySelector('.fvbody').getBoundingClientRect();
+    const at = now[0]?.querySelector('mark').getBoundingClientRect();
+    return JSON.stringify([document.querySelector('.fbox .fnum').textContent, now.length, /A-\\d+/.exec(now[0]?.textContent)?.[0], !!at && at.top > edge.top && at.bottom < edge.bottom]);
+  })()`;
+
+  const step = async (count, shift = 0) => {
+    for (let at = 0; at < count; at++) {
+      for (const type of ['keyDown', 'keyUp']) {
+        await ctx.send('Input.dispatchKeyEvent', {
+          type,
+          key: 'Enter',
+          code: 'Enter',
+          windowsVirtualKeyCode: 13,
+          modifiers: shift,
+          ...(type === 'keyDown' ? { text: '\r' } : {}),
+        });
+      }
+    }
+
+    return JSON.parse(await ctx.evaluate(piece));
+  };
+
+  await ctx.cmd('KeyF');
+  await ctx.waitFor(`document.querySelector('.fbox input')?.getClientRects().length`, { what: 'its find' });
+  await ctx.send('Input.insertText', { text: 'refused' });
+  await ctx.waitFor(`/of 40/.test(document.querySelector('.fbox .fnum').textContent)`, { what: 'the pieces' });
+  ctx.assert.deepEqual(await step(0), ['1 of 40', 1, 'A-0', true]);
+  ctx.assert.deepEqual(await step(1), ['2 of 40', 1, 'A-3', true]);
+  await ctx.shot('tree-find');
+  ctx.assert.deepEqual(await step(30), ['32 of 40', 1, 'A-93', true]);
+  ctx.assert.deepEqual(await step(33, 8), ['39 of 40', 1, 'A-114', true]);
+  await escape();
+  await has(`!document.querySelector('.fbox') && !view.querySelector('.jsnh')`, 'the tree again');
   await walk('docs', 'mark.svg');
   await has(`view.querySelector('.fvpic img')?.naturalWidth === 240`, 'the picture');
   await ctx.shot('picture');
