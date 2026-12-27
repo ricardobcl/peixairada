@@ -1,18 +1,39 @@
 // ---- your talk with the fish (2026-12-24) -------------------------------------------------------------------------------
 // One lasting talk, the server's (server/fish/talk.mjs): read as the box opens and again as the stream says it moved. An
-// answer may come with a button to the one thing it is about, or with words for a chat, sent by your press alone. It goes
-// on with the box shut: the bar says it answered.
+// answer may come with a button to the one thing it is about, or with words for a chat, sent by your press alone; what it
+// names is a press away in its words. It goes on with the box shut: the bar says it answered. Words an hour apart are two
+// talks to the eye (2026-12-27): the one before is a line till you unfold it, its ages (“2 h”) no longer so.
+const FISH_SITTING = 60 * 60_000;
+
 const ftalk = {
   said: /** @type {any[]} */ ([]),
   v: 0,
+  read: false, // since this page was opened
   undo: false,
   sending: '', // the proposal on its way
   no: new Map(), // …why one did not go: { why, now }, `now` where its chat stands, gone on since the words were written
   back: '', // the answer that never came, its question back in the box
+  why: '', // …or why one was not even asked
 };
 
 const fishAsking = () => !!state.fish?.talk.asking;
-const fishTalking = () => ftalk.said.length > 0 || fishAsking();
+
+/** Where the talk of now begins. */
+function fishNow() {
+  const { said } = ftalk;
+  let from = said.length;
+  let next = Date.now();
+
+  while (from && next - Date.parse(said[from - 1].at) < FISH_SITTING) next = Date.parse(said[--from].at);
+  return from;
+}
+
+/** Whether it is a talk you are in, or one you unfolded: what waits folds into its water meanwhile. */
+const fishTalking = () => fishAsking() || fbox.old || fishNow() < ftalk.said.length;
+
+/** How long ago, of a talk: `2h ago`, `yesterday`, `Friday`. */
+const fishAgo = at =>
+  dayOf(at) === 'Today' ? `${Math.max(1, Math.round((Date.now() - Date.parse(at)) / 3_600_000))}h ago` : sinceLow(at);
 
 /** The places it can take you to, by the name it is told. */
 const FISH_PLACES = [
@@ -38,7 +59,10 @@ async function fishTalkLoad() {
 
 function fishTalkTake(data) {
   if (data.v < ftalk.v) return; // an older answer than the one drawn
-  Object.assign(ftalk, { said: data.said, v: data.v, undo: data.undo });
+  // a question that failed before this page was there stays in the talk: you may have let it go since
+  if (!ftalk.read && data.said.at(-1)?.bad) ftalk.back = data.said.at(-1).id;
+  Object.assign(ftalk, { said: data.said, v: data.v, undo: data.undo, read: true });
+  if (!data.said.length) fbox.old = false;
   if (state.fish) state.fish.talk = { v: data.v, asking: data.asking };
   if (!fishy.open) return;
   fishWordsBack();
@@ -78,19 +102,64 @@ function fishAnswered() {
   if (last.show?.kind === 'chat' && !last.propose) fishShow(last.show.id);
 }
 
-const FISH_TRIES = ['Who is waiting on me?', 'What should I look at first?', 'Where do I change what rings?'];
-
 /** A chat by the title its card has: its Claude is told of none that is only your own words. */
 const fishChatName = (id, name) => state.sessions.get(id)?.title || name;
 
+const FISH_KEYS = /[⌃⌥⇧⌘]+(?:[A-Z0-9,.⏎←→↑↓]|Space)?/g;
+
+/** An answer's words: what it names a press from it, a key as keys are drawn. */
+function fishWords({ text, names = [] }) {
+  const by = new Map(names.map(one => [esc(one.name), one]));
+
+  return ticks(esc(text))
+    .replace(/“([^”]+)”/g, (whole, name) => {
+      const one = by.get(name);
+
+      return one
+        ? `<span role="button" tabindex="0" class="fbn" data-fb="go" data-kind="${esc(one.kind)}" data-id="${esc(one.id)}">${name}</span>`
+        : whole;
+    })
+    .replace(FISH_KEYS, keys => `<kbd>${keys}</kbd>`);
+}
+
+/** The one thing an answer is about, by the name it has on the board. */
+const fishGoSays = ({ kind, id, name }) =>
+  kind === 'chat'
+    ? fishChatName(id, name)
+    : kind === 'setting'
+      ? `${name.split(' › ').at(-1)} in Settings`
+      : name.split(': ')[0];
+
 function fishMsgHtml(one) {
-  const { show, propose } = one;
+  const { id, role, text, show, propose, bad, names = [] } = one;
 
-  const go = show
-    ? `<button type="button" class="fbgo" data-fb="go" data-kind="${esc(show.kind)}" data-id="${esc(show.id)}">Open ${esc(show.kind === 'chat' ? fishChatName(show.id, show.name) : show.name)}</button>`
-    : '';
+  const go =
+    show && !names.some(named => named.id === show.id) // it is in its words already
+      ? `<button type="button" class="btn" data-fb="go" data-kind="${esc(show.kind)}" data-id="${esc(show.id)}">Open ${esc(fishGoSays(show))}</button>`
+      : '';
 
-  return `<div class="fbm ${one.role}${one.bad ? ' bad' : ''}" data-msg="${esc(one.id)}"><p>${esc(one.text)}</p>${propose ? fishProposeHtml(one) : go}</div>`;
+  return `<div class="fbm ${role}${bad ? ' bad' : ''}" data-msg="${esc(id)}"><p>${role === 'fish' ? fishWords(one) : esc(text)}</p>${propose ? fishProposeHtml(one) : go}</div>`;
+}
+
+/** The talk's rows: what is of now, under one line for what was before; unfolded, all of it, a day over each. */
+function fishRows() {
+  const { said } = ftalk;
+  const from = fishNow();
+
+  if (!fbox.old) {
+    const before =
+      from && fishTalking()
+        ? [`<button type="button" class="fbold" data-fb="old">Earlier, ${esc(fishAgo(said[from - 1].at))}</button>`]
+        : [];
+
+    return [...before, ...said.slice(from).map(fishMsgHtml)];
+  }
+
+  return said.flatMap((one, index) =>
+    index && Date.parse(one.at) - Date.parse(said[index - 1].at) < FISH_SITTING
+      ? [fishMsgHtml(one)]
+      : [`<div class="fbday">${esc(dayOf(one.at) === 'Today' ? hhmm(one.at) : dayOf(one.at))}</div>`, fishMsgHtml(one)],
+  );
 }
 
 function fishProposeHtml({ id, propose }) {
@@ -123,7 +192,7 @@ function fishProposeHtml({ id, propose }) {
     ? `<span>${end}</span>${open}`
     : ftalk.sending === id
       ? '<span>On its way…</span>'
-      : `${open}${command ? fishBtn('copy', 'Copy it') : fishBtn('send', go, ' main')}${fishBtn('drop', 'Drop it')}`;
+      : `${open}${command ? fishBtn('copy', 'Copy it') : fishBtn('send', go, id === ftalk.said.at(-1).id ? ' main' : '')}${fishBtn('drop', 'Drop it')}`;
 
   return `<div class="fbp"><b title="${esc(path)}">${to}</b><p>${esc(propose.words)}</p>${why ? `<p class="no" role="alert">${esc(why)}</p>` : ''}<div class="fbacts">${acts}</div></div>`;
 }
@@ -135,29 +204,43 @@ function fishFromTop(log) {
   if (above > 0) log.scrollTop -= above;
 }
 
-function fishTalkDraw() {
+/** Drawn again; answers whether anything in it changed. */
+function fishTalkDraw(down) {
   const log = $('#fishBox .fblog');
   const asking = fishAsking();
-  const rows = ftalk.said.map(fishMsgHtml);
-  const down = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  const rows = fishRows();
+  const why = $('#fishBox .fbno');
   const more = log.lastElementChild?.dataset.msg !== (asking ? undefined : ftalk.said.at(-1)?.id); // *Thinking…* has none
 
   if (asking) rows.push(`<div class="fbm fish wait"><p>Thinking…</p>${fishBtn('stop', 'Stop', ' quiet')}</div>`);
-  setKids(log, rows);
+  const drew = setKids(log, rows) || why.textContent !== ftalk.why;
+
+  why.textContent = ftalk.why;
+  why.hidden = !ftalk.why;
   log.hidden = !rows.length;
   if (down || more) log.scrollTop = log.scrollHeight;
   if (more && rows.length) fishFromTop(log);
 
   const over = $('#fishOver');
 
-  over.hidden = !ftalk.undo && (!ftalk.said.length || asking);
-  over.textContent = ftalk.undo ? 'Undo' : 'Start over';
-  $('#fishBox .fbtry').hidden = rows.length > 0 || ftalk.undo || fishWaits().length > 0;
-  $('#fishGo').disabled = asking;
+  over.hidden = !ftalk.undo && (!fishTalking() || asking);
+  setHtml(over, ftalk.undo ? 'Undo' : ICON.reload);
+  over.classList.toggle('undo', ftalk.undo);
+  over.title = ftalk.undo ? 'The talk, back' : 'Start over · its Undo stays ten seconds';
+  over.setAttribute('aria-label', ftalk.undo ? 'Undo: the talk, back' : 'Start over');
+  fishWrote();
+  fishBox.classList.toggle('thinks', asking);
   fishThinks(asking);
+  return drew;
 }
 
-setHtml($('#fishBox .fbtry'), FISH_TRIES.map(words => fishBtn('try', words)).join(''));
+/** The field holds words, or not: its arrow is the one solid button while it does. */
+function fishWrote() {
+  const words = !!fishAsk.value.trim();
+
+  fishBox.classList.toggle('writes', words);
+  $('#fishGo').disabled = !words || fishAsking();
+}
 
 /** What only the page knows of the board, by name: the settings, the keys and the places. */
 const fishPage = () => ({
@@ -179,26 +262,21 @@ async function fishSend(words) {
   const text = words.trim();
 
   if (!text || fishAsking()) return;
+  const was = ftalk.said;
+
   used('fish:ask', { place: 'else' });
   state.fish.talk.asking = true;
-  ftalk.said = [...ftalk.said, { id: 'now', role: 'user', text }];
+  ftalk.said = [...was, { id: 'now', role: 'user', text, at: new Date().toISOString() }];
+  ftalk.why = '';
   fishBoxDraw();
 
   try {
     fishTalkTake(await api('POST', '/api/fish/ask', { text, page: fishPage() }));
   } catch (error) {
-    ftalk.said = [
-      ...ftalk.said,
-      {
-        id: 'no',
-        role: 'fish',
-        bad: true,
-        text: `That did not reach me: ${error.message}. Your words are back in the box.`,
-      },
-    ];
-
     if (state.fish) state.fish.talk.asking = false;
-    if (!fishAsk.value) fishAsk.value = text;
+    if (ftalk.said.at(-1)?.id === 'now') ftalk.said = was;
+    ftalk.why = `Not asked: ${error.message}`; // your words are where they were
+    fishAsk.value = [text, fishAsk.value].filter(Boolean).join('\n');
     if (fishy.open) fishBoxDraw();
     fishGrow();
   }
@@ -277,6 +355,9 @@ fishAsk.addEventListener('keydown', event => {
 });
 
 fishAsk.addEventListener('input', () => {
+  ftalk.why = '';
+  $('#fishBox .fbno').hidden = true;
   fishGrow();
+  fishWrote();
   fishReads();
 });

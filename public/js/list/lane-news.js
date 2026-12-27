@@ -221,7 +221,7 @@ function cameBack() {
   setTimeout(() => {
     const line = outLine(since);
 
-    if (line && !(fishOn() && fishBack(line, since))) laneNews(line);
+    if (line && !(fishOn() && fishBack(line))) laneNews(line);
   }, 400); // the stream's news of the moment first
 }
 

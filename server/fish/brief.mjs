@@ -14,6 +14,7 @@ const PAGE_ROWS = 160;
 const STALE_MS = 30 * 86_400_000;
 const WORDS_MAX = 20_000; // of words it writes for a chat: past it they are cut, and it says so
 const SAY_MAX = 1500;
+const NAMES = 3; // of the things an answer names, a press each
 
 export const SCHEMA = {
   type: 'object',
@@ -188,7 +189,7 @@ export function boardWords(board, now = Date.now()) {
 
   const rows = open.slice(0, told).map(row => {
     const said = `${row.repo.split('/').at(-1)}#${row.number}`;
-    const id = name('p', { kind: 'pr', id: row.url, name: said });
+    const id = name('p', { kind: 'pr', id: row.url, name: said, title: line(row.title) });
 
     return `${id} ${said} “${line(row.title)}” by ${row.mine ? 'the user' : row.author}: ${turnOf(row)}, ${line(row.why)}, ${age(row.at, now)}`;
   });
@@ -272,7 +273,27 @@ const plain = words => typable(words).trim();
  *  fishProposeHtml, has no button for it). */
 export const isCommand = words => /^[!/]/.test(words);
 
-/** An answer held to what the board gave: what it says, the thing it shows, the words it would have you send. */
+/** What an answer names, the first NAMES of it: each thing by the words it has between its quotes there, a press from it
+ *  on the page. A folder is nowhere to go. */
+function namesIn(text, things) {
+  const by = new Map();
+
+  for (const thing of [...things.values()].reverse()) {
+    if (thing.kind === 'folder') continue;
+    if (thing.title) by.set(thing.title, thing);
+    by.set(thing.name, thing);
+  }
+
+  const said = new Set([...text.matchAll(/“([^”]+)”/g)].map(match => match[1]));
+
+  return [...said]
+    .filter(name => by.has(name))
+    .slice(0, NAMES)
+    .map(name => ({ name, kind: by.get(name).kind, id: by.get(name).id }));
+}
+
+/** An answer held to what the board gave: what it says, the things it names, the one it shows, the words it would have
+ *  you send. */
 export function answerOf(answer, things) {
   const text = plain(answer?.say).slice(0, SAY_MAX);
 
@@ -290,8 +311,11 @@ export function answerOf(answer, things) {
         ? { chat: to.id, name: to.name, where: to.where, at: to.at, asked: to.asked, words }
         : { cwd: to?.kind === 'folder' ? to.id : null, name: to?.kind === 'folder' ? to.name : '', words };
 
+  const names = namesIn(text, things);
+
   return {
     text: text + cut,
+    ...(names.length && { names }),
     ...(shown && shown.kind !== 'folder' && { show: { kind: shown.kind, id: shown.id, name: shown.name } }),
     ...(propose && { propose }),
   };

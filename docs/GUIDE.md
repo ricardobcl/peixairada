@@ -563,24 +563,29 @@ says how many it holds and offers three ways on, each typed into the chat as you
 ### Ask the fish
 
 Off until you turn it on, in **Settings › General › The fish answers questions**. A press on the status bar's fish, or
-*Ask the fish* in the launcher (⌥⌘L), then opens a small box over the list's foot, never over a chat, with the keys in it. Esc, its × or a press anywhere else puts it away, and what
-you were writing stays.
+*Ask the fish* in the launcher (⌥⌘L), then opens a small box over the list's foot, never over a chat, with the keys in
+it. Esc, its × or a press anywhere else puts it away, the keys go back where they were, and what you were writing stays.
 
+- **What waits, without asking**: a sentence in its water, and under it up to three other chats that ask you or whose PR
+  is stuck, the newest first, then your reviews in one row; the rest is on Home. Each has its question and one word for
+  it: *Yes*, *Fix it*, *Rebase it*… is typed into that chat and the row goes; *Open* is for a question a yes can't answer.
+  If the chat has gone on since, nothing is sent and the row says so. A press on a row shows what it said before the
+  question. While you talk the rows fold into the sentence; a press on that brings them back.
 - **Ask it about the board**: who waits on you, what a chat is at, where a setting is, which key does something, how much
-  of the plan is gone. When its answer is about one thing, a button opens that; if it is a chat whose card is in sight,
-  the fish swims to it and the card lights up.
+  of the plan is gone. The chats and PRs it names are a press away; if it is about a chat whose card is in sight, the
+  fish swims there and the card lights up.
 - **It can write a message for you**, to a chat or to start a new one. You see the words and where they go, and nothing
   goes until you press **Send to** the chat it names, or **Start it**. If that chat has gone on since, it says so first,
   with *Open it* and *Send anyway*. A character that doesn't show is written out, and words that begin with `!` or `/`,
   which Claude Code would run as a command, are only yours to copy.
-- **One talk, which stays**, over days and restarts. *Start over* empties it, with ten seconds to undo. When an answer
-  comes with the box away, the bar says so. *Stop* ends a question that takes too long; stopped, failed or with no
-  network, its words are back in the box.
+- **One talk, which stays**, over days and restarts: an old one is a line at the foot. ↺ starts over, with ten seconds
+  to undo. When an answer comes with the box away, the bar says so. *Stop* ends a question that takes too long;
+  stopped, failed or with no network, its words are back in the box.
 - **It says who waits for your review**, once each, after two working hours (Monday to Friday, 09:30 to 18:30): one line
-  in the bar, never while you type. The bar keeps the count until your review is posted. *Never for PRs* in the box, or
-  its switch in Settings, ends it.
-- **Back after ten minutes away**, its line says what landed, what asks you and who waits, and the box has each a press
-  away. This has a switch of its own.
+  in the bar, never while you type. The bar keeps the count until your review is posted. Its switch in
+  Settings ends it.
+- **Back after ten minutes away**, its line says what landed, what asks you and who waits. This has a switch of its
+  own.
 - When there is nothing to say it is the bar's pixel fish again. Awake it is drawn on the GPU; with nobody there
   it lies down on its water's bed, shuts its eyes and is drawn no more, and it stands still under macOS's *Reduce motion*.
 

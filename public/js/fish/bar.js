@@ -5,16 +5,12 @@
 // fish, its line or its count opens its box (box.js).
 const LINE_MS = 10_000;
 const LINE_IDLE_MS = 3000; // since a key or a press: it never speaks as you type
-const NEWS_MS = 60 * 60_000; // what came while you were out is told in the box for an hour, or till it was read there
 
 const fishy = {
   open: false,
   wait: 0, // the timer of a line that could not be said yet
   line: /** @type {any} */ (null), // …of the one up: { el, timer }
-  news: /** @type {any} */ (null), // while you were out: { at, rows: [{ id, asks }] }
   unread: false, // it answered with its box shut
-  off: false, // *Never for PRs* was pressed in this box
-  put: new Set(), // the waits put away while you talk
   from: /** @type {any} */ (null), // what had the keys before the box
   shown: '', // the answer whose thing was shown on the list
 };
@@ -182,17 +178,10 @@ function fishLineOff() {
 }
 
 /** Back after ten minutes away: the lane's line said by the fish, with who waits on you. False: the lane says its own. */
-function fishBack(line, since) {
+function fishBack(line) {
   if (!state.config?.fish?.back) return false;
   const waits = fishWaits();
-  const { landed, asks } = outNews(since);
-
   const count = waits.length ? `<i>·</i><span>${waits.length} PR${waits.length > 1 ? 's wait' : ' waits'}</span>` : '';
-
-  fishy.news = {
-    at: Date.now(),
-    rows: [...asks, ...landed].map(session => ({ id: session.id, asks: asking(session) })),
-  };
 
   if (fishy.open || !fishLine(`${line}${count}`)) return false;
   if (waits.some(one => !one.said)) fishTold(waits);

@@ -1,15 +1,23 @@
 // The status bar's fish as an agent (2026-12-24, Settings › General › The fish), on the made-up GitHub of scripts/pr-desk.mjs.
 // What this checks: nothing of it till it is switched on; then who has waited on you said once, in the lane, never as you
-// type nor over a dialog, and counted on the bar, not in red; its box over the list's foot, inside the list, with the keys
-// in it, on what waits; Later, *Open the review* and *Never for PRs* with its undo; Esc, a press elsewhere and its × giving
-// the keys back, a draft kept; the talk: a question answered, the button to what it is about, words for a chat sent by a
-// press alone, an answer with the box shut said by the bar, Start over and its Undo; and after ten minutes away its line
-// with who waits, each chat a press away in the box. WebGL is taken away here, so the fish keeps its pixels; alive, it is fish-alive.mjs.
-import { appendFileSync, writeFileSync } from 'node:fs';
-import { replyLines } from '../fixture.mjs';
+// type nor over a dialog, and counted on the bar, not in red. Its box over the list's foot (its rows, 2026-12-27), at the
+// list's narrowest, as it comes and wide, and in a short window: three other chats that ask, the newest first, a button each and one solid at
+// most, one row for the reviews, the rest on Home; a row unfolded by a press on it; a yes and a word for a PR gone into
+// their chats and counted, the row going with a word and the next taking its place; what the server refuses said in the
+// row; a change of its height eased, its foot still; and small, with one sentence, when nothing waits. Esc, a press
+// elsewhere, its × and the launcher's row for it, the keys back where they were, also where a press takes them from
+// everything (WebKit), a draft kept. The talk: the rows folded into its sentence, a question answered, what it names a
+// press from it, words for a chat sent by a press alone, one too long not asked and none of it lost, an answer with the
+// box shut said by the bar, Start over and its Undo, and yesterday's as one line. WebGL is taken away here, so the fish
+// keeps its pixels; alive, it is fish-alive.mjs. What it says as you come back is while-out.mjs's.
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { makeFixture, prLinkLine, replyLines } from '../fixture.mjs';
 import { deskBoard, prUrl } from '../pr-desk.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 
-const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300' } });
+const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300', REGISTRY_POLL_MS: '500' } });
+const ago = minutes => new Date(Date.now() - minutes * 60_000);
+const works = [1, 2, 3, 4, 5].includes(new Date().getDay()); // a day it may speak of reviews
 
 // the plan's use, as the server would say it: no page asks for it here
 const USAGE = `(real => { window.fetch = (url, more) => String(url).includes('/api/usage') ? Promise.resolve(new Response(JSON.stringify({ windows: [{ key: 'seven_day', label: 'week · all models', percent: 40, resetsAt: new Date(Date.now() + 9e7).toISOString() }], other: [], fetchedAt: new Date().toISOString() }), { headers: { 'content-type': 'application/json' } })) : real(url, more); })(window.fetch)`;
@@ -24,6 +32,29 @@ export default async function (ctx) {
   const open = () => run(`!document.querySelector('#fishBox').hidden`);
   const focus = () => run(`document.activeElement?.id || document.activeElement?.className || ''`);
   const act = (name, at = '') => click(`#fishBox ${at} [data-fb="${name}"]`);
+  const read = js => run(`JSON.stringify(${js})`).then(JSON.parse);
+
+  /** A press as the mouse makes it, which moves the keys where a click() alone moves none. */
+  const press = async selector => {
+    const at = await read(
+      `(box => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 }))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect())`,
+    );
+
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await ctx.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+    }
+  };
+
+  /** Its rows as they stand: the chat's title, what it says, its buttons. */
+  const rows = () =>
+    read(
+      `[...document.querySelectorAll('#fishBox .fbrow')].map(row => ({ title: row.querySelector('b').textContent, says: [...row.querySelectorAll('.fbhead .fbq')].map(one => one.textContent).join(' / '), btns: [...row.querySelectorAll('.btn')].map(one => one.textContent), open: row.classList.contains('open') }))`,
+    );
+
+  const rowOf = title =>
+    run(
+      `[...document.querySelectorAll('#fishBox .fbrow')].find(row => row.querySelector('b').textContent === ${JSON.stringify(title)})?.dataset.key`,
+    ).then(key => `.fbrow[data-key="${key}"]`);
 
   const noWebGL = () =>
     run(
@@ -33,7 +64,7 @@ export default async function (ctx) {
   const answers = (reads, more = {}) =>
     writeFileSync(ctx.server.env.FAKEREADER_FILE, JSON.stringify({ reads, ...more }));
 
-  const press = (key, more = {}) =>
+  const type = (key, more = {}) =>
     ctx
       .send('Input.dispatchKeyEvent', {
         type: 'keyDown',
@@ -47,7 +78,7 @@ export default async function (ctx) {
   const ask = async words => {
     await run(`document.querySelector('#fishAsk').focus()`);
     await ctx.send('Input.insertText', { text: words });
-    await press('Enter', { text: '\r' });
+    await type('Enter', { text: '\r' });
   };
 
   const answered = words =>
@@ -61,7 +92,7 @@ export default async function (ctx) {
 
   // ---- off: the fish only swims
   await ctx.waitFor(`document.querySelector('#sbSwim .swimmer')`, { what: 'the fish' });
-  assert.equal(await run(`!!document.querySelector('#sbSwim .fhit') || !!document.querySelector('.fishseg')`), false);
+  assert.equal(await run(`!!document.querySelector('#sbSwim .fhit')`), false);
   await run(`document.querySelector('#sbSwim .swimmer').click()`);
   assert.equal(await open(), false, 'off, a press on it opens nothing');
 
@@ -71,9 +102,10 @@ export default async function (ctx) {
   // ---- on, as Settings does it: the line waits for the dialog to go
   await run(`document.querySelector('#rail [data-code="Comma"]').click()`);
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
+  assert.equal(await text('#fishRow b'), 'The fish answers questions');
   await run(`document.querySelector('#fishOn').click()`);
 
-  await ctx.waitFor(`document.querySelector('#sbLeft .fishseg')?.textContent.startsWith('2 PRs')`, {
+  await ctx.waitFor(`/2\\s(?:PRs|reviews)/.test(document.querySelector('#sbar').textContent)`, {
     what: 'the two reviews counted',
     timeout: 20_000,
   });
@@ -88,8 +120,8 @@ export default async function (ctx) {
   await run(`document.querySelector('#settings').close()`);
 
   // …nor while you type, though it is due: it looks again every three seconds
-  for (let second = 0; second < 7; second++) {
-    await press('Shift');
+  for (let second = 0; second < 5; second++) {
+    await type('Shift');
     await ctx.sleep(1000);
 
     assert.equal(
@@ -99,82 +131,314 @@ export default async function (ctx) {
     );
   }
 
-  await ctx.waitFor(`document.querySelector('.fline')`, { what: 'its line', timeout: 12_000 });
-  assert.match(await text('.fline'), /^2 PRs wait for your review, the first since /);
-  await ctx.settle();
-  await ctx.shot('line');
-
-  const reds = await run(
-    `(probe => { probe.style.color = 'var(--needs)'; document.querySelector('#sbar').append(probe); const red = getComputedStyle(probe).color; probe.remove(); return [...document.querySelectorAll('.fishseg, .fishseg *')].some(el => getComputedStyle(el).color === red); })(document.createElement('i'))`,
+  const said = await ctx.waitFor(`document.querySelector('.fline')`, { what: 'its line', timeout: 9000 }).then(
+    () => true,
+    error => {
+      if (works) throw error;
+      return false; // of a weekend it says nothing
+    },
   );
 
-  assert.equal(reds, false, 'its count is not a question');
+  if (said) {
+    assert.match(await text('.fline'), /2 PRs|joel/); // who waits; how, the bar's own checks hold
+    await ctx.settle();
+    await ctx.shot('line');
+    await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: USAGE });
+    await ctx.reload();
+    await noWebGL();
+    await ctx.waitFor(`document.querySelector('.fhit')`, { what: 'it after a reload' });
+    await ctx.sleep(3500);
+    assert.equal(await run(`!!document.querySelector('.fline')`), false, 'said once, over a reload too');
+  }
 
-  // ---- its box: the line pressed
-  await run(`document.querySelector('#fishAsk').value = ''`);
-  await click('.fline');
+  // ---- nothing but the reviews waits: they are its sentence, a press each, and there is no more to it
+  await run(`document.querySelector('.fhit').focus()`);
+  await press('.fhit');
   assert.equal(await open(), true);
   assert.equal(await focus(), 'fishAsk', 'the keys in it');
+  assert.match(await text('#fishFirst'), /^2 reviews wait on you/);
+  assert.deepEqual(await rows(), []);
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbone').length`), 2);
+  await ctx.settle();
+  await ctx.shot('reviews');
+  await type('Escape');
+  assert.equal(await focus(), 'fhit', 'Esc: the keys back on what had them');
 
-  const boxes = JSON.parse(
-    await run(
-      `JSON.stringify(['#fishBox', '#sessions', '#sbar'].map(s => (r => [r.left, r.right, r.top, r.bottom, r.height])(document.querySelector(s).getBoundingClientRect())))`,
-    ),
+  // ---- a full morning: five chats ask, one PR of yours is stuck, and one of the five is in front
+  const cwd = tmpDir('peix-acme-');
+  const pr = key => id => [prLinkLine({ id, url: prUrl(key), at: ago(300) })];
+
+  const [retry, index, budget, hooks, amounts, front] = makeFixture(
+    ctx.fixture.dir,
+    [
+      {
+        title: 'Retry a failed export',
+        reply: 'Mara is right on both: I changed the limit, and the tests pass.\n\nWant me to push it?',
+        at: ago(6),
+      },
+      { title: 'Index the ledger', reply: 'It takes 40 s on a copy.\n\nShall I open the PR?', at: ago(19) },
+      { title: 'Approve the retry budget', reply: 'It holds up.\n\nWant me to approve it?', at: ago(33) },
+      {
+        title: 'Move webhooks',
+        reply: 'SQS costs less, and Redis is there already.\n\nWhich of the two do you want?',
+        at: ago(48),
+      },
+      {
+        title: 'Round amounts the same way everywhere',
+        reply: 'One function rounds now.',
+        at: ago(95),
+        lines: pr('acme/alpha#40'),
+      },
+      { title: 'Rename the job', reply: 'It is renamed.\n\nShould I push it?', at: ago(2) },
+    ].map(chat => ({ cwd, prompt: chat.title.toLowerCase(), ...chat })),
+  ).chats;
+
+  await ctx.waitFor(
+    `${JSON.stringify([retry.id, index.id, budget.id, front.id])}.every(id => peix.session(id)?.foot?.ask) && peix.session('${amounts.id}')?.prs?.[0]?.step?.k === 'fix'`,
+    { what: 'who asks, and the PR read', timeout: 20_000 },
   );
 
-  assert.ok(boxes[0][0] >= boxes[1][0] && boxes[0][1] <= boxes[1][1], 'over the list alone');
-  assert.ok(boxes[0][3] <= boxes[2][2], 'over the bar, not on it');
-  assert.ok(boxes[0][4] <= boxes[1][4] / 2 + 1, 'half the list at most');
-  assert.equal(await run(`document.querySelectorAll('#fishBox .fbw').length`), 2);
-  assert.match(await text('#fishBox .fbw b'), / waits for your review of (widgets#72|bravo#18)$/);
+  await ctx.openChat(front.id);
+
+  await ctx.server.api('api/tracking', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uses: true }),
+  });
+
+  await run(`document.querySelector('.fhit').focus()`);
+  await press('.fhit');
   await ctx.settle();
-  await ctx.shot('box');
 
-  // …Later, and the count stays; said once
-  await act('later');
-  assert.equal(await open(), false);
-  assert.match(await text('.fishseg'), /^2 PRs/);
-  await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: USAGE });
-  await ctx.reload();
-  await ctx.waitFor(`document.querySelector('.fishseg')`, { what: 'the count after a reload' });
+  assert.match(
+    await text('#fishFirst'),
+    /^4 other chats ask you3 only need a yes$/,
+    'and the one in front, at its foot',
+  );
 
-  await noWebGL();
+  assert.deepEqual(await rows(), [
+    { title: 'Retry a failed export', says: 'Want me to push it?', btns: ['Yes'], open: false },
+    { title: 'Index the ledger', says: 'Shall I open the PR?', btns: ['Yes'], open: false },
+    { title: 'Approve the retry budget', says: 'Want me to approve it?', btns: ['Yes'], open: false },
+    { title: '2 reviews wait', says: 'priya, joel', btns: ['Review'], open: false },
+  ]);
 
-  await ctx.sleep(3500);
-  assert.equal(await run(`!!document.querySelector('.fline')`), false, 'said once, over a reload too');
+  assert.equal(await text('#fishBox .fbfoot'), '2 more on Home');
+
+  // …at the list's narrowest, as it comes and wide: inside the list, its words clear of the fish, nothing cut at a side
+  for (const width of [300, 372, 440]) {
+    await run(`document.querySelector('#sessions').style.width = '${width}px'`);
+    await ctx.settle();
+
+    const at = await read(
+      `(({ box, list, bar, words, wide, solid, over }) => ({ in: box.left >= list.left && box.right <= list.right, foot: box.bottom <= bar.top, half: box.height <= Math.max(280, list.height / 2) + 1, words: words.left - box.left, wide, solid, over }))({ box: document.querySelector('#fishBox').getBoundingClientRect(), list: document.querySelector('#sessions').getBoundingClientRect(), bar: document.querySelector('#sbar').getBoundingClientRect(), words: document.querySelector('#fishFirst b').getBoundingClientRect(), wide: document.querySelector('#fishBox').offsetWidth, solid: document.querySelectorAll('#fishBox .btn.main:not(:disabled)').length, over: [...document.querySelectorAll('#fishBox, #fishBox .fbwaits, #fishBox .fbrow, #fishBox .fbfoot, #fishBox .fbtop')].filter(el => el.scrollWidth > el.clientWidth).map(el => el.className || el.id) })`,
+    );
+
+    assert.deepEqual(
+      { ...at, words: at.words >= 110 },
+      { in: true, foot: true, half: true, words: true, wide: Math.min(460, width - 16), solid: 0, over: [] },
+      `${width} px: ${JSON.stringify(at)}`,
+    );
+
+    await ctx.shot(`full-${width}`);
+  }
+
+  await run(`document.querySelector('#sessions').style.width = '372px'`);
+  await ctx.settle();
+
+  // …and in a short window as many rows as stand whole
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 1100,
+    height: 700,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbrow').length === 3`, { what: 'two chats and the reviews' });
+  await ctx.settle();
+  assert.equal(await text('#fishBox .fbfoot'), '3 more on Home');
+
+  assert.equal(
+    await run(`(box => box.scrollHeight > box.clientHeight)(document.querySelector('#fishBox .fbwaits'))`),
+    false,
+    'none cut',
+  );
+
+  await ctx.shot('short');
+  await ctx.send('Emulation.clearDeviceMetricsOverride');
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbrow').length === 4`, { what: 'the three again' });
+  await ctx.settle();
+
+  // ---- a row, pressed anywhere, unfolds: what it had said before it asked; the keys stay where they are
+  const first = await rowOf('Retry a failed export');
+
+  /** One change of its height: how long it eases for, and how far its foot and its water strayed from their places. */
+  const eased = js =>
+    run(
+      `(async () => { const box = document.querySelector('#fishBox'), foot = box.getBoundingClientRect().bottom, was = box.offsetHeight; ${js}; const ms = box.getAnimations()[0]?.effect.getTiming().duration; let off = 0; while (box.getAnimations().length) { await new Promise(requestAnimationFrame); const now = box.getBoundingClientRect(); off = Math.max(off, Math.abs(now.bottom - foot), Math.abs(now.top - box.querySelector('.fbtop').getBoundingClientRect().top)); } return JSON.stringify({ ms, off, by: box.offsetHeight - was }); })()`,
+    ).then(JSON.parse);
+
+  await press(`#fishBox ${first} .fbq`);
+  await ctx.waitFor(`document.querySelector('#fishBox .fbmore p')`, { what: 'what it said before' });
+  assert.equal(await text('#fishBox .fbmore p'), 'Mara is right on both: I changed the limit, and the tests pass.');
+  assert.equal(await run(`document.querySelector('#fishBox ${first} .fbhead').getAttribute('aria-expanded')`), 'true');
+  assert.deepEqual((await rows())[0].btns, ['Yes'], 'still the one button');
+  assert.equal(await focus(), 'fishAsk');
+  await ctx.settle();
+  await ctx.shot('unfolded');
+
+  const back = await eased(`document.querySelector('#fishBox ${first} .fbhead').click()`);
+
+  assert.ok(back.ms > 0 && back.ms < 200, `it eases in ${back.ms} ms`);
+  assert.ok(back.by < -30, `${back.by} px smaller`);
+  assert.ok(back.off <= 1.5, `its foot still, its water on its top: ${back.off} px off`);
+  assert.equal((await rows())[0].open, false, 'pressed again, folded');
+
+  // ---- Yes: into the chat, said in the row, which goes; the next one takes its place, after those that were there
+  const told = chat =>
+    readFileSync(chat.file, 'utf8')
+      .split('\n')
+      .filter(line => line.includes('"type":"user"'))
+      .map(line => JSON.parse(line).message.content)
+      .map(words => (typeof words === 'string' ? words : words.map(block => block.text).join('')))
+      .at(-1);
+
+  await ctx.sleep(400); // it folded: a press as the rows move answers nobody
+  await press(`#fishBox ${first} [data-fb="say"]`);
+
+  await ctx.waitFor(`/You said “yes”/.test(document.querySelector('#fishBox ${first}.said')?.textContent)`, {
+    what: 'the row saying so',
+    timeout: 20_000,
+  });
+
+  assert.equal(await focus(), 'fishAsk', 'the keys where they were');
+  assert.equal(await open(), true);
+  assert.match(await text('#fishFirst'), /^3 other chats ask you2 only need a yes$/);
+  await ctx.shot('said');
+  await ctx.waitFor(`!document.querySelector('#fishBox ${first}')`, { what: 'the row gone' });
+  await waitFor(() => told(retry) === 'yes', { what: 'the yes in the chat', timeout: 10_000 });
+
+  assert.deepEqual(
+    (await rows()).map(row => row.title),
+    ['Index the ledger', 'Approve the retry budget', 'Move webhooks', '2 reviews wait'],
+  );
+
+  assert.deepEqual((await rows())[2].btns, ['Open'], 'a question a yes does not answer');
+
+  const used = () =>
+    ctx.server.api('api/uses').then(({ body }) => body.uses.find(use => use.what === 'yes:fish')?.times);
+
+  await waitFor(async () => (await used()) === 1, { what: 'it counted', timeout: 10_000 });
+
+  // …one the server refuses: why, in the row, and the chat a press away
+  const second = await rowOf('Index the ledger');
+
+  // a second press as the row unfolds under the pointer is not a yes
+  await ctx.sleep(400);
+
+  await run(
+    `(row => { row.querySelector('.fbhead').click(); row.querySelector('[data-fb="say"]').click(); })(document.querySelector('#fishBox ${second}'))`,
+  );
+
+  await ctx.sleep(400);
+  assert.equal(await run(`document.querySelector('#fishBox ${second}').classList.contains('open')`), true, 'unfolded');
+  assert.equal(await run(`!!document.querySelector('#fishBox ${second}.said')`), false);
+  assert.equal(told(index), 'index the ledger', 'and nothing said');
+  await act('row', second);
+
+  await ctx.sleep(400);
+
+  await run(
+    `(real => { window.fetch = (url, more) => { if (!String(url).endsWith('/say')) return real(url, more); window.fetch = real; return real(url, { ...more, body: JSON.stringify({ ...JSON.parse(more.body), at: '2026-01-01T00:00:00.000Z' }) }); }; })(window.fetch)`,
+  );
+
+  await press(`#fishBox ${second} [data-fb="say"]`);
+  await ctx.waitFor(`document.querySelector('#fishBox ${second} .no')`, { what: 'the refusal' });
+  assert.equal(await text(`#fishBox ${second} .no`), 'The chat went on since: read it first');
+  assert.deepEqual((await rows())[0].btns, ['Open']);
+  assert.equal(told(index), 'index the ledger', 'nothing went');
+  await ctx.settle();
+  await ctx.shot('refused');
+
+  // …and a word for a PR of yours: what goes is said first
+  for (const chat of [index, budget, hooks]) {
+    await ctx.server.post(`api/sessions/${chat.id}/done`, { done: true });
+  }
+
+  await ctx.waitFor(
+    `document.querySelector('#fishBox .fbrow b').textContent === 'Round amounts the same way everywhere'`,
+    { what: 'the PR' },
+  );
+
+  assert.match(await text('#fishFirst'), /^1 PR needs you/);
+
+  assert.deepEqual((await rows())[0], {
+    title: 'Round amounts the same way everywhere',
+    says: 'alpha#40: checks failing',
+    btns: ['Fix it'],
+    open: false,
+  });
+
+  const third = await rowOf('Round amounts the same way everywhere');
+
+  await ctx.settle();
+  await press(`#fishBox ${third} .fbhead b`);
+  await ctx.waitFor(`document.querySelector('#fishBox .fbmore p')`, { what: 'what goes' });
+
+  assert.equal(
+    await text('#fishBox .fbmore p'),
+    'Its chat is told: “The checks fail on alpha#40: see why, and fix it”',
+  );
+
+  await ctx.settle();
+  await ctx.shot('mend');
+  await ctx.sleep(400);
+  await press(`#fishBox ${third} [data-fb="say"]`);
+
+  await waitFor(() => told(amounts)?.startsWith('The checks fail on alpha#40'), {
+    what: 'it told',
+    timeout: 20_000,
+  });
+
+  await ctx.waitFor(`!document.querySelector('#fishBox .fbrow')`, { what: 'the row gone', timeout: 10_000 });
+  await waitFor(async () => (await used()) === 2, { what: 'it counted', timeout: 15_000 });
 
   // ---- the keys come back to what had them; a draft stays
+  await type('Escape');
   await run(`document.querySelector('#sbSwim .fhit').focus()`);
-  await click('#sbSwim .fhit');
+  await press('.fhit');
   await ctx.send('Input.insertText', { text: 'half a word' });
-  await press('Escape');
+  await type('Escape');
   assert.equal(await open(), false, 'Esc');
   assert.equal(await focus(), 'fhit');
-  await click('.fishseg');
+  await press('.fhit');
   assert.equal(await run(`document.querySelector('#fishAsk').value`), 'half a word');
-  await run(`document.querySelector('#fishAsk').focus()`);
-  assert.equal(await run(`window.peixKey('KeyW', 'cmd')`), true, '⌘W in it is the box’s, not the window’s');
-  assert.equal(await open(), false, 'and shuts it');
-  await click('.fishseg');
-  await run(`document.querySelector('#fishAsk').value = ''`);
-  await act('shut');
+  await press('.fhit');
+  assert.equal(await focus(), 'fhit', 'the fish pressed again');
+  await press('.fhit');
+  await press('#fishBox [data-fb="shut"]');
   assert.equal(await open(), false, 'its ×');
+  assert.equal(await focus(), 'fhit');
 
   // …also where a press on a button leaves the keys on nothing, as WebKit's does
-  await run(`document.querySelector('#sbSwim .fhit').focus()`);
-  await click('#sbSwim .fhit');
+  await press('.fhit');
 
   assert.equal(
     await run(
-      `document.querySelector('#fishBox [data-fb="shut"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))`,
+      `!document.querySelector('#fishBox [data-fb="shut"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))`,
     ),
-    false,
+    true,
     'a press on it takes the keys from nothing',
   );
 
   await run(`document.activeElement.blur()`);
   await act('shut');
   assert.equal(await focus(), 'fhit', 'the keys back from nowhere');
+  await press('.fhit');
+  await run(`document.querySelector('#fishAsk').focus()`);
+  assert.equal(await run(`window.peixKey('KeyW', 'cmd')`), true, '⌘W in it is the box’s, not the window’s');
+  assert.equal(await open(), false, 'and shuts it');
+  assert.equal(await focus(), 'fhit');
 
   // …a key that takes them elsewhere puts it away too, what you wrote kept; a dialog gives them back to it
   const hotkey = async letter => {
@@ -198,39 +462,39 @@ export default async function (ctx) {
     what: 'its row',
   });
 
-  await press('Enter');
+  await type('Enter');
   await ctx.waitFor(`!document.querySelector('#fishBox').hidden`, { what: 'the box, by its name' });
   assert.equal(await run(`document.querySelector('#fishOn').checked`), true, 'and still on');
   await act('shut');
 
-  await click('.fishseg');
-  await ctx.send('Input.insertText', { text: 'half a word' });
+  await press('.fhit');
   await hotkey('K');
   await ctx.waitFor(`document.querySelector('dialog[open]')`, { what: 'the picker' });
-  await press('Escape');
+  await type('Escape');
   await ctx.waitFor(`!document.querySelector('dialog[open]')`, { what: 'it gone' });
   assert.equal(await open(), true, 'a dialog over it leaves it');
   assert.equal(await focus(), 'fishAsk');
+  assert.equal(await run(`document.querySelector('#fishAsk').value`), 'half a word');
   await hotkey('Y');
   await ctx.waitFor(`document.querySelector('#main').classList.contains('prs')`, { what: 'PRs' });
   await ctx.waitFor(`document.querySelector('#fishBox').hidden`, { what: 'the box put away' });
-  await press('Escape');
+  await type('Escape');
   await ctx.waitFor(`!document.querySelector('#main').classList.contains('prs')`, { what: 'PRs left' });
   await run(`document.querySelector('#fishAsk').value = ''`);
 
-  // ---- Never for PRs, and its undo
-  await click('.fishseg');
-  await act('never');
+  // …and the launcher's row for it opens it: it was the switch, which it put off
+  await hotkey('L');
+  await ctx.waitFor(`document.querySelector('dialog[open]')`, { what: 'the launcher' });
+  await ctx.fill('#pickq', 'ask the fish');
 
-  await ctx.waitFor(`!document.querySelector('.fishseg') && document.querySelector('#fishBox [data-fb="undo"]')`, {
-    what: 'no more of PRs',
+  await ctx.waitFor(`/^Ask the fish/.test(document.querySelector('#picklist .pkrow.sel .n')?.textContent.trim())`, {
+    what: 'its row',
   });
 
-  await act('undo');
-
-  await ctx.waitFor(`document.querySelector('.fishseg') && document.querySelectorAll('#fishBox .fbw').length === 2`, {
-    what: 'them back',
-  });
+  await type('Enter', { text: '\r' });
+  await ctx.waitFor(`!document.querySelector('#fishBox').hidden`, { what: 'the box, from the launcher' });
+  assert.equal(await focus(), 'fishAsk');
+  assert.ok((await ctx.server.api('api/config')).body.fish, 'and it is still on');
 
   // ---- a question, and what its answer is about
   answers({ 'What about it?': { say: 'It is done, as far as the board says.', show: 'c1' } });
@@ -240,17 +504,37 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#slist > .card.fishlit')`, { what: 'its card lit' });
   assert.equal(await run(`!!document.querySelector('.fishcv')`), false, 'no WebGL here: the pixels do for it');
 
-  assert.equal(
-    await run(`document.querySelectorAll('#fishBox .fbw.brief').length`),
-    2,
-    'what waits is a line each now',
-  );
-
+  // …what waits folds into its sentence, and out of it again
+  assert.equal(await text('#fishFirst .fbsays'), '2 reviews wait');
+  assert.equal(await run(`document.querySelector('#fishBox .fbwaits').hidden`), true);
+  await press('#fishFirst .fbsays');
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbone').length`), 2);
+  await press('#fishFirst .fbsays');
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbone').length`), 0);
   await ctx.settle();
   await ctx.shot('talk');
   const chat = await run(`document.querySelector('#fishBox [data-fb="go"]').dataset.id`);
 
-  await act('go');
+  // …and what an answer names is a press from it, with no button beside
+  const { title } = await read(`peix.session('${chat}')`);
+
+  answers({ 'And that one?': { say: `“${title}” is done. ⌥⌘G goes to the next.`, show: 'c1' } });
+  await ask('And that one?');
+  await answered(`${title} is done. ⌥⌘G goes to the next.`);
+
+  assert.deepEqual(
+    await read(
+      `(last => ({ names: [...last.querySelectorAll('.fbn')].map(one => [one.textContent, one.dataset.id]), keys: last.querySelector('kbd')?.textContent, btns: last.querySelectorAll('.btn').length }))(document.querySelector('#fishBox .fbm:last-child'))`,
+    ),
+    { names: [[title, chat]], keys: '⌥⌘G', btns: 0 },
+  );
+
+  // …the arrow is lit only while there are words
+  assert.equal(await run(`document.querySelector('#fishGo').disabled`), true);
+  await ctx.send('Input.insertText', { text: 'x' });
+  assert.equal(await run(`document.querySelector('#fishGo').disabled`), false);
+  await run(`document.querySelector('#fishAsk').value = ''`);
+  await act('go', '.fbm:last-child');
   assert.equal(await open(), false, 'on your way there');
   await ctx.waitFor(`window.peix.state().current === ${JSON.stringify(chat)}`, { what: 'the chat' });
 
@@ -261,7 +545,7 @@ export default async function (ctx) {
 
   const before = await run(`window.peix.state().sessions`);
 
-  await click('#sbSwim .fhit');
+  await press('.fhit');
   await ask('Have it checked');
   await answered('I would ask for this.');
   assert.match(await text('#fishBox .fbp'), /^A new chat, in no folder\s*Check the staging alerts/);
@@ -300,7 +584,7 @@ export default async function (ctx) {
 
   // …its chat gone on since: told so, with the way there, and a second press sends it
   const last = '.fbm:last-child';
-  const to = ctx.fixture.chats.find(one => one.id === chat);
+  const to = [...ctx.fixture.chats, retry, amounts, front].find(one => one.id === chat);
 
   appendFileSync(
     to.file,
@@ -322,7 +606,7 @@ export default async function (ctx) {
   await ctx.shot('gone-on');
   await act('chat', last);
   assert.equal(await open(), false, 'on your way there');
-  await click('.fishseg');
+  await press('.fhit');
   await ctx.waitFor(`document.querySelector('#fishBox .fbp .no')`, { what: 'it, still there' });
   assert.match(await text(`#fishBox ${last} [data-fb="send"]`), /^Send anyway to “.+”$/);
   await act('send', last);
@@ -371,17 +655,21 @@ export default async function (ctx) {
   await act('go', last);
   await ctx.sleep(300);
   assert.equal(await run(`document.querySelector('#sbPanel').childElementCount`), 1, 'the usage, open');
-  await press('Escape');
-  await click('#sbSwim .fhit');
+  await type('Escape');
+  await press('.fhit');
 
   // ---- what the settings say goes with a question, but no plugin's rows and no path; the row it opens is lit
-  const told = await run(`window.told.settings`);
+  const given = await run(`window.told.settings`);
 
-  assert.ok(told.length > 60, `${told.length} settings`);
-  assert.ok(!JSON.stringify(told).includes('acme.example'), 'a row a plugin drew stays here');
-  assert.match(told.find(row => row.id === 'sfilePath').name, /› The setup file$/);
+  assert.ok(given.length > 60, `${given.length} settings`);
+  assert.ok(!JSON.stringify(given).includes('acme.example'), 'a row a plugin drew stays here');
+  assert.match(given.find(row => row.id === 'sfilePath').name, /› The setup file$/);
   await run(`document.querySelector('#xAcme').parentElement.remove()`);
-  answers({ 'Where are the sounds?': { say: 'There.', show: `s${told.findIndex(row => row.id === 'soundsOn') + 1}` } });
+
+  answers({
+    'Where are the sounds?': { say: 'There.', show: `s${given.findIndex(row => row.id === 'soundsOn') + 1}` },
+  });
+
   await ask('Where are the sounds?');
   await answered('There.');
   await act('go', last);
@@ -392,13 +680,21 @@ export default async function (ctx) {
   );
 
   await run(`document.querySelector('#settings').close()`);
-  await click('#sbSwim .fhit');
+  await press('.fhit');
 
   // ---- a question stopped: its words are back in the box
   answers({}, { hold: 'Hold on' });
   await ask('Hold on');
   await ctx.waitFor(`document.querySelector('#fishBox [data-fb="stop"]')`, { what: 'it thinks' });
   await ctx.settle();
+
+  assert.ok(
+    (await run(
+      `document.querySelector('#fishFirst b').getBoundingClientRect().left - document.querySelector('#fishBox').getBoundingClientRect().left`,
+    )) >= 150,
+    'its words out of the way of its stars',
+  );
+
   await ctx.shot('thinks');
   await act('stop');
   await answered('Stopped.');
@@ -406,36 +702,75 @@ export default async function (ctx) {
   assert.equal(await run(`document.querySelector('#fishGo').disabled`), false);
   await run(`document.querySelector('#fishAsk').value = ''`);
 
+  // ---- one too long: not asked, why under it, and not a word of it lost
+  const talked = await run(`document.querySelectorAll('#fishBox .fbm').length`);
+  const much = 'word '.repeat(1000).trim();
+
+  await ask(much);
+  await ctx.waitFor(`!document.querySelector('#fishBox .fbno').hidden`, { what: 'the refusal' });
+  assert.equal(await text('#fishBox .fbno'), 'Not asked: it is 4,999 characters, and I read 4,000 at most');
+  assert.equal(await run(`document.querySelector('#fishAsk').value`), much);
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbm').length`), talked);
+  await ctx.settle();
+  await ctx.shot('too-long');
+  await ctx.fill('#fishAsk', '');
+  assert.equal(await run(`document.querySelector('#fishBox .fbno').hidden`), true, 'gone as you write');
+
   // ---- an answer with the box shut
   answers({ 'And now?': { say: 'Nothing new.' } });
   await ask('And now?');
-  await press('Escape');
+  await type('Escape');
 
-  await ctx.waitFor(`/it answered you/.test(document.querySelector('.fishseg')?.textContent)`, {
+  await ctx.waitFor(`/answered/.test(document.querySelector('#sbar').textContent)`, {
     what: 'the bar says so',
     timeout: 15_000,
   });
 
-  await click('.fishseg');
+  await press('.fhit');
   await answered('Nothing new.');
-  assert.doesNotMatch(await text('.fishseg'), /answered/);
+  assert.doesNotMatch(await text('#sbar'), /answered/);
 
   // ---- Start over, and its Undo
   await act('over');
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'the talk gone' });
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbone').length`), 2, 'what waits, back');
   assert.equal(await text('#fishOver'), 'Undo');
   await act('over');
-  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 16`, { what: 'the talk back' });
-  await act('over');
-  await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'gone again' });
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === ${talked + 2}`, { what: 'the talk back' });
 
   // …a press elsewhere puts the box away
   await run(`document.querySelector('#slist').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`);
   assert.equal(await open(), false);
 
+  // ---- a day on, it is one line at the foot, unfolded by a press
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(real => { window.fetch = async (url, more) => { const got = await real(url, more); if (!String(url).includes('/api/fish/talk')) return got; const talk = await got.json(); for (const one of talk.said) one.at = new Date(Date.parse(one.at) - 25 * 3_600_000).toISOString(); return new Response(JSON.stringify(talk), { headers: { 'content-type': 'application/json' } }); }; })(window.fetch)`,
+  });
+
+  await ctx.reload();
+
+  await ctx.waitFor(`document.querySelector('.fhit') && document.querySelector('#slist > .card')`, {
+    what: 'the board',
+  });
+
+  await noWebGL();
+  await ctx.waitFor(`document.activeElement.closest('#term')`, { what: 'the keys in the chat, as the page comes up' });
+  await ctx.settle();
+  await press('.fhit');
+  await ctx.waitFor(`document.querySelector('#fishBox [data-fb="old"]')`, { what: 'the talk of yesterday' });
+  assert.equal(await text('#fishBox .fbfoot'), 'Our talk, yesterday');
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbm').length`), 0);
+  assert.match(await text('#fishFirst'), /^2 reviews wait on you/);
+  await ctx.settle();
+  await ctx.shot('yesterday');
+  await press('#fishBox [data-fb="old"]');
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbm').length`), talked + 2);
+  assert.equal(await text('#fishBox .fbday'), 'Yesterday');
+  await type('Escape');
+
   // ---- the review itself
-  await click('.fishseg');
-  await act('review');
+  await press('.fhit');
+  await press('#fishBox .fbone');
   assert.equal(await open(), false);
 
   await ctx.waitFor(
@@ -446,39 +781,33 @@ export default async function (ctx) {
   const at = await run(`document.querySelector('.pprow.sel, .pprow[aria-selected="true"], .pprow.on').dataset.url`);
 
   assert.ok([prUrl('acme/widgets#72'), prUrl('acme/bravo#18')].includes(at), at);
-  await press('Escape');
+  await type('Escape');
 
-  // ---- while you were out
-  await run(`window.peixFront(false, Date.now() - 30 * 60000)`);
-  const [landed] = ctx.fixture.chats;
-
-  appendFileSync(
-    landed.file,
-    `${replyLines({ id: landed.id, cwd: landed.cwd, text: 'Done, have a look.', at: new Date() })
-      .map(line => JSON.stringify(line))
-      .join('\n')}\n`,
-  );
-
-  await ctx.waitFor(`window.peix.session(${JSON.stringify(landed.id)}).lastReply?.includes('have a look')`, {
-    what: 'the reply',
-    timeout: 15_000,
+  // ---- nothing waits: one sentence and the field
+  desk.write(prs => {
+    for (const key of Object.keys(prs)) delete prs[key];
   });
 
-  await run(`window.peixFront(true)`);
-  await ctx.waitFor(`document.querySelector('.fline')`, { what: 'its line' });
-  assert.match(await text('.fline'), /landed.*2 PRs wait$/);
-  await click('.fline');
-  assert.equal(await text('#fishBox .fbw b'), 'While you were out');
+  await press('.fhit');
+
+  await ctx.waitFor(`/^Nothing waits on you/.test(document.querySelector('#fishFirst b').textContent)`, {
+    what: 'nothing waiting',
+    timeout: 20_000,
+  });
+
   await ctx.settle();
-  await ctx.shot('back');
-  await click(`#fishBox .fbgo[data-id="${landed.id}"]`);
-  await ctx.waitFor(`window.peix.state().current === ${JSON.stringify(landed.id)}`, { what: 'the chat that landed' });
+  await ctx.shot('nothing');
+
+  const small = await run(
+    `document.querySelector('#fishBox').offsetHeight - (document.querySelector('#fishBox .fbfoot').offsetHeight || 0)`,
+  );
+
+  assert.ok(small >= 104 && small <= 116, `${small} px high`);
 
   // ---- off again: gone, box and all
-  await click('.fishseg');
   await run(`document.querySelector('#fishOn').click()`);
 
-  await ctx.waitFor(`!document.querySelector('.fishseg') && !document.querySelector('.fhit')`, {
+  await ctx.waitFor(`!document.querySelector('.fhit')`, {
     what: 'nothing of it left',
   });
 

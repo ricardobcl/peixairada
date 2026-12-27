@@ -11,7 +11,7 @@ import { countUse } from './uses.mjs';
 export const COUNT_NOW_MS = Number(process.env.COUNT_NOW_MS || 60_000);
 const RECENT_MS = 24 * 3_600_000; // a chat with no word since is on the list, and not on your hands
 const PRESSED_MS = 60_000; // from the press to its line in the transcript
-const FROM = ['foot', 'banner', 'sitting'];
+const FROM = ['foot', 'banner', 'sitting', 'fish'];
 
 /** @type {Map<string, { by: string, at: number }>} */
 const pressed = new Map(); // chat → where the answer on its way was pressed

@@ -148,71 +148,61 @@
   background: var(--ctl);
   color: var(--ink);
 }
-/* its water */
+#fishBox .ic.st {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* its water: what is so now, in a sentence; its first 110 px are the fish's */
 #fishBox .fbtop {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  height: 62px;
-  padding: 0 10px;
+  gap: 2px;
+  height: 58px;
+  padding: 0 8px 0 114px;
+  border-bottom: 1px solid var(--g-edge);
+  box-sizing: border-box;
   background: linear-gradient(
     color-mix(in srgb, var(--watch) 13%, var(--panel)),
     color-mix(in srgb, var(--watch) 6%, var(--panel))
   );
 }
-#fishBox .fbwaits {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-#fishBox:has(.fblog:not([hidden])) .fbwaits {
-  flex: none;
-  max-height: 88px; /* two of them, once you talk; the rest a scroll away */
-}
-#fishBox .fbw {
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--line);
-}
-#fishBox .fbw > b {
-  display: block;
-  font-weight: 620;
-}
-#fishBox .fbw > p {
-  margin: 1px 0 8px;
-  color: var(--muted);
-}
-#fishBox .fbacts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-#fishBox .fbacts > .quiet:last-child {
-  margin-left: auto;
-}
-#fishBox .fbw.brief {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-block: 6px;
-}
-#fishBox .fbw.brief > b {
+#fishBox .fbfirst {
   flex: 1;
   min-width: 0;
+  display: grid;
+  line-height: 1.3;
+  transition: margin-left 0.17s var(--ease-out);
+}
+#fishBox.thinks .fbfirst {
+  margin-left: 38px; /* the stars it breathes go out to 150 px (body.js) */
+}
+#fishBox .fbfirst > b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--fs-base);
+  font-weight: 620;
+}
+#fishBox .fbfirst > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 500;
+  color: var(--muted);
+  font-size: var(--fs-sm);
 }
-#fishBox .fbgo {
+#fishBox .fbsays {
+  justify-self: start;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   max-width: 100%;
-  padding: 3px 6px;
-  margin-inline: -6px;
+  margin-left: -7px;
+  padding: 3px 7px;
   border: 0;
   border-radius: var(--r-3);
   background: none;
@@ -221,35 +211,269 @@
   text-align: left;
   cursor: pointer;
 }
-#fishBox .fbgo:hover {
+#fishBox .fbsays:hover {
   background: var(--ctl);
 }
-#fishBox .fbgo span {
+#fishBox .fbsays b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 560;
+}
+#fishBox .fbsays .ic {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+  transition: transform 0.16s var(--ease-out);
+}
+#fishBox .fbsays[aria-expanded='true'] .ic {
+  transform: rotate(180deg);
+}
+#fishBox .fbtop .btn:not([hidden]) {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  box-shadow: none;
+}
+#fishBox .fbtop .btn .ic {
+  width: 14px;
+  height: 14px;
+}
+#fishBox .fbtop .btn.undo:not([hidden]) {
+  width: auto;
+  padding: 0 9px;
+  color: var(--ink);
+}
+/* what waits: a row a chat, its question in its own words and one button; a press anywhere else on it unfolds it */
+#fishBox .fbwaits {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 5px 6px 3px;
+}
+#fishBox.eases :is(.fbwaits, .fblog) {
+  overflow: hidden; /* no scrollbar on the way to a height that needs none */
+}
+#fishBox .fbrow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--r-3);
+}
+#fishBox .fbrow:hover {
+  background: var(--g-fill);
+}
+#fishBox .fbrow.open {
+  background: var(--g-fill);
+}
+#fishBox :is(.fbhead, .fbone) {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* its press is the whole row's: its button and what is unfolded stand over it */
+#fishBox .fbhead::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+#fishBox .fbhead:focus-visible {
+  outline: none;
+}
+#fishBox .fbhead:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--r-3);
+}
+#fishBox .fbhead:disabled {
+  cursor: default;
+}
+#fishBox .fbrow > :is(.btn, .fbmore) {
+  position: relative;
+  z-index: 1;
+}
+#fishBox .fbrow > .btn {
+  background: var(--panel);
+}
+#fishBox .fbrow > .btn:hover {
+  background: var(--ctl-hi);
+}
+#fishBox .fbt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+#fishBox .fbt b {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 600;
 }
-#fishBox .fbgo small {
+#fishBox .fbt :is(time, i) {
   flex: none;
   color: var(--muted);
+  font-size: var(--fs-sm);
+  font-style: normal;
 }
-#fishBox .fbgo small.asks {
+#fishBox .fbq {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+#fishBox .fbq.asks {
+  color: var(--ink);
+}
+#fishBox .fbrow.open .fbq {
+  display: block;
+}
+#fishBox .fbq.no,
+#fishBox .fbno {
   color: var(--needs);
-  font-weight: 600;
+}
+#fishBox .fbrow.said .fbq {
+  color: var(--watch);
+}
+#fishBox .fbmore {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  padding-top: 5px;
+  pointer-events: none; /* its words are the row's to fold */
+}
+#fishBox .fbmore > p {
+  max-height: calc(6 * 1.42em);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  pointer-events: auto;
+}
+#fishBox .fbmore button {
+  pointer-events: auto;
+}
+#fishBox .fbways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-inline: -7px;
+}
+#fishBox .fblink {
+  padding: 3px 7px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+#fishBox .fblink:hover {
+  background: var(--ctl);
+  color: var(--ink);
+}
+/* a review: a press opens it */
+#fishBox .fbone {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border-radius: var(--r-3);
+}
+#fishBox .fbone:hover {
+  background: var(--ctl);
+}
+#fishBox .fbmore .fbone {
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+}
+#fishBox .fbone .fbt {
+  justify-content: space-between;
+}
+#fishBox .fbone .fbt b {
+  font-weight: 510;
+}
+#fishBox .fbone .fbq {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+#fishBox .fbwaits > [role='listitem']:not(.fbrow) > .fbways {
+  margin-inline: 1px;
+}
+#fishBox .fbfoot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px 1px;
+}
+#fishBox .fbwaits[hidden] + .fbfoot {
+  padding-top: 6px;
+}
+#fishBox .fbfoot > .fblink + .fblink {
+  margin-left: auto;
+}
+#fishBox .fbacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 /* the talk: your words in a fill, the fish's on the ground */
 #fishBox .fblog {
-  flex: 0 1 auto;
+  flex: 0 99 auto; /* the rows unfolded over it, it is what gives way */
   display: flex;
   flex-direction: column;
   gap: 9px;
-  min-height: 48px;
+  min-height: 72px;
   overflow-y: auto;
-  padding: 12px 14px 4px;
+  padding: 10px 14px 4px;
 }
 #fishBox .fblog:focus-visible {
   outline-offset: -2px;
+}
+#fishBox .fblog > * {
+  flex: none;
+}
+#fishBox .fbold {
+  align-self: center;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+#fishBox .fbold:hover {
+  background: var(--ctl);
+  color: var(--ink);
+}
+#fishBox .fbday {
+  align-self: center;
+  color: var(--muted);
+  font-size: var(--fs-xs);
 }
 #fishBox .fbm {
   max-width: 94%;
@@ -273,9 +497,29 @@
   align-items: center;
   gap: 6px;
 }
-#fishBox .fbm > .fbgo {
-  color: var(--accent);
-  font-weight: 600;
+#fishBox .fbm:not(.wait) > .btn {
+  max-width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* what an answer names, a press from it */
+#fishBox .fbn {
+  border-radius: var(--r-1);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 32%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2.5px;
+  cursor: pointer;
+}
+#fishBox .fbn:hover {
+  text-decoration-color: currentColor;
+}
+#fishBox .fbm kbd {
+  padding: 0 5px;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  font: inherit;
 }
 #fishBox .fbp {
   margin-top: 7px;
@@ -294,12 +538,15 @@
 #fishBox .fbp > p.no {
   color: var(--needs);
 }
-#fishBox .fbtry {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 12px 14px 2px;
+/* one solid button at a time: the arrow, while you write */
+#fishBox.writes .fbp .btn.main {
+  background: var(--ctl);
+  color: var(--ink);
+}
+#fishBox .fbno {
+  flex: none;
+  padding: 6px 14px 0;
+  font-size: var(--fs-sm);
 }
 #fishBox form {
   flex: none;
@@ -313,13 +560,13 @@
   flex: 1;
   min-width: 0;
   box-sizing: border-box;
-  min-height: 30px;
+  min-height: 32px;
   max-height: 110px;
   margin: 0;
-  padding: 5px 10px;
-  border: 1px solid var(--line);
+  padding: 6px 11px;
+  border: 1px solid transparent;
   border-radius: var(--r-4);
-  background: var(--bg);
+  background: var(--ctl);
   color: inherit;
   font: inherit;
   resize: none;
@@ -331,17 +578,34 @@
 }
 #fishBox textarea:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--g-edge);
 }
 #fishGo {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   justify-content: center;
 }
-#fishGo:disabled {
-  opacity: 0.45; /* it is still on your last question */
+#fishBox #fishGo:disabled {
+  background: none;
+  color: var(--muted);
   cursor: default;
+}
+/* a list at its narrowest */
+#fishBox {
+  container-type: inline-size;
+}
+@container (width < 330px) {
+  #fishBox .fbt .since {
+    display: none;
+  }
+  #fishBox .fbfirst b {
+    font-size: var(--fs-md);
+    line-height: 1.22;
+  }
+  #fishBox .fbfirst > span {
+    font-size: var(--fs-xs);
+  }
 }
 /* last, over what each is while it shows */
 #fishBox[hidden],

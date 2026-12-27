@@ -276,6 +276,19 @@ test('an answer points only at what it was given, and its words are plain', () =
   assert.deepEqual(answerOf({ say: 'Yes.', show: '/etc/passwd' }, things), { text: 'Yes.' });
   assert.throws(() => answerOf({ show: 'c1' }, things), /nothing/);
 
+  // what it names between quotes is a press from it: a thing of the board's alone, three at most, never a folder
+  const say = '“Chat one” is done, “widgets” is a folder and “Chat ten” is none of yours.';
+
+  assert.deepEqual(answerOf({ say }, things), {
+    text: say,
+    names: [{ name: 'Chat one', kind: 'chat', id: 'one' }],
+  });
+
+  const many = boardWords(board({ chats: ['one', 'two', 'three', 'four'].map(id => chat(id)) })).things;
+  const all = [...many.values()].map(thing => `“${thing.name}”`).join(', ');
+
+  assert.equal(answerOf({ say: all }, many).names.length, 3);
+
   assert.deepEqual(answerOf({ say: 'Send it?', propose: { to: 'c1', words: 'go\u001b[A on\nnow' } }, things).propose, {
     chat: 'one',
     name: 'Chat one',

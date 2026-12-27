@@ -57,10 +57,20 @@ test('off, nothing; on, the board’s own names alone; off again, deleted', asyn
     ]);
 
     const words = readFileSync(new URL('../public/js/uses.js', import.meta.url), 'utf8');
-    const fish = [...words.matchAll(/'(fish:[a-z]+)':/g)].map(([, what]) => ({ what, place: 'else', times: 0 }));
 
-    assert.ok(fish.length > 8);
-    assert.equal((await say(fish)).body.kept, fish.length, 'each of the fish’s that the page has words for');
+    const fish = [...words.matchAll(/'((?:yes|fish):[a-z]+)':/g)].map(([, what]) => ({
+      what,
+      place: 'else',
+      times: 0,
+    }));
+
+    assert.ok(fish.length > 10);
+
+    assert.equal(
+      (await say(fish)).body.kept,
+      fish.length,
+      'each yes and each of the fish’s that the page has words for',
+    );
 
     assert.equal(await kept(), 5);
     assert.equal(onDisk('secret'), false);
@@ -135,6 +145,13 @@ test('the server’s own: where a yes came from, and how many chats ask, work an
     assert.equal((await uses())['yes:foot'], 1);
 
     await asks();
+    const { lastReplyAt: second } = await summary();
+
+    assert.equal((await srv.post(`api/sessions/${chat.id}/say`, { text: 'yes', at: second, by: 'fish' })).status, 200);
+    await answered();
+    assert.equal((await uses())['yes:fish'], 1);
+
+    await asks();
     const ws = new WebSocket(srv.ws(`api/terminals/${body.terminal.id}/ws`));
 
     await new Promise(done => ws.addEventListener('open', done, { once: true }));
@@ -147,11 +164,11 @@ test('the server’s own: where a yes came from, and how many chats ask, work an
 
     await srv.post(`api/sessions/${chat.id}/say`, { text: 'not yet', at: lastReplyAt, by: 'secret' });
     await answered();
-    const { 'yes:foot': foot, 'yes:typed': typed, ...rest } = await uses();
+    const { 'yes:foot': foot, 'yes:fish': fish, 'yes:typed': typed, ...rest } = await uses();
 
-    assert.deepEqual([foot, typed], [1, 1], 'no yes, none counted');
+    assert.deepEqual([foot, fish, typed], [1, 1, 1], 'no yes, none counted');
     assert.ok(!Object.keys(rest).some(what => !what.startsWith('now:')), 'and nothing else');
-    assert.equal((await srv.api('api/tracking')).body.kept.uses, 2, 'the looks are not presses');
+    assert.equal((await srv.api('api/tracking')).body.kept.uses, 3, 'the looks are not presses');
   } finally {
     await srv.stop();
   }

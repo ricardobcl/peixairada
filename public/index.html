@@ -195,12 +195,13 @@
 </main>
 <span class="vh" role="status" id="agSay"></span><span class="vh" role="status" id="prioSay"></span>
 <footer id="sbar"><div id="sbLeft"></div><div id="sbPeople" role="group" aria-label="The people on the PRs of the chats in view" hidden></div><div id="sbSwim" role="group" aria-label="The fish’s lane"></div><div id="sbRight"></div><div id="sbPanel"></div></footer>
-<section id="fishBox" role="dialog" aria-label="The fish" hidden>
-  <div class="fbtop"><button type="button" class="btn quiet" id="fishOver" data-fb="over" hidden>Start over</button><button type="button" class="btn quiet" data-fb="shut" aria-label="Close" title="Close · esc">×</button></div>
-  <div class="fbwaits"></div>
+<section id="fishBox" role="dialog" aria-label="The fish" aria-describedby="fishFirst" hidden>
+  <div class="fbtop"><div class="fbfirst" id="fishFirst"></div><button type="button" class="btn quiet" id="fishOver" data-fb="over" hidden></button><button type="button" class="btn quiet" data-fb="shut" aria-label="Close" title="Close · esc">×</button></div>
+  <div class="fbwaits" role="list" aria-label="What waits on you" hidden></div>
+  <div class="fbfoot" hidden></div>
   <div class="fblog" role="log" aria-label="Your talk with the fish" tabindex="0" hidden></div>
-  <div class="fbtry"></div>
-  <form><textarea id="fishAsk" rows="1" aria-label="Ask the fish" placeholder="Ask, or just talk"></textarea><button type="submit" class="btn main" id="fishGo" aria-label="Send">↑</button></form>
+  <p class="fbno" role="alert" hidden></p>
+  <form><textarea id="fishAsk" rows="1" aria-label="Ask the fish" placeholder="Ask, or say what to start"></textarea><button type="submit" class="btn main" id="fishGo" aria-label="Send">↑</button></form>
 </section><span class="vh" role="status" id="fishSay"></span>
 <dialog id="settings" class="pop" aria-labelledby="spTitle" tabindex="-1">
   <aside class="snav">
@@ -241,9 +242,9 @@
           <div class="srow set" id="findRow" data-kw="search find every chat words said index copy history transcript privacy delete"><label class="sl" for="findIndex"><b>Search every chat</b><small id="findSay"></small></label><input type="checkbox" class="sw" role="switch" id="findIndex"></div>
         </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgFish">The fish</h6><div class="slist" role="group" aria-labelledby="sgFish">
-          <div class="srow set" id="fishRow" data-kw="fish agent ask talk chat assistant status bar help claude question"><label class="sl" for="fishOn"><b>The fish answers questions</b><small>A press on the status bar's fish opens a box to talk with it about the board: your chats, PRs and these settings. Each question is one of your Claude plan's</small></label><input type="checkbox" class="sw" role="switch" id="fishOn"></div>
+          <div class="srow set" id="fishRow" data-kw="fish agent ask talk chat assistant status bar help claude question"><label class="sl" for="fishOn"><b>The fish answers questions</b><small>A press on the status bar's fish opens its box: what waits on you, and a talk with it about your chats, PRs and these settings. Each question is one of your Claude plan's</small></label><input type="checkbox" class="sw" role="switch" id="fishOn"></div>
           <div class="srow set sub" data-kw="fish review waiting pr pull request reminder line status bar"><label class="sl" for="fishPrs"><b>It says who waits for your review</b><small>One line in the status bar, once, after two working hours. The bar keeps the count till your review is posted</small></label><input type="checkbox" class="sw" role="switch" id="fishPrs"></div>
-          <div class="srow set sub" data-kw="fish away back while you were out landed line status bar"><label class="sl" for="fishBack"><b>It says what came while you were out</b><small>After ten minutes away: what landed, what asks you, who waits. Its box has them, a press each</small></label><input type="checkbox" class="sw" role="switch" id="fishBack"></div>
+          <div class="srow set sub" data-kw="fish away back while you were out landed line status bar"><label class="sl" for="fishBack"><b>It says what came while you were out</b><small>After ten minutes away, once, in the status bar</small></label><input type="checkbox" class="sw" role="switch" id="fishBack"></div>
         </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgFiles">Files</h6><div class="slist" role="group" aria-labelledby="sgFiles">
           <div class="srow set" data-kw="in-app editor vscode web vim tab board folder"><span class="sl" id="slInEd"><b>In-app editor</b><small>⌥⌘E, the chat's folder on a tab beside it</small></span><span class="sseg" role="radiogroup" aria-labelledby="slInEd" id="inEdPick"><button type="button" role="radio" data-ined="vscode">VS Code Web</button><button type="button" role="radio" data-ined="vim">Vim</button></span></div>
