@@ -31,6 +31,7 @@ import { summary } from './sessions.mjs';
 import { kubeOnly, kubeSays } from './keep/kube.mjs';
 import { privateDir } from './key.mjs';
 import { nativeNotify } from './notify.mjs';
+import { byYouAlone } from './plugin-git.mjs';
 import { linesOnce } from './plugin-lines.mjs';
 import { setUseTool, toolSaid, toolsOf, toolsOnly } from './plugin-tools.mjs';
 import { askReader, endReader } from './plugin-reader.mjs';
@@ -509,7 +510,9 @@ async function settleClones() {
     const bin = findBin('git', 'a plugin’s clone cannot be put at its commit');
 
     if (!bin) continue; // nothing here can move it, nor say where it is
-    const git = args => execFileP(bin, ['-C', entry.clone, ...args], { timeout: 60_000, env: cleanEnv() });
+
+    const git = args =>
+      execFileP(...byYouAlone(bin, ['-C', entry.clone, ...args]), { timeout: 60_000, env: cleanEnv() });
 
     try {
       const { stdout } = await git(['status', '--porcelain', '--untracked-files=no']);
