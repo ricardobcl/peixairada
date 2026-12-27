@@ -73,10 +73,11 @@ export default async function (ctx) {
   const esc = () => key('Escape', 'Escape', 27);
   const rail = tip => `#rail button[data-tip^="${tip}"], #rail button[title^="${tip}"]`;
 
+  // the status bar's middle: in a short window a card's menu reaches down over its left
   const ground = () =>
     ctx
       .evaluate(
-        `(box => ({ x: Math.round(box.x + 300), y: Math.round(box.y + box.height / 2) }))(document.querySelector('#sbar').getBoundingClientRect())`,
+        `(box => ({ x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }))(document.querySelector('#sbar').getBoundingClientRect())`,
       )
       .then(at => pressAt(at));
 
