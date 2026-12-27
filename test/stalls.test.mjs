@@ -6,8 +6,13 @@ import assert from 'node:assert/strict';
 import { breather, every, held, routeName, stallWords } from '../server/stalls.mjs';
 import { waitFor } from '../lib/testserver.mjs';
 
+// Work on a clock of its own: on the machine's, 20 ms of it took 50 where the thread was put aside, and was told too
+let clock = 0;
+
+performance.now = () => clock;
+
 const busy = ms => {
-  for (const until = performance.now() + ms; performance.now() < until;);
+  clock += ms;
   return ms;
 };
 
