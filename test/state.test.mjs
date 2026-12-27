@@ -226,6 +226,9 @@ test('every key a save writes is read back', async () => {
     woke: { two: { at, why: 'time' } },
     waits: { two: { off: true } },
     waitsFrom: at,
+    wakes: {
+      two: { jobs: [{ key: 'cron:a', kind: 'cron', at: Date.parse(at), recurring: false, from: 1 }], told: at },
+    },
     slack: {
       sent: { call: { at, link: null } },
       seen: { key: '1.2' },

@@ -106,6 +106,9 @@ function cardHtml(session, slot = null, why = null, of = 0, found = null) {
       : '') +
     (back(session)
       ? `<span class="lback" title="${esc(`Back from a snooze${session.wokeWhy ? `: ${session.wokeWhy}` : ''} — till you open it`)}">back</span>`
+      : '') +
+    (session.wakeOff
+      ? `<span class="snz wkoff" title="${esc(`${session.wakeOff.recurring ? `Its schedule (${session.wakeOff.cron})` : `Set to wake ${whenSay(session.wakeOff.at)}`}${session.wakeOff.what ? ` — ${session.wakeOff.what}` : ''}. No Claude runs here: resume the chat and it is set again`)}">${ICON.wake}<span>won’t wake</span></span>`
       : '');
 
   const pin = `<button type="button" class="ax pin${inPrio(session) ? ' on' : ''}" title="${inPrio(session) ? 'Unpin this chat' : 'Pin this chat — the list bar’s pin shows the pinned alone, in your order'} · ⌥⌘I">${ICON.prio}</button>`;

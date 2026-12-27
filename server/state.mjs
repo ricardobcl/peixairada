@@ -84,6 +84,10 @@ export let woke = {};
 // its PRs were like as the wait began; and when the board first kept this: a turn ended before it looks at nothing.
 export let waits = {};
 export let waitsFrom = null;
+// What each chat's claude is set to wake for (2026-12-27, wakes-kept.mjs): sessionId -> { jobs, told? }, `told` when it was
+// said that no claude runs them any more.
+/** @type {Record<string, { jobs: import('./wakes-kept.mjs').Job[], told?: string }>} */
+export let wakesKept = {};
 
 // Slack (2026-12-24), the board's own words alone, nothing Slack said: `sent` a draft's call -> { at, link }, once sent
 // from the board; `lookedAt` when Home's catch-up last looked in full; `seen` a thread's key -> the ts you have seen it up to;
@@ -371,6 +375,13 @@ export function loadState() {
 
     waits = st.waits && typeof st.waits === 'object' ? st.waits : {};
     waitsFrom = typeof st.waitsFrom === 'string' ? st.waitsFrom : null;
+
+    wakesKept = Object.fromEntries(
+      Object.entries(st.wakes && typeof st.wakes === 'object' ? st.wakes : {}).filter(
+        ([, kept]) => Array.isArray(kept?.jobs) && kept.jobs.length && kept.jobs.every(job => job?.key && job.at > 0),
+      ),
+    );
+
     const kept = st.slack && typeof st.slack === 'object' ? st.slack : {};
 
     slackKept = {
@@ -540,6 +551,7 @@ export function saveState() {
         woke,
         waits,
         waitsFrom,
+        wakes: wakesKept,
         slack: slackKept,
         projects,
         titles,
@@ -649,7 +661,7 @@ export function pruneChatMarks() {
 
   priority = priority.filter(id => sessions.has(id));
 
-  for (const marks of [snoozed, woke, waits]) {
+  for (const marks of [snoozed, woke, waits, wakesKept]) {
     for (const id of Object.keys(marks)) if (!sessions.has(id)) delete marks[id];
   }
 

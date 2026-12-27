@@ -18,6 +18,9 @@ setup file, and how the pictures are made.
   and a click on the count shows them alone; scrolled past, the list's end says how many are out of sight (*· 2 new*). A turn that ended on an API error, the token limit or a refusal says *stopped*
   and why on its card. *Done* is a tick you give — on its card, or ✓ Done at the top of the open chat (*Bring back* there once it is done; greyed while it is at work) — and on the chat you have open it opens the next one to do, or the home once none is left — and there, the first chat to want you again opens by itself;
   on a watching chat it says what it would end and asks once more;
+  a wake-up lives in the chat's Claude: when that ends with a reminder or a schedule still to come, an alert says so and
+  the card reads *won't wake* till you resume the chat, which sets it again (a `/loop` with no interval is not: ask for it
+  again). After `/clear` it goes off in the chat you went on in;
   Idle and Done start folded, and a click on any lane's head folds or opens it. **+ Filter** in the list's bar shows only
   the chats Claude answered since you last looked (*New replies*), only the pinned (*Pinned only*), or only those whose
   PRs a person had a hand in. Cards are compact unless you'd rather — or large only for the chats that want you.

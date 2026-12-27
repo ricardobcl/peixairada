@@ -1,7 +1,8 @@
 // /clear is the chat finished (2026-10-10): the same claude goes on under a new id, and the chat it left is ticked done.
 // Known by the process turning up under another chat whose transcript begins with /clear — in either order, as the
 // registry and the transcript land — and only then: a move into another chat (an in-app /resume) leaves the chat it
-// left as it was, even when that other chat began with a /clear of its own long ago. Hand-written registry files over a
+// left as it was, even when that other chat began with a /clear of its own long ago. What the chat was set to wake for
+// goes along (2026-12-27). Hand-written registry files over a
 // fixture, a `sleep` as the live process; the drawer's own /clear is drawer-clear.mjs's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { chatLines, slugOf } from '../scripts/fixture.mjs';
+import { chatLines, replyLines, slugOf, toolLines } from '../scripts/fixture.mjs';
 
 /** A transcript /clear began, as Claude Code writes it: a caveat, the command, its empty output — no one's word. */
 const clearLines = (id, cwd, at = new Date()) => {
@@ -74,10 +75,22 @@ test('/clear ticks the chat it left done; a move into another chat does not', { 
 
   write(firstId, chatLines({ id: firstId, cwd, prompt: 'the first chat', reply: 'done with it', at: ago(600_000) }));
 
-  // olderId: a chat a /clear began a day ago, worked in since — resumed into, it is no fresh clear
+  // olderId: a chat a /clear began a day ago, worked in since — resumed into, it is no fresh clear — and set to wake
+  const reminder = Date.now() + 3 * 86_400_000;
+
   write(olderId, [
     ...clearLines(olderId, cwd, ago(86_400_000)),
     ...chatLines({ id: olderId, cwd, prompt: 'an older chat', reply: 'sure', at: ago(3_600_000) }),
+    ...toolLines({
+      id: olderId,
+      cwd,
+      name: 'CronCreate',
+      input: { cron: '7 9 4 1 *', prompt: 'look at the release', recurring: false },
+      result: 'Scheduled one-shot task ab12cd34.',
+      toolUseResult: { id: 'ab12cd34', recurring: false, nextFireAt: reminder },
+      at: ago(3_590_000),
+    }),
+    ...replyLines({ id: olderId, cwd, text: 'set', at: ago(3_580_000) }),
   ]);
 
   const sleeper = spawn('sleep', ['60'], { stdio: 'ignore' });
@@ -126,6 +139,7 @@ test('/clear ticks the chat it left done; a move into another chat does not', { 
     assert.ok((await chat(olderId)).doneAt, 'a tick as the ✓ makes');
     assert.match(srv.logText(), new RegExp(`chat ${olderId}: cleared into ${clearedId} — done`));
     assert.equal((await chat(clearedId)).alive, true, "the process goes on, the new chat's now");
+    assert.equal(Date.parse((await chat(clearedId)).wake?.at), reminder, 'and its reminder with it');
 
     on(registeredId); // and the other order: the registry names the new chat before its transcript is there
 
@@ -139,6 +153,9 @@ test('/clear ticks the chat it left done; a move into another chat does not', { 
     await waitFor(async () => (await chat(clearedId))?.done, {
       what: 'the chat left, done once the transcript is read',
     });
+
+    assert.equal(Date.parse((await chat(registeredId)).wake?.at), reminder);
+    assert.ok(!(await chat(clearedId)).wake && !(await chat(olderId)).wakeOff, 'and nobody else has it, or lost it');
   } finally {
     sleeper.kill();
     await srv.stop();

@@ -16,6 +16,7 @@ import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads
 import { schedulePush } from '../sse.mjs';
 import { held } from '../stalls.mjs';
 import { fileToSession, indexing, sessions } from '../state.mjs';
+import { keptWakes } from '../wakes-kept.mjs';
 import { fold, noteStart } from './fold.mjs';
 import { cleanPrompt, resultText, SYNTHETIC_RE, takenIn, textOf } from './text.mjs';
 
@@ -170,6 +171,8 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
     session.silent = !!prev.file;
   }
 
+  session.wakes = prev?.wakes ? new Map(prev.wakes) : keptWakes(id); // set before the tail, a cron's delete or fire in it (2026-12-27)
+
   const start = full || st.size <= tail ? 0 : st.size - tail;
 
   session.loaded = start === 0 || full;
@@ -226,7 +229,7 @@ export function settleRead(session, prev) {
     }
   } // …and lsof's word is the machine's, not the lines' (2026-11-04)
 
-  if (!session.wakes && prev?.wakes?.size) session.wakes = prev.wakes; // …nor the wake-ups it set (2026-10-31)
+  if (!session.wakes && prev?.wakes?.size) session.wakes = prev.wakes; // …nor the wake-ups it set (2026-10-31), read whole
   if (prev?.agentEnds?.size) session.agentEnds = new Map([...prev.agentEnds, ...(session.agentEnds || [])]); // …nor how its agents ended, past the tail (2026-11-02)
 
   if (prev) {

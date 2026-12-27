@@ -3,14 +3,14 @@
 // monitor's notice woke keeps it there (the clauding ring lit on it), so a chatty watch does not bounce the card; your
 // word or the last task ending moves it. Its ✓ says what Done would end and asks once more — from the card, and from
 // its right-click menu. A wake-up the chat set itself (ScheduleWakeup, CronCreate) is a watch too: Watching till it goes
-// off, saying when on its live line at every card size.
+// off, saying when on its live line at every card size; its claude gone, a reminder says so on the card till a resume.
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeFixture, replyLines, scheduledLine, taskNoteLine, toolLines } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto', env: { REGISTRY_POLL_MS: '1200' } };
+export const meta = { server: true, fixture: 'auto', env: { REGISTRY_POLL_MS: '1200', WAKE_OFF_MS: '1500' } };
 
 const lanes = ctx =>
   ctx.evaluate(
@@ -366,6 +366,51 @@ export default async function (ctx) {
 
     await ctx.evaluate(`document.querySelector('#slist > .card[data-id="${pl.id}"] .act').click()`);
     await ctx.waitFor(`window.peix.session('${pl.id}')?.done === true`, { what: 'a plain chat ticked at once' });
+
+    // ---- a reminder whose claude is gone says so by the title, at every card size, folded too ----
+    const later = new Date(now + 8 * 86_400_000);
+
+    const reminder = [
+      ...toolLines({
+        id: bk.id,
+        cwd,
+        name: 'CronCreate',
+        input: { cron: '7 9 4 1 *', prompt: 'raise the canary again', recurring: false },
+        result: 'Scheduled one-shot task ab12cd34.',
+        toolUseResult: { id: 'ab12cd34', recurring: false, nextFireAt: later.getTime() },
+      }),
+      ...replyLines({ id: bk.id, cwd, text: 'Set for next week.' }),
+    ];
+
+    appendFileSync(bk.file, `${reminder.map(entry => JSON.stringify(entry)).join('\n')}\n`);
+    await new Promise(done => setTimeout(done, 1500)); // a look of the poll's, its claude there
+    sleeps[6].kill();
+    const mark = `document.querySelector('#slist > .card[data-id="${bk.id}"] .wkoff')`;
+
+    await ctx.waitFor(`!!${mark}`, { what: 'the reminder off, on its card' });
+    await ctx.settle();
+
+    out.off = await ctx.evaluate(
+      `({ said: ${mark}.textContent, tip: ${mark}.title || ${mark}.dataset.tip, wide: ${mark}.scrollWidth <= ${mark}.clientWidth + 1, rank: ${mark}.closest('.card').dataset.rank })`,
+    );
+
+    await ctx.shot('watch-off', { x: 0, y: 0, width: 420, height: 700 });
+
+    await ctx.evaluate(
+      `(box => { box.dataset.cards = 'compact'; box.dataset.even = ''; })(document.querySelector('#sessions'))`,
+    );
+
+    await ctx.settle();
+    out.off.compact = await ctx.evaluate(`${mark}.getBoundingClientRect().width > 20`);
+    await ctx.shot('watch-off-compact', { x: 0, y: 0, width: 420, height: 700 });
+    ctx.assert.equal(out.off.said, 'won’t wake');
+
+    ctx.assert.match(
+      out.off.tip,
+      /^Set to wake .+ \d\d:\d\d — raise the canary again\. No Claude runs here: resume the chat and it is set again$/,
+    );
+
+    ctx.assert.deepEqual([out.off.wide, out.off.compact, out.off.rank], [true, true, 'ready']);
     return out;
   } finally {
     for (const child of sleeps) {

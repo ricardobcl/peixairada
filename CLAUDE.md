@@ -1,10 +1,9 @@
 # peixAIrada — working notes
 
-One board for every Claude Code chat on this Mac, read off what Claude Code writes to `~/.claude`: no private API.
+One board for every Claude Code chat on this Mac, read off what it writes to `~/.claude`: no private API.
 
 [README.md](README.md) and [docs/GUIDE.md](docs/GUIDE.md) are for the user. This file holds what a session needs to
-change the code without breaking it: each bullet the rule, the names to grep for and the test that holds it (after →),
-nothing a head comment or a test says. [docs/DECISIONS.md](docs/DECISIONS.md) holds what is open, decided against and
+change the code safely: each bullet a rule, the names to grep for and its test (after →), nothing a head comment says. [docs/DECISIONS.md](docs/DECISIONS.md) holds what is open, decided against and
 decided. **The why of a change goes in its commit body** (`git log -S <name>`). The app's shell has its own:
 [mac/CLAUDE.md](mac/CLAUDE.md).
 
@@ -337,7 +336,8 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   `<state dir>/terms/<id>.sock` (**< 104 bytes**), adopted at boot (`adoptHolders`). It writes to the PTY by `toPty`
   alone. → `terminals.test.mjs`, `holder.test.mjs`
 * **A drawer shows while the chat runs here** and goes when the process exits; an idle one ends itself
-  (`DRAWER_IDLE_MS`), never while asking or set to wake. → `idle-drawer.test.mjs`
+  (`DRAWER_IDLE_MS`), never while asking or set to wake. A resume brings a cron back (`hasWake`); one nothing runs is
+  said (`tendWakes`). → `{idle-drawer,wakes-kept}.test.mjs`
 * **The GPU draws the column's terminals (`prefs.termGpu`), never the tiles'**: WebKit keeps 16 WebGL contexts a page
   (`GPU_MAX` is 8). A resize draws at once (`drawNow`). → `term-gpu.mjs`
 * **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws

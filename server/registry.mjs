@@ -25,6 +25,7 @@ import {
 import { linkTermToRegistry, parentPids, untied } from './terminals/spawn.mjs';
 import { terms } from './terminals/terms.mjs';
 import { indexFile } from './transcript/read.mjs';
+import { carryWakes } from './wakes-kept.mjs';
 
 /** Every transcript there is, read a file a turn: the plugins' processes start meanwhile (boot.mjs). */
 export async function scanProjects() {
@@ -161,7 +162,9 @@ export function tickCleared(session) {
 
   if (!was || !session.clearedAt) return; // not moved to, or its transcript not read yet: the other half calls again
   clearedFrom.delete(session.id);
-  if (isDone(was) || (was.lastActivity && session.clearedAt < was.lastActivity)) return;
+  if (was.lastActivity && session.clearedAt < was.lastActivity) return;
+  carryWakes(was, session); // a /resume leaves them behind
+  if (isDone(was)) return;
   doneMarks[was.id] = new Date().toISOString();
   console.log(`[peixairada] chat ${was.id}: cleared into ${session.id} — done`);
   saveState();

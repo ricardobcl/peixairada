@@ -238,6 +238,7 @@ export const BOARD_ENV = new Set([
   'AGENT_DIGEST_MS',
   'PR_CONFIRM_MS',
   'WAKE_GRACE_MS',
+  'WAKE_OFF_MS',
   'CHAT_PICS_AGAIN_MS',
   'PIC_KEEP_MAX',
   'GITHUB_UPLOADS',

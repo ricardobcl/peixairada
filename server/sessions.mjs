@@ -42,6 +42,7 @@ import { cut } from './transcript/text.mjs';
 import { waitSaid } from './waits.mjs';
 import { yesable } from './asks.mjs';
 import { footSaid } from './foot.mjs';
+import { wakeOff } from './wakes-kept.mjs';
 import { nextWake } from './wakes.mjs';
 
 export const projectList = () =>
@@ -142,6 +143,7 @@ export function newSession(id, file) {
     woke: null,
     wakes: null,
     wakeCalls: null,
+    wakesGoneAt: null, // …and when the poll first saw no claude to run them (tendWakes)
     stopped: null, // a turn its own task's notice woke; the wake-ups it set itself and their calls (startWake); how its last turn stopped short (stopOf)
     wrapUp: null, // past a plan limit, when Claude Code granted the turn its grace (2026-12-01, wrapStop)
     branches: [],
@@ -349,6 +351,7 @@ export function summary(session, ti = null) {
     // wake-up it set itself; and how its last turn stopped short, while nothing runs
     woken: status === 'working' && !!session.woke,
     wake: nextWake(session),
+    ...(off => off && { wakeOff: off })(wakeOff(session)), // …and one no claude runs any more, a resume's to bring back (2026-12-27)
     stopped: status === 'working' || status === 'needs-input' ? null : session.stopped,
     doing: status === 'working' ? doingOf(session) : null, // the turn's newest tool call: the card's live line (2026-10-11)
     todo: todoOf(session, !!session.alive), // its own checklist while it is unfinished, the items for a chat with a claude (2026-12-12)

@@ -58,7 +58,7 @@ import { forgetUsage, initUsageStore, pollUsage } from './usage.mjs';
 import { forgetUses, initUseStore } from './uses.mjs';
 import { APP_DIR, APP_LOOK_MS, checkUpdate, lookApp, lookCheckout, UPDATE_EVERY_MS, watchBuild } from './update.mjs';
 import { endVsWebWithUs, freshenVsWeb, VSWEB_FRESH_MS } from './vsweb.mjs';
-import { pruneWakes } from './wakes.mjs';
+import { tendWakes } from './wakes-kept.mjs';
 import { sweepWorktrees, WT_SWEEP_MS, wtSweptAt } from './worktrees.mjs';
 
 export async function main() {
@@ -289,7 +289,7 @@ export async function main() {
     }
 
     for (const session of sessions.values()) {
-      if ([pruneTasks(session), pruneWakes(session)].includes(true)) schedulePush(session); // both asked, each its own pruning
+      if ([pruneTasks(session), tendWakes(session)].includes(true)) schedulePush(session); // both asked, each its own pruning
 
       if (session.alive) {
         scanAgents(session);

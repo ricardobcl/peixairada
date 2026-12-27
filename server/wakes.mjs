@@ -7,9 +7,10 @@ import { resultText, snippet } from './transcript/text.mjs';
 // recurring, durable}; CronDelete {id}) for a fixed interval or a time. Both live in the claude that set them (a durable
 // job aside) and fire only while it is idle, as a user line `turnOrigin: "scheduled"` — a meta one for ScheduleWakeup.
 // Such a chat is Watching till the time and a grace after, or till the turn it set comes. A resume brings a cron back,
-// a one-shot's while its time is ahead, and never a /loop's own pace (hasWake).
+// a one-shot's while its time is ahead, and never a /loop's own pace (hasWake); what no claude has any more is said by
+// wakes-kept.mjs.
 export const WAKE_TOOLS = new Set(['ScheduleWakeup', 'CronCreate', 'CronDelete']);
-const WAKE_GRACE_MS = Number(process.env.WAKE_GRACE_MS || 5 * 60_000); // a fire waits for an idle claude, a recurring job up to a share of its period
+export const WAKE_GRACE_MS = Number(process.env.WAKE_GRACE_MS || 5 * 60_000); // a fire waits for an idle claude, a recurring job up to a share of its period
 const DAY_MS = 86_400_000;
 const CRON_DAYS = 30; // a recurring job expires on its own: its call's result says when, 7 days on before 2.1.330
 
@@ -172,9 +173,10 @@ export function cronNext(expr, after) {
 }
 
 /** Whether the claude started at `born` has the wake-up: it set it, or a resume brought it back — a cron's, a one-shot's
- *  while its time was ahead, a recurring one's till it expires. */
-const hasWake = (wake, born) =>
-  wake.from >= born || (wake.kind === 'cron' && (wake.recurring ? wake.ends > born : wake.at > born));
+ *  while its time was ahead, a recurring one's till it expires; in the chat that set it alone, never in the one a /clear
+ *  took it to (`home`, wakes-kept.mjs). */
+export const hasWake = (wake, born) =>
+  wake.from >= born || (wake.kind === 'cron' && !wake.home && (wake.recurring ? wake.ends > born : wake.at > born));
 
 /** What wakes it next, for the summary — reads only: a live claude's own (hasWake), not past its grace. */
 export function nextWake(session, now = Date.now()) {

@@ -138,6 +138,7 @@ export {
   windowResetting,
 } from './server/usage.mjs';
 export { movedSaid } from './server/waits.mjs';
+export { carryWakes, tendWakes } from './server/wakes-kept.mjs';
 export { cronNext, keepDraft, nextWake, pruneWakes } from './server/wakes.mjs';
 export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';
 
