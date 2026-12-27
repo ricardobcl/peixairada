@@ -974,6 +974,7 @@ const NUDGE_FLOOR_MS = 80;
 const NUDGE_QUIET_MS = 60;
 const NUDGE_MAX_MS = 600;
 const SETTLE_MIN_MS = 250;
+const SETTLE_FRAMES = 4;
 const SETTLE_MAX_MS = 2000;
 
 /** The screen an attach was sent is the one drawn, on a grid of its size: Ghostty's save (the server's `exact`), at the
@@ -992,16 +993,17 @@ const snapStands = tm => {
   );
 };
 
-/** The attach settles SETTLE_MIN_MS past the frame its screen is drawn in, not past its coming: a busy page draws it 200 ms
- *  late, and WebKit's scroll event comes after that. */
+/** The attach settles SETTLE_MIN_MS past its screen being drawn, and that is told by frames, not by the clock from the
+ *  snapshot's coming: WebKit's late scroll event is a frame or two behind, however long a busy page takes to draw one. */
 function settleOnceDrawn(tm) {
   const { ws } = tm;
 
-  const drawn = () => {
-    if (tm.ws === ws) tm.settleUntil = Math.min(tm.settleUntil, performance.now() + SETTLE_MIN_MS);
+  const after = frames => {
+    if (frames) requestAnimationFrame(() => after(frames - 1));
+    else if (tm.ws === ws) tm.settleUntil = Math.min(tm.settleUntil, performance.now() + SETTLE_MIN_MS);
   };
 
-  toXt(tm, () => tm.xt.write('', () => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+  toXt(tm, () => tm.xt.write('', () => after(SETTLE_FRAMES)));
 }
 
 function nudgeTerm(tm) {
