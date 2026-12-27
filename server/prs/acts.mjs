@@ -20,6 +20,7 @@ import { resultText } from '../transcript/text.mjs';
 // branch it pushed — the line's own branch when none is named), and goes into that PR's ledger as the chat's event. A
 // round its word closes says it came from that chat (`by`), and the PR is asked about again a few seconds on, so the
 // answer shows without waiting for the next poll.
+export const ALONE = new Set(['look', 'watch', 'clock']); // the turns no word of yours began (the fold's `turnBy`)
 const ANSWERS = new Set(['push', 'review', 'comment', 'reply']);
 
 export const ACTS_MAX = 40;
@@ -282,7 +283,9 @@ export function noteActsCalled(session, block, ts, branch) {
   const acts = block.id && ts ? prActs(block.input?.command) : [];
 
   if (!acts.length) return;
-  session.actsWait.set(block.id, { acts, at: ts, branch: branch || session.gitBranch || null });
+  const approves = /\s--approve\b|\bevent["':= ]+APPROVE\b/.test(block.input.command);
+
+  session.actsWait.set(block.id, { acts, at: ts, branch: branch || session.gitBranch || null, approves });
   if (session.actsWait.size > ACTS_MAX) session.actsWait.delete(session.actsWait.keys().next().value);
 }
 
@@ -293,6 +296,11 @@ export function noteActsDone(session, block) {
   if (!waiting) return;
   session.actsWait.delete(block.tool_use_id);
   if (block.is_error) return;
+
+  if (ALONE.has(session.turnBy) && waiting.acts.some(act => ['review', 'comment', 'reply'].includes(act.x))) {
+    session.didAlone = { posted: true, approved: waiting.approves || !!session.didAlone?.approved };
+  }
+
   const out = waiting.acts.some(act => act.x === 'opened') ? resultText(block) : '';
 
   waiting.acts.forEach((act, index) => {

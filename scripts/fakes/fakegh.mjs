@@ -136,6 +136,7 @@ const listed = () =>
     isDraft: !!pr.isDraft,
     author: pr.author || { login: 'ana' },
     headRefOid: pr.headRefOid,
+    updatedAt: pr.updatedAt || new Date(0).toISOString(),
   }));
 
 const viewer = process.env.FAKEGH_VIEWER || 'me';

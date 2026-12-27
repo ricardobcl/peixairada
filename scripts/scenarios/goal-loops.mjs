@@ -398,18 +398,23 @@ export default async function (ctx) {
   });
 
   await ctx.openChat(id);
-  await ctx.waitFor(`/Keep at gears#7 until it’s ready/.test(${sel('#keepline')}.textContent)`, { what: 'the offer' });
+  await ctx.waitFor(`/Keep at gears#7\\?/.test(${sel('#keepline')}.textContent)`, { what: 'the offer' });
   assert.ok(await ctx.evaluate(`!!document.getElementById('keepAtBtn')`), 'the menu’s row');
   await ctx.settle();
   await ctx.shot('offer');
   await click('#keepline [data-keep="go"]');
-  await ctx.waitFor(`/gears#7/.test(${sel('#lppage .lgtop h2')}?.textContent)`, { what: 'its loop’s page' });
 
-  await ctx.waitFor(`/Waits for sam/.test(${inRow('gears#7', '.lgs')}?.textContent)`, {
-    what: 'the first round in that chat',
+  await ctx.waitFor(`/Keeps going/.test(${sel('#waitline')}.textContent)`, {
+    what: 'its foot, saying that it keeps going',
   });
 
-  assert.ok(await ctx.evaluate(`!document.querySelector('#slist > .card[data-id="${id}"]')`), 'the chat left the list');
+  assert.ok(await ctx.evaluate(`${sel('#keepline')}.hidden`), 'the offer taken');
+
+  assert.ok(
+    await ctx.evaluate(`!!document.querySelector('#slist > .card[data-id="${id}"] .kept')`),
+    'on the list, saying so',
+  );
+
   assert.equal(await ctx.evaluate(`document.querySelectorAll('.note.err').length`), 0, 'nothing was refused');
   return out;
 }

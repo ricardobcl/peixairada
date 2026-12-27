@@ -23,6 +23,7 @@ import { repoUrls } from '../repos.mjs';
 import { projectList, sortedSummaries, summary } from '../sessions.mjs';
 import { armSnoozes, snoozeOf } from '../snooze.mjs';
 import { setWait } from '../waits.mjs';
+import { setKeep } from '../keep/keeps.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import {
   autoIcons,
@@ -743,6 +744,16 @@ export async function chatActionRoutes(req, res, url, path) {
 
     if (!session) return json(res, 404, { error: 'unknown session' });
     return json(res, 200, { ok: true, wait: setWait(session, await jsonBody(req)) });
+  }
+
+  // it keeps going till you stop it (2026-12-27, keep/keeps.mjs): {on}, and {may}, what it does alone
+  if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/keep$/))) {
+    const session = sessions.get(match[1]);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    const untold = await setKeep(session, await jsonBody(req));
+
+    return json(res, 200, { ok: true, untold, keep: summary(session).keep || null });
   }
 
   if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/snooze$/))) {

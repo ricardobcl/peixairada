@@ -160,13 +160,12 @@ export default async function (ctx) {
   writeFileSync(files.look, 'Both points are fixed. Approve it?');
   await ctx.sleep(1200);
   gh(push('ccc3'));
-  await says('something to decide', 'It asks you something first').catch(() => null);
 
   await ctx.waitFor(
     `[...document.querySelectorAll('#log .msg.assistant')].at(-1)?.textContent.includes('Approve it?')`,
     {
       what: 'its answer, a reply',
-      timeout: 15_000,
+      timeout: 30_000, // a chat given words just now is given no others for a while
     },
   );
 

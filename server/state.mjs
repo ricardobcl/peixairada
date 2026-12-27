@@ -88,6 +88,10 @@ export let waitsFrom = null;
 // said that no claude runs them any more.
 /** @type {Record<string, { jobs: import('./wakes-kept.mjs').Job[], told?: string }>} */
 export let wakesKept = {};
+// The chats that keep going (2026-12-27, keep/keeps.mjs): sessionId -> at what, what each may do alone, its rounds, and
+// when it was stopped.
+/** @type {Record<string, import('./keep/keeps.mjs').Keep>} */
+export let keeps = {};
 
 // Slack (2026-12-24), the board's own words alone, nothing Slack said: `sent` a draft's call -> { at, link }, once sent
 // from the board; `lookedAt` when Home's catch-up last looked in full; `seen` a thread's key -> the ts you have seen it up to;
@@ -382,6 +386,12 @@ export function loadState() {
       ),
     );
 
+    keeps = Object.fromEntries(
+      Object.entries(st.keeps && typeof st.keeps === 'object' ? st.keeps : {}).filter(
+        ([, keep]) => Array.isArray(keep?.repos) && Array.isArray(keep.rounds) && keep.at && keep.known,
+      ),
+    );
+
     const kept = st.slack && typeof st.slack === 'object' ? st.slack : {};
 
     slackKept = {
@@ -552,6 +562,7 @@ export function saveState() {
         waits,
         waitsFrom,
         wakes: wakesKept,
+        keeps,
         slack: slackKept,
         projects,
         titles,
@@ -661,7 +672,7 @@ export function pruneChatMarks() {
 
   priority = priority.filter(id => sessions.has(id));
 
-  for (const marks of [snoozed, woke, waits, wakesKept]) {
+  for (const marks of [snoozed, woke, waits, wakesKept, keeps]) {
     for (const id of Object.keys(marks)) if (!sessions.has(id)) delete marks[id];
   }
 

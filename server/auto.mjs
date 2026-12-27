@@ -7,7 +7,8 @@ import { EFFORTS } from './loops/goals/kinds.mjs';
 
 const WORDS_MAX = 400;
 
-export const LOOKS_ID = 'looks'; // its runs' loop id (loops/store.mjs), so the limits every loop obeys hold it too
+export const LOOKS_ID = 'looks';
+export const KEEPS_ID = 'keeps'; // the looks of the chats that keep going (keep/keeps.mjs) // its runs' loop id (loops/store.mjs), so the limits every loop obeys hold it too
 export const LOOKS_LINE = 95; // …but the usage line: a look is one short turn, and Friday's PRs move too
 export const DEFAULT_LOOKS = { on: true, only: '', words: 'check again', perDay: 40 };
 

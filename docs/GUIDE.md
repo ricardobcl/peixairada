@@ -405,6 +405,32 @@ as they find a skill. The book on the rail opens the tab you used last.
 
 ## Loops
 
+### A chat that keeps going
+
+Say it in the chat, as you would anyway: *keep reviewing all open PRs in widgets*, *add this to the loop: <link>*, a
+`/loop` on PRs. Or its Claude sets a monitor, a schedule or a script that watches PRs. The board sees it, and the chat
+keeps going till you stop it, on your list like any other. **Keep going** in the header's menu (⌥⌘L has it too) does
+the same, and a chat begun with "review" and a PR's link offers it.
+
+- **Two lines at its foot** say what it keeps at (the repos your words name, or the chat's own PRs), what it may do by
+  itself, and what wakes it. **Stop** is there; "stop" in the chat does it too, and "continue" goes on.
+- **What it may do by itself** is one of three: *asks before it posts*; *posts, but asks before it approves*; *posts and
+  approves*. It begins with what your words say, else with what the chat did alone so far, else it asks. It is refused
+  the rest whatever its Claude decides, and what you ask for yourself in the chat goes through.
+- **It never merges.** The board starts its Claude with merging refused, by any command it runs itself. A script it runs
+  that merges inside is not seen; a Claude that was already running, or runs elsewhere, is only told, and the foot says
+  *told never to merge* till you open the chat anew.
+- **It wakes when something moves**: a push, a comment, a review, CI turning red, or a new PR in the repo (a draft too, if you
+  said drafts). The board types what moved into the chat, as Look again does. In between it spends nothing. A schedule its
+  Claude set for the same PRs is not set again; one for something else goes on.
+- **Nothing is lost meanwhile**: what moved while the Mac slept, the board restarted or the chat's drawer was closed is
+  one look, and a chat whose Claude has ended is opened again for it.
+- **A question of its own stops nothing.** It stands at the foot till you answer, and the chat goes on with the other
+  PRs. The same holds for Look again in every chat.
+- **Its card** says what it did last. It is over once you tick the chat done, or no PR of its is open any more.
+
+### Loops of the board's
+
 ⌥⌘Z (the circling arrow on the rail) says **what goes on without you**, a sentence each, with the chat list beside it:
 *Look again in every chat when its PR moves.* *Post reviews that ask for changes in widgets without asking, after 5 min
 in the outbox.* *Review every open PR in acme/widgets at xhigh effort until each is ready to approve.*
@@ -447,12 +473,7 @@ that one: with it on in your settings, a round's commands are refused.) What you
 thing's name opens its rounds and its chat; in the app, **Open it on GitHub** puts the PR on a tab beside the loop's
 page, as a chat's PR opens — esc or the first tab is the loop again, ⌘W closes it.
 
-A chat can become a loop: **Keep going until it's ready** in its header's menu (⌥⌘L has it too), and a chat begun with
-"review" and a PR's link offers it under its header. The loop goes on in that same chat, as soon as its turn ends.
-The chat is off your list meanwhile, and back on it once you delete the loop, or three days after the loop is over.
-
-**On a clock.** A loop in a chat — a `/loop`, a cron, a monitor — runs while that claude runs and goes with it; the
-board's run while no chat does, and hand you a result only when there is one. Three come with it, off until you switch
+**On a clock.** The board's loops run while no chat does, and hand you a result only when there is one. Three come with it, off until you switch
 one on, and cost no tokens:
 **Morning catch** (weekdays 08:45: what merged overnight, the PRs at your move, the chats asking you, how much of the
 week's plan is left), **Stale sweep** (Fridays 17:00: worktrees whose work landed, merged branches untouched for two

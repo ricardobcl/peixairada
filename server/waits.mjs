@@ -10,11 +10,16 @@
 //   · A chat with a watch of its own on PRs is woken by that: the board looks only where it has not, OWN_MS on.
 //   · What it obeys: the limits every loop does (holdOf: paused, the quiet hours, the week's plan, `looks.perDay`), and
 //     CHAT_A_DAY a chat. Never into a claude that is not this board's, nor over a draft of yours (terminals/say.mjs).
+//   · A question of its own to you does not stop it (2026-12-27): it stands at the chat's foot till you answer, and what
+//     is typed under it says so.
+//   · A chat that keeps going (keep/keeps.mjs) looks for as long as it does, at whole repos too, a PR new there included:
+//     each PR against what it was when the chat was last told of it, whatever turns went by.
 //   · Nothing new stays quiet: a reply that begins so is no reply of the chat's (the fold: `session.looked`), and its
 //     PR's round is let go (waiveTurn), so a tick stands and no card moves.
 // Until the look has answered, the PR's move is held off the chat (`pr.held`: callsChat, notifyPr), and given back to it
 // as it was when no look can be had.
-import { autoOf, LOOKS_ID, wordsOf } from './auto.mjs';
+import { autoOf, KEEPS_ID, LOOKS_ID, wordsOf } from './auto.mjs';
+import { isNew, keeperOf, keepOn, keepPrs, keepStopped, keepText, noteKnown } from './keep/keeps.mjs';
 import { watchesPrs } from './keep/words.mjs';
 import { holdOf, newRunId, sayLoops } from './loops/engine.mjs';
 import { addRun, hiddenRun, patchRun, runById, store } from './loops/store.mjs';
@@ -39,6 +44,7 @@ import {
   waits,
   waitsFrom,
 } from './state.mjs';
+import { naps } from './offline.mjs';
 import { runningTasks } from './tasks.mjs';
 import { cannotSay, drawerOf, sayTo } from './terminals/say.mjs';
 import { killTerm } from './terminals/spawn.mjs';
@@ -55,7 +61,7 @@ const CHAT_A_DAY = 8;
 const AT_ONCE = 2;
 
 /** @typedef {{ head: string | null, word: string, checks: string | null, state: string, conflict: boolean, step: string,
- *    asked: string }} Seen what a PR was like as the wait began */
+ *    asked: string }} Seen what a PR was like as the wait began, or as the chat was last told of it; `new` for one it never was */
 /** @typedef {{ off?: boolean, on?: boolean, words?: string, end?: string, saw?: Record<string, Seen>, due?: { at: number,
  *    last: number, key: string, urls: string[], gave?: boolean, again?: number } | null, asked?: { at: string, urls: string[], run: string, term?: string,
  *    mine?: boolean } | null, hold?: string | null, day?: string, count?: number }} Wait */
@@ -98,7 +104,10 @@ function whom(known) {
 
 const listed = names => (names.length < 3 ? names.join(' and ') : `${names[0]} and ${names.length - 1} others`);
 
-/** A chat's wait, or null: the PRs that wait on somebody else, and on whom. Reads only. */
+/** @typedef {{ end: string, prs: { url: string, label: string }[], on: string[], whole?: boolean,
+ *    keep?: import('./keep/keeps.mjs').Keep }} Waiting */
+
+/** A chat's wait, or null: the PRs that wait on somebody else, and on whom. Reads only. @returns {Waiting | null} */
 function waitOf(session) {
   if (!session.file || isRemoved(session) || forgotten(session) || hiddenRun(session.id) || snoozed[session.id]) {
     return null;
@@ -106,9 +115,16 @@ function waitOf(session) {
 
   const end = endOf(session);
 
+  const keep = keepOn(session);
+
+  if (keep) return { end, ...keepPrs(session, keep), on: [], keep };
   if (!end) return null;
   const saw = waits[session.id]?.saw || {};
-  const prs = worked(session).filter(pr => theirs(prStatus.get(pr.url)) || saw[pr.url]);
+
+  const prs = worked(session).filter(
+    pr => (theirs(prStatus.get(pr.url)) || saw[pr.url]) && !keeperOf(pr.url), // …nor one a chat that keeps going has
+  );
+
   const waiting = prs.filter(pr => theirs(prStatus.get(pr.url)));
 
   if (!prs.length) return null;
@@ -125,7 +141,8 @@ function waitOf(session) {
 function lookOn(session, end, now = Date.now()) {
   const rec = waits[session.id];
 
-  if (rec?.off) return false;
+  if (keepOn(session)) return true;
+  if (rec?.off || (keepStopped(session) && !rec?.on)) return false;
   if (looks().only === 'pinned' && !priority.includes(session.id)) return !!rec?.on;
   return !!rec?.on || (looks().on && end >= (waitsFrom || '') && now - msOf(end) < KEEP_MS);
 }
@@ -136,6 +153,9 @@ const wordsIn = url =>
   (prLogs[url]?.ev || []).filter(entry => entry.w && (entry.k === 'review' || entry.k === 'comment'));
 
 const newest = events => events.reduce((latest, entry) => (entry.a > latest ? entry.a : latest), '');
+
+/** @type {Seen} */
+const NEVER = { head: null, word: '', checks: null, state: 'new', conflict: false, step: '', asked: '' };
 
 /** A PR as it is now, for the next look to be told what changed. @returns {Seen} */
 function seenNow(url) {
@@ -162,6 +182,7 @@ function newsOf(url, was) {
   const events = prLogs[url]?.ev || [];
   const out = [];
 
+  if (was.state === 'new') return [`new, by ${facts?.author || 'somebody'}`];
   if (now.state === 'open' && was.state === 'draft') out.push('it’s up for review');
 
   if (now.head && was.head && now.head !== was.head) {
@@ -193,6 +214,17 @@ const ownWatch = session => runningTasks(session).some(task => task.watch && wat
 /** Whether a word or a push of yours on GitHub came after the move: you are on it already. */
 const youWere = (url, since) => (prLogs[url]?.ev || []).some(entry => entry.w === '' && msOf(entry.a) > since);
 
+/** Whether your own last word on a PR, which is the chat's too, is on it as it stands. */
+function answered(url, was) {
+  const { facts } = prStatus.get(url);
+  const now = seenNow(url);
+
+  if (was.state === 'new') return facts?.reviewed?.oid === now.head;
+  if (now.head === was.head && now.word === was.word) return false;
+  if (!facts?.mine) return facts?.reviewed?.oid === now.head && facts.reviewed.at >= now.word;
+  return newest((prLogs[url]?.ev || []).filter(entry => entry.w === '')) > now.word && now.head === was.head;
+}
+
 /** What a look is told: the PR and what happened to it, or how many of how many moved and each. */
 export function movedSaid(moved, total) {
   const each = moved.map(({ label, news }) => `${label}: ${news.join(', ')}`);
@@ -202,39 +234,58 @@ export function movedSaid(moved, total) {
 
 // ---- the look ----------------------------------------------------------------------------------------------------------
 
-const labelOf = (session, url) => session.prs.find(pr => pr.url === url)?.label || url;
+const labelOf = (wait, url) => wait.prs.find(pr => pr.url === url)?.label || url;
 
-/** The PRs' moves kept off the chat while the board looks, or given back to it. */
+/** What is typed under a question of the chat's that you did not answer yet. */
+const askedStill = session =>
+  session.closing && !isDone(session)
+    ? `This chat keeps going by itself while your question stands: “${session.closing}”. If you say more than “Nothing new”, end with it again.`
+    : '';
+
+/** The PRs' moves kept off the chats they would call while this one looks, or given back to them. */
 function hold(session, urls, held) {
-  let changed = false;
+  for (const chat of sessions.values()) {
+    let changed = false;
 
-  for (const pr of session.prs) {
-    const now = held && urls.includes(pr.url);
+    for (const pr of chat.prs) {
+      const now = held && urls.includes(pr.url) && (chat === session || pr.home);
 
-    if (!!pr.held === now) continue;
-    if (now) pr.held = true;
-    else delete pr.held;
-    changed = true;
+      if (pr.held && pr.held !== session.id) continue; // another chat's look has it
+      if (!!pr.held === now) continue;
+      if (now) pr.held = session.id;
+      else delete pr.held;
+      changed = true;
+    }
+
+    if (changed) schedulePush(chat);
   }
-
-  if (changed) schedulePush(session);
 }
+
+/** The PRs whose moves this chat's look keeps, on whichever chat they live. */
+const heldBy = session =>
+  [...sessions.values()].flatMap(chat => chat.prs.filter(pr => pr.held === session.id).map(pr => pr.url));
 
 /** No look can be had: what came round is yours again, as on a chat that never looks. */
 function giveBack(session, rec) {
-  const told = session.prs.filter(pr => pr.held && pr.turn?.you);
+  const told = [...sessions.values()].flatMap(chat =>
+    chat.prs.filter(pr => pr.held === session.id && pr.turn?.you).map(pr => ({ chat, pr })),
+  );
 
   if (rec.due) rec.due.gave = true; // once: what moves next is held again
 
   hold(session, [], false);
-  for (const pr of told) notifyPr(pr.url, pr.turn, [session]);
+  for (const { chat, pr } of told) notifyPr(pr.url, pr.turn, [chat]);
 }
 
 const asking = new Set(); // chats whose words are on their way
 
-async function look(session, rec, urls, total, now) {
-  const moved = urls.map(url => ({ label: labelOf(session, url), news: newsOf(url, rec.saw[url]) }));
-  const why = movedSaid(moved, total);
+async function look(session, rec, wait, now) {
+  const { urls } = rec.due;
+  const total = wait.prs.length;
+  const moved = urls.map(url => ({ label: labelOf(wait, url), news: newsOf(url, rec.saw[url]) }));
+  const why = [nap.said(now), movedSaid(moved, total)].filter(Boolean).join('. '); // slept through: one look for it all
+  const fresh = urls.filter(url => rec.saw[url].state === 'new');
+  const seen = Object.fromEntries(urls.map(url => [url, seenNow(url)]));
 
   const id = newRunId();
 
@@ -243,7 +294,15 @@ async function look(session, rec, urls, total, now) {
   let failed;
 
   try {
-    const said = await sayTo(session, lookText(rec.words || looks().words, why, total - urls.length));
+    const said = await sayTo(
+      session,
+      lookText(
+        rec.words || looks().words,
+        why,
+        total - urls.length,
+        wait.keep ? keepText(session, wait.keep, fresh) : askedStill(session),
+      ),
+    );
 
     failed = said.error;
     if (said.term) Object.assign(rec.asked, { term: said.term, mine: true });
@@ -266,10 +325,15 @@ async function look(session, rec, urls, total, now) {
     rec.day = day;
     rec.hold = null;
 
+    if (wait.keep) {
+      Object.assign(rec.saw, seen);
+      for (const url of urls) noteKnown(wait.keep, url);
+    }
+
     addRun({
       id,
-      loop: LOOKS_ID,
-      name: 'A chat that waits',
+      loop: wait.keep ? KEEPS_ID : LOOKS_ID,
+      name: wait.keep ? 'A chat that keeps going' : 'A chat that waits',
       do: 'look',
       at: iso(now),
       why: 'event',
@@ -349,12 +413,54 @@ function begin(rec, wait) {
   return changed;
 }
 
+/** The same of a chat that keeps going: each PR as it was when the chat was last told of it, not when its last turn ended,
+ *  but for a turn its own watch or clock began, which had it all before it. */
+function beginKeep(session, rec, wait) {
+  const { keep, end, prs, whole } = wait;
+  const last = session.rounds.at(-1);
+  let changed = !rec.saw;
+
+  rec.saw ||= {};
+
+  if (rec.end !== end) {
+    if (rec.end !== undefined && last?.end === end && last.by !== 'look') {
+      for (const { url } of prs) noteKnown(keep, url);
+      Object.assign(rec, { saw: {}, due: null });
+    }
+
+    Object.assign(rec, { end, hold: null });
+    changed = true;
+  }
+
+  for (const { url } of prs) {
+    const known = prStatus.get(url);
+
+    if (!known?.state || !['open', 'draft'].includes(known.state)) {
+      if (!known) queuePr(url, 0);
+      continue;
+    }
+
+    const was = rec.saw[url];
+
+    if (was && !answered(url, was)) continue;
+    const news = !was && isNew(keep, url) && (known.state === 'open' || keep.drafts);
+
+    rec.saw[url] = news ? NEVER : seenNow(url);
+    if (!news) noteKnown(keep, url);
+    changed = true;
+  }
+
+  // merged or closed since: gone from its PRs, once each of its repos was listed
+  if (whole) for (const url of Object.keys(rec.saw)) if (!prs.some(pr => pr.url === url)) delete rec.saw[url];
+  return changed;
+}
+
 /** What moved of a wait since it began, noted. True when it has settled and a look is due. */
 function due(rec, wait, now, settles = SETTLE_MS) {
   const urls = wait.prs.map(pr => pr.url).filter(url => rec.saw[url]);
 
   // you wrote or pushed there yourself since: it is as you left it
-  for (const url of urls) if (rec.due && youWere(url, rec.due.at)) rec.saw[url] = seenNow(url);
+  if (!wait.keep) for (const url of urls) if (rec.due && youWere(url, rec.due.at)) rec.saw[url] = seenNow(url);
   const moved = urls.filter(url => newsOf(url, rec.saw[url]).length);
 
   if (!moved.length) {
@@ -373,6 +479,9 @@ function due(rec, wait, now, settles = SETTLE_MS) {
   return now - rec.due.last >= settles && !checking;
 }
 
+/** What the limits are asked of: Settings' looks a day, or for the chats that keep going each loop's. */
+const limitsOf = keep => (keep ? { id: KEEPS_ID, do: 'goal' } : { id: LOOKS_ID, do: 'goal', perDay: looks().perDay });
+
 let dirty = false; // a wait begun or moved, for the state file at the tick's end
 
 /** The clock's turn of one chat. */
@@ -381,15 +490,17 @@ function tick(session, now) {
 
   if (rec?.asked) return void (asking.has(session.id) || settle(session, rec, now));
   const status = statusOf(session);
+  const at = status === 'working' || status === 'needs-input';
 
-  if (status === 'working' || status === 'needs-input') return; // a turn: what it waits on is read as it ends
+  if (at && !keepOn(session)) return; // a turn: what it waits on is read as it ends
   if (session.prs.some(pr => pr.home && !prStatus.has(pr.url))) return; // the boot: GitHub has not said yet
   const wait = waitOf(session);
 
-  if (!wait || !lookOn(session, wait.end, now) || (session.closing && !isDone(session))) {
-    if (rec?.saw || rec?.due) {
+  if (!wait || !lookOn(session, wait.end, now)) {
+    if (rec?.due || (rec?.saw && !keepStopped(session))) {
       giveBack(session, rec);
-      Object.assign(rec, { end: '', saw: undefined, due: null });
+      // one you stopped is told, once it goes on, what moved since
+      Object.assign(rec, { end: '', due: null, ...(!keepStopped(session) && { saw: undefined }) });
       dirty = true;
       schedulePush(session);
     }
@@ -400,28 +511,31 @@ function tick(session, now) {
   const kept = (waits[session.id] ||= {});
   const was = JSON.stringify([kept.hold, !!kept.due]);
 
-  if (begin(kept, wait)) {
+  if (wait.keep ? beginKeep(session, kept, wait) : begin(kept, wait)) {
     dirty = true;
     schedulePush(session);
   }
+
+  if (at) return; // at work: what moves meanwhile is noted, and told once it is over
 
   if (due(kept, wait, now, ownWatch(session) ? OWN_MS : SETTLE_MS)) {
     const day = iso(now).slice(0, 10);
 
     const no =
       cannotSay(session) ||
-      holdOf({ id: LOOKS_ID, do: 'goal', perDay: looks().perDay }, now)?.said ||
-      (kept.day === day && kept.count >= CHAT_A_DAY ? `it has looked ${CHAT_A_DAY} times today` : null);
+      holdOf(limitsOf(wait.keep), now)?.said ||
+      (!wait.keep && kept.day === day && kept.count >= CHAT_A_DAY ? `it has looked ${CHAT_A_DAY} times today` : null);
 
     if (no) {
       kept.hold = no;
       giveBack(session, kept);
     } else if (now >= (kept.due.again || 0) && Object.values(waits).filter(one => one.asked).length < AT_ONCE) {
-      look(session, kept, kept.due.urls, wait.prs.length, now);
+      look(session, kept, wait, now);
     }
   } else kept.hold = kept.due?.again ? kept.hold : cannotSay(session);
 
   if (kept.due && !kept.due.gave && !kept.hold) hold(session, kept.due.urls, true);
+  else if (!kept.due && heldBy(session).length) giveBack(session, kept); // a move there is no news in: yours
 
   if (JSON.stringify([kept.hold, !!kept.due]) !== was) {
     dirty = true;
@@ -429,12 +543,15 @@ function tick(session, now) {
   }
 }
 
+const nap = naps();
+
 export function waitsTick(now = Date.now()) {
+  nap.beat(now);
   if (indexing || !store.loaded) return;
 
   for (const session of sessions.values()) {
     try {
-      if (session.prs.length || waits[session.id]?.asked) tick(session, now);
+      if (session.prs.length || waits[session.id]?.asked || keepOn(session)) tick(session, now);
     } catch (error) {
       console.error(`[peixairada] chat ${session.id}: its wait — ${error.message}`);
     }
@@ -446,12 +563,12 @@ export function waitsTick(now = Date.now()) {
 
 /** A PR come round to you whose chat is going to look at it first: held off the chat, and true — nobody is called yet. */
 export function looksFirst(url) {
-  const session = homeChat(url);
+  const session = keeperOf(url) || homeChat(url);
   const rec = session && waits[session.id];
 
   if (!rec?.saw?.[url] || !lookOn(session, rec.end) || cannotSay(session)) return false;
-  if (holdOf({ id: LOOKS_ID, do: 'goal', perDay: looks().perDay }, Date.now())) return false;
-  hold(session, [...session.prs.filter(pr => pr.held).map(pr => pr.url), url], true);
+  if (holdOf(limitsOf(keepOn(session)), Date.now())) return false;
+  hold(session, [...heldBy(session), url], true);
   return true;
 }
 
@@ -459,7 +576,7 @@ export function looksFirst(url) {
 
 /** A chat's wait for the page: on whom, over which PRs, its switch, and what stands in the way of a look. */
 export function waitSaid(session) {
-  if (indexing || !session.prs.length) return null;
+  if (indexing || !session.prs.length || keepOn(session)) return null;
   const status = statusOf(session);
   const looking = !!session.look;
   const busy = !looking && (status === 'working' || status === 'needs-input');
@@ -483,6 +600,18 @@ export function waitSaid(session) {
     hold: on ? rec.hold || cannotSay(session) : null,
     asks: !!session.closing && !isDone(session),
     looked: session.looked?.quiet ? { at: session.looked.at, why: session.looked.why } : null,
+  };
+}
+
+/** What a chat that keeps going is at: looking now, about to, or what stands in the way of it (keepSaid). */
+export function keepNow(session) {
+  const rec = waits[session.id] || {};
+
+  return {
+    ...(session.look && { looking: session.look.why }),
+    ...(rec.due && !session.look && !rec.hold && { due: rec.due.urls.length }),
+    ...(cannotSay(session) && { hold: cannotSay(session) }),
+    ...(rec.hold && { hold: rec.hold }),
   };
 }
 

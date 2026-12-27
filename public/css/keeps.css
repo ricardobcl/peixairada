@@ -1,0 +1,71 @@
+/* ---- a chat that keeps going (2026-12-27, chat/keeps.js) ----
+   Two lines at its foot, as high whatever has the first: a question that comes or goes resizes no drawer. */
+#waitline.keeps {
+  flex-wrap: wrap;
+  row-gap: 0;
+  min-height: 54px;
+  padding-block: 4px 5px;
+}
+#waitline .kunder {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#waitline .kw {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Stop beside the second line, under a question: a word, not a button's height */
+#waitline .kunder .btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#waitline .kmay {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+#waitline .kmay select {
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+#waitline .knever {
+  flex: none;
+  color: var(--muted);
+}
+/* its card: what it did last */
+.card .state.kept {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.card .state.kept .ic {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+.card .state.kept .q {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

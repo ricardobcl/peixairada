@@ -195,8 +195,8 @@ const actionRows = () => {
           ...(keepable(session).length && !handing(session)
             ? [
                 {
-                  name: 'Keep going until it’s ready',
-                  sub: ' — a loop takes this chat and its PR',
+                  name: 'Keep going at its PRs',
+                  sub: ' — it looks again by itself till you stop it',
                   fn: () => keepAsk(session),
                 },
               ]

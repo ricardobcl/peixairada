@@ -12,7 +12,7 @@ import { PROMPT_COLORS } from '../looks.mjs';
 import { queueNotify } from '../notify.mjs';
 import { notePeer, notePeerQueue, noteSend, noteSent, peerOf, pstr } from '../peers.mjs';
 import { noteText } from '../plugins.mjs';
-import { noteActsCalled, noteActsDone } from '../prs/acts.mjs';
+import { ALONE, noteActsCalled, noteActsDone } from '../prs/acts.mjs';
 import { reviewIn } from '../loops/goals/kinds.mjs';
 import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
 import { tickCleared } from '../registry.mjs';
@@ -26,6 +26,8 @@ import { compacted, readBy } from '../heavy.mjs';
 import { countYes } from '../counted.mjs';
 import { turnOver } from '../pickup.mjs';
 import { lookEnded } from '../waits.mjs';
+import { heardKeep, noteRound } from '../keep/keeps.mjs';
+import { foundNothing, ofWatch } from '../keep/words.mjs';
 import {
   argsIn,
   cleanPrompt,
@@ -286,6 +288,12 @@ function limitNotice(session, words, ts) {
   return true;
 }
 
+/** Whose words a turn began with, and when. */
+function begunBy(session, who, ts) {
+  session.turnBy = who;
+  session.turnAt = ts;
+}
+
 /** A turn begun by words, yours or the board's: the files it edits counted from here (the changes tab's `turn`). */
 function beginTurn(session, ts) {
   session.turnStart = session.turnFrom = ts;
@@ -379,10 +387,13 @@ export function fold(session, line) {
       if (line.isMeta) {
         const peer = peerOf(line);
 
+        if (peer && !session.turnStart) begunBy(session, 'peer', ts);
         if (peer) return notePeer(session, peer, ts);
       } // another chat's message (2026-10-31): drawn, never your word
 
       const fired = line.turnOrigin === 'scheduled' && wakeFired(session, ts); // a wake-up it set itself went off (2026-10-31): its prompt is a meta line
+
+      if (line.turnOrigin === 'scheduled' && !session.turnStart) begunBy(session, 'clock', ts);
 
       if (line.usageLimitNote) session.wrapUp = line.usageLimitNote === 'wrap_up' ? ts : null; // a plan limit's grace, or its end (2026-12-01; wrapStop)
 
@@ -460,6 +471,8 @@ export function fold(session, line) {
 
       // the name a typed skill was called by, and the words after it (above, its folder's line)
       if (command) Object.assign(session, { lastCommand: command[1], lastArgs: argsIn(raw) });
+      if (command && !line.isMeta) begunBy(session, 'you', ts);
+      if (command?.[1] === 'loop' && !session.silent) heardKeep(session, `/loop ${argsIn(raw)}`, ts);
       if (session.firstPrompt == null) session.toReview ??= reviewIn(raw); // begun to review a PR: a loop is offered (2026-12-14)
 
       if (raw.startsWith('[Request interrupted')) {
@@ -492,6 +505,7 @@ export function fold(session, line) {
         if (!session.turnStart) {
           session.woke = ts;
           session.typed = null; // a turn of its own, not the one the board began
+          if (ofWatch(text)) begunBy(session, 'watch', ts); // …else what you asked for, come back
         }
 
         const ended = noteAgentNotices(session, text, ts); // an agent's: how it ended (2026-11-02)
@@ -517,6 +531,7 @@ export function fold(session, line) {
         pushEntry(session, { role: 'user', kind: 'text', text: look.words, look: look.why, ts, uuid: line.uuid });
         if (line.midTurn) return true; // the turn it came into is as it was
         session.look = { at: ts, why: look.why };
+        begunBy(session, 'look', ts);
         beginTurn(session, ts);
         session.stopped = null;
         session.wrapUp = null;
@@ -531,6 +546,7 @@ export function fold(session, line) {
         pushEntry(session, { role: 'user', kind: 'text', text: typed.words, look: typed.why, ts, uuid: line.uuid });
         if (line.midTurn) return true;
         session.typed = { at: ts, words: typed.words, why: typed.why };
+        if (typed.words === 'yes') begunBy(session, 'you', ts); // yours, given before; a turn picked up is whose it was
         if (session.closing) countYes(session, typed.words);
         session.closing = '';
         session.look = null;
@@ -557,8 +573,14 @@ export function fold(session, line) {
       noteText(session, text, ts, 'user'); // the plugins' (2026-11-27)
       session.lastPrompt = plainSnippet(text, 200);
       session.firstPrompt ??= plainSnippet(text, 400);
-      noteWords(session, text, ts);
       branchHeard(session);
+
+      if (line.turnOrigin !== 'scheduled') {
+        // a cron's prompt comes as yours does, and is none of your words
+        noteWords(session, text, ts);
+        begunBy(session, 'you', ts);
+        if (!session.silent) heardKeep(session, text, ts);
+      }
 
       // A prompt starts the turn; one typed mid-turn is part of it — and the files it edits (the changes tab's `turn`). Not
       // a turn the claude that began it never closed (2026-10-14): killed or crashed mid-way, and this prompt typed into
@@ -692,6 +714,13 @@ export function fold(session, line) {
           session.look = null;
           touch(session, quiet ? null : ts);
           if (!session.silent) lookEnded(session);
+        }
+
+        if (text && ALONE.has(session.turnBy)) {
+          const out = closingAsk(text) ? 'ask' : quiet || nothingNew(text) || foundNothing(text) ? 'quiet' : 'did';
+
+          noteRound(session, { at: session.turnAt, end: ts, by: session.turnBy, out });
+          session.turnBy = null; // Claude Code writes a message a line per block: once
         }
 
         if (text && !quiet) {

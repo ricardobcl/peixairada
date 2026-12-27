@@ -14,3 +14,25 @@ export const offline = said => NO_NET.test(String(said || ''));
 
 /** Whether the Mac slept between two beats of a clock that beats every few seconds. */
 export const slept = (before, now) => !!before && now - before > SLEPT_MS;
+
+const NAP_MS = 15 * 60_000; // a sleep worth a word
+const NAP_GAP_MS = 5 * 60_000; // awake for less, in the dark: the same sleep
+const NAP_SAID_MS = 20 * 60_000; // how long after it what moved is told as having moved meanwhile
+const hours = ms => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** The Mac's last sleep, by the beats of one such clock: `beat` each time, `said` for what is told soon after it. */
+export function naps() {
+  let last = 0;
+  let nap = { from: 0, till: 0 };
+
+  return {
+    beat(now) {
+      if (slept(last, now)) nap = { from: last - nap.till < NAP_GAP_MS ? nap.from : last, till: now };
+      last = now;
+    },
+    said: now =>
+      nap.till - nap.from > NAP_MS && now - nap.till < NAP_SAID_MS
+        ? `The Mac slept from ${hours(nap.from)} to ${hours(nap.till)}`
+        : '',
+  };
+}

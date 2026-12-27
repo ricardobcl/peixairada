@@ -85,6 +85,9 @@ function world() {
   return { top, claude, repo, web };
 }
 
+/** A drawer's claude's arguments, less the hook every one is started with (server/keep/gate.mjs). */
+const yours = args => args.slice(0, args.indexOf('--settings'));
+
 test("an agent's or a launcher's name starts with a word's character (2026-11-27): after --agent, or as task's own word, never an option", () => {
   for (const ok of ['reviewer', 'my-plugin:code.review', '_x']) assert.ok(AGENT_NAME.test(ok), ok);
   for (const no of ['-x', '--help', 'a b', ':x', 'x:']) assert.ok(!AGENT_NAME.test(no), no);
@@ -200,7 +203,7 @@ test(
       assert.equal(response.status, 400, 'a launcher takes none');
       response = await srv.post('api/terminals', { cwd: dirs.repo, agent: 'reviewer', cols: 100, rows: 30 });
       assert.equal(response.status, 201, JSON.stringify(response.body));
-      assert.deepEqual(await argsOf(), ['--agent', 'reviewer']);
+      assert.deepEqual(yours(await argsOf()), ['--agent', 'reviewer']);
 
       const live = await waitFor(
         async () =>
@@ -255,7 +258,7 @@ test(
         },
       );
 
-      assert.deepEqual(resumed.args, ['--resume', id], 'no --agent beside --resume');
+      assert.deepEqual(yours(resumed.args), ['--resume', id], 'no --agent beside --resume');
     } finally {
       await srv.stop();
     }
@@ -301,7 +304,7 @@ test(
         },
       );
 
-      assert.deepEqual(holder.args, ['--agent', 'scout']);
+      assert.deepEqual(yours(holder.args), ['--agent', 'scout']);
     } finally {
       await srv.stop();
     }

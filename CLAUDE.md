@@ -32,12 +32,12 @@ make install | update  # npm ci, the login agent, the app; update pulls and rebu
 scripts/launchd.sh restart [--after N]  # drawers survive
 scripts/worktree.sh new <name> | list | done <name>... | prune
 mac/build.sh install  # the app into /Applications, after Swift changes
-npm test  # node:test over test/ (≈80 s)
-npm run check  # static: lint, types, the page, swiftc, doc budgets
+npm test  # node:test
+npm run check  # static checks, doc budgets
 npm run verify -- "<js>"  # one expression on the live board
-npm run webkit -- "<body>"  # in WebKit; --shot, the compositor's frame
-npm run shell  # the real shell, checked by its window's pixels (≈20 s)
-npm run perf  # the board's cost in WebKit, and the animation rules (≈40 s)
+npm run webkit -- "<body>"  # in WebKit; --shot
+npm run shell  # the real shell, by its window's pixels
+npm run perf  # the board's cost in WebKit, the animation rules
 npm run scenario -- scripts/scenarios/<name>.mjs  # a browser check on its own server
 npm run scenarios  # all; `-- drawer` narrows
 ```
@@ -46,7 +46,7 @@ npm run scenarios  # all; `-- drawer` narrows
   on reload; a change to `server/` or `lib/` needs `restart`.
 * **Node ≥ 22.13**. Every dependency version is exact. `public/vendor/` is a byte-for-byte copy of files in
   `node_modules` (`check.sh` compares), the editor's (`cm-*`) by the page's import map. Rebuild the app after
-  `npm install` or a Node switch: it bundles both.
+  `npm install` or a Node switch.
 * **CI runs the full suites after a push**: a run here stays targeted.
 * **A session in a drawer** finishes its work, notes and recap, then runs `restart --after 20` last.
 
@@ -79,7 +79,7 @@ npm run scenarios  # all; `-- drawer` narrows
 | Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
 | PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`), not Claude's listings (`LIST_MIN`); a short ref shows once GitHub finds it (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`); a bare key only in the site's projects, shown once Jira answers (`shownTickets`). → `jira.test.mjs` |
-| Slack threads | The links in its words, what its Claude's connector answered (`hooks/read.mjs`): in memory alone, only with the setup's `slack`, drawn by `slackHtml`, never `md()`. → `slack*.test.mjs`, `slack-*.mjs` |
+| Slack threads | The links in its words, what its Claude's connector answered (`hooks/read.mjs`): in memory alone, drawn by `slackHtml`, never `md()`. → `slack*.test.mjs`, `slack-*.mjs` |
 | Branch drift | `gitBranch` against each live checkout's HEAD (`sweepHeads`); a move the chat's own git doesn't explain (`ownMove`) waits `MOVE_SLACK_MS`. → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept only per Settings › Usage, all off at first (`tracking`). → `tracking.test.mjs` |
 | Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`); who wins a name (`shadowed`). → `skills.test.mjs`, `agents-library.test.mjs` |
@@ -108,7 +108,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **What keeps the server's thread 50 ms is in its log** (`held up`): slice it (`readSliced`). → `stalls.test.mjs`
 * **Bodies go through `jsonBody(req)`**: anything bad reads as `{}`; an oversized one is drained. → `body.test.mjs`
 * **The state file is written beside itself and renamed over** (`saveState`, 0600); one that does not parse is kept as
-  `state.json.bad-<ms>`, and `state.json.lock` refuses a second server. Its folder is 0700. → `state.test.mjs`
+  `state.json.bad-<ms>`, and `state.json.lock` refuses a second server. → `state.test.mjs`
 * **No secret rides argv**: the ticket goes on osascript's stdin, board.sh's key by `curl -K -`, Jira's by
   `security -i`. No chat id, task or agent name may start with `-` (`spawnTerm`, `TASK_NAME`). The Jira token goes
   only to its own site (`jiraTokenSite`). The log never writes `key=`, `tkn=` or `ticket=`.
@@ -135,17 +135,18 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **Plugins** are the setup file's `plugins`, followed live (`syncPlugins`), folders this user's alone to write
   (`ownWhy`), changed one at a time (`inTurn`). **What no yes of yours covers asks in the Mac's own dialog** (`askMac`),
   never a PUT: an install, going back, a tip not signed by the keys pinned at your last yes (`pinOf`). **The server
-  imports none of their code**: a server part is a process of its own (`lib/pluginhost.mjs`), its environment minus
+  imports none of their code**: a server part is a process of its own (`lib/pluginhost.mjs`), without
   `BOARD_ENV`. **A hook added to `ctx` or `peix.ext` moves `PLUGIN_API`; one that breaks an older plugin
   `PLUGIN_API_MIN` too** (`plugin-range.mjs`), and is nothing of a workplace. → `plugins.test.mjs`, `plugin-*.test.mjs`
 * **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied). →
   `lunch.test.mjs`, `plugin-reader.test.mjs`
-* **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`:
-  `dontAsk`, no MCP). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`). **What goes
+* **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`). **What goes
   unasked waits in the outbox** (`outbox.mjs`), by a standing yes (`auto.always`) or its loop's `asks`, never a merge.
   The limits are `lib/loopgate/`'s (`may`) and macOS's sandbox (`boxRules`: a new folder a round writes in joins it),
-  not the prompt's. A send not known to have landed counts as sent; what starts a claude by the clock asks `holdOf`. →
+  not the prompt's. What starts a claude by the clock asks `holdOf`. →
   `{loops,goals,outbox,loopgate}.test.mjs`
+* **A chat that keeps going** (`server/keep/`, `keeps`) begins and ends by your words (`heardKeep`) or its Claude's own
+  watch. A hook holds what it may do alone (`lib/keepgate/`), never a merge. → `{keeps,keep-gate}.test.mjs`, `keeps.mjs`
 * **What the board types into a chat by itself** (`waits.mjs`, `standing.mjs`, `pickup.mjs`) **is marked, and no word of
   yours** (`lookIn`, `typedIn`). **What it sends goes by `typeAlone` alone**: never over a draft, read off the screen
   (`draftIn`); `sayTo` alone resumes a chat for words. → `waits.test.mjs`
@@ -415,5 +416,5 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   names it as `claudeDir`, only reads, uses a stale chat, deletes its terminals.
 * **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.
-* Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`) or the DOM.
+* Read the page's script through `window.peix` (`state()`, `session(id)`, `term()`, `motion()`).
 * Logs: `~/Library/Logs/peixairada{-app,}.log`.

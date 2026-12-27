@@ -284,9 +284,9 @@ function renderHead(session) {
         : `<button class="hmi" id="zzBtn" title="${asleep(session) ? esc(`Snoozed ${snoozeSay(session.snooze)} — click to wake it now`) : 'Put it away till a time, or till something happens — it comes back at the top of its lane'}">${ICON.moon}<span>${asleep(session) ? 'Wake it now' : 'Snooze…'}</span><span class="k">${asleep(session) ? '' : '⌥⌘S'}</span></button>`,
       `<button class="hmi" id="muteBtn" title="${session.muted ? 'Its banners, sounds and counts again' : 'No banner, sound or count from this chat, questions too, till you unmute it — its card says so and still shows what it does'}">${ICON.bellOff}<span>${session.muted ? 'Unmute' : 'Mute'}</span><span class="k"></span></button>`,
       keepable(session).length && !handing(session)
-        ? `<button class="hmi" id="keepAtBtn" title="Give this chat to a loop: it looks again when the PR moves, asks before anything is posted, and stays off your list until it needs you">${LP_GLYPH.loop}<span class="lbl">Keep going until it’s ready</span><span class="k"></span></button>`
+        ? `<button class="hmi" id="keepAtBtn" title="It looks again by itself whenever one of its PRs moves, asks before it posts, and never merges. Stop is at the chat’s foot">${LP_GLYPH.loop}<span class="lbl">Keep going</span><span class="k"></span></button>`
         : '',
-      session.wake
+      session.wake && !session.keep?.on
         ? `<button class="hmi" id="keepLoopBtn" title="${esc(`This chat loops${session.wake.cron ? ` (cron ${session.wake.cron})` : ' (/loop)'} and the loop ends with it — keep it as one of the board's: its words, folder and pace in the composer`)}">${LP_GLYPH.loop}<span class="lbl">Keep its loop on the board</span><span class="k"></span></button>`
         : '',
       canTick(session) && session.prs?.length && !session.forGood

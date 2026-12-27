@@ -54,7 +54,7 @@ main.loops.lhide > #loops {
 #loops > :is(#lppage, #lpweb)[hidden] {
   display: none;
 }
-:is(#loops, #keepline) .ic.st {
+:is(#loops, #keepline, .card .state.kept) .ic.st {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;

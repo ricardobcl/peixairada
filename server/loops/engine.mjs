@@ -6,7 +6,7 @@
 // in a row (nothing owed till you resume it), a Mac that woke with nobody there, the quiet hours, its cap of runs a day,
 // or — for a loop that runs a claude — the week's plan past the usage line; a held run is owed, and runs late once the
 // hold lifts. One run per loop and per folder at a time.
-import { autoOf, LOOKS_ID, LOOKS_LINE } from '../auto.mjs';
+import { autoOf, KEEPS_ID, LOOKS_ID, LOOKS_LINE } from '../auto.mjs';
 import { alertProject, headed, hushOf, nativeNotify } from '../notify.mjs';
 import { deskSoon } from '../prs/desk.mjs';
 import { statusOf, summary } from '../sessions.mjs';
@@ -151,7 +151,7 @@ export function holdOf(loop, now, rules = loopRules()) {
     };
   }
 
-  return SPENDS.has(loop.do) ? usageHold(rules, now, loop.id === LOOKS_ID) : null;
+  return SPENDS.has(loop.do) ? usageHold(rules, now, loop.id === LOOKS_ID || loop.id === KEEPS_ID) : null;
 }
 
 export const newRunId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

@@ -39,7 +39,8 @@ import { agentColor } from './agents/library.mjs';
 import { NO_TERMS, shellOf, shellsOf, termIndex, termOf, termSummary } from './terminals/terms.mjs';
 import { doingOf, todoOf } from './transcript/fold.mjs';
 import { cut } from './transcript/text.mjs';
-import { waitSaid } from './waits.mjs';
+import { keepNow, waitSaid } from './waits.mjs';
+import { keepSaid } from './keep/keeps.mjs';
 import { yesable } from './asks.mjs';
 import { footSaid } from './foot.mjs';
 import { wakeOff } from './wakes-kept.mjs';
@@ -164,6 +165,10 @@ export function newSession(id, file) {
     pendingNotify: null,
     notifyTimer: null,
     pushTimer: null,
+    turnBy: null, // whose words began its last turn: you, look, watch, clock, peer; and when, of one no word of yours did
+    turnAt: null,
+    rounds: [], // …those of them that ended (keep/keeps.mjs), and what the chat posted in them
+    didAlone: null,
     look: null, // the board's own words at work in it, `{ at, why }`, and how the last such turn ended (waits.mjs)
     looked: null,
     newEntries: [], // the kinds of alert owed (queueNotify), a Set
@@ -405,6 +410,7 @@ export function summary(session, ti = null) {
       driftOf(session),
     ),
     headNow: session.alive ? session.headNow : null,
+    ...(said => said && { keep: said })(keepSaid(session, keepNow(session))), // …and what it keeps at till you stop it (2026-12-27)
     wait: waitSaid(session), // on whom it waits, and whether the board looks again by itself (2026-12-23)
     // its folder not there, and the repo a clone would bring it back from (2026-10-09; the resume bar says so before
     // the resume clones it), or the worktree a resume makes again, the folder it starts in (2026-10-19, `back`) — asked

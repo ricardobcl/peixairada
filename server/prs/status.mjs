@@ -28,6 +28,7 @@ import {
 import { offline, OFFLINE_MS, slept } from '../offline.mjs';
 import { schedulePush } from '../sse.mjs';
 import { forgotten, isDone, prLogs, prTurns, saveState, sessions } from '../state.mjs';
+import { keeperOf } from '../keep/keeps.mjs';
 import { looksFirst } from '../waits.mjs';
 
 // ---- …and whether they are open, merged or closed --------------------------------------------
@@ -361,7 +362,7 @@ export function tookLook(url, pr, me, threads = null) {
 
   const turn = pr && me ? prTurn(pr, me, prTurns[url]?.said) : undefined;
 
-  if (pr && me && (prLogs[url] || inChat(url))) {
+  if (pr && me && (prLogs[url] || inChat(url) || keeperOf(url))) {
     // what this look saw, into its ledger — every PR a chat shows (2026-10-17; one you had a turn on before), not one
     // that only the PRs place reads
     const evs = prEvents(pr, me, url);

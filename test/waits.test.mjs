@@ -461,7 +461,25 @@ test('its switch off: the PR calls you as ever; its own words; no backlog', asyn
   }
 });
 
-test('nothing is typed under a question to you, nor past a chat’s looks of the day, nor past Settings’', async () => {
+test('a question of its own stops nothing: it looks, and is told that it still stands', async () => {
+  const { srv, gh, until, say, prompts } = await board();
+
+  try {
+    await until('GitHub said', session => session.prs[0]?.step);
+    say('Read it twice.\n\nShould I delete the old branch too?');
+    await until('it asks, and waits', session => session.closing && session.wait?.sw);
+    await sleep(900);
+    gh({ 'acme/widgets#12': reviewed(pushed('bbb2')) });
+    await until('it looked', session => session.wait?.looked);
+    assert.equal(prompts().length, 1);
+    assert.match(prompts()[0], /your question stands: “Should I delete the old branch too\?”/);
+    assert.match(lookIn(prompts()[0]).why, /ana force-pushed$/, 'the page’s line has the move alone');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('nothing is typed past a chat’s looks of the day, nor past Settings’', async () => {
   const pushes = async ({ gh }, oid) => {
     await sleep(900); // the PR as it stood when the wait began is read
     gh({ 'acme/widgets#12': reviewed(pushed(oid)) });
@@ -469,21 +487,6 @@ test('nothing is typed under a question to you, nor past a chat’s looks of the
 
   const held = ({ until }) =>
     until('it says why not', session => session.wait?.hold).then(session => session.wait.hold);
-
-  // its last reply is a question
-  const asks = await board();
-
-  try {
-    await asks.until('GitHub said', session => session.prs[0]?.step);
-    asks.say('Read it twice.\n\nShould I delete the old branch too?');
-    await asks.until('it asks', session => session.wait?.asks);
-    await pushes(asks, 'bbb2');
-    await asks.until('the push read', session => session.prs[0].turn?.you);
-    await sleep(1500);
-    assert.equal(asks.prompts().length, 0);
-  } finally {
-    await asks.srv.stop();
-  }
 
   // eight looks today already
   const often = await board({ wait: { day: new Date().toISOString().slice(0, 10), count: 8 } });
@@ -542,13 +545,13 @@ test('a chat with a watch of its own on PRs is not woken twice for one push', as
     await until('its claude', session => session.alive);
     watch('mown01', 'widgets PR pushes, replies and reviews');
     say('Posted: 2 points. I watch it.');
-    await until('it waits, by its own watch', session => session.wait?.sw && session.wait.own);
+    await until('it keeps going, by its own watch', session => session.keep?.on && session.keep.watch);
     await sleep(900);
     gh({ 'acme/widgets#12': reviewed(pushed('bbb2')) });
-    await until('the push read', session => session.wait?.due);
+    await until('the push read', session => session.keep?.due);
     await sleep(900);
     assert.equal(prompts().length, 0, 'the watch has its chance');
-    await until('it never woke the chat: the board looks', session => session.wait?.looked);
+    await until('it never woke the chat: the board looks', session => session.keep?.rounds.at(-1)?.by === 'look');
     assert.equal(prompts().length, 1);
   } finally {
     for (const term of await srv.terminals().catch(() => [])) {

@@ -35,12 +35,13 @@ export const SKILL_BASE_RE = /^Base directory for this skill:\s*(\S[^\n]*)/; // 
 // What the board types into a chat that waits (2026-12-23, server/waits.mjs): your words, and under them who typed it,
 // what moved, and how to answer when it comes to nothing. The transcript keeps it, so a restart reads the same.
 const LOOK_RE =
-  /^([\s\S]*?)\n+\[peixAIrada typed this: ([\s\S]*?)\. (?:Say only what changed\. )?If nothing here needs me, begin your answer with “Nothing new”\.\]$/;
+  /^([\s\S]*?)\n+\[peixAIrada typed this: ([\s\S]*?)\. (?:This chat keeps going by itself\b[\s\S]*? )?(?:Say only what changed\. )?If nothing here needs me, begin your answer with “Nothing new”\.\]$/;
 
 const NOTHING_RE = /^[\s*_#>“"']*nothing new\b/i;
 
-export const lookText = (words, why, still = 0) =>
-  `${words}\n\n[peixAIrada typed this: ${why}. ${still ? 'Say only what changed. ' : ''}If nothing here needs me, begin your answer with “Nothing new”.]`;
+/** `keeps`: what a chat that keeps going may do by itself, a sentence that begins with that (keep/keeps.mjs). */
+export const lookText = (words, why, still = 0, keeps = '') =>
+  `${words}\n\n[peixAIrada typed this: ${why}. ${keeps && `${keeps} `}${still ? 'Say only what changed. ' : ''}If nothing here needs me, begin your answer with “Nothing new”.]`;
 
 /** A prompt the board typed: `{ words, why }`, or null for one of yours. */
 export function lookIn(text) {

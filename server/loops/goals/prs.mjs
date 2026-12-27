@@ -176,7 +176,7 @@ export const repoPrs = repo =>
     '--search',
     '-author:@me',
     '--json',
-    'url,title,isDraft,author',
+    'url,title,isDraft,author,updatedAt',
   ]);
 
 /** Your open PRs, everywhere or in one repo. */

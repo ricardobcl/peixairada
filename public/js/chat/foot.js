@@ -1,7 +1,7 @@
 // ---- the open chat's foot (2026-12-24, server/foot.mjs) ------------------------------------------------------------------
 // One row under the chat, over the resume bar, and one thing in it at a time: its reply cut off, and when it goes on; the
 // standing yes about to answer its last one; the question that ended on, with Yes, the longer yes you usually give (`more`), Always… and Not now; for a heavy
-// chat, what makes it lighter; else on whom it waits (waitline.js). An answer is typed into the chat as you would type
+// chat, what makes it lighter; else what it keeps at (keeps.js, a second line of its own), or on whom it waits (waitline.js). An answer is typed into the chat as you would type
 // it, for the reply you read alone. Not now leaves it for this page's life, a question in the sitting too.
 //   · The row stands through the turn an answer begins, saying what you said, so the drawer over it is resized when a
 //     question first comes and not at every answer.
@@ -90,9 +90,10 @@ function renderFoot(session) {
   const id = session?.id || '';
 
   // your words for the wait, being written
-  if (box.dataset.id === id && document.activeElement?.id === 'waitWords') return;
+  if (box.dataset.id === id && ['waitWords', 'keepMay'].includes(document.activeElement?.id)) return;
   if (foot.row !== id) foot.row = '';
   box.dataset.id = id;
+  const keeps = !!session?.keep?.on && !session.done;
   const said = session ? footAnswered(session) : null;
   const own = foot.going?.id === id || !session?.saidForYou; // your words, or the board's for you
   const cutOff = said === null ? session?.foot?.cut : null;
@@ -104,16 +105,25 @@ function renderFoot(session) {
   if (cutOff || ask || yes || heavy) foot.row = id;
   else if (said === null) foot.row = '';
   box.classList.toggle('sentence', always);
+  box.classList.toggle('keeps', keeps);
 
   let html = '';
+
+  let bare = false; // nothing else has the first line of one that keeps going
 
   if (cutOff) html = footCutHtml(session, cutOff);
   else if (yes) html = footYesHtml(session, yes);
   else if (ask) html = always ? footAlwaysHtml(ask) : footAskHtml(session, ask);
-  else if (said !== null && (!session.wait || foot.going?.id === id)) {
+  else if (said !== null && (!(session.wait || keeps) || foot.going?.id === id)) {
     html = `<span class="t" role="status"><b>${own ? 'You said' : 'Said for you'}</b> <span>“${ticks(esc(said))}”</span></span>`;
   } else if (heavy) html = footHeavyHtml(session, heavy);
+  else if (keeps) {
+    bare = true;
+    html = keepRowHtml(session.keep);
+  } else if (keepOffShown(session)) html = keepOffHtml();
   else if (session?.wait) html = waitHtml(session.wait);
+
+  if (keeps) html += keepUnderHtml(session, session.keep, !bare); // it goes on meanwhile (keeps.js)
 
   box.hidden = !html;
   if (html) setHtml(box, html);
@@ -212,6 +222,7 @@ $('#waitline').addEventListener('click', event => {
   const session = state.sessions.get(state.current);
 
   if (!act || !session) return;
+  if (act === 'keepstop' || act === 'keepgo') return void setKeep(session, { on: act === 'keepgo' }, event.target);
   if (act === 'yes') return void footSay(session, 'yes');
   if (act === 'more' && session.foot?.ask?.more) return void footSay(session, session.foot.ask.more);
 

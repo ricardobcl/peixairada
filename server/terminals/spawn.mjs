@@ -24,6 +24,7 @@ import { userInfo } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { execFileP, ROOT, SCRATCH_DIR, STATE_FILE } from '../env.mjs';
 import { canRun, claudeBin, findBin } from '../bins.mjs';
+import { gateArgs } from '../keep/gate.mjs';
 import { cloneFor, cloneUnder, folderBack, putBack } from '../folders.mjs';
 import { privateDir } from '../key.mjs';
 import { ptyHelper } from '../pty.mjs';
@@ -450,11 +451,14 @@ async function startTerm({
 
   const said = args.map(arg => (arg === '' ? "''" : arg)).join(' '); // the log's: the prompt is yours, and not the log's to keep
 
-  // Slack in the chat itself (2026-12-27): the plugin its claude draws it with. A session attached to runs elsewhere, and a
-  // launcher starts its claude its own way: the line under the drawer is theirs
-  const mod = !editor && !task && !shell && !attach ? await modArgs(bin) : [];
+  // the board's own claude alone: a session attached to runs elsewhere, and a launcher starts its claude its own way
+  const gate = !editor && !task && !shell && !attach;
+
+  // Slack in the chat itself (2026-12-27): the plugin its claude draws it with; the line under the drawer is the others'
+  const mod = gate ? await modArgs(bin) : [];
 
   args.push(...mod);
+  if (gate) args.push(...gateArgs()); // a chat that keeps going is refused what is yours to do (2026-12-27), by a hook
 
   // the words alone (2026-11-06): a handoff quotes Claude's replies and PR titles, and a control character in them is
   // nobody's to send — a carriage return, an escape — so only tabs and newlines stay
@@ -500,6 +504,7 @@ async function startTerm({
     ...(attach && { attach, claudePid }),
     ...(disclaim && { disclaim }),
     ...(mod.length && { mod: true }),
+    ...(gate && { gate }),
     startedAt: new Date().toISOString(),
   };
 
@@ -640,6 +645,7 @@ const drawerFrom = meta => ({
   pid: meta.pid,
   holderPid: meta.holderPid,
   exited: meta.exited ?? null,
+  gate: !!meta.gate,
 });
 
 const ADOPT_AGAIN_MS = [2000, 10_000, 60_000, 300_000]; // for a holder slow to answer: swapped out, a Mac under load

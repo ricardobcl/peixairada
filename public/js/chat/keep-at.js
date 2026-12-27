@@ -1,9 +1,8 @@
-// ---- a chat given to a loop (2026-12-14): Keep going until it's ready ----------------------------------------------------
-// A review is rounds: its author pushes, you look again. A chat that reviews someone's PR can be handed to a loop, which
-// goes on in that same chat, off the list, and asks before anything is posted: a row of the header's menu, a row of the
-// launcher, and — for a chat begun with "review" and a PR's link (`toReview`) — an offer under its header, let go for
-// that chat by its ×. A chat at work is taken as its turn ends (`handing`), and can be kept after all till then. The
-// same line says of a loop's own chat, opened from Loops, whose it is.
+// ---- a chat that reviews, made to keep going (2026-12-14; in the chat itself since 2026-12-27) ---------------------------
+// A review is rounds: its author pushes, you look again. A chat that reviews someone's PR keeps going at your press as it
+// does at your words (keeps.js), on your list: a row of the header's menu, a row of the launcher, and — for a chat begun
+// with "review" and a PR's link (`toReview`) — an offer under its header, let go for that chat by its ×. The same line
+// says of a loop's own chat, opened from Loops, whose it is, and of one given to a loop before, that waits for its turn.
 
 /** Whether a goal loop reviews a PR already. */
 const loopHas = url =>
@@ -17,7 +16,9 @@ const loopHas = url =>
 
 /** A chat's PRs a loop could keep at: open, someone else's, no loop's yet. */
 const keepable = session =>
-  session.runOf ? [] : (session.prs || []).filter(pr => pr.state === 'open' && !pr.turn?.mine && !loopHas(pr.url));
+  session.runOf || session.keep?.on
+    ? []
+    : (session.prs || []).filter(pr => pr.state === 'open' && !pr.turn?.mine && !loopHas(pr.url));
 
 const handing = session => !!lp.data?.handing?.includes(session.id);
 
@@ -30,36 +31,8 @@ function keepOffer(session) {
   return known && keepable(session).includes(known) ? known : null;
 }
 
-/** Given: the loop's page, or — its turn not over — the line that says so. */
-async function keepAt(session, url, el) {
-  try {
-    const { loop } = await api('POST', '/api/loops/handover', { session: session.id, url });
-
-    await lpLoad();
-    if (loop) lgGo(loop.id);
-  } catch (error) {
-    note(el, error.message, true);
-  }
-}
-
-/** Keep going until it's ready: the chat's one such PR, or which of them. */
-function keepAsk(session, anchor = $('#shead')) {
-  const prs = keepable(session);
-
-  if (prs.length < 2) return prs.length ? keepAt(session, prs[0].url, anchor) : undefined;
-
-  return ctxUnder(
-    [
-      { head: 'Keep at which PR, until it’s ready?' },
-      ...prs.map(pr => ({
-        t: `${pr.label}${pr.title ? ` — ${pr.title}` : ''}`,
-        fn: () => keepAt(session, pr.url, anchor),
-      })),
-    ],
-    anchor,
-    'keepat',
-  );
-}
+/** Keep going: from now on, at the chat's PRs. */
+const keepAsk = (session, anchor = $('#shead')) => setKeep(session, { on: true }, anchor);
 
 /** The line under the header: an offer, a hand-over that waits, or whose chat this is. */
 function renderKeep(session) {
@@ -75,7 +48,7 @@ function renderKeep(session) {
       : session && handing(session)
         ? `<span class="t"><b>A loop takes this chat as its turn ends</b>, and keeps at the PR until it’s ready.</span><button type="button" class="btn" data-keep="back">Keep it as a chat</button>`
         : offer
-          ? `<span class="t"><b>Keep at ${esc(offer.label)} until it’s ready?</b> A loop looks again when its author pushes or answers, asks before anything is posted, and keeps this chat off your list.</span><button type="button" class="btn main" data-keep="go">Make it a loop</button><button type="button" class="hx" data-keep="no" title="Not for this chat" aria-label="Not for this chat">${ICON.close}</button>`
+          ? `<span class="t"><b>Keep at ${esc(offer.label)}?</b> The chat looks again by itself whenever it moves, asks before it posts, and never merges. Stop is at its foot.</span><button type="button" class="btn main" data-keep="go">Keep going</button><button type="button" class="hx" data-keep="no" title="Not for this chat" aria-label="Not for this chat">${ICON.close}</button>`
           : '';
 
   box.hidden = !html;
@@ -100,7 +73,7 @@ $('#keepline').addEventListener('click', async event => {
 
   if (act === 'go') {
     button.disabled = true;
-    await keepAt(session, session.toReview, button);
+    await keepAsk(session, button);
     button.disabled = false;
     return;
   }

@@ -31,6 +31,7 @@ import { armSnoozes, wakeAll } from './snooze.mjs';
 import { standingTick } from './standing.mjs';
 import { COUNT_NOW_MS, countNow } from './counted.mjs';
 import { WAITS_TICK_MS, waitsTick } from './waits.mjs';
+import { keepsBoot, keepsTick } from './keep/keeps.mjs';
 import { schedulePush } from './sse.mjs';
 import {
   awakeOn,
@@ -201,6 +202,7 @@ export async function main() {
   setTimeout(scanTokens, 1000); // after the boot's own reading: what was written since, a slice a turn (2026-12-03)
   setTimeout(startFind, 2000); // the words of every chat (2026-12-21), on a thread of its own
   pollUsage(); // the plan's windows, polled whether or not a page is open, for the panel's graph (2026-11-29)
+  keepsBoot(); // what a chat may do alone, on disk before a claude can ask
   await adoptHolders(); // before the registry: a drawer's own process is what makes a chat's live process "mine"
   refreshMod(); // the plugin their claudes run, as this server has it (2026-12-27)
   adoptRounds(); // the loops' rounds still at work (2026-12-14): known for the board's own before the registry names their claudes
@@ -237,6 +239,7 @@ export async function main() {
   every(loopsTick, LOOPS_TICK_MS);
   every(countNow, COUNT_NOW_MS); // how many chats ask, work and are ready, while Settings › Usage counts (2026-12-24)
   every(standingTick, WAITS_TICK_MS); // …and those whose question a standing yes answers (2026-12-24)
+  every(keepsTick, WAITS_TICK_MS); // the chats that keep going (2026-12-27): begun, over, their repos listed
   every(waitsTick, WAITS_TICK_MS); // the chats that wait on somebody: one whose PR moved looks again (2026-12-23)
   every(watchTick, WATCH_TICK_MS); // the threads your open chats came from (2026-12-24), while Settings › Slack says so
   initFish();
