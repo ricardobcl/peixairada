@@ -512,6 +512,8 @@ class App {
 
 /** The program: `run()` until it ends. `there()`: its window's parts, once it has one, for scripts/app-probe.mjs. */
 export function program() {
+  GLib.set_application_name('peixAIrada'); // on an alert where the desktop goes by it; it is gjs's else
+
   const app = new Adw.Application({ application_id: ID });
   let board = null;
 

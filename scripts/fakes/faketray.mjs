@@ -14,6 +14,15 @@ const NOTES = `<node><interface name="org.gtk.Notifications">
   <method name="RemoveNotification"><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
 </interface></node>`;
 
+const FREE_NOTES = `<node><interface name="org.freedesktop.Notifications">
+  <method name="GetCapabilities"><arg type="as" direction="out"/></method>
+  <method name="GetServerInformation"><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/></method>
+  <method name="Notify"><arg type="s" direction="in"/><arg type="u" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/>
+    <arg type="s" direction="in"/><arg type="as" direction="in"/><arg type="a{sv}" direction="in"/><arg type="i" direction="in"/><arg type="u" direction="out"/></method>
+  <method name="CloseNotification"><arg type="u" direction="in"/></method>
+  <signal name="ActionInvoked"><arg type="u"/><arg type="s"/></signal>
+</interface></node>`;
+
 const loop = new GLib.MainLoop(null, false);
 const bus = Gio.bus_get_sync(Gio.BusType.SESSION, null);
 const notes = new Map();
@@ -35,6 +44,19 @@ const watcher = Gio.DBusExportedObject.wrapJSObject(WATCHER, {
 const desk = Gio.DBusExportedObject.wrapJSObject(NOTES, {
   AddNotification: (from, id, note) => void notes.set(id, { from, ...note }),
   RemoveNotification: (_, id) => void notes.delete(id),
+});
+
+// as KDE takes them: by number, the body markup
+const free = Gio.DBusExportedObject.wrapJSObject(FREE_NOTES, {
+  GetCapabilities: () => ['actions', 'body', 'body-markup'],
+  GetServerInformation: () => ['fake', 'peixairada', '1', '1.2'],
+  Notify(from, _, icon, title, body, actions) {
+    const id = notes.size + 1;
+
+    notes.set(id, { from, title, body, actions });
+    return id;
+  },
+  CloseNotification: id => void notes.delete(id),
 });
 
 const call = async (path, from, method, args, answer = null) =>
@@ -83,6 +105,20 @@ const asks = {
       id,
       ...JSON.parse(JSON.stringify(note, (_, value) => value?.recursiveUnpack?.() ?? value)),
     })),
+  /** Alerts as KDE has them, not as GNOME: before the first is shown. */
+  kde: () => {
+    Gio.bus_unown_name(gtk);
+    own('org.freedesktop.Notifications');
+  },
+  /** A press on one of KDE's, by what the button says; none, on the alert itself. */
+  answer: ({ note, label = null }) => {
+    const { actions } = notes.get(note);
+
+    free.emit_signal(
+      'ActionInvoked',
+      new GLib.Variant('(us)', [note, label ? actions[actions.indexOf(label) - 1] : 'default']),
+    );
+  },
   /** The tray gone, or back. */
   tray: ({ on }) => {
     if (watching) Gio.bus_unown_name(watching);
@@ -94,6 +130,7 @@ const own = name => Gio.bus_own_name_on_connection(bus, name, Gio.BusNameOwnerFl
 
 watcher.export(bus, '/StatusNotifierWatcher');
 desk.export(bus, '/org/gtk/Notifications');
+free.export(bus, '/org/freedesktop/Notifications');
 
 bus.signal_subscribe(
   null,
@@ -107,7 +144,8 @@ bus.signal_subscribe(
   },
 );
 
-own('org.gtk.Notifications');
+const gtk = own('org.gtk.Notifications');
+
 watching = own('org.kde.StatusNotifierWatcher');
 
 (async () => {

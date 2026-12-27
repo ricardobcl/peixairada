@@ -200,6 +200,9 @@ export function wantsSaid(asks, replies, down = false) {
 
 export const cut = (text, most) => ([...text].length > most ? `${[...text].slice(0, most - 1).join('')}…` : text);
 
+/** Words as a desktop that reads markup shows them: KDE makes a link of an `<a>` in an alert, a picture of an `<img>`. */
+export const asMarkup = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
 /** An alert's buttons, three at most as a desktop shows them: [title, what]. */
 export function alertButtons({ kind, sessionId = '', yes = false, actions = [] }) {
   if (kind === 'plugin') {

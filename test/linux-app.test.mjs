@@ -196,6 +196,11 @@ test('what wants you, in words', () => {
   assert.equal(rules.waited(1, 3 * 3_600_000 + 1), 'waited 3 h');
 });
 
+test('a chat’s words are no markup on a desktop that reads it', () => {
+  assert.equal(rules.asMarkup('if a < b && c: <img src="x">'), 'if a &lt; b &amp;&amp; c: &lt;img src="x"&gt;');
+  assert.equal(rules.asMarkup('&lt;'), '&amp;lt;');
+});
+
 test('an alert’s buttons: a yes only where a yes answers, no tick on a question, three at most', () => {
   const words = alert => rules.alertButtons({ sessionId: 'x', ...alert }).map(([label]) => label);
 
