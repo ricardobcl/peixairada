@@ -852,11 +852,9 @@ test(
 
       assert.equal(zt.sessionId, moved, "the zsh is the new chat's, as the drawer is");
 
-      assert.equal(
-        srv.holders().find(holder => holder.id === zt.id)?.sessionId,
-        moved,
-        'and its holder was told, for an adoption after a restart',
-      );
+      await waitFor(() => srv.holders().find(holder => holder.id === zt.id)?.sessionId === moved, {
+        what: 'its holder told, for an adoption after a restart',
+      });
 
       await waitFor(
         async () =>
