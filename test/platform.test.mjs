@@ -72,3 +72,15 @@ test('stateDir: a Mac’s, and the XDG one elsewhere; a relative XDG_STATE_HOME 
 });
 
 test('the shell to fall back on is there', () => assert.ok(existsSync(FALLBACK_SHELL), FALLBACK_SHELL));
+
+test('lib/testserver.mjs imports nothing of the board’s: an update’s pre-flight would get the running server’s copy', () => {
+  const text = readFileSync(new URL('../lib/testserver.mjs', import.meta.url), 'utf8');
+  const from = [...text.matchAll(/^(?:import|export)[^;]*? from '([^']+)'/gm)].map(([, name]) => name);
+
+  assert.ok(from.length > 4);
+
+  assert.deepEqual(
+    from.filter(name => !name.startsWith('node:')),
+    [],
+  );
+});
