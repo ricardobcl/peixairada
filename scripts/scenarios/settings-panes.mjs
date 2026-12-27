@@ -58,7 +58,7 @@ export default async function (ctx) {
       'Gather what asks nothing',
       'Sounds',
       'Search every chat',
-      'Ask the fish',
+      'The fish answers questions',
       'It says who waits for your review',
       'It says what came while you were out',
       'In-app editor',

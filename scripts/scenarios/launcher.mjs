@@ -197,7 +197,7 @@ export default async function (ctx) {
 
   ctx.assert.match(
     (await first('>it says who waits for your review')).text,
-    / — Ask the fish is off$/,
+    / — The fish answers no questions$/,
     'why, not what it does',
   );
 

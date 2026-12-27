@@ -189,6 +189,20 @@ export default async function (ctx) {
     await ctx.send('Input.dispatchKeyEvent', { type: 'keyUp', ...more });
   };
 
+  // …and the launcher opens it by name, where the switch of that name once answered
+  await hotkey('L');
+  await ctx.waitFor(`document.querySelector('dialog[open] input')`, { what: 'the launcher' });
+  await ctx.send('Input.insertText', { text: 'ask the fish' });
+
+  await ctx.waitFor(`/^Ask the fish/.test(document.querySelector('#picklist .pkrow.sel .n')?.textContent)`, {
+    what: 'its row',
+  });
+
+  await press('Enter');
+  await ctx.waitFor(`!document.querySelector('#fishBox').hidden`, { what: 'the box, by its name' });
+  assert.equal(await run(`document.querySelector('#fishOn').checked`), true, 'and still on');
+  await act('shut');
+
   await click('.fishseg');
   await ctx.send('Input.insertText', { text: 'half a word' });
   await hotkey('K');

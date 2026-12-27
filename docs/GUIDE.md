@@ -562,8 +562,8 @@ says how many it holds and offers three ways on, each typed into the chat as you
 
 ### Ask the fish
 
-Off until you turn it on, in **Settings › General › The fish**. A press on the status bar's fish then opens a small box
-over the list's foot, never over a chat, with the keys in it. Esc, its × or a press anywhere else puts it away, and what
+Off until you turn it on, in **Settings › General › The fish answers questions**. A press on the status bar's fish, or
+*Ask the fish* in the launcher (⌥⌘L), then opens a small box over the list's foot, never over a chat, with the keys in it. Esc, its × or a press anywhere else puts it away, and what
 you were writing stays.
 
 - **Ask it about the board**: who waits on you, what a chat is at, where a setting is, which key does something, how much

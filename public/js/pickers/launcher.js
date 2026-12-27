@@ -104,6 +104,15 @@ const actionRows = () => {
   const of = session ? ` — ${session.title}` : '';
 
   return [
+    ...(fishOn()
+      ? [
+          {
+            name: 'Ask the fish',
+            sub: ' — what waits on you, and a talk about the board',
+            fn: () => setTimeout(fishOpen, 0), // after the launcher's own press, which would put it away
+          },
+        ]
+      : []),
     fishing.until
       ? { name: 'Come back from fishing', fn: backFromFishing }
       : { name: `Go fishing, ${FISH_MIN} min`, sub: ' — questions still ring, the rest waits', fn: () => goFishing() },
