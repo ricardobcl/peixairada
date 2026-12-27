@@ -103,6 +103,11 @@ test(
     // the cut: the notes at the top of a new CHANGELOG.md, the version in both files, one commit, a signed tag
     const notes = join(root, 'notes.md');
 
+    writeFileSync(notes, `- ${'long '.repeat(2500)}`);
+    result = await run('cut', notes);
+    assert.equal(result.code, 1, result.out);
+    assert.match(result.out, /12501 characters — boards show 12000/);
+
     writeFileSync(notes, '### New\n\n- **Space** shows every chat as a node.\n');
     write({ 'scratch.txt': 'not mine to commit\n' });
     result = await run('cut', notes, '--date', '27 November 2026');

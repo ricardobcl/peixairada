@@ -21,6 +21,56 @@ const makeUpdate = (port, dir) =>
     ),
   );
 
+test('notes wrapped in the file are a line a bullet, and a paragraph, as they are drawn', () => {
+  const [{ md }] = changelogSections(
+    [
+      '## 0.4',
+      '',
+      'The board looks',
+      'different.',
+      '',
+      '### New',
+      '',
+      '- **PRs** lists every one that waits',
+      '  on you: reply, fix,',
+      '  review or merge.',
+      '- **Loops** go on.',
+      '',
+      '1. First,',
+      '   then this.',
+      '',
+      '```sh',
+      'make install',
+      'make update',
+      '```',
+      '| a | b |',
+      '| - | - |',
+      'Ended here,  ',
+      'on purpose.',
+    ].join('\n'),
+  );
+
+  assert.deepEqual(md.split('\n'), [
+    'The board looks different.',
+    '',
+    '### New',
+    '',
+    '- **PRs** lists every one that waits on you: reply, fix, review or merge.',
+    '- **Loops** go on.',
+    '',
+    '1. First, then this.',
+    '',
+    '```sh',
+    'make install',
+    'make update',
+    '```',
+    '| a | b |',
+    '| - | - |',
+    'Ended here,  ',
+    'on purpose.',
+  ]);
+});
+
 test('a changelog: a section a release, read between two of them, newest first', () => {
   const log = [
     '# Changelog',

@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CHANGELOG, changelogSections, relName, verParts } from '../lib/changelog.mjs';
+import { CHANGELOG, changelogSections, NOTE_CHARS, relName, verParts } from '../lib/changelog.mjs';
 
 const DIR = process.cwd();
 const git = (...args) => execFileSync('git', ['-C', DIR, ...args], { encoding: 'utf8' }).trim();
@@ -172,6 +172,11 @@ function cut(file, date) {
 
   if (!notes) die(`${file} is empty`);
   if (/^## /m.test(notes)) die(`${file}: no "## " heading in the notes — the release's own heading is written for you`);
+
+  if (notes.length > NOTE_CHARS) {
+    die(`${file}: ${notes.length} characters — boards show ${NOTE_CHARS} of a release's notes, and no more`);
+  }
+
   const touched = tryGit('status', '--porcelain', '--', 'package.json', 'package-lock.json', CHANGELOG);
 
   if (touched) {

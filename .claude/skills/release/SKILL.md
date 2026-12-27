@@ -7,7 +7,7 @@ description: Cut a release of peixAIrada — draft its notes from the commits an
 
 A release (decided 2026-11-27, docs/DECISIONS.md) is the signed commit that sets `package.json`'s version to the next
 minor (0.2, 0.3…) and puts its notes at the top of `CHANGELOG.md`, tagged `v0.N.0` and published on GitHub from the same
-notes. Every board on *Releases* (Settings › Updates › Follow, the default) takes the newest release and shows its notes:
+notes. Every board on *Releases* (Settings › Updates & access › Follow, the default) takes the newest release and shows its notes:
 in Settings before it updates, in What's new after. The notes are for the people who use the board, not for the code.
 
 ## 1. Gather
@@ -41,6 +41,8 @@ Write the notes as markdown in the scratchpad, sections in this order, only thos
 
 - **One line per feature**, however many commits built it. Bold its name the first time. A feature reworked several
   times in the range is described as it stands at the end, never as a history.
+- **Each bullet on one line of the file**, however long: a board on an older release draws every line's end as a break.
+  12 000 characters in all at most, which `cut` holds.
 - **What a person can now do, and where**: the key, the Settings pane, the menu. Plain sentences, present tense.
 - **Leave out the work behind the board**: refactors, the harness, lint and format, tests, docs, notes. Leave out file,
   function and route names, commit hashes, and the board's internal words for things (`prefs.*`, lanes' code names).
