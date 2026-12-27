@@ -142,6 +142,7 @@ export function deskRow(
     number: light.number,
     title: info?.title || light.title,
     author,
+    bot: !!facts?.bot, // its author is no person: nobody waits (server/fish/model.mjs)
     avatar: light.avatar,
     mine,
     state,

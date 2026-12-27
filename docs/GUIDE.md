@@ -581,9 +581,9 @@ it. Esc, its × or a press anywhere else puts it away, the keys go back where th
 - **One talk, which stays**, over days and restarts: an old one is a line at the foot. ↺ starts over, with ten seconds
   to undo. When an answer comes with the box away, the bar says so. *Stop* ends a question that takes too long;
   stopped, failed or with no network, its words are back in the box.
-- **It says who waits for your review**, once each, after two working hours (Monday to Friday, 09:30 to 18:30): one line
-  in the bar, never while you type. The bar keeps the count until your review is posted. Its switch in
-  Settings ends it.
+- **It says who waits for your review**, by name and once each, after two working hours and only within them (Monday to
+  Friday, 09:30 to 18:30): one line in the bar, never while you type. A review asked for again counts; a bot's PR is
+  nobody waiting. The bar keeps the count until your review is posted. Its switch in Settings ends it.
 - **Back after ten minutes away**, its line says what landed, what asks you and who waits. This has a switch of its
   own.
 - When there is nothing to say it is the bar's pixel fish again. Awake it is drawn on the GPU; with nobody there

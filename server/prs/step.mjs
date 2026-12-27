@@ -82,6 +82,7 @@ export function prFacts(pr, me, found = null) {
     state: pr.state === 'MERGED' ? 'merged' : pr.state === 'CLOSED' ? 'closed' : pr.isDraft ? 'draft' : 'open',
     mine,
     author: pr.author?.login || null,
+    bot: isBot(pr.author),
     yours: mine || !!found || asks.some(reviewer => reviewer.login === me),
     asked: !!me && asks.some(reviewer => reviewer.login === me),
     askedAt: newest(

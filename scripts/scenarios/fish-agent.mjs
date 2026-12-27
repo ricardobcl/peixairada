@@ -17,7 +17,6 @@ import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 
 const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300', REGISTRY_POLL_MS: '500' } });
 const ago = minutes => new Date(Date.now() - minutes * 60_000);
-const works = [1, 2, 3, 4, 5].includes(new Date().getDay()); // a day it may speak of reviews
 
 // the plan's use, as the server would say it: no page asks for it here
 const USAGE = `(real => { window.fetch = (url, more) => String(url).includes('/api/usage') ? Promise.resolve(new Response(JSON.stringify({ windows: [{ key: 'seven_day', label: 'week · all models', percent: 40, resetsAt: new Date(Date.now() + 9e7).toISOString() }], other: [], fetchedAt: new Date().toISOString() }), { headers: { 'content-type': 'application/json' } })) : real(url, more); })(window.fetch)`;
@@ -131,25 +130,17 @@ export default async function (ctx) {
     );
   }
 
-  const said = await ctx.waitFor(`document.querySelector('.fline')`, { what: 'its line', timeout: 9000 }).then(
-    () => true,
-    error => {
-      if (works) throw error;
-      return false; // of a weekend it says nothing
-    },
-  );
-
-  if (said) {
-    assert.match(await text('.fline'), /2 PRs|joel/); // who waits; how, the bar's own checks hold
-    await ctx.settle();
-    await ctx.shot('line');
-    await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: USAGE });
-    await ctx.reload();
-    await noWebGL();
-    await ctx.waitFor(`document.querySelector('.fhit')`, { what: 'it after a reload' });
-    await ctx.sleep(3500);
-    assert.equal(await run(`!!document.querySelector('.fline')`), false, 'said once, over a reload too');
-  }
+  // …then said, whatever the day: with no wait asked for (FISH_WAITED_MS), its hours are all of them
+  await ctx.waitFor(`document.querySelector('.fline')`, { what: 'its line', timeout: 9000 });
+  assert.match(await text('.fline'), /^(joel|priya) has waited on .+, (joel|priya) on /);
+  await ctx.settle();
+  await ctx.shot('line');
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: USAGE });
+  await ctx.reload();
+  await noWebGL();
+  await ctx.waitFor(`document.querySelector('.fhit')`, { what: 'it after a reload' });
+  await ctx.sleep(3500);
+  assert.equal(await run(`!!document.querySelector('.fline')`), false, 'said once, over a reload too');
 
   // ---- nothing but the reviews waits: they are its sentence, a press each, and there is no more to it
   await run(`document.querySelector('.fhit').focus()`);

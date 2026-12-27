@@ -7,11 +7,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 import { answerOf, askWords, boardWords, folderNames, onList } from '../server/fish/brief.mjs';
-import { cleanFish, waitedOn, workedMs } from '../server/fish/model.mjs';
+import { cleanFish, inHours, waitedOn, workedMs } from '../server/fish/model.mjs';
 import { unseenOut } from '../server/terminals/typable.mjs';
 
 const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute).getTime(); // the 5th is a Monday
@@ -25,6 +26,15 @@ test('working time: the days’ hours alone, nights and weekends worth nothing',
   assert.equal(workedMs(at(10, 9), at(11, 20)), 0, 'a weekend');
   assert.equal(workedMs(at(6, 9), at(5, 9)), 0, 'not come yet');
   assert.ok(workedMs(0, at(5, 9)) > 0, 'an old date ends');
+});
+
+test('when a review is said: Monday to Friday, half past nine to half past six', () => {
+  assert.equal(inHours(at(5, 9, 29)), false);
+  assert.equal(inHours(at(5, 9, 30)), true);
+  assert.equal(inHours(at(9, 18, 29)), true, 'Friday, to the last minute');
+  assert.equal(inHours(at(9, 18, 30)), false);
+  assert.equal(inHours(at(10, 12)), false, 'Saturday');
+  assert.equal(inHours(at(11, 12)), false, 'Sunday');
 });
 
 const row = (number, more = {}) => ({
@@ -43,8 +53,10 @@ const row = (number, more = {}) => ({
 });
 
 test('who has waited: reviews asked of you two working hours ago, the longest first, nothing put away', () => {
-  const asked = { 1: at(5, 11), 2: at(5, 10), 3: at(5, 13), 4: null, 5: at(5, 10), 6: at(5, 10), 7: at(5, 10) };
+  const asked = { 1: at(5, 11), 2: at(5, 10), 3: at(5, 13), 4: null, 5: at(5, 10, 30) };
   const askedAt = url => (when => (when ? new Date(when).toISOString() : ''))(asked[url.split('/').at(-1)]);
+
+  for (const other of [6, 7, 8, 9]) asked[other] = at(5, 10);
 
   const rows = [
     row(1),
@@ -54,13 +66,16 @@ test('who has waited: reviews asked of you two working hours ago, the longest fi
     row(5, { group: 'reply' }),
     row(6, { away: true }),
     row(7, { claude: { state: 'work' } }),
+    row(8, { group: 'reply', mine: true }),
+    row(9, { author: 'renovate', bot: true }),
   ];
 
   const waits = waitedOn(rows, askedAt, at(5, 14));
 
   assert.deepEqual(
     waits.map(one => one.number),
-    [2, 1],
+    [2, 5, 1],
+    'one whose author wrote to you since too; not your own, nor a bot’s',
   );
 
   assert.equal(waits[0].name, 'widgets#2');
@@ -426,6 +441,28 @@ test('the server: off, nothing; its waits said once; a question at a time; words
       [true, false],
     );
 
+    assert.equal(seen.fish.hours, true, 'with no wait asked for, at any hour');
+
+    // one whose author wrote to you as well is a `reply` in PRs, and waits no less; one a bot opened does not wait
+    const before = desk.read();
+
+    desk.write(prs => {
+      const { author } = prs['acme/bravo#18'];
+
+      prs['acme/bravo#18'].comments = { nodes: [{ author, createdAt: desk.iso(5) }] };
+      prs['acme/widgets#72'].author = { ...prs['acme/widgets#72'].author, login: 'renovate', __typename: 'Bot' };
+      for (const key of ['acme/bravo#18', 'acme/widgets#72']) prs[key].updatedAt = desk.iso(0);
+    });
+
+    await waitFor(() => seen.fish.waits.length === 1, { what: 'the bot’s gone', timeout: 8000 });
+    assert.equal(seen.fish.waits[0].url, prUrl('acme/bravo#18'));
+
+    desk.write(prs => {
+      for (const key of ['acme/bravo#18', 'acme/widgets#72']) prs[key] = { ...before[key], updatedAt: desk.iso(-1) };
+    });
+
+    await waitFor(() => seen.fish.waits.length === 2, { what: 'both once more', timeout: 8000 });
+
     // a question at a time, and what an answer is about by the board's own id
     answers({
       'Do it': { say: 'Shall I?', propose: { to: 'c1', words: 'Tidy it again' } },
@@ -546,6 +583,23 @@ test('the server: off, nothing; its waits said once; a question at a time; words
     assert.deepEqual(
       seen.fish.waits.map(one => one.said),
       [true, false],
+    );
+
+    seen.close();
+
+    // a board that said some before the rest were counted: all that wait by then are only counted
+    await srv.stop();
+    const db = new DatabaseSync(join(dir, 'db', 'board.db'));
+
+    db.exec("DELETE FROM kept WHERE name = 'fish:from'");
+    db.close();
+    srv = await boot(port);
+    seen = await page();
+    await waitFor(() => seen.fish?.waits.length === 2, { what: 'the waits once more', timeout: 8000 });
+
+    assert.deepEqual(
+      seen.fish.waits.map(one => one.said),
+      [true, true],
     );
 
     seen.close();

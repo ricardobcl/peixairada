@@ -80,7 +80,7 @@ function fishSeg() {
   if (!fishOn() || !(count || fishy.unread)) return [];
 
   const words = [
-    count ? `${count} PR${count > 1 ? 's' : ''}<span class="wd">&nbsp;wait${count > 1 ? '' : 's'}</span>` : '',
+    count ? `${count}<span class="wd">&nbsp;review${count > 1 ? 's' : ''}</span>` : '',
     fishy.unread ? '<span>it answered you</span>' : '',
   ].filter(Boolean);
 
@@ -93,14 +93,15 @@ function fishSeg() {
   ];
 }
 
-/** What waits, unsaid so far, said once: in its box when that is open, else on the lane as soon as it may. */
+/** What waits, unsaid so far, said once: in its box when that is open, else on the lane as soon as it may, in your working
+ *  hours alone (the server's word, which it sends as they begin). */
 function fishSpeak() {
   clearTimeout(fishy.wait);
   const unsaid = fishWaits().filter(one => !one.said);
 
-  if (!unsaid.length) return;
+  if (!unsaid.length || (!fishy.open && state.fish.hours === false)) return;
 
-  if (fishy.open || (fishMay() && fishLine(fishWaitWords(unsaid)))) {
+  if (fishy.open || (fishMay() && fishWaitWords(unsaid).some(words => fishLine(words)))) {
     fishTold(unsaid);
     return;
   }
@@ -108,10 +109,28 @@ function fishSpeak() {
   fishy.wait = setTimeout(fishSpeak, 3000);
 }
 
-const fishWaitWords = waits =>
-  waits.length === 1
-    ? `<b>${esc(waits[0].author)}</b> has waited on #${waits[0].number} since ${esc(sinceSaid(waits[0].since))}`
-    : `<b>${waits.length} PRs</b> wait for your review, the first since ${esc(sinceSaid(waits[0].since))}`;
+/** Who has waited, by name, the longest first: the whole of it, and a shorter one for a lane with no room for that. */
+function fishWaitWords(waits) {
+  const [first, ...rest] = waits;
+  const since = one => esc(sinceSaid(one.since));
+  const alone = `<b>${esc(first.author)}</b> has waited on #${first.number} since ${since(first)}`;
+
+  if (!rest.length) return [alone];
+
+  const names = [...new Set(waits.map(one => one.author))].map(name => `<b>${esc(name)}</b>`);
+  const short = `${alone}, <b>${rest.length} more</b>`;
+
+  if (rest.length === 1) {
+    return [`${alone}, <b>${esc(rest[0].author)}</b> on #${rest[0].number} since ${since(rest[0])}`, short];
+  }
+
+  const all =
+    names.length > 1
+      ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)} wait for your review`
+      : `${names[0]} waits for ${waits.length} reviews`;
+
+  return [`${all}, the first since ${since(first)}`, short];
+}
 
 function fishTold(waits) {
   for (const one of waits) one.said = true;
@@ -181,7 +200,7 @@ function fishLineOff() {
 function fishBack(line) {
   if (!state.config?.fish?.back) return false;
   const waits = fishWaits();
-  const count = waits.length ? `<i>·</i><span>${waits.length} PR${waits.length > 1 ? 's wait' : ' waits'}</span>` : '';
+  const count = waits.length ? `<i>·</i><span>${several(waits.length, 'review')}</span>` : '';
 
   if (fishy.open || !fishLine(`${line}${count}`)) return false;
   if (waits.some(one => !one.said)) fishTold(waits);

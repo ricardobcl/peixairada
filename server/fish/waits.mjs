@@ -7,7 +7,7 @@ import { prStatus } from '../prs/status.mjs';
 import { setup } from '../setup.mjs';
 import { broadcast, overhear } from '../sse.mjs';
 import { indexing } from '../state.mjs';
-import { WAITED_MS, waitedOn } from './model.mjs';
+import { inHours, WAITED_MS, waitedOn } from './model.mjs';
 import { talkMark } from './talk.mjs';
 
 const LEAST_MS = Number(process.env.FISH_WAITED_MS ?? WAITED_MS);
@@ -16,8 +16,10 @@ export const FISH_TICK_MS = Number(process.env.FISH_TICK_MS || 30_000);
 
 const SAID = 'fish:said';
 const SAID_KEPT = 200;
+const FROM = 'fish:from';
 /** @type {Set<string> | null} */
 let said = null;
+let from = ''; // a review asked for before this is said already
 let waiting = [];
 let told = '';
 
@@ -35,15 +37,38 @@ const saidKeys = () => {
   return said;
 };
 
+/** Reviews asked for a second time, and those whose author wrote to you since, wait too since 2026-12-27. On a board that
+ *  said the others before, all that wait by then would come in one line: they are only counted. */
+function saidFrom() {
+  const kept = keptValue(FROM);
+
+  from = kept ? kept.value : keptValue(SAID) ? new Date(Date.now() - LEAST_MS).toISOString() : '';
+  if (kept) return;
+
+  try {
+    keepValue(FROM, from);
+  } catch (error) {
+    console.error(`[peixairada] the fish's first day not kept, so asked again at the next start — ${error.message}`);
+  }
+}
+
+/** When your review of it was asked for, and not given since; '' for not. */
 const askedAt = url => {
   const facts = prStatus.get(url)?.facts;
 
-  return (facts?.asked && facts.askedAt) || '';
+  return (facts?.asked && !(facts.reviewed?.at > facts.askedAt) && facts.askedAt) || '';
 };
 
-/** What a page draws the fish by; null while it is off. */
+/** What a page draws the fish by; null while it is off. `hours`: whether a review may be said now, in your working hours
+ *  as they are counted (with no wait asked for, a test's, at any). */
 export const fishState = () =>
-  fishOn() ? { waits: waiting.map(one => ({ ...one, said: saidKeys().has(one.key) })), talk: talkMark() } : null;
+  fishOn()
+    ? {
+        waits: waiting.map(one => ({ ...one, said: one.since < from || saidKeys().has(one.key) })),
+        hours: LEAST_MS === 0 || inHours(),
+        talk: talkMark(),
+      }
+    : null;
 
 /** The pages told, when what they draw it by changed. */
 export function tell() {
@@ -70,6 +95,8 @@ export function fishSaid(keys) {
 
 /** At boot: the switch flipped, or a PR moved, is heard at once. */
 export function initFish() {
+  saidFrom();
+
   overhear.add(event => {
     if (event === 'config' || (event === 'desk' && fishOn())) fishTick();
   });

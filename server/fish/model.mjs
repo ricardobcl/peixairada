@@ -1,6 +1,6 @@
 // The status bar's fish as an agent, the part with no state and no I/O (2026-12-24): its switch as the setup keeps it,
 // and who has waited on you. A review asked of you, or asked again, waits once two of your working hours have gone by,
-// so one asked on a Friday evening is Monday's.
+// so one asked on a Friday evening is Monday's; and it is said within them (`inHours`). A holiday counts as a working day.
 import { waits } from '../prs/rows.mjs';
 
 const HOUR = 3600_000;
@@ -37,10 +37,22 @@ export function workedMs(from, to) {
   return total;
 }
 
+/** Whether `at` is within your working hours, by this Mac's clock. */
+export function inHours(at = Date.now()) {
+  const date = new Date(at);
+  const hour = date.getHours() + date.getMinutes() / 60;
+
+  return date.getDay() % 6 !== 0 && hour >= DAY_FROM && hour < DAY_TO;
+}
+
+/** Someone else's PR whose review is still yours to give: one whose author also wrote since your last word is a `reply`
+ *  in the PRs place, and its review no less asked. A bot is nobody who waits. */
+const reviewAsked = row => (row.group === 'review' || (row.group === 'reply' && !row.mine)) && !row.bot;
+
 /** The reviews that have waited, the longest first. `askedAt(url)`: when it was asked of you, '' for not asked. */
 export function waitedOn(rows, askedAt, now = Date.now(), least = WAITED_MS) {
   return rows
-    .filter(row => row.group === 'review' && row.looked && waits(row))
+    .filter(row => reviewAsked(row) && row.looked && waits(row))
     .map(row => ({ row, since: askedAt(row.url) }))
     .filter(({ since }) => since && workedMs(Date.parse(since), now) >= least)
     .sort((left, right) => left.since.localeCompare(right.since))
