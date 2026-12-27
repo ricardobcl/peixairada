@@ -30,6 +30,9 @@ const env = {
   GIT_COMMITTER_EMAIL: 't@t',
 };
 
+/** A drawer's arguments without the hook every chat's claude is given (server/keep/gate.mjs), which come last. */
+const yours = holder => holder?.args.slice(0, holder.args.indexOf('--settings'));
+
 const git = (cwd, ...args) =>
   execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe', env })
     .toString()
@@ -331,7 +334,7 @@ export default async function (ctx) {
   await press('Enter');
   const [h1] = await holderWith(holder => holder.cwd === real && holder.args?.includes('--agent'));
 
-  ctx.assert.deepEqual(h1?.args, ['--agent', 'reviewer'], JSON.stringify(h1));
+  ctx.assert.deepEqual(yours(h1), ['--agent', 'reviewer'], JSON.stringify(h1));
 
   await ctx.waitFor(`[...document.querySelectorAll('#slist > .card .top .chip.runas')].length === 2`, {
     what: 'the new chat’s card, as @reviewer',
@@ -399,7 +402,7 @@ export default async function (ctx) {
   await press('Enter');
   const [h2] = await holderWith(holder => holder.cwd === wt('fix-cart'));
 
-  ctx.assert.deepEqual(h2?.args, ['--agent', 'a11y-auditor'], JSON.stringify(h2));
+  ctx.assert.deepEqual(yours(h2), ['--agent', 'a11y-auditor'], JSON.stringify(h2));
 
   await ctx.waitFor(`window.peix.session(window.peix.state().current)?.cwd === ${JSON.stringify(wt('fix-cart'))}`, {
     what: 'the column on it, registered',
@@ -437,7 +440,7 @@ export default async function (ctx) {
   await press('Enter');
   const [h3] = await holderWith(holder => holder.cwd === wt('fix-grid'));
 
-  ctx.assert.deepEqual(h3?.args, ['--agent', 'kit:code-reviewer'], JSON.stringify(h3));
+  ctx.assert.deepEqual(yours(h3), ['--agent', 'kit:code-reviewer'], JSON.stringify(h3));
 
   // the column goes to the new chat once it registers: opened before, #14's chat was left for it under the next step
   await ctx.waitFor(`window.peix.session(window.peix.state().current)?.cwd === ${JSON.stringify(wt('fix-grid'))}`, {
@@ -523,7 +526,7 @@ export default async function (ctx) {
   await press('Enter');
   const [h4] = await holderWith(holder => /\/no folder$/.test(holder.cwd || ''));
 
-  ctx.assert.deepEqual(h4?.args, ['--agent', 'scout'], JSON.stringify(h4));
+  ctx.assert.deepEqual(yours(h4), ['--agent', 'scout'], JSON.stringify(h4));
   await ctx.key('KeyN');
 
   await ctx.waitFor(`document.querySelector('#pick').open && ${noRow}?.querySelector('.pkag.on')`, {
