@@ -2,6 +2,7 @@
 // them. Never into a claude that is not this board's, nor over a draft of yours, nor into a dialog (typeAlone).
 import { existsSync } from 'node:fs';
 import { homeOf } from '../sessions.mjs';
+import { pidAlive } from '../registry.mjs';
 import { sessions } from '../state.mjs';
 import { promptIn } from './draft.mjs';
 import { typeAlone } from './socket.mjs';
@@ -16,11 +17,14 @@ export const drawerOf = session => {
   return term && term.exited === null ? term : null;
 };
 
+/** Whether a claude has the chat now: `alive` is the registry's last word, seconds old once a drawer has ended. */
+const held = session => session.alive && [session.live, ...(session.rivals || [])].some(entry => pidAlive(entry?.pid));
+
 /** Why the board cannot type into it, for good or till you do something, or null. */
 export function cannotSay(session) {
   const term = drawerOf(session);
 
-  if (session.alive && !term) {
+  if (!term && held(session)) {
     return session.live?.entrypoint === 'claude-vscode' ? 'it runs in VS Code' : 'it runs outside the board';
   }
 
@@ -28,6 +32,7 @@ export function cannotSay(session) {
 }
 
 const STARTS_MS = 20_000; // what a claude has to draw its prompt
+const ENDS_MS = 10_000; // what one told to end has for it
 // opened with words for this chat, not for the one a /clear left: its record says so to the next server too
 const withWords = (term, id) => !!term.args?.includes('--') && !clearedInto(term, id);
 
@@ -70,6 +75,15 @@ async function landed(session, term) {
  *  says so. @returns {Promise<{ error?: string | null, term?: string }>} */
 export async function sayTo(session, text, { lands = false } = {}) {
   let term = drawerOf(session);
+
+  // its chat just ticked done: typed there, the words would end with it
+  for (const from = Date.now(); term?.ending && Date.now() - from < ENDS_MS; term = drawerOf(session)) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+
+  const no = cannotSay(session); // asked again: a background session runs on when the drawer attached to it ends
+
+  if (no) return { error: no };
 
   if (!term) {
     let mine = false; // else a drawer opening already, for you or for other words: these are not its first

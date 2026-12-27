@@ -865,8 +865,10 @@ export const spawnOnce = (key, run) => {
  *  over your edits. */
 export function killTerm(term) {
   if (term.exited === null && term.editor === 'vim') holderSend(term, { t: 'in', d: '\x1b\x1b:qa\r' });
-  else if (term.exited === null) holderSend(term, { t: 'kill' });
-  else {
+  else if (term.exited === null) {
+    term.ending = true; // told to: what is said to its chat meanwhile waits, and resumes it (say.mjs)
+    holderSend(term, { t: 'kill' });
+  } else {
     holderSend(term, { t: 'quit' });
     terms.delete(term.id);
   }
