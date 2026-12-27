@@ -52,7 +52,8 @@ test('keyWord: as a Linux says them', () => {
     ['⌥⌘', 'N', 'Ctrl+Alt+N'],
     ['⌥⌘', '↑↓', 'Alt+Shift+↑↓'],
     ['⌥⌘⇧', '←→', 'Ctrl+Shift+←→'],
-    ['⌥⌘⇧', 'T', 'Ctrl+Alt+Shift+T'],
+    ['⌥⌘⇧', 'T', 'Ctrl+Alt+Shift+H'],
+    ['⌘', '+', 'Ctrl+Shift++'],
     ['⌘', 'T', 'Ctrl+Alt+Shift+T'],
     ['⌘', 'W', 'Ctrl+Alt+W'],
     ['⌘', 'F', 'Ctrl+Shift+F'],
@@ -60,7 +61,8 @@ test('keyWord: as a Linux says them', () => {
     ['⌘', '⏎', 'Ctrl+⏎'],
     ['⌃⌘', '←→', 'Ctrl+Alt+[ ]'],
     ['⌥⌘', '⏎', 'Ctrl+Alt+⏎'],
-    ['⌃⌥⌘', 'T', 'Ctrl+Alt+Shift+⏎'],
+    ['⌃⌥⌘', 'T', 'Ctrl+Alt+Shift+O'],
+    ['⌥⌘⇧', '⏎', 'Ctrl+Alt+Shift+⏎'],
     ['⌃', '1', 'Ctrl+1'],
     ['⌥', '', 'Alt'],
     ['⇧', '⏎', 'Shift+⏎'],
@@ -95,7 +97,6 @@ test('a key the page names is the one it hears: every row of KEYS, its word pres
     ctrlalt: 'ctrlalt',
   };
 
-  const TWICE = ['Ctrl+Alt+Shift+KeyT', 'Ctrl+Alt+KeyW']; // ⌘T and ⌘W, a browser's own here, are said as ⌥⌘⇧T and ⌥⌘W
   const seen = new Map();
   let presses = 0;
 
@@ -109,7 +110,7 @@ test('a key the page names is the one it hears: every row of KEYS, its word pres
         const code = CODES[glyph] || (/\d/.test(glyph) ? `Digit${glyph}` : `Key${glyph}`);
         const press = `${mods}${code}`;
 
-        assert.ok(!seen.has(press) || TWICE.includes(press), `${press} is two keys: ${does}`);
+        assert.ok(!seen.has(press), `${press} is two keys: ${does}`);
         seen.set(press, does);
         presses++;
 
@@ -125,11 +126,8 @@ test('a key the page names is the one it hears: every row of KEYS, its word pres
       });
     });
 
-    // ⌘T is heard as ⌥⌘⇧T, ⌘W as ⌥⌘W: a browser keeps both of a Mac's here
-    const want = Array.from(codes, code => ({ 'cmd:KeyT': 'shift:KeyT', 'cmd:KeyW': 'alt:KeyW' })[code] || code);
-
     // the changes' other key, ⌥⌘D, is a Dock's on a Mac: the row's words say it, its keys do not
-    assert.deepEqual(got, does.startsWith('what it changed') ? [want[0]] : want, `${word}: ${does}`);
+    assert.deepEqual(got, does.startsWith('what it changed') ? [codes[0]] : [...codes], `${word}: ${does}`);
   }
 
   assert.ok(presses > 40, `${presses} pressed`);
@@ -153,6 +151,49 @@ test('with Shift a letter is the one the layout types, and what is none goes by 
   assert.equal(code('Digit1', '!', ctrl), 'Digit1');
   assert.equal(code('Comma', 'Б', ctrl), 'Comma', 'no letter of these: by its place');
   assert.equal(code('KeyZ', 'w', { ctrlKey: true, altKey: true }), 'KeyZ', 'Ctrl+Alt by its place, as ⌥⌘');
+});
+
+test('⌥⌘W has no row of its own, and a key put in as the page draws it keeps its plus', () => {
+  assert.equal(page.match(/'close the tab the keys are in/g).length, 1);
+  assert.ok(page.includes(' · Ctrl+${at}'), 'a choice’s digit');
+  assert.doesNotMatch(said(page), /(Ctrl|Alt|Shift)\$\{/);
+});
+
+test('a pattern of the page’s keys is one of Linux’s, not of their letters', () => {
+  assert.doesNotMatch(page, /\[[^\]\n]*(Ctrl|Shift)\+[^\]\n]*\][+*?]/, 'a class of glyphs put as words');
+  const keys = vm.runInNewContext(/FISH_KEYS = (.*);/.exec(page)[1]);
+
+  assert.deepEqual(
+    [...'Ctrl+Alt+G goes to the next, Ctrl+Shift++ is larger, F11 fills it; Alter nothing. Shift alone.'.match(keys)],
+    ['Ctrl+Alt+G', 'Ctrl+Shift++', 'F11', 'Shift'],
+  );
+});
+
+test('the size’s keys, by the character or the place a layout has them at', () => {
+  const read = file => readFileSync(new URL(`../public/js/${file}`, import.meta.url), 'utf8');
+  const [, body] = /(function zoomStep[\s\S]*?\n\})/.exec(read('zoom.js'));
+
+  const step = (os, key, code) =>
+    vm.runInNewContext(`${read('linux-keys.js')}\n${body}\nzoomStep`, {
+      document: { documentElement: { dataset: { os } } },
+    })({ key, code });
+
+  for (const [os, key, code, way] of [
+    ['linux', '+', 'Equal', 0.1], // US
+    ['linux', '*', 'BracketRight', 0.1], // German, Spanish, Italian
+    ['linux', '*', 'BracketLeft', 0.1], // Portuguese
+    ['linux', '?', 'Minus', 0.1], // Swedish
+    ['linux', '_', 'Slash', -0.1], // German, Swedish
+    ['linux', '_', 'Minus', -0.1], // US
+    ['linux', '=', 'Digit0', 0], // German
+    ['linux', '*', 'Digit8', null], // US
+    ['linux', '}', 'BracketRight', null],
+    ['', '+', 'Equal', 0.1],
+    ['', '*', 'BracketRight', null],
+    ['', '0', 'Digit0', 0],
+  ]) {
+    assert.equal(step(os, key, code), way, `${os} ${key} ${code}`);
+  }
 });
 
 test('a click with Ctrl goes where a ⌘-click does', () => {

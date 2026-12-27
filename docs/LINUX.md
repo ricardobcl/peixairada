@@ -72,7 +72,7 @@ already say them this way; [the guide](GUIDE.md#keys) lists the Mac's, which rea
 | ⇧⌘ and a key | Alt+Shift and it |
 | ⌥⌘ and an arrow | Alt+Shift and it |
 | ⌥⌘⇧ and an arrow | Ctrl+Shift and it (outside a text box) |
-| ⌘T · ⌘W | Ctrl+Alt+Shift+T · Ctrl+Alt+W: the plain ones are the browser's |
+| ⌘T · ⌘W | Ctrl+Alt+Shift+T · Ctrl+Alt+W: the plain ones are the browser's. ⌥⌘⇧T is Ctrl+Alt+Shift+H, and ⌥⌘W has no key |
 | ⌃⌘← ⌃⌘→ · ⌃⌥⌘T | Ctrl+Alt+[ and ] · Ctrl+Alt+Shift+⏎ |
 | ⌘⏎ · ⌘-click · ⌃⌘F | Ctrl+⏎ · Ctrl-click · F11 |
 
@@ -83,6 +83,8 @@ the desktop's keyboard settings, or use the board's own buttons.
 ## What is not there
 
 - The app and what only it does: the Dock badge, the notch, web pages in the pane, answering from a notification.
+- **Loops with a goal**, a PR's Review and Fix by Claude, a loop read from a sentence, and what the board asks of Slack
+  through a claude: see *Open*. A loop on a clock runs as on a Mac.
 - Installing Zed from the board. One already installed is found.
 - KDE's `kdialog` for the question before a plugin: `zenity` asks it there too. In `kdialog`'s questions Enter presses
   the yes, and with the buttons changed round a yes would be exit code 1, which a program that failed can give as well.
@@ -92,8 +94,6 @@ the desktop's keyboard settings, or use the board's own buttons.
 - **The page asks for the key and the button does nothing**: a browser from Snap or Flatpak may not read hidden
   folders, where the page that carries the key is written. Use one from your distribution's packages for the board.
 - **The server ends as it draws a chat's icon**: Node without its language data. On Fedora it is a package of its own,
-- **Loops with a goal**, a PR's Review and Fix by Claude, a loop read from a sentence, and what the board asks of Slack
-  through a claude: see *Open*. A loop on a clock runs as on a Mac.
   `nodejs26-full-i18n`; `scripts/doctor.sh` looks for it.
 - **`npm ci` fails to compile**: a compiler under another name is given as `CXX=g++-16 CC=gcc-16 make install`.
 - **Anything else**: `scripts/service.sh logs`.
@@ -117,8 +117,8 @@ words as it is served.
 
 ## Open
 
-- A window of its own, with a tray and keys that work anywhere, is not started.
 - **Goals wait for a sandbox.** On a Mac each round of one runs in macOS's, which keeps the board's port, key, drawers and
   setup out of its reach however it names them (`server/loops/goals/box.mjs`). Linux has none yet, so no round starts
   (`noBox`). bubblewrap can hide the files; what it leaves open is the board's port, the session bus and
   `systemd-run --user`, by which a program is started outside the box. Where it cannot start, goals must stay off.
+- A window of its own, with a tray and keys that work anywhere, is not here yet.

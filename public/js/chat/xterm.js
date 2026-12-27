@@ -38,9 +38,9 @@ function ensureXterm(tm) {
   // punctuation key we send what macOS already composed, which is `e.key` itself. A dead key ('Dead') is longer than one character and falls through to xterm as before.
   // ⌘⏎ and ⇧⌘⏎ (2026-12-11): xterm.js sends them as a plain ⏎, which submits the draft. No terminal on a Mac sends ⌘
   // (iTerm's ⇧⌘⏎ zooms the pane, and so does the board's, from its capture listener), so ⌘ over ⏎ is dropped here: a
-  // slip of ⇧ while reaching for the board's key sends nothing.
+  // slip of ⇧ while reaching for the board's key sends nothing. On a Linux the same keys are Ctrl's.
   tm.xt.attachCustomKeyEventHandler(event => {
-    if (event.key === 'Enter' && event.metaKey) {
+    if (event.key === 'Enter' && cmdHeld(event)) {
       event.preventDefault();
       return false;
     }

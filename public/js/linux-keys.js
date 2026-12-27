@@ -16,9 +16,12 @@ const cmdHeld = event => event.metaKey || (onLinux && event.ctrlKey);
 const LINUX_NOT = ['KeyT', 'KeyW'];
 
 const LINUX_CTRLALT = {
+  KeyW: ['cmd', 'KeyW'], // ⌘W's, which closes what ⌥⌘W does and the pane too: ⌥⌘W has no key here
   BracketLeft: ['ctrlcmd', 'ArrowLeft'],
   BracketRight: ['ctrlcmd', 'ArrowRight'],
 };
+
+const LINUX_CTRLALTSHIFT = { Enter: ['ctrlalt', 'KeyT'], KeyT: ['cmd', 'KeyT'], KeyH: ['shift', 'KeyT'] };
 
 /** keyOf's, with Shift held as ⌘'s keys have it here: a letter is the one the layout types, and < its comma. What else
  *  Shift types ('+' for =) says less than the key's place, but at a letter's place it is no letter. */
@@ -49,6 +52,6 @@ function linuxKey(event) {
   }
 
   if (!ctrl || !alt || arrow) return null;
-  if (shift) return code === 'Enter' ? ['ctrlalt', 'KeyT'] : ['shift', code];
+  if (shift) return LINUX_CTRLALTSHIFT[code] || ['shift', code];
   return LINUX_CTRLALT[code] || ['altcmd', code];
 }

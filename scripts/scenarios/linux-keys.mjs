@@ -12,7 +12,16 @@ export default async function (ctx) {
     const keyCode = code.startsWith('Key') || code.startsWith('Digit') ? code.at(-1).charCodeAt(0) : 0;
 
     const known =
-      { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Escape: 27, Comma: 188 }[code] || keyCode;
+      {
+        ArrowLeft: 37,
+        ArrowUp: 38,
+        ArrowRight: 39,
+        ArrowDown: 40,
+        Escape: 27,
+        Comma: 188,
+        Enter: 13,
+        BracketRight: 221,
+      }[code] || keyCode;
 
     const event = { code, key, modifiers, windowsVirtualKeyCode: known };
 
@@ -49,7 +58,24 @@ export default async function (ctx) {
     what: 'two halves',
   });
 
-  await press('Digit0', CTRL | SHIFT, ')');
+  // on the chat's own tab Ctrl+Alt+W is ⌘W's: its pane goes
+  await press('Digit1', CTRL | SHIFT, '!');
+  await press('KeyW', CTRL | ALT);
+  await ctx.waitFor(`window.peix.state().split === false`, { what: 'the chat’s pane closed' });
+
+  // the size: a German's + is a * with Shift held, and the 0 its =
+  const size = () => is(`Number(getComputedStyle(document.documentElement).getPropertyValue('--chat-zoom'))`);
+
+  // given to the page: a driver's keyboard is a US one
+  const german = (code, key) =>
+    is(
+      `void document.body.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', key: '${key}', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }))`,
+    );
+
+  await german('BracketRight', '*');
+  ctx.assert.equal(await size(), 1.1);
+  await german('Digit0', '=');
+  ctx.assert.equal(await size(), 1);
 
   await press('Comma', CTRL, ',');
   ctx.assert.equal(await is(`document.querySelector('#settings').open`), false, 'Ctrl alone is not ⌘');
@@ -116,6 +142,7 @@ export default async function (ctx) {
     return is(`window.__sent.join('')`);
   };
 
+  ctx.assert.equal(await sent('Enter', CTRL, 'Enter'), '', 'Ctrl+⏎, the board’s, sends no draft');
   ctx.assert.equal(await sent('Digit2', ALT, '2'), '\x1b2', 'Alt+2: Meta, as a Linux terminal has it');
 
   // its last lines selected, by a drag
