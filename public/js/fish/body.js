@@ -28,6 +28,8 @@ const live = {
   readsTill: 0,
   stirred: 0,
   thinks: false,
+  lit: '', // the chat whose card it lights, on whichever node that is…
+  dark: 0, // …and the timer that puts it out
   sayFor: 0,
   moodTill: 0,
   next: { roam: 3, puff: 3, star: 0 },
@@ -270,9 +272,9 @@ function fishShow(id) {
   const foot = $('#fishBox').getBoundingClientRect().top;
 
   if (!at?.width || at.bottom < list.top + 24 || at.top + 24 > foot) return; // out of sight: its button is there
-  if (live.mode !== 'talk' || REDUCED.matches) return fishLight(card);
+  if (live.mode !== 'talk' || REDUCED.matches) return fishLight(id);
   live.mode = 'swim';
-  live.leg = { back: false, time: 0, card };
+  live.leg = { back: false, time: 0, id };
   fishRing(live.fish.x, live.strip.top + 8);
   fishSwim(at.right - 100, Math.min(at.bottom - 24, foot - 30), 1);
   used('fish:swim', { place: 'else' });
@@ -292,10 +294,25 @@ function fishSwim(left, top, face) {
   });
 }
 
-function fishLight(card) {
-  card.classList.add('fishlit');
-  setTimeout(() => card.classList.remove('fishlit'), 3200);
+/** The light on a card: on its chat's, whichever node that is by now. */
+function fishLight(id) {
+  live.lit = id;
+  clearTimeout(live.dark);
+  if (id) live.dark = setTimeout(() => fishLight(''), 3200);
+  fishLit();
 }
+
+function fishLit() {
+  const lit = live.lit && document.querySelector(`#slist > .card[data-id="${CSS.escape(live.lit)}"]`);
+
+  for (const card of document.querySelectorAll('#slist > .card.fishlit')) {
+    card.classList.toggle('fishlit', card === lit);
+  }
+
+  if (lit) lit.classList.add('fishlit');
+}
+
+new MutationObserver(() => live.lit && fishLit()).observe($('#slist'), { childList: true }); // a card drawn anew is another node
 
 function fishSwims(dt) {
   const { leg, fish, strip } = live;
@@ -305,7 +322,7 @@ function fishSwims(dt) {
   if (leg.time < 2.5 && (away > fish.len || fish.path.length)) return; // near enough to say which
 
   if (!leg.back) {
-    fishLight(leg.card);
+    fishLight(leg.id);
     live.leg = { back: true, time: 0 };
     return fishSwim(strip.left + 110, strip.top + strip.height / 2, -1);
   }

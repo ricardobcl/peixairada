@@ -119,6 +119,16 @@ export default async function (ctx) {
   const { id } = JSON.parse(await run(`JSON.stringify({ ...document.querySelector('.card.fishlit').dataset })`));
 
   assert.equal(await run(`document.querySelector('#fishBox [data-fb="go"]').dataset.id`), id);
+
+  // …drawn anew meanwhile, it is another node, and as lit
+  assert.equal(
+    await run(
+      `(async () => { const card = document.querySelector('.card.fishlit'), anew = card.cloneNode(true); for (const node of [card, anew]) node.classList.remove('fishlit'); card.replaceWith(anew); await new Promise(requestAnimationFrame); return anew.isConnected && anew.classList.contains('fishlit'); })()`,
+    ),
+    true,
+    'the light stays on the card',
+  );
+
   await ctx.shot('card');
   const out = await at();
   const card = await box('.card.fishlit');
