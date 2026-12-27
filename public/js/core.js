@@ -375,7 +375,7 @@ const prefs = {
   toured: false,
   newsSeen: [],
   newsLater: 0,
-  releaseSeen: '', // the newest release whose notes What's new showed (2026-11-27; none: 0.1, the last before any)
+  releaseSeen: '', // the newest release whose notes What's new showed (2026-11-27; none: 0.1, the last before any; a new page's, the one it began on)
   settingsPane: 'general',
   agentFor: {},
   emojiRecent: [], // the chat's emoji you used last, newest first (2026-11-25): the picker's first row
@@ -395,8 +395,13 @@ const prefs = {
 // the saved prefs are read, so nothing reads a key no part of the page sets any more.
 const PREF_KEYS = new Set(Object.keys(prefs));
 
+let newHere = true; // nothing kept yet: somebody new, or a browser that never had the board (2026-12-27; news.js)
+
 try {
-  Object.assign(prefs, JSON.parse(localStorage.getItem('peixairada-prefs') || '{}'));
+  const kept = localStorage.getItem('peixairada-prefs');
+
+  newHere = !kept;
+  Object.assign(prefs, JSON.parse(kept || '{}'));
 } catch {
   // none kept, or not JSON, or storage refused: the defaults above
 }

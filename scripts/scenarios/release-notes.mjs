@@ -3,6 +3,7 @@
 // and the settings, its notes drawn there before it is taken; taken, What's new shows them once, by itself, on a quiet
 // board; Every commit makes the commits past it the news again. The server's side is test/update-release.test.mjs; the
 // checkout here is its throwaway one (test/update-project.mjs), the agent's restart a stand-in that writes it was asked.
+// A tour that names the release follows its notes in the one dialog; to a page that keeps nothing yet none of it is news.
 import { PAGE, project } from '../../test/update-project.mjs';
 
 const repo = project();
@@ -149,5 +150,47 @@ export default async function (ctx) {
   );
 
   ctx.assert.equal(await ctx.evaluate(`document.querySelector('#newsTitle').textContent`), 'What’s new in 0.2');
+  await ctx.evaluate(`document.querySelector('#news').close()`);
+
+  // the release a tour names: its notes, then the tour's pages, whose last button is the tour's own
+  const pages = () =>
+    ctx.evaluate(
+      `(d => [d.querySelector('#newsTitle').textContent, d.querySelectorAll('#newsDots button').length, d.querySelector('#newsNext').textContent])(document.querySelector('#news'))`,
+    );
+
+  repo.release('0.4.0', '### New\n\n- **Loops** go on while no chat does.\n');
+
+  await ctx.evaluate(
+    `(k => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), newsSeen: [] })))('peixairada-prefs')`,
+  );
+
+  await ctx.server.post('api/update', { apply: true });
+  ctx.assert.equal((await ctx.server.api('api/update')).body.running, '0.4.0');
+  await ctx.server.restart();
+  await ctx.reload();
+  await ctx.waitFor(`document.querySelector('#news').open`, { what: '0.4’s notes', timeout: 20_000 });
+  ctx.assert.deepEqual(await pages(), ['What’s new in 0.4', 5, 'Next']);
+  await ctx.evaluate(`document.querySelector('#newsDots button[data-i="4"]').click()`);
+  ctx.assert.deepEqual(await pages(), ['A tab’s menu, in words', 5, 'Show me ＋']);
+  await ctx.evaluate(`document.querySelector('#newsX').click()`);
+
+  await ctx.waitFor(
+    `(p => p.releaseSeen === '0.4.0' && p.newsSeen.includes('panes'))(window.peix.prefs()) && !document.querySelector('#news').open`,
+    { what: 'both seen at once' },
+  );
+
+  // somebody new: a page that keeps nothing yet begins on the release the board is on
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `if (!sessionStorage.getItem('began')) { sessionStorage.setItem('began', '1'); localStorage.removeItem('peixairada-prefs'); }`,
+  });
+
+  await ctx.reload();
+
+  await ctx.waitFor(`(p => p.releaseSeen === '0.4.0' && p.newsSeen.includes('panes'))(window.peix.prefs())`, {
+    what: 'nothing of it new to them',
+  });
+
+  await ctx.sleep(2500);
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#news').open`), false, 'no old notes, no second tour');
   return out;
 }

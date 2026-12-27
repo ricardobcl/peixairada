@@ -5,7 +5,8 @@
 // open it again whenever. A release's notes come the same way (2026-11-27, `relItem`): once the board's code is on a
 // release this page has not shown (`prefs.releaseSeen`; 0.1, the last before any, until then), a page a release since,
 // newest first, as CHANGELOG.md has them (GET /api/update/notes) — whatever moved it there, the board, make update or a
-// pull. A tour that names its release (`NEWS.release`) comes first, in the same dialog.
+// pull. A tour that names its release (`NEWS.release`) comes after its notes, in the same dialog. To somebody new nothing
+// here is news (2026-12-27, `newHere`): the welcome's tour is theirs, and the old notes tell of what may be gone.
 const NEWS_STARS = [
   [40, 30],
   [120, 176],
@@ -24,6 +25,7 @@ const NEWS_STARS = [
 const NEWS = {
   id: 'panes',
   name: 'Tabs and panes',
+  release: '0.4',
   go: () => ($('#plusBtn') || $('#layoutBtn'))?.click(),
   goSay: 'Show me ＋',
   pages: [
@@ -58,6 +60,8 @@ const NEWS = {
   ],
 };
 
+if (newHere) prefs.newsSeen = [NEWS.id];
+
 const news = { i: 0, hold: false, timer: 0, later: false, item: NEWS };
 const seenNews = id => (prefs.newsSeen || []).includes(id);
 
@@ -81,7 +85,7 @@ const relCmp = (left, right) => {
   return 0;
 };
 
-/** What's new for a release's notes: a page a release, the tour of the newest first when it names it (`tour`). */
+/** What's new for a release's notes: a page a release, then the tour that names the newest (`tour`). */
 function relItem(notes, running, withTour = true) {
   const pages = notes.map(release => ({
     title: `What’s new in ${relName(release.version)}`,
@@ -95,7 +99,7 @@ function relItem(notes, running, withTour = true) {
     id: `release:${running}`,
     running,
     name: relName(running),
-    pages: tour ? [...NEWS.pages, ...pages] : pages,
+    pages: tour ? [...pages, ...NEWS.pages] : pages,
     go: tour ? NEWS.go : () => {},
     goSay: tour ? NEWS.goSay : 'Done',
     also: tour ? NEWS.id : null,
@@ -107,6 +111,12 @@ const relNews = { for: null, item: null, asking: false, failedAt: 0 };
 
 function relPending() {
   const run = state.update?.running;
+
+  if (run && newHere && !prefs.releaseSeen) {
+    prefs.releaseSeen = run;
+    savePrefs();
+  }
+
   const seen = prefs.releaseSeen || '0.1.0';
 
   if (!run || relCmp(run, seen) <= 0) return null;
@@ -132,11 +142,13 @@ function relPending() {
   return null;
 }
 
-/** What comes next by itself: a release's notes (with its tour), else the tour not seen yet. */
-const newsNext = () => relPending() || (newsDone() ? null : NEWS);
+/** What comes next by itself: a release's notes (with its tour), else the tour not seen yet — once it is known that no
+ *  notes come before it. */
+const newsNext = () => relPending() || (newsDone() || relNews.asking ? null : NEWS);
 
 /** self: opened by itself — the app not brought forward, the keys on the dialog, not on Next, so a ⏎ or a space meant
- *  for where they were presses nothing (2026-11-24, review). `item`: the tour (NEWS) or a release's notes (relItem). */
+ *  for where they were presses nothing (2026-11-24, review). `item`: the tour (NEWS) or a release's notes (relItem).
+ *  @param {number} [pageIndex] @param {boolean} [self] @param {any} [item] */
 function newsOpen(pageIndex = 0, self = false, item = NEWS) {
   const dlg = $('#news');
 
