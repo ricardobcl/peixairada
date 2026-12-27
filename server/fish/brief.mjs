@@ -7,7 +7,8 @@ import { atWork, waits } from '../prs/rows.mjs';
 import { typable, unseenEach, unseenOut } from '../terminals/typable.mjs';
 
 const CHATS = 40;
-const PRS = 30;
+const PRS = 30; // …and every one that waits on you, up to WAITING
+const WAITING = 120;
 const FOLDERS = 25;
 const PAGE_ROWS = 160;
 const STALE_MS = 30 * 86_400_000;
@@ -183,7 +184,9 @@ export function boardWords(board, now = Date.now()) {
     .filter(row => row.tab === 'yours' || row.tab === 'theirs')
     .sort((left, right) => placeIn(left) - placeIn(right));
 
-  const rows = open.slice(0, PRS).map(row => {
+  const told = Math.min(WAITING, Math.max(PRS, open.filter(waits).length)); // the first of them
+
+  const rows = open.slice(0, told).map(row => {
     const said = `${row.repo.split('/').at(-1)}#${row.number}`;
     const id = name('p', { kind: 'pr', id: row.url, name: said });
 

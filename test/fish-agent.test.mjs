@@ -200,6 +200,17 @@ test('a board too long to tell whole: who asks is told first, and what was left 
 
   assert.match(text, /CHATS, 48 not done,.*\n(c.*\n){40}…and 8 more, not listed\n/);
   assert.match(text, /PULL REQUESTS, 33 open.*\np1 widgets#33 .*\n(p.*\n){29}…and 3 more, not listed$/);
+
+  const waiting = Array.from({ length: 34 }, (_, index) => row(index + 1, { tab: index < 33 ? 'yours' : 'theirs' }));
+  const all = boardWords(board({ rows: waiting }), at(5, 10)).text;
+
+  assert.match(all, /33 PRs waiting/);
+
+  assert.match(
+    all,
+    /PULL REQUESTS, 34 open.*\n(p.* waits on the user.*\n){33}…and 1 more, not listed$/,
+    'none that waits',
+  );
 });
 
 test('a chat the list does not show is not told of', () => {
