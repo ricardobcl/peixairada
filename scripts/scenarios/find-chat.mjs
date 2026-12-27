@@ -132,18 +132,21 @@ export default async function (ctx) {
     const at = range.getBoundingClientRect(), log = document.querySelector('#log').getBoundingClientRect();
     return 'match ' + JSON.stringify({ folds: document.querySelectorAll('#log details[open]').length, seen: at.height > 0 && at.top > log.top && at.bottom < log.bottom, top: at.top });`;
 
-  const told = await execFileP('node', ['scripts/webkit.mjs', '--hash', chat.id, inWebKit], {
-    env: { ...process.env, URL: ctx.server.url, KEY: ctx.server.key, PREFS: '{"toured":true}', TIMEOUT: '50' },
-  }).catch(error => error); // one that failed carries what it printed
+  if (process.platform !== 'darwin') ctx.log('no WebKit here: nothing checked in the app’s engine');
+  else {
+    const told = await execFileP('node', ['scripts/webkit.mjs', '--hash', chat.id, inWebKit], {
+      env: { ...process.env, URL: ctx.server.url, KEY: ctx.server.key, PREFS: '{"toured":true}', TIMEOUT: '50' },
+    }).catch(error => error); // one that failed carries what it printed
 
-  if (/the page is hidden/.test(told.stdout + told.stderr)) {
-    ctx.log('the screen is locked: WebKit runs no frames, nothing checked there');
-  } else {
-    ctx.assert.match(
-      told.stdout,
-      /match .*folds\W+1\D.*seen\W+true/,
-      `in sight in WebKit: ${told.stdout}${told.stderr}`,
-    );
+    if (/the page is hidden/.test(told.stdout + told.stderr)) {
+      ctx.log('the screen is locked: WebKit runs no frames, nothing checked there');
+    } else {
+      ctx.assert.match(
+        told.stdout,
+        /match .*folds\W+1\D.*seen\W+true/,
+        `in sight in WebKit: ${told.stdout}${told.stderr}`,
+      );
+    }
   }
 
   await press('Enter');

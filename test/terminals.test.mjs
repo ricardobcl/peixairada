@@ -1169,8 +1169,8 @@ test(
     const srv = await startTestServer({
       claudeDir: fx.dir,
       fake: true,
-      env: { LANG: 'en_GB.UTF-8', LC_ALL: '', LC_TIME: 'en_GB.UTF-8' },
-    }); // where ps writes "Wed 14 Oct" for "Wed Oct 14"
+      env: { LANG: 'en_GB.UTF-8', LC_ALL: '', LC_TIME: 'en_GB.UTF-8', TZ: 'Asia/Tokyo' },
+    }); // where ps writes "Wed 14 Oct" for "Wed Oct 14", and nine hours on
 
     try {
       await waitFor(

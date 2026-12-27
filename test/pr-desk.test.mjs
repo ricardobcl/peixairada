@@ -365,6 +365,9 @@ test('GitHub read in few calls, kept over a failure and a restart; what you put 
     const second = await settled();
 
     assert.equal(board.asked().length, before + 4, 'pressed twice at once: read once, the four searches alone');
+    await api('api/prs/desk?read=now'); // `settled` answers as the read ends: well inside the three seconds
+    await settled();
+    assert.equal(board.asked().length, before + 4, 'and again right after: held');
 
     // GitHub does not answer: what was read stands, and it is said
     writeFileSync(board.env.FAKEGH_FAIL, 'HTTP 502: Bad Gateway');
