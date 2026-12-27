@@ -17,6 +17,7 @@ import { alwaysFor, intoOutbox, noteYes, sendsOf } from '../outbox.mjs';
 import { addRun, allRuns, forgetLoop, markOf, patchRun, runsOf, saveStore, store } from '../store.mjs';
 import { chase } from './chase.mjs';
 import { deskAlert, deskFix, deskReview } from './desk.mjs';
+import { noBox } from './box.mjs';
 import { envs } from './envs.mjs';
 import { errors } from './errors.mjs';
 import { addDrops, addNotes, clearWork, goalOf, itemOf, patchItem, pruneItems, queueRound } from './items.mjs';
@@ -87,7 +88,7 @@ export function lookNow(loop) {
   const kind = kindOf(loop);
   const goal = goalOf(loop.id);
 
-  if (looking.has(loop.id)) return;
+  if (looking.has(loop.id) || noBox()) return;
   kind.watch?.(loop, goal, Date.now());
   if (!kind.look) return;
   const began = Date.now();
@@ -169,6 +170,7 @@ export function takesTurn(loop) {
 }
 
 export function goalTick(loop, now = Date.now()) {
+  if (noBox()) return; // one the setup has, from a Mac say: kept, and still (loopsSummary says why)
   const goal = goalOf(loop.id);
   const mark = markOf(loop.id);
 

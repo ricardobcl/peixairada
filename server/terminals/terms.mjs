@@ -266,6 +266,7 @@ export const BOARD_ENV = new Set([
   'LOOP_TIMEOUT_MS',
   'LOOP_BIN',
   'LOOP_ROUND_MS',
+  'LOOP_BOX',
   'LOOP_AGAIN_MS',
   'LOOP_AT_ONCE',
   'LOOP_LIST_MS',

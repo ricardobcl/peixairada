@@ -83,6 +83,8 @@ the desktop's keyboard settings, or use the board's own buttons.
 - **The page asks for the key and the button does nothing**: a browser from Snap or Flatpak may not read hidden
   folders, where the page that carries the key is written. Use one from your distribution's packages for the board.
 - **The server ends as it draws a chat's icon**: Node without its language data. On Fedora it is a package of its own,
+- **Loops with a goal**, a PR's Review and Fix by Claude, a loop read from a sentence, and what the board asks of Slack
+  through a claude: see *Open*. A loop on a clock runs as on a Mac.
   `nodejs26-full-i18n`; `scripts/doctor.sh` looks for it.
 - **`npm ci` fails to compile**: a compiler under another name is given as `CXX=g++-16 CC=gcc-16 make install`.
 - **Anything else**: `scripts/service.sh logs`.
@@ -107,3 +109,7 @@ words as it is served.
 ## Open
 
 - A window of its own, with a tray and keys that work anywhere, is not started.
+- **Goals wait for a sandbox.** On a Mac each round of one runs in macOS's, which keeps the board's port, key, drawers and
+  setup out of its reach however it names them (`server/loops/goals/box.mjs`). Linux has none yet, so no round starts
+  (`noBox`). bubblewrap can hide the files; what it leaves open is the board's port, the session bus and
+  `systemd-run --user`, by which a program is started outside the box. Where it cannot start, goals must stay off.

@@ -26,7 +26,7 @@ import { pidAlive } from '../../registry.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
 import { callsIn } from '../../transcript/stream.mjs';
 import { LOOPS_DIR, runPids } from '../store.mjs';
-import { boxed } from './box.mjs';
+import { boxed, noBox } from './box.mjs';
 
 const ROUND_MAX_MS = Number(process.env.LOOP_ROUND_MS || 2 * 3600_000); // the longest first review of a month took an hour
 const LOOK_MAX_MS = 5 * 60_000;
@@ -201,6 +201,9 @@ const children = new Map(); // run id → the claude this server started
  */
 export function runRound(runId, asked, /** @type {(pid: number, procStart: string) => void} */ onPid = () => {}) {
   const round = asked.may.call ? { ...asked, may: { ...asked.may, once: fileOf(runId, 'called') } } : asked;
+  const why = noBox(); // whoever asks for it: a goal, a look, a word sent on Slack
+
+  if (why) return Promise.resolve({ answer: null, error: why });
   const bin = process.env.LOOP_BIN || claudeBin();
 
   if (!bin) return Promise.resolve({ answer: null, error: 'claude is not installed here' });
