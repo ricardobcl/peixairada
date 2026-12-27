@@ -326,6 +326,15 @@ export default async function (ctx) {
   await ctx.shot('command');
 
   // ---- a button to what the bar opens: it stays up past the press that opened it
+  await run(`(real => {
+    window.fetch = (url, more) => {
+      if (String(url).includes('/api/fish/ask')) window.told = JSON.parse(more.body).page;
+      return real(url, more);
+    };
+    document.querySelector('#sbody .spane').insertAdjacentHTML('beforeend',
+      '<div class="xset"><div class="srow set" id="xAcme"><span class="sl"><b>Account</b><small>ana@acme.example</small></span></div></div>');
+  })(window.fetch)`);
+
   answers({ 'How much is spent?': { say: 'The usage says.', show: 'g5' } });
   await ask('How much is spent?');
   await answered('The usage says.');
@@ -333,6 +342,26 @@ export default async function (ctx) {
   await ctx.sleep(300);
   assert.equal(await run(`document.querySelector('#sbPanel').childElementCount`), 1, 'the usage, open');
   await press('Escape');
+  await click('#sbSwim .fhit');
+
+  // ---- what the settings say goes with a question, but no plugin's rows and no path; the row it opens is lit
+  const told = await run(`window.told.settings`);
+
+  assert.ok(told.length > 60, `${told.length} settings`);
+  assert.ok(!JSON.stringify(told).includes('acme.example'), 'a row a plugin drew stays here');
+  assert.match(told.find(row => row.id === 'sfilePath').name, /› The setup file$/);
+  await run(`document.querySelector('#xAcme').parentElement.remove()`);
+  answers({ 'Where are the sounds?': { say: 'There.', show: `s${told.findIndex(row => row.id === 'soundsOn') + 1}` } });
+  await ask('Where are the sounds?');
+  await answered('There.');
+  await act('go', last);
+
+  assert.ok(
+    await run(`document.querySelector('#soundsOn').closest('.srow').classList.contains('sflash')`),
+    'its row, lit',
+  );
+
+  await run(`document.querySelector('#settings').close()`);
   await click('#sbSwim .fhit');
 
   // ---- a question stopped: its words are back in the box
@@ -366,7 +395,7 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'the talk gone' });
   assert.equal(await text('#fishOver'), 'Undo');
   await act('over');
-  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 14`, { what: 'the talk back' });
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbm').length === 16`, { what: 'the talk back' });
   await act('over');
   await ctx.waitFor(`!document.querySelector('#fishBox .fbm')`, { what: 'gone again' });
 

@@ -161,12 +161,14 @@ setHtml($('#fishBox .fbtry'), FISH_TRIES.map(words => fishBtn('try', words)).joi
 
 /** What only the page knows of the board, by name: the settings, the keys and the places. */
 const fishPage = () => ({
+  // what a plugin drew is its own to say, and may hold a name or an address: none of it goes
   settings: [...document.querySelectorAll('#sbody .srow.set')]
+    .filter(row => !row.closest('.xset'))
     .map(row => ({ row, id: row.id || row.querySelector('[id]:not(label, .sl)')?.id || row.querySelector('[id]')?.id }))
     .filter(({ id, row }) => id && row.querySelector('b'))
     .map(({ id, row }) => ({
       id,
-      name: `${row.closest('.spane').querySelector('.sph').textContent} › ${row.querySelector('b').textContent}`,
+      name: `${row.closest('.spane').querySelector('.sph').textContent} › ${row.dataset.named || row.querySelector('b').textContent}`,
       say: row.querySelector('small')?.textContent.slice(0, 90) || '',
     })),
   keys: KEYS.map(([keys, , words]) => ({ keys, say: html2el(`<i>${words}</i>`).textContent.slice(0, 70) })),
