@@ -640,7 +640,7 @@ export default async function (ctx) {
       '<div class="xset"><div class="srow set" id="xAcme"><span class="sl"><b>Account</b><small>ana@acme.example</small></span></div></div>');
   })(window.fetch)`);
 
-  answers({ 'How much is spent?': { say: 'The usage says.', show: 'g5' } });
+  answers({ 'How much is spent?': { say: 'The usage says.', show: 'g6' } });
   await ask('How much is spent?');
   await answered('The usage says.');
   await act('go', last);
