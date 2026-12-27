@@ -4,8 +4,8 @@ One board for every Claude Code chat on this Mac, read off what Claude Code writ
 
 [README.md](README.md) and [docs/GUIDE.md](docs/GUIDE.md) are for the user. This file holds what a session needs to
 change the code without breaking it: each bullet the rule, the names to grep for and the test that holds it (after →),
-nothing a head comment or a test says. [docs/DECISIONS.md](docs/DECISIONS.md) holds open items, things decided against and standing product decisions.
-**The why of a change goes in its commit body** (`git log -S <name>`). The app's shell has its own:
+nothing a head comment or a test says. [docs/DECISIONS.md](docs/DECISIONS.md) holds what is open, decided against and
+decided. **The why of a change goes in its commit body** (`git log -S <name>`). The app's shell has its own:
 [mac/CLAUDE.md](mac/CLAUDE.md).
 
 **Keep this file near 32 000 characters**; `npm run check` fails it over 36 000. A bullet that grows is cut back to
@@ -67,13 +67,13 @@ npm run scenarios  # all; `-- drawer` narrows
 
 | Signal | Source |
 |---|---|
-| Transcript | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`: `fs.watch(recursive)` from before the boot scan, live chats also stat'ed on the poll. Boot reads the last `TAIL_BYTES` (`headPrs` the first `HEAD_BYTES`); an opened chat is read whole (`openChat`) |
-| Alive | `~/.claude/sessions/<pid>.json`, `process.kill(pid, 0)` and the pid's start time (`procAlive`). Polled every 10 s: pids die silently |
+| Transcript | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`: `fs.watch(recursive)` from before the boot scan, live chats also stat'ed on the poll. Boot reads the last `TAIL_BYTES` (`headPrs` the first `HEAD_BYTES`); an opened chat is read whole (`openChat`). What comes in mid-turn is a `queued_command` attachment (`takenIn`) |
+| Alive | `~/.claude/sessions/<pid>.json`, `process.kill(pid, 0)` and the pid's start time (`procAlive`; no answer from `ps`, `askStarts`' null, ends nobody). Polled every 10 s: pids die silently |
 | Where it runs | `entrypoint` (`inVsCode()`). With several processes on one chat, the drawer's is `live`, the rest `rivals`. A background session (`kind: bg`, `jobOf`) attaches by `claude attach <job>`, ends by `claude stop` |
 | Reply finished | `stop_reason` in `TURN_ENDS`, or the registry's `idle` after your last word (`statusOf`), never while a sub-agent works (`AGENT_STALE_MS`) |
 | Waiting on you | **The registry's `status: "waiting"`** (`waitingOn()`), not `dialog open` (`NOT_ASKING`); the transcript's `s.ask` is only a fallback. The flip raises `needs-input` |
 | Sub-agents | `.meta.json` and the agent transcript's first and last lines → `s.agentRows` (`noteAgents`); all of them, by round, `agentList`; a workflow's by its journal (`runsOf`). → `agent-rows.test.mjs`, `agents-list.test.mjs` |
-| Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`); a completion delivered mid-turn is found by `sweepTasks`' `lsof`. → `long-tasks.test.mjs` |
+| Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`); an end written nowhere is found by `sweepTasks`' `lsof`. → `long-tasks.test.mjs` |
 | Chat copies | Files sharing a first user line uuid: the oldest is the chat, the others `branch` links (`tieCopies`). → `chat-copies.test.mjs` |
 | Child chats | A `derived-from` line, `via: launch` (`noteLaunched`) → a `launch` link; its replies go out `quiet` (`startedByClaude`). → `child-chats.test.mjs` |
 | Chats talking | `origin.kind: "peer"` lines (`peerOf`), never your word. → `peers.test.mjs` |
@@ -83,25 +83,23 @@ npm run scenarios  # all; `-- drawer` narrows
 | Slack threads | The links in its words, what its Claude's connector answered (`server/slack/read.mjs`): in memory alone, said only with the setup's `slack`, drawn by `slackHtml`, never `md()`. → `slack*.test.mjs`, `slack-*.mjs` |
 | Branch drift | `gitBranch` against each live checkout's HEAD (`sweepHeads`); a move the chat's own git doesn't explain (`ownMove`) waits `MOVE_SLACK_MS`. → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept only per Settings › Usage, all off at first (`tracking`). → `tracking.test.mjs` |
-| Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`); who wins a name (`shadowed`). Uses are `Skill` and `Agent` calls or a typed `/name`. → `skills.test.mjs`, `agents-library.test.mjs` |
+| Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`); who wins a name (`shadowed`). → `skills.test.mjs`, `agents-library.test.mjs` |
 | Drawer chats | A holder runs `claude --resume <id>` or `claude` through `RUN_SHELL` (a Taskfile's launcher only where Claude Code trusts the folder, `claudeTrusts`). claude is found under the PTY's pid (`linkTermToRegistry`), following `/clear` and `/resume`. → `clear-done.test.mjs` |
 
 **Nothing is ever written under `~/.claude`** but your own skills and agents (`writeWhy`); the fake claude refuses the
-real one (by device and inode), and `inClaudeDir` refuses a chat folder inside it. **Never opened:** `sessions/*.key`,
-`shell-snapshots/`, `history.jsonl`, team `inboxes/`. → `peer-keys.test.mjs`
+real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.key`, `shell-snapshots/`,
+`history.jsonl`, team `inboxes/`. → `peer-keys.test.mjs`
 
 ## The server
 
 * **One module per concern.** `server/env.mjs` imports nothing and loads first. No module reads another's binding at
   load time; another module's `let` is set through its `setX`. A route joins its group in `server/routes/` (`ROUTES`).
-* **Only the board's own page may call it** (`foreign()`): an Origin not this server's, `null`, or a Host not a
-  loopback name at its port is refused; with no Origin, a sent `Sec-Fetch-Site` is `same-origin` or `none`.
-  `/` is served under `pageCsp`: a new remote host goes there. → `origin.test.mjs`, `page-load.test.mjs`
-* **Every route not in `KEY_OPEN` needs the board's key** (`<state dir>/key`, as `x-peix-key` or `?key=`). A
-  browser trades a ticket for it (`keyTicket`), keeps it in `localStorage`, never a cookie, and sends nothing keyed until
-  `/api/alive` proves the server holds it (`aliveProof`). **A new route is keyed; a new client
-  sends the key** (`keyed()`, `keyHeaders()`; tests `srv.api`, `srv.ws`).
-  → `key*.mjs`
+* **Only the board's own page may call it** (`foreign()`): an Origin or a Host not its own is refused, and with no
+  Origin a `Sec-Fetch-Site` of another's. `/` is served under `pageCsp`: a new remote host goes there. →
+  `origin.test.mjs`, `page-load.test.mjs`
+* **Every route not in `KEY_OPEN` needs the board's key** (`<state dir>/key`, as `x-peix-key` or `?key=`). A browser
+  trades a ticket for it, keeps it in `localStorage`, never a cookie, and sends nothing keyed before `aliveProof`. **A
+  new route is keyed; a new client sends the key** (`keyed()`, `keyHeaders()`; tests `srv.api`, `srv.ws`). → `key*.mjs`
 * **Port first, then boot.** `main()` waits for `listen` before it reads state; an import never reads or saves state;
   every request waits for `booted`; a route writes its head only once its body is ready.
 * **Nothing the server starts or accepts may emit an unhandled `'error'`.**
@@ -111,7 +109,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **What keeps the server's thread 50 ms is in its log** (`held up`): slice it (`readSliced`). → `stalls.test.mjs`
 * **Bodies go through `jsonBody(req)`**: anything bad reads as `{}`; an oversized one is drained. → `body.test.mjs`
 * **The state file is written beside itself and renamed over** (`saveState`, 0600); one that does not parse is kept as
-  `state.json.bad-<ms>`. Its folder is 0700. → `state.test.mjs`
+  `state.json.bad-<ms>`, and `state.json.lock` refuses a second server. Its folder is 0700. → `state.test.mjs`
 * **No secret rides argv**: the ticket goes on osascript's stdin, board.sh's key by `curl -K -`, Jira's by
   `security -i`. No chat id, task or agent name may start with `-` (`spawnTerm`, `TASK_NAME`). The Jira token goes
   only to its own site (`jiraTokenSite`). The log never writes `key=`, `tkn=` or `ticket=`.
@@ -128,11 +126,11 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Self-update** (`checkUpdate`) fast-forwards **only to a tip signed by a key in `.github/allowed_signers`**
   (`signedBy`), never over a tracked change; the new page and server must start first (`preflight`).
   → `update*.test.mjs`
-* **A PR's turn and step are pure** (`prTurn`, `prStep`). A PR lives on one chat, its home (`pr.home`): only the home
-  is raised (`callsChat`). A failed poll changes nothing (`sweepPrs`). → `pr-turn.test.mjs`, `pr-ties.test.mjs`
-* **PRs (`prs/desk.mjs`) writes to GitHub only at your press or yes** (`prs/write.mjs`): bodies on stdin, no branch
-  rule passed, a PR that moved refused.
-  → `pr-{desk,claude}.test.mjs`, `prs-*.mjs`
+* **A PR's turn and step are pure** (`prTurn`, `prStep`). A PR lives on one chat, its home (`pr.home`): only the home is
+  raised (`callsChat`). A failed poll changes nothing (`sweepPrs`). `MERGED_STEPS` grows at its end alone. →
+  `pr-turn.test.mjs`, `pr-ties.test.mjs`
+* **PRs (`prs/desk.mjs`) writes to GitHub only at your press or yes** (`prs/write.mjs`): bodies on stdin, no branch rule
+  passed, a yes for the commit on screen alone (`ppHeld`). → `pr-{desk,claude}.test.mjs`, `prs-*.mjs`
 * **The chat room (a GitHub issue) never reaches a drawer, a claude or `md()`**: it renders through `chatMd` only.
   → `chat.test.mjs`
 * **Plugins** are the setup file's `plugins`, followed live (`syncPlugins`), folders this user's alone to write
@@ -141,14 +139,17 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   imports none of their code**: a server part is a process of its own (`lib/pluginhost.mjs`), its environment minus
   `BOARD_ENV`. **A hook added to `ctx` or `peix.ext` moves `PLUGIN_API`; one that breaks an older plugin
   `PLUGIN_API_MIN` too** (`plugin-range.mjs`), and is nothing of a workplace. → `plugins.test.mjs`, `plugin-*.test.mjs`
-* **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied):
-  lunch's pictures, a PR's second opinion, a plugin's `ctx.reader`. → `lunch.test.mjs`, `plugin-reader.test.mjs`
+* **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied). →
+  `lunch.test.mjs`, `plugin-reader.test.mjs`
 * **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`:
-  `dontAsk`, no MCP). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`). **What goes unasked
-  waits in the outbox** (`outbox.mjs`), by a standing yes (`auto.always`) or its loop's `asks`, never a merge. The limits
-  are `lib/loopgate/`'s (`may`), not the prompt's. → `{loops,goals,outbox,loopgate}.test.mjs`
-* **What the board types into a chat by itself** (`waits.mjs`, `standing.mjs`, `pickup.mjs`) **is marked, and no word of yours**
-  (`lookIn`, `typedIn`); never over a draft (`promptOn`). → `waits.test.mjs`
+  `dontAsk`, no MCP). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`). **What goes
+  unasked waits in the outbox** (`outbox.mjs`), by a standing yes (`auto.always`) or its loop's `asks`, never a merge.
+  The limits are `lib/loopgate/`'s (`may`) and macOS's sandbox (`boxRules`: a new folder a round writes in joins it),
+  not the prompt's. A send not known to have landed counts as sent; what starts a claude by the clock asks `holdOf`. →
+  `{loops,goals,outbox,loopgate}.test.mjs`
+* **What the board types into a chat by itself** (`waits.mjs`, `standing.mjs`, `pickup.mjs`) **is marked, and no word of
+  yours** (`lookIn`, `typedIn`). **What it sends goes by `typeAlone` alone**: never over a draft, read off the screen
+  (`draftIn`); `sayTo` alone resumes a chat for words. → `waits.test.mjs`
 * **A standing yes answers a chat only where `asks-send.mjs` knows every word of the question** (one PR; never a merge
   or Slack), a rule of its own (`chats`). → `standing.test.mjs`
 
@@ -163,12 +164,11 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **Nothing that ticks is in the markup**: ages are `data-at` (`fillAges`; `dayOf(ts)` writes a day), counts
   `.rn[data-rk]` (`rn(key, count)`), the live line and agent rows slots filled after render (`fillLive`, `agFresh`).
   → `agent-rows.mjs`
-* **Card size and parts are CSS only** (`CARD_PART`). → `card-{sizes,parts}.mjs`
 * **A plugin's words never grow a card**: they share the move's row (`.xline`), and are never red. → `plugin-cards.mjs`
 * **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges`, `drawTimeline`), and
   every frame while cards move (`follow()`, for any animation that moves them). **A read after a write is a layout.**
-* **The status bar: left what waits on you, right the machine** (`renderBar`). Narrow, it gives way in `BAR_FIT`'s
-  order, never the asking count or the clock. → `status-bar.mjs`, `bar-fit.mjs`
+* **The status bar: left what waits on you, right the machine** (`renderBar`); narrow, it gives way in `BAR_FIT`'s
+  order. → `status-bar.mjs`, `bar-fit.mjs`
 * **The fish as an agent** (`js/fish/`, `server/fish/`), off at first: a question sends `boardWords`, never a transcript;
   what it proposes goes at your press. Awake, it rests once nobody stirs. → `fish-*.mjs`
 * **Every `pre` in the transcript is inside a `.codebox`** (`md()`): style it through the box.
@@ -209,25 +209,24 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 ### Behaviour
 
 * **A chat is ready, clauding or done**: every count goes through `bucket()`, the badge's through `wanting()`.
-* **The list's order** (`RANK`, `rankOf`): pinned first, then by last word (`wordAt`). `wordAt` and `movedAt` are on
-  server and page: change both. New replies and Pinned are filters (`FILTERS`), never lanes. → `lanes.mjs`,
-  `seen.test.mjs`
+* **The list's order** (`RANK`, `rankOf`): pinned first, then by last word (`wordAt`). `wordAt`, `movedAt`, `visible`
+  (`onList`) and `unseenEach` (`unseenOut`) are on server and page: change both. New replies and Pinned are filters
+  (`FILTERS`), never lanes. → `lanes.mjs`, `seen.test.mjs`
 * **A new chat has a card before its first word** (`visible()`, `startedAt`). Empty means no word, not no file
   (`/clear` writes lines): test `!s.lastActivity`. → `new-chat-card.mjs`
-* **A project is a folder** (the registry's `cwd`, never the transcript's) **or a named set of folders**; a chat in
-  `<repo>/.claude/worktrees/<name>` belongs to the repo (`projDir`). → `project-pins.mjs`
+* **A project is a folder** (the registry's `cwd`; once its claude ended, `homeOf`) **or a named set of folders**; a
+  chat in `<repo>/.claude/worktrees/<name>` belongs to the repo (`projDir`). → `project-pins.mjs`
 * **A snoozed chat is counted nowhere** (`asleep`); a muted one's alerts go out `quiet` and nothing that calls you
   counts it (`hushOf`). → `snooze.test.mjs`, `mute-chat.test.mjs`
-* **Ticking the open chat moves on** (`tickDone`, `moveOn`); the page's copy is set first and restored if the server
-  refuses (`heldTick`). → `tick-next.mjs`
 * **A PR's step is said in words** (`data-step`, `needsYou`) wherever it shows, its label a link (`prLink`). A first
   sight of a CI state animates nothing (`prMoments`). → `pr-steps.mjs`
 * **State lives in six places**: `state.json`; `db/board.db` (`server/db.mjs`: SQL literal, values bound by `?`,
-  `check-sql.mjs`); `db/find.db`; the setup's `config.json`; `localStorage`; `sessionStorage` for tabs.
-  **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load (`PREF_KEYS`), so
-  a key that changes meaning gets a new name.
+  `check-sql.mjs`); `db/find.db`; the setup's `config.json`; `localStorage`; `sessionStorage` for tabs and words not
+  sent. **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load (`PREF_KEYS`),
+  so a key that changes meaning gets a new name.
 * **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`). It is read at boot, never on
-  import; writes keep unknown keys; one that does not parse refuses every PUT (409). → `config.test.mjs`
+  import; a save writes the keys that changed and keeps what the board refused (`withRefused`); one that does not parse
+  refuses every PUT (409). → `config.test.mjs`
 * **The page calls the server through `api(method, url, body)`**; a throw carries the server's `error`. Every caller
   reports a failure where it happens or catches on purpose; what nothing catches goes to the server's log (`pageSay`). → `page-error.test.mjs`
 * **⌘F searches where the keys are, in one box** (`find/`: `findKind`, a place's `find`). A match is a highlight over the
@@ -236,9 +235,12 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **⇧⌘F asks the server's index** (`server/find/`, a thread of its own; the switch off deletes it). Only what you and
   Claude said goes in. → `find-index.test.mjs`, `find-every.mjs`
 * **A drawer drawn small never sends a resize** (`mountMini`), nor does a reply from a notification
-  (`window.peixReply`). → `space-answer.mjs`, `notify-actions.mjs`
-* **Hooks, slots, places and tab kinds are for plugins** (`HOOK_NAMES`, `SLOT_NAMES`, `cardSlot`, `place`, `tabKind`);
-  a hearer draws by `renderBoardSoon`. A hook nothing hears goes. **No place names another** (`placeShut`). → `plugins.mjs`
+  (`window.peixReply`). **A question answered from outside its chat gets its number alone** (`askPress`), only while its
+  screen shows that very question (`sameAsk`). → `space-answer.mjs`, `notify-actions.mjs`
+* **Hooks, slots, places and tab kinds are for plugins** (`HOOK_NAMES`, `SLOT_NAMES`, `cardSlot`, `place`, `tabKind`); a
+  hearer draws by `renderBoardSoon`. A hook nothing hears goes. **No place names another** (`placeShut`). An open one is
+  back after a reload, with no `arg` (`placeAgain`); the page never reloads by itself over a plugin's or over words it
+  would lose (`reloadBusy`). → `plugins.mjs`
 * **What a plugin is lent to draw with** (`js/plugin/`) **ends with its place or tab** (`extKeep`). A pick is
   shared by its row's id; a visit is written nowhere (`choiceVisits`). → `plugin-{choices,editor,json,ask}.mjs`
 * **In a project the board writes only `.claude/`** (`writeWhy`), never over a settings file that does not parse. An
@@ -254,11 +256,12 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 
 * **Every key is a row of `KEYS`**, its codes in `KEYMAPS` (`HOTKEYS` ⌥⌘, `CMDKEYS` ⌘, `CHOICEKEYS` ⌃ and a digit);
   `check-page.mjs` holds them against Keys.swift's. Handlers are `hot…`, in the capture phase, by `e.code`. A
-  `dialog[open]` swallows them; a held key is one press.
-  → `hotkeys.mjs`
+  `dialog[open]` swallows them; a held key is one press. With a place over the chat a key acts on no chat (`overPlace`;
+  a new one that opens something there joins `OPENS_IN_CHAT`). → `hotkeys.mjs`
 * **A late answer acts on its own chat.** → `late-answers.mjs`
 * **What you open has the keys; Esc, or a letter typed at a diff, gives them back to Claude** (`pane-keys.js`:
-  `focusDrawn`, `keysToClaude`). A page that finishes loading never takes them. → `pane-keys.mjs`
+  `focusDrawn`, `keysToClaude`). A page that finishes loading never takes them; what closes with them calls
+  `keysBack()`. → `pane-keys.mjs`
 * **What is opened or pressed is counted by `used(what)`** (`uses.js`), its names (the server's own: `counted.mjs`) held to `USE_WHAT`: never a path or a query. → `uses.test.mjs`, `uses.mjs`
 * **Right-click menus open on a thing Claude names, never on a text box, plain words or a selection**; over a terminal
   the press is stopped before xterm (`hookWordMenu`). → `context-menu.mjs`, `word-menu.mjs`
@@ -268,15 +271,15 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   `coveredWhy`; `reach`: outside the chat's folder, what the chat named or a box offered, `offer`). Its HTML, PDF or video comes off `server/aside.mjs`, a listener of its own, never the board's origin
   or key. → `files.test.mjs`, `aside.test.mjs`, `file-{tab,aside}.mjs`
 * **What stands beside a chat reaches its Claude by `giveToChat` alone** (`chat/give.js`): the text whole, what does not
-  show written out (`unseenEach`), typed, never sent. → `give-to-claude.mjs`
+  show written out (`unseenEach`), typed apart from a draft, never sent. → `give-to-claude.mjs`
 * **A block's button, key and ＋ row are one function** (`pressOffer`): a command is typed, never run.
   → `block-button.mjs`, `offer-key.mjs`, `command-typed.mjs`
-* **A page's picture and errors reach Claude at a press (`page-give.js`), or while you share its tab** (`server/shares.mjs`:
-  a word of its own, an hour at most), never a page you are in as yourself, which the shell refuses too (`mayLook`).
-  → `page-{give,share}.mjs`, `shares.test.mjs`, `shell-checks/page-look.mjs`
+* **A page's picture and errors reach Claude at a press (`page-give.js`), or while you share its tab**
+  (`server/shares.mjs`), never a page you are in as yourself, which the shell refuses too (`mayLook`). →
+  `page-{give,share}.mjs`, `shares.test.mjs`, `shell-checks/page-look.mjs`
 * **A chat in no folder runs in `<state dir>/no folder`** (`SCRATCH_DIR`), never `$HOME`. → `new-chat-nofolder.mjs`
-* **One clone per target folder** (`clones`). A missing chat folder is cloned first (`cloneFor`), a gone worktree remade
-  (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
+* **One clone per target folder** (`clones`), made aside and renamed once whole. A missing chat folder is cloned first
+  (`cloneFor`), a gone worktree remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
 * **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
 * **A Slack link opens by `slackOpen` alone**, one Slack tab a chat (`slackAgent`). → `slack-side.mjs`, `shell-checks/slack-side.mjs`
@@ -300,28 +303,26 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A tab lives in exactly one half** (`placeOf(s)` from `keysIn(s, g)`); Claude keeps the first.
 * **A closed tab folds as `.ptabgone`, never a `.ptab`.** A zsh closed by ×
   waits `UNDO_CLOSE_MS` (0 in tests), then lingers with `exited` set: wait on that.
-* **Split, every half has its strip, all one height** (`tileSizes`); a filled one hides the rest (`zoomed`). → `half-zoom.mjs`
 * **⌘⏎ never reaches a drawer** (it would send a draft). → `zoom-key.mjs`
 * **A tab's toolbar is `tabBar` (`tab-bar.js`), never its own**; what doesn't fit folds into ···. → `plugin-bar.mjs`
-* **A tab has its place from the press** (`openWaiting`, told by the shell's `peixPaneLoad`), keeps it as its key changes
-  (`tabBecomes`), and comes back by ⇧⌘T (`closedTabs`). → `tab-{order,waits,back}.mjs`, `shell-checks/page-loads.mjs`
+* **A tab has its place from the press** (`openWaiting`), keeps it as its key changes (`tabBecomes`), and comes back by
+  ⇧⌘T (`closedTabs`). → `tab-{order,waits,back}.mjs`, `shell-checks/page-loads.mjs`
 * **The changes' lines are `changes.files`, drawn in blocks**: ask the lines, never `.dl`; a row is 19 px. One commit
   (`openCommit`) is only read, and no preference. → `changes-{big,commit}.mjs`
-* **A chat's agents are one tab** (`agents`; `agentsAt` has the agent and view it is on), polled only while in sight
-  (`agvSeen`). What is asked of an agent is typed into its chat's Claude, unsent (`agSay`). → `agents-tab.mjs`
+* **A chat's agents are one tab** (`agents`), polled only while in sight. What is asked of an agent is typed into its
+  chat's Claude, unsent (`agSay`). → `agents-tab.mjs`
 * **Per-chat maps** (`tabs`, `splits`, …) are pruned each snapshot, carried over a /clear (`carryChat`), a reload (`keepTabs`)
   and a quit (localStorage, by `forDisk` alone). → `tabs-{reload,kept}.mjs`
-* **Git from the page never moves your folder**: the changes tab reads a copy of the index (`indexCopy`); Commit…,
-  Push and PR… are typed into a zsh, unrun, on a line of its own (`typeInShell`, `lineBusy`); a PR's diff fetches
-  objects alone (`prRange`); only trees the board made are removed, clean and landed, never by `--force`
-  (`worktreesMade`). → `{changes,worktrees,shell-line}.test.mjs`
+* **Git from the page never moves your folder**: the changes tab reads a copy of the index (`indexCopy`); Commit…, Push
+  and PR… are typed into a zsh, unrun, on a line of its own (`typeInShell`, `lineBusy`); a PR's diff fetches objects
+  alone (`prRange`); only trees the board made (`worktreesMade`) are removed, landed and with nothing in them
+  (`treeHolds`), by `removeTree`, never `--force`. → `{changes,worktrees,shell-line}.test.mjs`
 
 ### The transcript
 
 * **One `#log`, moved, never copied** (`placeLog()` carries its scroll), **appended to, not rebuilt** (`renderLog`).
   **Fetch and stream are reconciled** (`takeEntries`, `mergeEntries`): only entries past `upto` are taken. `#log` has
   no `scroll-behavior`.
-* **An empty `#log` says why** (`logAsk`, `logEmptySay`), and never shows another chat's words. → `chat-own-words.mjs`
 * **Anything appended goes before the presence line and the new-reply pill**; the last message is
   `:scope > .msg:last-of-type`. → `transcript-live.mjs`
 * **Nothing in the transcript fetches from elsewhere**: images only from `data:`; DOMPurify (`MD_PURIFY`) strips any
@@ -336,7 +337,7 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **A drawer is a holder** (`lib/termhold.mjs`): a detached process owning the PTY and the screen (`holdscreen.mjs`) on
   `<state dir>/terms/<id>.sock` (**< 104 bytes**), adopted at boot (`adoptHolders`). → `terminals.test.mjs`
 * **A drawer shows while the chat runs here** and goes when the process exits; an idle one ends itself
-  (`DRAWER_IDLE_MS`), never while asking. → `idle-drawer.test.mjs`
+  (`DRAWER_IDLE_MS`), never while asking or set to wake. → `idle-drawer.test.mjs`
 * **A page that attaches gets the save, then only what followed** (`seq ≤ upto` dropped). → `holdscreen.test.mjs`
 * **The GPU draws the column's terminals (`prefs.termGpu`), never the tiles'**: WebKit keeps 16 WebGL contexts a page
   (`GPU_MAX` is 8). A resize draws at once (`drawNow`). → `term-gpu.mjs`
@@ -345,21 +346,16 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
   → `drawer-repaint.mjs`
 * **A half's xterm that stops drawing is put right** (`term-heal.js`). Every wait that
   adds to `refits` takes its own off, or leaves a hold, a nudge or a queued write that will. → `drawer-stuck.mjs`
-* **Resizes are xterm's, both ends** (`refitTerm`, `dropBelow`). → `refit.test.mjs`
-* **An attach nudges only a snapshot that cannot stand** (`snapStands`, `nudgeTerm()`). → `drawer-switch.mjs`
 * **Drawer geometry**: `minmax(0, 1fr)` on `#term` and `#chat`; `min-width: 0; overflow: hidden; box-sizing: content-box`
   on `.tbody`. → `drawer-fit.mjs`
 * **The chat's foot is one row, one thing in it** (`foot.js`; `footSaid` on the server), kept through the turn it
   begins: a row that comes or goes resizes the drawer. → `chat-foot.mjs`
 * **A press on a link in a terminal is the board's alone** (`guardLinks`). The transcript's own links stand on the
   terminal over it (`term-read.js`), a row placed by its words. → `drawer-hyperlinks.mjs`, `drawer-words.mjs`
-* **A program that asked (mode 2031) is told of dark and light** (`sayLook`), no other. → `claude-look.mjs`
-* **What the board types is text, never keys** (`typable`, `forClaude`, `forShell`), **and never into a dialog**
-  (`typeIn` types only while the registry says claude waits on nothing). → `typed-text.mjs`
+* **What the board types is text, never keys** (`typable`, `forClaude`), **and never into a dialog** (`typeIn` types
+  only while the registry says claude waits on nothing). → `typed-text.mjs`
 * **A plugin's run is a shell tab of its own** (`spec.run`, `RUN_SH`): its command in the shell's environment, never
   argv; its end said as `ran`; never the chat's zsh (`drawerOf`, `zshsOf`). → `shell-run.test.mjs`, `plugin-run.mjs`
-* **Shift+Enter sends `ESC CR`; ⌘K clears via the holder** (`clearTerm()`); Mac line-editing keys are `MAC_EDIT`.
-  → `drawer-mackeys.mjs`
 * **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** (claude refuses to nest) and keeps `CLAUDE_DIR`;
   `drawerEnv()` drops every name the server reads (`BOARD_ENV`). → `board-env.test.mjs`. Exit 129 in a drawer is its holder ending.
 * **A drawer's claude is its own responsible process for privacy prompts** (`lib/disclaim.c`; `DISCLAIM=off`), **run
@@ -372,9 +368,10 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 
 * Transcript line types are undocumented: ignore unknown ones. Drop `isSidechain`, `isMeta`, `isCompactSummary`,
   `<local-command…>` lines and `<system-reminder>` blocks, reminders first: a prompt can follow one.
-* Load-bearing CSS: `.cards > * { flex: none }`; `.card { --repo: initial }` (custom properties inherit);
-  `.card { isolation: isolate }`, as on `#slist` and any new scroller of positioned boxes; `.shead { min-width: 0 }` and a fixed `flex-basis` on `.shead h2`.
-* **A gradient is the document's first of its id**, and paints nothing from a box not drawn: `FISH_LOGO(where)`.
+* Load-bearing CSS: `#slist > * { flex: none }`; `.card { --repo: initial }` (custom properties inherit);
+  `.card { isolation: isolate }`, as on `#slist` and any new scroller of positioned boxes; `.shead { min-width: 0 }` and
+  a fixed `flex-basis` on `.shead h2`.
+* **A gradient is the document's first of its id**, and paints nothing from a box not drawn.
 * **Every grid row in the chat column is placed by hand** (`#chat`'s, each half's, `#sessions`'): a hidden block
   slides its siblings up a row.
 * **Move a running animation by its `currentTime`, never `startTime` alone**: WebKit's compositor never sees a later
@@ -401,13 +398,13 @@ real one (by device and inode), and `inClaudeDir` refuses a chat folder inside i
 * **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`), never `--dump-dom`: it fires before the SSE snapshot.
 * **What only the app shows is checked in WebKit** (`npm run webkit`): a locked screen or sleeping display stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
   motion, the list or the page's structure `npm run perf` (`--against <ref>`), before it lands.**
-* **`npm run scenario`** for more than one step (`ctx` is in its head; `--no-retry` is the gate). Use `ctx.reload()`, never a reload
-  and a sleep; read a rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure it); the
-  clock reads noon (`meta.tz`).
+* **`npm run scenario`** for more than one step (`ctx` is in its head; `--no-retry` is the gate). Use `ctx.reload()`,
+  never a reload and a sleep; read a rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure
+  it), the clock at noon.
 * **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU none of
   it is in the page. `TERM_GPU=1` puts a scenario's drawers on the GPU.
-* **Every test server has nothing of this Mac's** (`lib/testserver.mjs`: its own `CLAUDE_DIR` and `STATE_FILE`, a
-  fake for every CLI, fast clocks, `KEY_MODE=enforce`). Use `waitFor`, `srv.post` and `tmpDir()` (a bare
+* **Every test server has nothing of this Mac's** (`lib/testserver.mjs`: its own `CLAUDE_DIR` and `STATE_FILE`, a fake
+  for every CLI, fast clocks, `movedClock`, `KEY_MODE=enforce`). Use `waitFor`, `srv.post` and `tmpDir()` (a bare
   `mkdtempSync` fails the check).
 * **Test against the fake claude** (`scripts/fakes/fakeclaude.mjs`, `fake: true`). One on the real `~/.claude`
   names it as `claudeDir`, only reads, uses a stale chat, deletes its terminals.
