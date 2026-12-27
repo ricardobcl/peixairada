@@ -69,6 +69,24 @@
   white-space: nowrap;
   min-width: 0;
 }
+/* …and with the list narrowed to them: what it keeps at, and what wakes it next */
+.card .kmore {
+  display: grid;
+  gap: 1px;
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.card .kmore > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .kmore b {
+  color: var(--ink);
+  font-weight: 500;
+}
 /* its last rounds: it did something, found nothing, asked you */
 .card .kmarks {
   flex: none;

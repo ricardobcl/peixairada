@@ -314,12 +314,24 @@ function hotSnooze() {
   return true;
 }
 
-function hotFocus() {
-  if (prioFocus() && listCovered()) {
+/** A key that narrows the list to one of its filters, or shows every chat again. */
+function hotFilter(key) {
+  const on = listFilter() === FILTERS[key];
+
+  if (on && listCovered()) {
     showList(true);
-  } // the pinned are what the list has already, behind a place
-  else setFilter(prioFocus() ? null : 'prio');
+  } // they are what the list has already, behind a place
+  else setFilter(on ? null : key);
   return true;
+}
+
+function hotFocus() {
+  return hotFilter('prio');
+}
+
+/** ⌥⌘Z: the chats that keep going. */
+function hotKeeps() {
+  return hotFilter('keeps');
 }
 
 window.peixSnooze = id => {

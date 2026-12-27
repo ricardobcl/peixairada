@@ -199,11 +199,13 @@ function drawRail() {
 
   const place = open
     ? open.id
-    : saved >= 0
-      ? 'view'
-      : state.current || prefs.space || (home.chats && !prefs.listHidden)
-        ? 'chats'
-        : 'home';
+    : PLACES.some(spec => spec.rail?.lit?.())
+      ? PLACES.find(spec => spec.rail?.lit?.()).id // a filter of the list its button presses (Loops', 2026-12-27)
+      : saved >= 0
+        ? 'view'
+        : state.current || prefs.space || (home.chats && !prefs.listHidden)
+          ? 'chats'
+          : 'home';
 
   for (const el of document.querySelectorAll('#rail [data-place]')) {
     el.classList.toggle('on', el.dataset.place === place);

@@ -431,12 +431,15 @@ the same, and a chat begun with "review" and a PR's link offers it.
 - **Since you were here**: opened again, the second line counts its rounds since you left and says what it approved, where it
   asked for changes and whether something waits on you. In the transcript, rounds that found nothing fold into one line, which a
   press opens; under Claude's drawer they are as Claude Code shows them.
+- **⌥⌘Z** (the circling arrow on the rail) narrows the list to the chats that keep going, in every project, and each card then
+  says what it keeps at, what wakes it next and what it did last. ⌥⌘Z again, or the chip's ×, shows every chat.
 - **Its card** says what it did last, with a mark for each of its last rounds: green did something, grey found nothing,
   red asked you. It is over once you tick the chat done, or no PR of its is open any more.
 
 ### Loops of the board's
 
-⌥⌘Z (the circling arrow on the rail) says **what goes on without you**, a sentence each, with the chat list beside it:
+**Settings › Loops** says **what goes on without you** besides those chats, a sentence each. **Open it** there, or a
+sentence pressed, brings their page beside the chat list, with what each did and the box for a new one:
 *Look again in every chat when its PR moves.* *Post reviews that ask for changes in widgets without asking, after 5 min
 in the outbox.* *Review every open PR in acme/widgets at xhigh effort until each is ready to approve.*
 
@@ -659,13 +662,13 @@ holds several PRs is one wait: one look, told which moved.
 - 🧭 **The rail** — a slim column at the window's left: the fish on top is Home (⌥⌘0; amber and
   belly-up while the board has lost its server), Chats (every chat of every project; from Home, back to the chat you left; the number on it, the chats with a new
   reply you have not seen, muted ones aside), PRs (⌥⌘Y: every
-  one on GitHub that waits on you, a dot while one does), Skills (⌥⌘A), Loops (⌥⌘Z, a dot when a run
-  waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); your plugins' places,
+  one on GitHub that waits on you, a dot while one does), Skills (⌥⌘A), the chats that keep going (⌥⌘Z, a dot when
+  a loop waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); your plugins' places,
   a group of their own between hairlines in its middle (it scrolls when the window is short); the switches for Space
   (⌥⌘X, experimental: a flask marks it) and the chat list (⌥⌘B); at its foot the launcher (⌥⌘L) and the settings (⌘,).
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
   narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'
-  PRs; **+ Filter**, a menu of the project picker, the filters (*New replies*, *Pinned only*) and the people on the PRs
+  PRs; **+ Filter**, a menu of the project picker, the filters (*New replies*, *Pinned only*, *Keeps going*) and the people on the PRs
   in view (the status bar's faces too); **Save view**, which keeps the chips under a name as a button on the rail (in Filter's menu alone where the bar has no room); **Display**, how a chat is drawn
   — the card size, *Same height*, *Its words on one line*, *Larger when a chat needs you*, and which parts a card
   shows; and **＋**, a new chat in the project in view (⌥⌘N).
@@ -863,7 +866,7 @@ The list is the setup file's `plugins`, and each one's settings are its `x.<name
 | ⌥⌘0 | home: what wants you, and why |
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |
 | ⌥⌘Y | PRs, over the whole window: every PR on GitHub that waits on you, by what to do — Reply, Fix, Review, Merge —, then theirs and your teams' · ↑ ↓ move, ⏎ the main thing, E not now, / find, esc back · again, back to where you were |
-| ⌥⌘Z | Loops, beside the chat list: what goes on without you, a sentence each, its words yours to change · ↑↓ from one to the next, ⏎ its history: what it did, its questions, what it works on and remembers · the chats' own wake-ups and crons · ＋ a new one, said in your words · esc back to the sentences, then to the chat |
+| ⌥⌘Z | the chats that keep going, and every chat again: the list is those alone, of every project, each with what it keeps at, what wakes it next and what it did last · Stop is at a chat's foot, or say it there · the list bar's Filter has it too |
 | ⌥⌘X | Space (experimental), in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · a snoozed one is no node, and only ⌘F finds it · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · the rail's switch over the list's, and Settings › Space's · there too the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B, or a project picked (⌥⌘P), back to the list |
 | ⌥⌘M | lunch: today's menus, on a chalkboard |
 | ⌃1 … ⌃9 | in a plugin's place, the choices at its top, in order (hold ⌃ to see which) |

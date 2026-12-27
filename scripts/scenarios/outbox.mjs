@@ -59,19 +59,26 @@ export default async function (ctx) {
   await ctx.settle();
 
   assert.equal(
-    await run(`document.querySelector('.alsent').innerText.replace(/\\s+/g, ' ').includes('without asking, after')`),
+    await run(
+      `document.querySelector('#sit .alsent').innerText.replace(/\\s+/g, ' ').includes('without asking, after')`,
+    ),
     true,
   );
 
-  assert.equal(await run(`document.querySelector('.alsent [data-f="always:what"]').value`), 'changes', 'as this one');
-  await pick('.alsent [data-f="always:where"]', 'org');
+  assert.equal(
+    await run(`document.querySelector('#sit .alsent [data-f="always:what"]').value`),
+    'changes',
+    'as this one',
+  );
+
+  await pick('#sit .alsent [data-f="always:where"]', 'org');
   await ctx.shot('sentence');
   await click('#sit [data-lg="alwaysyes"]');
   await ctx.waitFor(`!document.querySelector('#sit').open`, { what: 'the last, posted' });
   assert.equal(desk.posted().length, 1);
 
   // ---- the next one asks nobody
-  await ctx.key('KeyZ'); // back to the list
+  await ctx.evaluate('window.peix.loops()'); // back to the list
   const second = await loopOn(SECOND);
 
   await ctx.waitFor(`document.querySelector('#outbox .outr')`, { what: 'the outbox', timeout: 20_000 });
@@ -95,7 +102,7 @@ export default async function (ctx) {
   await ctx.shot('outbox');
 
   await click('#lppage [data-out-act="stop"]');
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
 
   await ctx.waitFor(`document.querySelector('#outbox').hidden && !document.querySelector('#lpasks').hidden`, {
     what: 'a question again',

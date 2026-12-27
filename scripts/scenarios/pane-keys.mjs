@@ -110,14 +110,18 @@ export default async function (ctx) {
   await press('Escape');
 
   // PRs, Loops and Skills, left by their key or by Esc
-  for (const code of ['KeyY', 'KeyZ', 'KeyA']) {
-    for (const leave of [() => ctx.key(code), () => press('Escape')]) {
+  for (const [name, toggle] of Object.entries({
+    PRs: () => ctx.key('KeyY'),
+    Loops: () => ctx.evaluate('window.peix.loops()'),
+    Skills: () => ctx.key('KeyA'),
+  })) {
+    for (const leave of [toggle, () => press('Escape')]) {
       ctx.assert.equal(await holds(), 'terminal');
-      await ctx.key(code);
+      await toggle();
       await ctx.settle();
-      ctx.assert.notEqual(await holds(), 'terminal', `${code}: the place has the keys, or nothing has`);
+      ctx.assert.notEqual(await holds(), 'terminal', `${name}: the place has the keys, or nothing has`);
       await leave();
-      ctx.assert.equal(await holds(), 'terminal', `${code}: left, Claude has them again`);
+      ctx.assert.equal(await holds(), 'terminal', `${name}: left, Claude has them again`);
     }
   }
 

@@ -50,7 +50,7 @@ export default async function (ctx) {
     await ctx.waitFor(`${sel('#lppage .lgtop')}?.dataset.id === ${JSON.stringify(id)}`, { what: 'its page' });
   };
 
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
   await open(first);
 
   // a new one half written, and another forgotten; then an edit half written, and the new one saved

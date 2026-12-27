@@ -107,7 +107,7 @@ export default async function (ctx) {
   await ctx.shot('3-yours');
 
   // in Loops
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
   const sentence = `document.querySelector('#lppage .lps[data-id="pickup"]')`;
 
   await ctx.waitFor(`/1 picked up/.test(${sentence}?.innerText)`, {

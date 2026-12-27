@@ -1100,9 +1100,9 @@ $('#sbar').addEventListener('click', event => {
   }
 
   if (event.target.closest('.seg.lphold')) {
-    lpOpen();
+    settingsAt('loops', '#lrPause');
     return;
-  } // loops held: Loops says why
+  } // loops held: Settings › Loops says why
 
   if (event.target.closest('.seg.xnew')) {
     settingsAt('plugins', '#plugUpd');

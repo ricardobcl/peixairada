@@ -202,6 +202,17 @@ const FILTERS = {
     tip: 'only the chats you pinned, in your order',
     test: session => inPrio(session) && !asleep(session),
   },
+  // …and the chats that keep going (2026-12-27, chat/keeps.js), in every project, whatever ticked or snoozed: each card says
+  // what it keeps at and what wakes it next, over what it did last (keptMoreHtml)
+  keeps: {
+    name: 'Keeps going',
+    keys: '⌥⌘Z',
+    scope: 'all',
+    none: 'No chat keeps going',
+    how: 'tell one to “keep going until it is approved”, or to keep at a repo’s PRs · ⌥⌘Z shows every chat again',
+    tip: 'only the chats that go on without you, in every project',
+    test: session => !!session.keep?.on,
+  },
 };
 
 // A filter may also say (2026-12-12): `scope: 'all'` — it narrows every project's chats, whatever project is in view, and

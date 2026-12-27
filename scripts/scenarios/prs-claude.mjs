@@ -110,7 +110,7 @@ export default async function (ctx) {
   assert.deepEqual(desk.posted(), [], 'nothing on GitHub yet');
 
   // on no list of loops; the notification of it opens the PR
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
   await ctx.waitFor(`document.querySelector('#main').classList.contains('loops')`, { what: 'Loops' });
   assert.doesNotMatch(await run(`document.querySelector('#lppage').textContent`), /widgets#72|Show a page at a time/);
   const { rows } = (await ctx.server.api('api/prs/desk')).body;

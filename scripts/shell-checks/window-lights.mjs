@@ -105,7 +105,7 @@ export default async function (ctx) {
     chat: { on: shown('#shead h2 .t') },
     home: { key: 'Digit0', on: shown('#home') },
     prs: { key: 'KeyY', on: shown('.pptop') },
-    loops: { key: 'KeyZ', on: shown('#lphd') },
+    loops: { open: 'peix.loops(); return true', shut: 'peix.loops(); return true', on: shown('#lphd') },
     skills: { key: 'KeyA', on: shown('#skhd') },
     space: { key: 'KeyX', on: shown('#space .sphd') },
     plugin: { open: `${plugin}; window.__admin.openPlace('home'); return true`, on: shown('#xmain b') },
@@ -129,7 +129,7 @@ export default async function (ctx) {
   for (const list of ['the list shown', 'the list hidden']) {
     if (list === 'the list hidden') await ctx.key('KeyB');
 
-    for (const [name, { key, open, on }] of Object.entries(places)) {
+    for (const [name, { key, open, shut = 'window.__admin.closePlace(); return true', on }] of Object.entries(places)) {
       if (key) await ctx.key(key);
       if (open) await ctx.js(open);
       await ctx.until(on, `${name}, ${list}`);
@@ -137,7 +137,7 @@ export default async function (ctx) {
       ctx.assert.deepEqual(await met(), [], `${name}, ${list}: nothing of the page's under them`);
       ctx.assert.deepEqual((await ctx.win()).lights.drawn, win.lights.drawn, `${name}, ${list}: the same spot`);
       await ctx.shot(`${name}, ${list}`.replaceAll(/,? /g, '-'));
-      if (open) await ctx.js(`window.__admin.closePlace(); return true`);
+      if (open) await ctx.js(shut);
       else if (key && key !== 'Digit0') await ctx.key(key);
       await ctx.openChat(plain.id);
     }

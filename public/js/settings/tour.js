@@ -206,9 +206,9 @@ const TOUR = [
     id: 'loops',
     side: 'right',
     at: () => onScreen($('#rail [data-place="loops"]')) || null,
-    title: 'Loops, which keep at it for you',
+    title: 'Chats that keep going',
     text: () =>
-      '<kbd>⌥⌘Z</kbd> says what goes on without you, a sentence each: chats that look again when their PR moves, a PR reviewed until it is ready to approve, the environment branches rebased each morning, a brief before you sit down. A sentence’s coloured words are yours to change, its switch is at the right, and the line under it opens what it did. Say another in your own words in the box at the foot. A loop asks before it posts, sends or pushes, but where you said it need not: a row over the list while it does.',
+      'Say it in a chat: “keep reviewing every open PR in widgets”. It keeps going till you say stop: the board wakes it when a PR moves, with no tokens in between, and it never merges. <kbd>⌥⌘Z</kbd> shows the chats that keep going. What runs on a clock is in Settings › Loops.',
   },
   {
     id: 'bar',

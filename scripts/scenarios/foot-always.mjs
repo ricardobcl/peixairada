@@ -143,7 +143,7 @@ export default async function (ctx) {
   await shows('yours again', '/^It asks you Want me to approve repo-a#12\\? Yes Always… Not now/');
   await ctx.waitFor(`document.querySelector('#outbox').hidden`, { what: 'an empty outbox' });
 
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
   const sentence = `[...document.querySelectorAll('#lppage .lps.off .alsent')].find(el => /in chats/.test(el.innerText))`;
 
   await ctx.waitFor(sentence, { what: 'its sentence in Loops' });

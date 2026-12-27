@@ -85,7 +85,7 @@ export default async function (ctx) {
       'PRs — what waits on you',
       'Space',
       'Skills',
-      'Loops',
+      'Keeps going',
       'About peixAIrada',
     ],
   );

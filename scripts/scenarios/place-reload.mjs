@@ -74,7 +74,7 @@ export default async function (ctx) {
   ctx.assert.ok(!(await ctx.evaluate(rows)), 'shut, it stays shut');
 
   // ---- one of the board's own
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
   await ctx.waitFor(`!document.querySelector('#loops').hidden`, { what: 'Loops' });
   await ctx.reload();
   await ctx.waitFor(`!document.querySelector('#loops').hidden`, { what: 'Loops, open again' });

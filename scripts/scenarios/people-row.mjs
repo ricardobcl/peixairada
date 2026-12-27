@@ -521,14 +521,14 @@ export default async function (ctx) {
   );
 
   // Skills has the list's place too: the faces away, and back with the list. Loops stands beside it, and them (2026-12-24)
-  for (const [code, place, beside] of [
-    ['KeyA', 'skills', false],
-    ['KeyZ', 'loops', true],
+  for (const { press, place, beside } of [
+    { press: () => ctx.key('KeyA'), place: 'skills', beside: false },
+    { press: () => ctx.evaluate('window.peix.loops()'), place: 'loops', beside: true },
   ]) {
-    await ctx.key(code);
+    await press();
     await ctx.waitFor(`document.querySelector('#main').classList.contains('${place}')`, { what: place });
     ctx.assert.equal(await inSight(), beside, `the faces with ${place}`);
-    await ctx.key(code);
+    await press();
     await ctx.waitFor(`!document.querySelector('#main').classList.contains('${place}')`, { what: 'the list back' });
     ctx.assert.equal(await inSight(), true, 'and the faces with it');
   }

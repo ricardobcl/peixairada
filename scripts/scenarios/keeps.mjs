@@ -2,7 +2,7 @@
 // foot says at what, what it may do by itself and what wakes it, on two lines whatever has the first; the level changed
 // there; its card on the list, saying so and what it did last; a question of its own over the line that goes on, with Stop;
 // a PR opened meanwhile is looked at under it; Stop, and how it goes on; the offer for a chat begun with "review"
-// makes it keep going, on the list.
+// makes it keep going, on the list; ⌥⌘Z, the list narrowed to those that do.
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -135,6 +135,31 @@ export default async function (ctx) {
   await says('what it did, by GitHub', `${card} .kept .q`, 'asked for changes on repo-a#14');
   await ctx.settle();
   await ctx.shot('did');
+
+  // ⌥⌘Z: the list narrowed to them, each card with what it keeps at and what wakes it next, and every chat again
+  const cards = () => ctx.evaluate(`[...document.querySelectorAll('#slist > .card')].map(el => el.dataset.id)`);
+  const all = await cards();
+
+  assert.ok(all.length > 1);
+  assert.equal(await ctx.evaluate(`!!document.querySelector('.card .kmore')`), false);
+  await ctx.key('KeyZ');
+  await says('what it keeps at', `${card} .kmore b`, 'every open or draft PR in repo-a');
+  await says('what wakes it next', `${card} .kmore span`, 'or a new one opens');
+  assert.deepEqual(await cards(), [two.id], 'and no other');
+  await says('what it did last', `${card} .kept .q`, 'asked for changes on repo-a#14');
+
+  assert.ok(
+    await ctx.evaluate(`document.querySelector('#rail [data-place="loops"]').classList.contains('on')`),
+    'the rail’s arrow lit',
+  );
+
+  assert.match(await text('#gbar'), /^Chats1.*Keeps going/, 'said in the list’s bar');
+
+  await ctx.settle();
+  await ctx.shot('narrowed');
+  await ctx.key('KeyZ');
+  await ctx.waitFor(`!document.querySelector('.card .kmore')`, { what: 'every chat again' });
+  assert.deepEqual((await cards()).length, all.length);
 
   await ctx.evaluate(`document.querySelector('#waitline [data-foot="keepstop"]').click()`);
   await says('stopped', '#waitline .t', 'Stopped');

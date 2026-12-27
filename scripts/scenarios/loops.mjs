@@ -3,9 +3,10 @@
 // switch each, what was never wanted behind ＋, and the open chat's card gives its column back; New loop by hand, a sentence
 // of menus — a command in a folder, its read-out, Run it once — saved; Run now, its run picked and what it found; landed on Home as a block put away by its ×; a claude that reads
 // and asks you: a row among what wants you, its chat a card, the count in the title; every loop paused from Settings ›
-// Loops, the status bar's chip saying so and opening Loops, resumed from its head. Stills of each.
+// Loops, the status bar's chip saying so and opening that pane, where each loop is a sentence too, with its switch. Stills of each.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { waitFor } from '../../lib/testserver.mjs';
 import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
 
 export const meta = {
@@ -29,7 +30,7 @@ export default async function (ctx) {
     body: JSON.stringify({ quiet: null }),
   });
 
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
 
   const lps = id => `#lppage .lps[data-id="${id}"]`;
   const lineOf = id => ctx.evaluate(`${sel(`${lps(id)} .lpwk`)}?.textContent`);
@@ -234,21 +235,48 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('waits');
 
-  // Settings › Loops: every loop paused — the status bar's chip says so, and a click on it opens Loops
-  await ctx.evaluate(
-    `(() => { const box = document.getElementById('lrPause'); box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); })()`,
-  );
+  // Settings › Loops: every loop paused — the status bar's chip says so, and a click on it opens the pane, where each
+  // stands as a sentence with its switch and its blanks; one pressed is its page
+  const flip = on =>
+    ctx.evaluate(
+      `(() => { const box = document.getElementById('lrPause'); box.checked = ${on}; box.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    );
 
+  const own = id => `#lrOwn .lps[data-id="${id}"]`;
+
+  await flip(true);
   await ctx.waitFor(`/\\d+ loops holding/.test(${sel('#sbar .seg.lphold')}?.textContent)`, { what: 'the hold chip' });
   out.chip = await ctx.evaluate(`${sel('#sbar .seg.lphold')}.textContent`);
   await click('#sbar .seg.lphold');
-  await ctx.waitFor(`document.getElementById('main').classList.contains('loops')`, { what: 'Loops from the chip' });
-  out.paused = await ctx.evaluate(`${sel('#lphold')}.textContent`);
-  assert.match(out.paused, /Every loop is paused/);
+
+  await ctx.waitFor(`${sel('#settings')}.open && !${sel('#spLoops')}.hidden`, {
+    what: 'Settings › Loops from the chip',
+  });
+
+  out.paused = await ctx.evaluate(`${sel(`${own('flaky-look')} .lpwk`)}.textContent`);
+  assert.match(out.paused, /every loop is paused/);
+  assert.equal(await ctx.evaluate(`!!${sel(own('looks'))}`), false, 'what has a row of its own is no sentence too');
+  await click(`${own('morning-catch')} input.sw`);
+
+  await ctx.waitFor(`!${sel(`${own('morning-catch')}.off`)}`, { what: 'its switch, there' });
+  assert.equal((await kept()).on, true);
+
+  await ctx.evaluate(
+    `(box => { box.value = '07:30'; box.dispatchEvent(new Event('change', { bubbles: true })); })(${sel(`${own('morning-catch')} [data-ls="at"]`)})`,
+  );
+
+  await waitFor(async () => /^30 7 /.test((await kept()).when.cron), { what: 'its blank, there' });
+  await click(`${own('morning-catch')} input.sw`);
+  await ctx.waitFor(`!!${sel(`${own('morning-catch')}.off`)}`, { what: 'off again' });
+  await ctx.evaluate(`${sel('#spLoops')}.scrollIntoView()`);
   await ctx.settle();
-  await ctx.shot('paused');
-  await click('#lphold [data-act="unpause"]');
+  await ctx.shot('settings');
+  await flip(false);
   await ctx.waitFor(`!${sel('#sbar .seg.lphold')}`, { what: 'the chip gone' });
+  await click(`${own('flaky-look')} .lpwk`);
+  await ctx.waitFor(`!${sel('#settings')}.open && !!${sel('#lppage .lpph')}`, { what: 'its page' });
+  await click('#lpAll');
+  await ctx.waitFor(`!!${sel(lps('looks'))}`, { what: 'every sentence' });
 
   // the run's chat is a card with a chip naming its loop
   out.chip = await ctx.evaluate(

@@ -18,7 +18,8 @@ const fishTalking = () => ftalk.said.length > 0 || fishAsking();
 const FISH_PLACES = [
   { id: 'home', name: 'Home: what wants you', open: () => hotHome() },
   { id: 'prs', name: 'PRs: every pull request, by whose turn it is', open: () => ppOpen() },
-  { id: 'loops', name: 'Loops: what goes on without you', open: () => lpOpen() },
+  { id: 'loops', name: 'Loops: what goes on without you', open: () => settingsAt('loops', '#lrOwn') },
+  { id: 'keeps', name: 'Keeps going: the chats that go on without you', open: () => setFilter('keeps') },
   { id: 'skills', name: 'Skills: every skill and agent the chats can reach', open: () => skillsOn() || skOpen() },
   {
     id: 'usage',

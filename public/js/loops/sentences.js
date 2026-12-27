@@ -457,7 +457,7 @@ async function lsSave(id, patch, el) {
     await lsKeep(id, patch);
   } catch (error) {
     note(el.closest('.lps, .lpsone, .lgtop, .lpph') || el, `Not changed: ${error.message}`, true);
-    const row = el.closest('.lps, .lgtop');
+    const row = el.closest('.lrown') || el.closest('.lps, .lgtop');
 
     if (row) row._drawn = null;
     else $('#lppage')._drawn = null;
@@ -466,8 +466,8 @@ async function lsSave(id, patch, el) {
   await lpLoad();
 }
 
-$('#lppage').addEventListener('change', event => {
-  const box = /** @type {HTMLSelectElement} */ (event.target);
+/** A blank of a sentence chosen, on the page or in Settings › Loops. @param {HTMLSelectElement} box */
+function lsBlank(box) {
   const blank = box.dataset.ls;
 
   if (!blank) return;
@@ -479,7 +479,9 @@ $('#lppage').addEventListener('change', event => {
     loop ? lsChange(loop, blank, box.value) : { [blank]: blank === 'hold' ? Number(box.value) : box.value },
     box,
   );
-});
+}
+
+$('#lppage').addEventListener('change', event => lsBlank(/** @type {HTMLSelectElement} */ (event.target)));
 
 /** A button of one of the board's own pages. */
 async function lsAct(act, el) {

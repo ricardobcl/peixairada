@@ -26,8 +26,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-14) Unchecked in the app: tab menus over a web page, a drop's words on a page's strip. A server restart in
   a closed zsh's 10 s brings it back.
 - (2026-12-14) The README's and guide's clips and stills predate PR steps (*your move*) and the new home.
-- (2026-12-14) Loops' recipes not built: Ticket to chat, Flake hunter, Notes drift, Weekly digest. Slack's goal loops
-  and a review posted unasked ran on fakes alone.
+- (2026-12-14) Slack's goal loops and a review posted unasked ran on fakes alone.
 - (2026-12-12) Graphite, the base look since 2026-12-14: saved views are the browser's and unnamed; no launcher
   commands.
 - (2026-12-12) The checklist is read from `TodoWrite` lists alone (`noteTodos`), unproven on real data;
@@ -273,11 +272,11 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   or Skills has its place.
 - (2026-12-14) Loops on a clock: a run is a card only when it needs you; one the Mac slept through runs once, late,
   when somebody is back at it (2026-12-26); only you start a loop (one is offered, 2026-12-24); two failures in a row
-  tell you once and hold it. The three that cost no tokens start off. Runs a day are each loop's, Settings' or its own (2026-12-16).
+  tell you once and hold it. The three that come with it start off. Runs a day are each loop's, Settings' or its own (2026-12-16).
 - (2026-12-14) Loops with a goal: never merge; nothing sent unasked but a clean environment rebase, a nudge you approved
   and what you let go by the outbox.
 - (2026-12-27) A loop is a chat that keeps going, begun and stopped by your words: no form, no kinds, never hidden. A merge is refused by a hook, not by asking. The board wakes it, so its Claude's own timer on PRs is refused. A
-  question of its own stops neither it nor Look again. The board's own loops go a week later (G3).
+  question of its own stops neither it nor Look again. The kinds, their box and page go once these have done their job for a week (G3); till then Settings › Loops opens the page.
 - (2026-12-14) A PR lives on one chat, its home: the one that opened it, is on its branch or acted on it (a push, a
   review, a checkout); one you named in a prompt works there only while no other chat owns it. Its move un-ticks,
   raises and alerts the home alone, and a chat that only names it wears a hollow square. A PR nobody owns stays with

@@ -86,20 +86,20 @@ export default async function (ctx) {
   const places = {
     list: { first: '#gbar .gbt' },
     prs: { key: 'KeyY', first: '#pptabs' },
-    loops: { key: 'KeyZ', first: '#lphd h1' },
+    loops: { open: 'window.peix.loops()', shut: 'window.peix.loops()', first: '#lphd h1' },
     skills: { key: 'KeyA', first: '#skhd h1' },
     space: { key: 'KeyX', first: '#space .sphd h1' },
     plugin: { open: plugin, first: '#xmain b' },
     hidden: { key: 'KeyB', first: '#shead h2' },
-    loopsAlone: { keys: ['KeyB', 'KeyZ'], first: '#lphd h1' }, // beside no list (2026-12-24)
+    loopsAlone: { key: 'KeyB', open: 'window.peix.loops()', shut: 'window.peix.loops()', first: '#lphd h1' }, // beside no list (2026-12-24)
   };
 
   const seen = {};
 
   /** Each place opened: clear of the lights, level with them, its bare top row the window's. */
   const every = async size => {
-    for (const [name, { key, keys = key ? [key] : [], open, first }] of Object.entries(places)) {
-      for (const one of keys) await ctx.key(one);
+    for (const [name, { key, open, shut = 'window.__admin.closePlace()', first }] of Object.entries(places)) {
+      if (key) await ctx.key(key);
       if (open) await ctx.evaluate(open);
       await ctx.waitFor(`!!document.querySelector(${JSON.stringify(first)})?.checkVisibility()`, { what: name });
       await ctx.settle();
@@ -112,8 +112,8 @@ export default async function (ctx) {
       ctx.assert.deepEqual(await heard(80, at.y, 2), [1, 2], `${label}: beside them, a press, then a double-click`);
       await ctx.shot(label.replace(', ', '-'));
       seen[label] = left;
-      for (const one of [...keys].reverse()) await ctx.key(one);
-      if (open) await ctx.evaluate(`window.__admin.closePlace()`);
+      if (open) await ctx.evaluate(shut);
+      if (key) await ctx.key(key);
       await ctx.openChat(plain.id);
     }
   };

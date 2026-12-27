@@ -140,13 +140,13 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   `PLUGIN_API_MIN` too** (`plugin-range.mjs`), and is nothing of a workplace. → `plugins.test.mjs`, `plugin-*.test.mjs`
 * **A `claude -p` reader only reads** (`ownReader`, `readerArgs`: `dontAsk`, writes and every MCP server denied). →
   `lunch.test.mjs`, `plugin-reader.test.mjs`
-* **Loops are the board's** (`server/loops/`, `loopsTick`). A run's claude keeps its own hidden chat (`loopArgs`). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`). **What goes
+* **Loops are the board's** (`server/loops/`, `loopsTick`). A run has a hidden chat (`loopArgs`) or is its loop's chat's next
+  message (`loops/chat.mjs`). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`). **What goes
   unasked waits in the outbox** (`outbox.mjs`), by a standing yes (`auto.always`) or its loop's `asks`, never a merge.
-  The limits are `lib/loopgate/`'s (`may`) and macOS's sandbox (`boxRules`: a new folder a round writes in joins it),
-  not the prompt's. What starts a claude by the clock asks `holdOf`. →
-  `{loops,goals,outbox,loopgate}.test.mjs`
-* **A chat that keeps going** (`server/keep/`, `keeps`) begins and ends by your words (`heardKeep`) or its Claude's own
-  watch. A hook holds what it may do alone (`lib/keepgate/`), never a merge. → `{keeps,keep-gate}.test.mjs`, `keeps.mjs`
+  The limits are `lib/loopgate/`'s (`may`) and macOS's sandbox (`boxRules`: a round's new folder joins it), not the
+  prompt's. What starts a claude by the clock asks `holdOf`. → `{loops,goals,outbox,loopgate}.test.mjs`
+* **A chat that keeps going** (`server/keep/`, `keeps`) begins and ends by your words (`heardKeep`) or
+  its Claude's own watch. A hook holds what it may do alone (`lib/keepgate/`), never a merge. → `{keeps,keep-gate}.test.mjs`, `keeps.mjs`
 * **What the board types into a chat by itself** (`waits.mjs`, `standing.mjs`, `pickup.mjs`) **is marked, and no word of
   yours** (`lookIn`, `typedIn`). **What it sends goes by `typeAlone` alone**: never over a draft, read off the screen
   (`draftIn`); `sayTo` alone resumes a chat for words. → `waits.test.mjs`
@@ -210,8 +210,8 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 
 * **A chat is ready, clauding or done**: every count goes through `bucket()`, the badge's through `wanting()`.
 * **The list's order** (`RANK`, `rankOf`): pinned first, then by last word (`wordAt`). `wordAt`, `movedAt`, `visible`
-  (`onList`) and `unseenEach` (`unseenOut`) are on server and page: change both. New replies and Pinned are filters
-  (`FILTERS`), never lanes. → `lanes.mjs`, `seen.test.mjs`
+  (`onList`) and `unseenEach` (`unseenOut`) are on server and page: change both. New replies, Pinned and Keeps
+  going are filters (`FILTERS`), never lanes. → `lanes.mjs`, `seen.test.mjs`
 * **A new chat has a card before its first word** (`visible()`, `startedAt`). Empty means no word, not no file
   (`/clear` writes lines): test `!s.lastActivity`. → `new-chat-card.mjs`
 * **A project is a folder** (the registry's `cwd`; once its claude ended, `homeOf`) **or a named set of folders**; a
@@ -402,10 +402,10 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 `check-page` only compiles the page.
 
 * **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`), never `--dump-dom`: it fires before the SSE snapshot.
-* **What only the app shows is checked in WebKit** (`npm run webkit`): a locked screen or sleeping display stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
+* **What only the app shows is checked in WebKit** (`npm run webkit`): a locked or sleeping screen stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
   motion, the list or the page's structure `npm run perf` (`--against <ref>`), before it lands.**
 * **`npm run scenario`** for more than one step (`ctx` is in its head; `--no-retry` is the gate). Use `ctx.reload()`,
-  never a reload and a sleep; read a rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure
+  never a sleep; read a rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure
   it), the clock at noon.
 * **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU none of
   it is in the page. `TERM_GPU=1` puts a scenario's drawers on the GPU.

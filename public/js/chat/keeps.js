@@ -39,22 +39,29 @@ function keepWakes(session, keep, asked) {
 
   if (since) return since;
   if (asked) return 'It still wakes when another PR moves. The question waits for you.';
+  const [next, free] = keepNext(keep);
+
+  return `${next}${free ? `${next.endsWith('.') ? '' : '.'} No tokens in between.` : ''}`;
+}
+
+/** What wakes it next, and whether waiting for that costs nothing. @returns {[string, boolean?]} */
+function keepNext(keep) {
   const moves = keep.of === 1 ? `${keep.what} moves` : 'one of them moves';
 
-  if (keep.loop) return keep.clock ? `Wakes ${wakeWhen(keep.clock)}. No tokens in between.` : 'Its loop is off.';
+  if (keep.loop) return keep.clock ? [`Wakes ${wakeWhen(keep.clock)}`, true] : ['Its loop is off.'];
 
   if (keep.clock) {
     const wakes = `Its own clock wakes it ${wakeWhen(keep.clock)}`;
 
-    return keep.of ? `${wakes}, and the board when ${moves}` : wakes;
+    return [keep.of ? `${wakes}, and the board when ${moves}` : wakes];
   }
 
   if (!keep.of) {
-    return keep.whole ? 'Wakes when a PR opens there. No tokens in between.' : 'Nothing of its PRs is open now.';
+    return keep.whole ? ['Wakes when a PR opens there', true] : ['Nothing of its PRs is open now.'];
   }
 
-  if (keep.watch) return `Its own watch wakes it when ${moves}, and the board if that misses one`;
-  return `Wakes when ${moves}${keep.whole ? ', or a new one opens' : ''}. No tokens in between.`;
+  if (keep.watch) return [`Its own watch wakes it when ${moves}, and the board if that misses one`];
+  return [`Wakes when ${moves}${keep.whole ? ', or a new one opens' : ''}`, true];
 }
 
 const keepStopBtn = () =>
@@ -226,11 +233,28 @@ function keepMarks({ rounds }) {
     : '';
 }
 
+/** On its card with the list narrowed to them (FILTERS.keeps): what it keeps at, and what wakes it next. */
+function keptMoreHtml(session) {
+  const { keep } = session;
+
+  if (!keep?.on || listFilter() !== FILTERS.keeps) return '';
+
+  const next = keep.looking
+    ? 'At it now'
+    : keep.hold
+      ? `Held: ${keep.hold}`
+      : keep.due
+        ? 'It moved: looks in a moment'
+        : keepNext(keep)[0];
+
+  return `<div class="kmore"><b title="${esc(keep.what)}">${esc(keep.what)}</b><span title="${esc(next)}">${ticks(esc(next))}</span></div>`;
+}
+
 /** On its card: that it keeps going, and what it did last. */
 function keptHtml(session) {
   const { keep } = session;
 
-  if (!keep?.on || session.done) return '';
+  if (!keep?.on || (session.done && listFilter() !== FILTERS.keeps)) return '';
 
   return `<div class="state kept" title="${esc(`Keeps going: ${keep.what}`)}">${LP_GLYPH.loop}<span class="vh">Keeps going: ${esc(keep.what)}. Last: </span><span class="q">${esc(keep.looking ? `looking: ${keep.looking}` : keepLast(keep))}</span>${keepMarks(keep)}</div>`;
 }

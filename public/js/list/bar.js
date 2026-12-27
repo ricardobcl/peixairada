@@ -37,7 +37,7 @@ const viewAt = () => (prefs.gViews || []).findIndex(view => viewSame(view, viewN
 const toSave = () => {
   const { project, filter, person } = viewNow();
 
-  return !!(viewProject(project) || (filter && filter !== 'prio') || person) && viewAt() < 0;
+  return !listFilter()?.scope && !!(viewProject(project) || (filter && filter !== 'prio') || person) && viewAt() < 0;
 };
 
 function viewGo(view) {
@@ -58,6 +58,8 @@ const barChip = (kind, label, mark, tip, said = '') =>
 // How many chats the list holds as it is narrowed — folded lanes too, done and snoozed chats not.
 function barCount() {
   const filter = listFilter();
+
+  if (filter?.scope) return (viewProject(ALL)?.sessions || []).filter(filter.test).length; // over every project, done ones too
 
   return (viewProject(prefs.project)?.sessions || []).filter(
     session =>
@@ -98,17 +100,21 @@ function barHtml() {
   const project = viewProject(view.project);
   const color = project && projColor(project);
 
-  const chips =
-    (project
-      ? barChip(
-          'project',
-          project.name,
-          `<i class="gppj" style="${color ? `--repo:${esc(color)}` : ''}"></i>`,
-          'Another project · ⌥⌘P',
-        )
-      : '') +
-    (view.filter && view.filter !== 'prio' ? filterChip(FILTERS[view.filter]) : '') +
-    (view.person ? barChip('person', `@${view.person}`, '', 'Chats whose PRs this person had a hand in') : '');
+  // a filter over every project (`scope`) is all that narrows the list: neither the project nor a person does then
+  const wide = listFilter()?.scope ? listFilter() : null;
+
+  const chips = wide
+    ? filterChip(wide)
+    : (project
+        ? barChip(
+            'project',
+            project.name,
+            `<i class="gppj" style="${color ? `--repo:${esc(color)}` : ''}"></i>`,
+            'Another project · ⌥⌘P',
+          )
+        : '') +
+      (view.filter && view.filter !== 'prio' ? filterChip(FILTERS[view.filter]) : '') +
+      (view.person ? barChip('person', `@${view.person}`, '', 'Chats whose PRs this person had a hand in') : '');
 
   // the pinned, one click away (2026-12-16): the pin and how many, pressed while the list is them alone — the filter's chip
   const pinsOn = prioFocus();
@@ -119,7 +125,7 @@ function barHtml() {
       ? `<button type="button" class="gbb gpin${pinsOn ? ' on' : ''}" data-bar="pins" aria-pressed="${pinsOn}" title="${pinsOn ? 'Every chat again' : 'Only the chats you pinned, in your order'} · ⌥⌘U">${ICON.prio}<span>${pinned}</span></button>`
       : '';
 
-  return `<b class="gbt">${saved >= 0 ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${pins}${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-label="Filter" aria-haspopup="menu">${railIcon(GLYPH.plus)}${chips ? '' : 'Filter'}</button>${toSave() ? '<span class="gsave"><button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button></span>' : ''}</span><span class="grow"></span>${barFind(LIST_FIND)}${display}${add}`;
+  return `<b class="gbt">${saved >= 0 && !wide ? esc(prefs.gViews[saved].name) : 'Chats'}</b><span class="gbn">${count}</span><span class="gchips">${pins}${chips}<button type="button" class="gbb add" data-bar="add" title="Narrow the list" aria-label="Filter" aria-haspopup="menu">${railIcon(GLYPH.plus)}${chips ? '' : 'Filter'}</button>${toSave() ? '<span class="gsave"><button type="button" class="gbb" data-bar="save" title="Keep these filters as a view on the rail">Save view</button></span>' : ''}</span><span class="grow"></span>${barFind(LIST_FIND)}${display}${add}`;
 }
 
 const drawListBar = () => setHtml(document.getElementById('gbar'), barHtml());

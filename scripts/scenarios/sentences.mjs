@@ -100,7 +100,7 @@ export default async function (ctx) {
   const { rule } = (await ctx.server.post('api/always', { what: 'changes', where: 'acme/widgets' })).body;
 
   await ctx.server.post('api/loops', { loop: { do: 'goal', goal: 'pr', args: { url: prUrl(FIRST) } } });
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
 
   await ctx.waitFor(`/1 sent/.test(${sel(`${row(rule.id)} .lpwk`)}?.textContent)`, {
     what: 'the yes, and what it sent',

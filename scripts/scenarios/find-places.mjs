@@ -35,7 +35,7 @@ export default async function (ctx) {
   // ---- Loops
   const loops = () => look('#lppage', '.lps');
 
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
   await ctx.waitFor(`document.querySelectorAll('#lppage .lps').length > 2`, { what: 'the loops' });
   const every = await loops();
   const name = 'morning-catch';
@@ -59,7 +59,7 @@ export default async function (ctx) {
   ctx.assert.deepEqual((await loops()).rows, every.rows, 'every loop again');
   await ctx.evaluate(`document.querySelector('#lpFind').click()`);
   ctx.assert.equal((await loops()).host, 'lpfind');
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
   await ctx.waitFor(`!document.querySelector('.fhost')`, { what: 'the box gone with its place' });
   return { loop: name };
 }

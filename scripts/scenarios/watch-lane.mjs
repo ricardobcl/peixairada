@@ -217,7 +217,7 @@ export default async function (ctx) {
 
     ctx.assert.equal(
       out.wake.tip,
-      `Claude set itself to wake at ${hm(wakeAt)} — the canary needs its hour. The loop ends with this chat; Loops (⌥⌘Z) keeps it as the board's`,
+      `Claude set itself to wake at ${hm(wakeAt)} — the canary needs its hour. The loop ends with this chat; Keep its loop, in the ··· menu, makes it the board's`,
     );
 
     ctx.assert.equal(out.wake.compact, 'grid', 'a compact card shows it: it is why the card is here');

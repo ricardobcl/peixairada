@@ -145,7 +145,7 @@ export default async function (ctx) {
 
   // Loops opens on its sentences, and the box at their foot is the way to say what another should do: a PR's address in it
   // is read at once, with no claude
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
   await ctx.waitFor(`!!${sel('#lppage .lpsayf input')}`, { what: 'the sentences' });
   await ctx.settle();
   await ctx.shot('empty');
@@ -321,7 +321,7 @@ export default async function (ctx) {
   await ctx.evaluate(`document.getElementById('sit').close()`);
 
   // out of Loops: the chats behind them are off the list, a row per loop that asks stands over it, and is counted once
-  await ctx.key('KeyZ');
+  await ctx.evaluate('window.peix.loops()');
 
   await ctx.waitFor(
     `document.querySelectorAll('#lpasks .lgar').length === 3 && document.querySelectorAll('#home .hitem[data-k="loop"]').length === 3`,

@@ -39,7 +39,7 @@ export const meta = { ...desk.meta, fixture: 'auto', fake: true, env: { ...desk.
 const PLACES = {
   prs: `window.peixKey('KeyY')`,
   skills: `window.peixKey('KeyA')`,
-  loops: `window.peixKey('KeyZ')`,
+  loops: `window.peix.loops()`,
   xmain: `window.acmeStores.openPlace('home')`,
 };
 

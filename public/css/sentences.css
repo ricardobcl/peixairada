@@ -34,6 +34,22 @@
 .lps .alsent {
   text-wrap: pretty;
 }
+/* in Settings › Loops: a row there, its line the pane's */
+.srow.lrown {
+  display: block;
+  padding-block: 0;
+}
+.lrown .lps {
+  border-top: 0;
+}
+.lrown .lpwk {
+  display: block;
+}
+.lrown .lpwk .ic {
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: -1px;
+}
 /* a blank as wide as what it says, not as the longest it may say */
 .alsent .ssel select {
   field-sizing: content;

@@ -603,7 +603,7 @@ function liveOf(session) {
 
   if (!ev && session.wake) {
     return {
-      html: `${ICON.wake}<span title="${esc(`Claude set itself to wake ${wakeWhen(session.wake.at)}${session.wake.recurring ? ', and again after' : ''}${session.wake.what ? ` — ${session.wake.what}` : ''}. ${wakeStays(session) ? 'The board tells it then, should its Claude have ended' : "The loop ends with this chat; Loops (⌥⌘Z) keeps it as the board's"}`)}"><b>wakes</b> ${esc(wakeWhen(session.wake.at))} · <span data-in="${esc(session.wake.at)}"></span>${session.wake.recurring ? ' · again after' : ''}${wakeEnds(session)}</span>`,
+      html: `${ICON.wake}<span title="${esc(`Claude set itself to wake ${wakeWhen(session.wake.at)}${session.wake.recurring ? ', and again after' : ''}${session.wake.what ? ` — ${session.wake.what}` : ''}. ${wakeStays(session) ? 'The board tells it then, should its Claude have ended' : "The loop ends with this chat; Keep its loop, in the ··· menu, makes it the board's"}`)}"><b>wakes</b> ${esc(wakeWhen(session.wake.at))} · <span data-in="${esc(session.wake.at)}"></span>${session.wake.recurring ? ' · again after' : ''}${wakeEnds(session)}</span>`,
       n: events,
     };
   }

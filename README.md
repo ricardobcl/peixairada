@@ -107,21 +107,20 @@ yours, nothing else under `~/.claude`.
 
 ## 🔁 Loops that outlive the chat
 
-⌥⌘Z is one page of sentences, each something that goes on without you, its words yours to change. Say another: *review
-every open PR in widgets until each is ready to approve*, *rebase the environment branches each morning*, *tell me
-what to fix first in the error channel*. It works in rounds, its chats off your list, and stops to ask before it
-posts, sends or pushes (a clean environment rebase aside): one row over the list, the exact text, a button. It never
-merges. What you drop, it remembers.
+Say it in the chat: *keep reviewing every open PR in widgets*. It keeps going till you say stop: the board wakes it when a
+PR moves or a new one opens, after a night's sleep or a restart too, and it spends nothing in between. Its foot says what it
+keeps at, what wakes it and what it may do by itself: ask before it posts, post, or approve. It never merges. ⌥⌘Z shows
+the chats that keep going, with what each did last.
 
-Others run on a clock: a brief of what merged and what waits on you before you sit down, a Friday sweep of worktrees
-and branches that could go, a command or a claude on a cron of yours. One that found nothing stays in its history. Keep
-it lifts a chat's own `/loop` into the board's.
+A chat's reminders and schedules are the board's once its Claude has ended, told in the chat at their time. And a clock can
+be a chat that comes back: a brief of what merged and what waits on you each morning, a question of yours every Monday, each
+answer under the last. Settings › Loops has those, with a switch each.
 
 ## ⌨️ Everything a key away
 
 ⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat (`/`, a skill or an agent),
 ⌥⌘N starts a chat, ⌥⌘↑ ⌥⌘↓ walk the list. The rail down the window's left has the same places — Home, Chats, PRs, Skills,
-Loops, Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
+Keeps going, Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
 properties sit at its right. `?` lists every key.
 
 <img src="docs/shots/clip-launcher.webp" alt="⌥⌘L, the launcher: 'node' finds a chat and its PRs, and ⏎ opens the chat">

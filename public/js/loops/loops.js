@@ -1,5 +1,6 @@
 // ---- Loops (2026-12-14): what goes on without you, in the chat's column ----------------------------------------------
-// ⌥⌘Z, the rail's circling arrow, the launcher. One page (2026-12-24): a sentence for each thing that goes on without you
+// Opened from Settings › Loops, which has its sentences too; ⌥⌘Z, once its key, lists the chats that keep going
+// (FILTERS.keeps, 2026-12-27), and the page goes once those have done their job. One page (2026-12-24): a sentence for each thing that goes on without you
 // (sentences.js), and behind each its history — a loop's own page (goals.js, loop-page.js): what it does, its runs, and
 // what each found. The chats stay on the list beside it. The server keeps the loops (server/loops/), and says them on
 // every change (the stream's `loops`). Anything that goes to a chat or another place closes it, and the chat open before
@@ -331,13 +332,6 @@ function lpClose() {
   } else repostPane();
 }
 
-/** ⌥⌘Z: Loops, or back where you were. */
-function loopsToggle() {
-  if (lp.on) lpClose();
-  else lpOpen();
-  return true;
-}
-
 /** Loops open on one loop, and one of its runs. */
 function loopsAt(loopId, runId = null) {
   lgBoxAside();
@@ -405,7 +399,11 @@ function lpMark() {
   const waiting = lpWaiting().length + lgAsking().length;
 
   return waiting
-    ? { n: null, asks: false, tip: `Loops — ${waiting === 1 ? 'one waits' : `${waiting} wait`} on you · ⌥⌘Z` }
+    ? {
+        n: null,
+        asks: false,
+        tip: `Keeps going — ${waiting === 1 ? 'a loop waits' : `${waiting} loops wait`} on you: Home has ${waiting === 1 ? 'it' : 'them'} · ⌥⌘Z`,
+      }
     : null;
 }
 
@@ -420,7 +418,8 @@ place({
   mark: lpMark,
   find: LOOPS_FIND,
   rail: {
-    tip: 'Loops — what goes on without you, a sentence each · ⌥⌘Z',
+    tip: 'Keeps going — the chats that go on without you, in every project · ⌥⌘Z',
+    lit: () => listFilter() === FILTERS.keeps && !prefs.listHidden && !prefs.space,
     icon: '<path d="M13 8a5 5 0 1 1-1.500-3.600"/><path d="M13 2.500v2.800h-2.800"/>',
     code: 'KeyZ',
     mods: 'altcmd',
@@ -541,7 +540,26 @@ function lrDraw() {
   $('#lrTo').value = rules.quiet?.to || '08:00';
   $('#lrFrom').disabled = $('#lrTo').disabled = !rules.quiet;
   $('#lrCap').value = rules.perDay == null ? '' : String(rules.perDay);
+  lrOwnDraw();
   lkDraw();
+}
+
+/** What goes on without you, a sentence each with its switch, as Loops' page has them (sentences.js) — but for the three
+ *  that have rows of their own here and in Settings › PRs. */
+function lrOwnDraw() {
+  const rows = lp.data ? lsAll().filter(([id, one]) => !(id in LS_HABIT) && !one.work?.ended) : [];
+
+  lgKids(
+    $('#lrOwn'),
+    rows.length
+      ? rows.map(([id, one]) => ({
+          key: `s:${id}`,
+          html: `<div class="srow set lrown" data-kw="loops on a clock every day week standing yes switch">${lsRowHtml(id, one)}</div>`,
+        }))
+      : [{ key: 'none', html: '<div class="srow set" data-kw="loops"><small>Nothing yet.</small></div>' }],
+  );
+
+  fillAges($('#lrOwn'));
 }
 
 async function lrSave(event) {
@@ -564,6 +582,25 @@ async function lrSave(event) {
 for (const id of ['lrPause', 'lrLine', 'lrQuiet', 'lrFrom', 'lrTo', 'lrCap']) {
   $(`#${id}`).addEventListener('change', lrSave);
 }
+
+$('#lrOwn').addEventListener('change', event => {
+  if (event.target.matches('[data-switch]')) {
+    lsSave(event.target.dataset.switch, { on: event.target.checked }, event.target);
+  } else lsBlank(event.target);
+});
+
+$('#lrOwn').addEventListener('click', event => {
+  const row = event.target.closest('.lps');
+
+  if (!row || event.target.closest('select, input, .lslink, .ssel')) return;
+  settingsOpen(false);
+  loopsAt(row.dataset.id);
+});
+
+$('#lrPage').addEventListener('click', () => {
+  settingsOpen(false);
+  lpOpen();
+});
 
 // …and the chats that wait (2026-12-23): the setup's `auto.looks`
 function lkDraw() {
