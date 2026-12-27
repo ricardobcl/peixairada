@@ -246,7 +246,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **In a project the board writes only `.claude/`** (`writeWhy`), never over a settings file that does not parse. An
   agent's settings are shown, never written (`copyAgent`). A file's save carries the hash it opened. → `skills.mjs`, `agents-library.test.mjs`,
   `skill-files.test.mjs`
-* **A `title` is said in the board's box** (`#tip`; a test reads `dataset.tip ?? title`). → `tips.mjs`
+* **A `title` is said in the board's box** (`#tip`; a test reads `dataset.tip ?? title`).
 * **A header control folds into ··· (`fitHeadPrs`), never away**; `#hmenu`'s rows each have an id, so `.click()`
   works shut. At the notch, all past the title is right of the housing (`layoutNotch`). → `head-menu.mjs`
 * **A settings row is `.srow.set`**; a disabled one is `.off` with the reason, never hidden. `data-kw` feeds search, which
@@ -258,13 +258,12 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   `check-page.mjs` holds them against Keys.swift's. Handlers are `hot…`, in the capture phase, by `e.code`. A
   `dialog[open]` swallows them; a held key is one press. With a place over the chat a key acts on no chat (`overPlace`;
   a new one that opens something there joins `OPENS_IN_CHAT`). → `hotkeys.mjs`
-* **A late answer acts on its own chat.** → `late-answers.mjs`
 * **What you open has the keys; Esc, or a letter typed at a diff, gives them back to Claude** (`pane-keys.js`:
   `focusDrawn`, `keysToClaude`). A page that finishes loading never takes them; what closes with them calls
   `keysBack()`. → `pane-keys.mjs`
-* **What is opened or pressed is counted by `used(what)`** (`uses.js`), its names (the server's own: `counted.mjs`) held to `USE_WHAT`: never a path or a query. → `uses.test.mjs`, `uses.mjs`
+* **What is opened or pressed is counted by `used(what)`** (`uses.js`), its names (the server's own: `counted.mjs`) held to `USE_WHAT`: never a path or a query. → `uses.mjs`
 * **Right-click menus open on a thing Claude names, never on a text box, plain words or a selection**; over a terminal
-  the press is stopped before xterm (`hookWordMenu`). → `context-menu.mjs`, `word-menu.mjs`
+  the press is stopped before xterm (`hookWordMenu`). → `{context,word}-menu.mjs`
 * **A press on a link goes by `wayOf()`**: beside, ⌘ behind, ⌥ outside (`openPlace`). A path, a commit or a ticket is a
   link only once found (`paths.js`, `namedIn`). → `link-clicks.mjs`, `named-links.mjs`
 * **A file is a tab (`openFile`, `file:` keys), and `server/files.mjs` alone says what is shown** (`neverWhy`,
@@ -282,7 +281,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   (`cloneFor`), a gone worktree remade (`restoreTree`). → `folders.test.mjs`, `worktrees.test.mjs`
 * **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
-* **A Slack link opens by `slackOpen` alone**, one Slack tab a chat (`slackAgent`). → `slack-side.mjs`, `shell-checks/slack-side.mjs`
+* **A Slack link opens by `slackOpen` alone**, one Slack tab a chat. → `slack-side.mjs`
 * **A Slack draft, or a last word (`lastword.mjs`), is sent by your second press alone**
   (`sendDraft`): its place off the server's record, one call, once (`may.once`), its end read off the tool's answer.
   → `slack-{drafts,last,line}.mjs`
@@ -335,23 +334,28 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 ## The drawer
 
 * **A drawer is a holder** (`lib/termhold.mjs`): a detached process owning the PTY and the screen (`holdscreen.mjs`) on
-  `<state dir>/terms/<id>.sock` (**< 104 bytes**), adopted at boot (`adoptHolders`). → `terminals.test.mjs`
+  `<state dir>/terms/<id>.sock` (**< 104 bytes**), adopted at boot (`adoptHolders`). It writes to the PTY by `toPty`
+  alone. → `terminals.test.mjs`, `holder.test.mjs`
 * **A drawer shows while the chat runs here** and goes when the process exits; an idle one ends itself
   (`DRAWER_IDLE_MS`), never while asking or set to wake. → `idle-drawer.test.mjs`
-* **A page that attaches gets the save, then only what followed** (`seq ≤ upto` dropped). → `holdscreen.test.mjs`
 * **The GPU draws the column's terminals (`prefs.termGpu`), never the tiles'**: WebKit keeps 16 WebGL contexts a page
   (`GPU_MAX` is 8). A resize draws at once (`drawNow`). → `term-gpu.mjs`
 * **Nothing reaches a screen while it refits**: the holder holds PTY output until `refit`'s `done`, and the page draws
   no frame between a resize and its repaint (`holdFrames`); a TUI's grid waits for its repaint (`paintsItself`).
   → `drawer-repaint.mjs`
-* **A half's xterm that stops drawing is put right** (`term-heal.js`). Every wait that
-  adds to `refits` takes its own off, or leaves a hold, a nudge or a queued write that will. → `drawer-stuck.mjs`
-* **Drawer geometry**: `minmax(0, 1fr)` on `#term` and `#chat`; `min-width: 0; overflow: hidden; box-sizing: content-box`
-  on `.tbody`. → `drawer-fit.mjs`
+* **A half's xterm that stops drawing is put right** (`term-heal.js`). Every wait that adds to `refits` takes its own
+  off, or leaves what will. → `drawer-stuck.mjs`
+* **An xterm is emptied by `emptyScreen` alone**, never `xt.reset()`, and read through `write('', cb)`: it parses later.
+  → `drawer-{leftovers,at-end}.mjs`
+* **A late answer acts on its own chat**: `syncTerm` draws the open one alone, a command that waits for a shell keeps
+  its own's (`typeOnShell`). → `late-answers.mjs`, `typed-elsewhere.mjs`
+* **Keys typed while the server is away are kept and typed in once** (`term-away.js`), never into a question.
+  → `drawer-away.mjs`
+* **Drawer geometry**: `minmax(0, 1fr)` on `#term` and `#chat`, `content-box` on `.tbody`. → `drawer-fit.mjs`
 * **The chat's foot is one row, one thing in it** (`foot.js`; `footSaid` on the server), kept through the turn it
   begins: a row that comes or goes resizes the drawer. → `chat-foot.mjs`
 * **A press on a link in a terminal is the board's alone** (`guardLinks`). The transcript's own links stand on the
-  terminal over it (`term-read.js`), a row placed by its words. → `drawer-hyperlinks.mjs`, `drawer-words.mjs`
+  terminal over it (`term-read.js`), a row placed by its words. → `drawer-{hyperlinks,words}.mjs`
 * **What the board types is text, never keys** (`typable`, `forClaude`), **and never into a dialog** (`typeIn` types
   only while the registry says claude waits on nothing). → `typed-text.mjs`
 * **A plugin's run is a shell tab of its own** (`spec.run`, `RUN_SH`): its command in the shell's environment, never
@@ -359,10 +363,10 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** (claude refuses to nest) and keeps `CLAUDE_DIR`;
   `drawerEnv()` drops every name the server reads (`BOARD_ENV`). → `board-env.test.mjs`. Exit 129 in a drawer is its holder ending.
 * **A drawer's claude is its own responsible process for privacy prompts** (`lib/disclaim.c`; `DISCLAIM=off`), **run
-  from one path whatever its version** (`steadyClaude`): macOS keys a grant by path. → `disclaim.test.mjs`,
-  `steady-claude.test.mjs`
-* **Live chats are never written to** (one writer a transcript). Take-over: SIGTERM the other, wait,
-  spawn. A message for another chat's resume goes after `--`, never logged. → `handoffs.test.mjs`
+  from one path whatever its version** (`steadyClaude`): macOS keys a grant by path. → `{disclaim,steady-claude}.test.mjs`
+* **Live chats are never written to** (one writer a transcript). Take-over: what stops a start is asked first
+  (`whyNotHere`), then SIGTERM the other, wait, spawn. A message for another chat's resume goes after `--`, never
+  logged. → `handoffs.test.mjs`
 
 ## Traps
 
@@ -387,7 +391,6 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **A change to tokens.css's `--frame` changes the hex pairs in Window.swift's `buildWindow` too.**
   → `shell-checks/window-ground.mjs`
 * `pkill -f server.mjs` kills the app's server too: stop test servers **by port**.
-* Read or wipe an xterm's screen through `write('', cb)`: it parses later.
 * **`openSession` sets the address before it fetches, and takes only its newest request's answer.**
 
 ## Verifying changes
