@@ -3,16 +3,17 @@
 Everything the [README](../README.md) leaves out: every feature, the keys, installing in full, the settings and the
 setup file, and how the pictures are made.
 
-- [The board](#the-board) · [Beside a chat](#beside-a-chat) · [Skills](#skills) · [Loops](#loops) ·
+- [The board](#the-board) · [Beside a chat](#beside-a-chat) · [Find](#find) · [Skills](#skills) · [Loops](#loops) ·
   [The rail, the list's bar and the properties](#the-rail-the-lists-bar-and-the-properties) ·
   [Make it yours](#make-it-yours) · [Keys](#keys)
+- [Chat with the people you share it with](#chat-with-the-people-you-share-it-with) · [Lunch](#lunch) · [Plugins](#plugins)
 - [Install in full](#install-in-full) · [Settings and setup](#settings-and-setup) · [Hacking](#hacking)
 
 ## The board
 
 - 🚦 **Sorted by who owes whom** — in lanes: asking you, clauding, watching (Claude will come back by itself: a
   monitor or a command still running, or a wake-up it set — *wakes at 14:30 · in 52 min*), then the rest by their last
-  word — ready, and idle (untouched for more than four days). Each lane's head wears its state's glyph and stays at the
+  word — ready, and idle (untouched today and the three days before). Each lane's head wears its state's glyph and stays at the
   top while its lane scrolls under it; every row wears it too, and a reply you haven't read draws a bar
   down the row's left edge and puts the title in bold till you open the chat; its lane's head counts them (*3 new*),
   and a click on the count shows them alone; scrolled past, the list's end says how many are out of sight (*· 2 new*). A turn that ended on an API error, the token limit or a refusal says *stopped*
@@ -985,6 +986,19 @@ A commit the second line names is yours: `git branch my-work` before the reset, 
 `git reset --keep` refusing (*not uptodate*) is a change of yours in a file the new history changes too: commit or
 stash it first. From then on Settings › Updates & access says *Up to date* and the updates come as before.
 
+**Going back to 0.3**: turn Settings › General › *Search every chat* off first (0.3 does not know the copy of your chats'
+words that it keeps, and would leave it there), then, in the checkout:
+
+```sh
+git checkout v0.3.0
+npm ci
+scripts/launchd.sh restart
+mac/build.sh install
+```
+
+Your chats, pins, titles and settings stay; what 0.3 has no place for is gone from the board's state once it has run. No
+update comes while the checkout stands on a release: `git checkout main`, then the last three lines again, is the way back.
+
 **Removing**: `scripts/launchd.sh uninstall`, then delete `/Applications/peixAIrada.app` — and `~/.config/peixairada`
 and `~/Library/Application Support/peixAIrada` to forget your setup and the board's state.
 
@@ -1000,6 +1014,7 @@ or *key* to find a setting wherever it is):
 - **Appearance** — Auto, Dark or Light (Auto follows macOS), your accent and ground, a dark frame round the light chat, the app's icon (Thinking, Breath, Surface or Spinnaker: picking one closes the app and opens it again in it, your chats untouched), the text size, and what else the status
   bar shows (a right-click on the bar picks that too).
 - **Chat list** — a card you click to choose its parts, down to the square of the project's colour (the list bar's Display has them too); the card size (*One line* keeps every card one height, with a line for the question, a PR that needs you, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
+- **Space** — Space in the list's place, its sky, which nodes fade, the lines between tied chats, and what a node says of its agents.
 - **Terminal** — the drawers' font, ⌥ as Meta, and a screen reader in the drawer (on by itself while VoiceOver runs). A font you installed yourself, a Nerd Font say, is read from your Fonts folders (`~/Library/Fonts`, `/Library/Fonts`), so it is spaced as its maker drew it. Claude Code's own colours follow the board's, dark or light, once you pick *Auto* in its `/theme`. **Draw on the GPU** (on at first) is lighter on the Mac while Claude writes and joins the lines of its boxes, for some 40 MB more a terminal; at most eight terminals are drawn that way, and one the GPU lets go of is drawn as before, then on the GPU again when it next comes up half a minute on (twice at most). Turn it off for a font whose file is in neither Fonts folder (the GPU draws a stand-in, and its icons blank), to save that memory, or if a drawer tears. **Auto-tiling** gives every new zsh or vim a pane of its own, and **Split by dropping a tab on an edge** (on at first) lets a tab held at a pane's edge split it there. **A button on a query or a command** (on at first, on trial) is the one over Claude's last reply and on the transcript's blocks; ⌥⌘⏎ and ＋ do the same without it.
 - **Usage** — what the board keeps of your usage, each off until you turn it on: your plan's limits over time (the
   panel's graph — the board then asks for them on its own, a page open or not, every 2 minutes or as often as you pick
@@ -1013,10 +1028,15 @@ or *key* to find a setting wherever it is):
   project ⌥⌘O starts a chat in, a colour per project, and the projects you hid.
 - **Jira** — your site, email and API token (the token goes to your keychain, never into the file).
 - **Slack** — off until you turn it on: the threads your Slack links name and the messages Claude drafts, in the chats; a catch-up on Home; new replies, with a switch of their own.
-- **Chat** — the chat's repo: a new one, one you're in, an invitation to join; or leaving it (see below).
+- **PRs** — whether Claude reads a PR before you open it, how many a day, at what effort and with which skill of yours; and whether Haiku is asked which chat a PR lives on. Both off at first.
+- **Chat** — the chat's repo: a new one, one you're in, an invitation to join; or leaving it ([Chat with the people you share it with](#chat-with-the-people-you-share-it-with)).
+- **Lunch** — the reminder's time and days, and the places whose menus are read ([Lunch](#lunch)).
+- **Loops** — the page of what goes on without you, all of it paused at once, the week's use past which they hold, quiet hours and runs a day; whether a chat that waits looks again by itself, and a reply cut off goes on; and what a link pasted on the list starts.
+- **Plugins** — the ones you have, each with its settings, and a box to add one ([Plugins](#plugins)).
 - **Updates & access** — where the board's update stands, what it follows (releases, or every commit) and whether it
   updates itself (off to begin with: the status bar says when a release came, and *Update now* takes it), whether the board's key is required yet and a new key
   (every browser then asks for it again), and where the setup file is.
+- **About** — what is running, from where, the releases' notes, and *Copy details* for a report.
 
 The sidebar's foot has the keyboard shortcuts and the tour.
 
@@ -1045,7 +1065,7 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
 press in PRs: answers, reviews, a check run again, a merge; the lines each PR changes, while its pond shows), the plan-usage call (while a page shows it, and on its
-own while Settings › Usage keeps it), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), a Slack thread whose link you click in a chat, where Claude has not read it (asked by that chat's connector), `claude -p` for a Slack draft or an answer you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
+own while Settings › Usage keeps it, a loop or a chat's look again waits on it, or the morning brief or the fish asks), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), a Slack thread whose link you click in a chat, where Claude has not read it (asked by that chat's connector), `claude -p` for a Slack draft or an answer you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go), for a question to the fish (once it is on, as you ask: your words and the talk's last ones,
 your chats' titles, projects and states, the PRs in the PRs place, your plan's use, the names of the settings and keys)

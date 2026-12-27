@@ -58,7 +58,11 @@ function aboutDraw() {
       'server',
       `http://127.0.0.1:${about.port || location.port}${about.node ? ` · node ${esc(about.node)}` : ''}${about.pid ? ` · pid ${about.pid}` : ''}${about.since ? ` · up ${rel(about.since)}` : ''}`,
     ],
-    [ICON.view, 'reads', `${path(about.claudeDir || '~/.claude')} <span>— and writes nothing there</span>`],
+    [
+      ICON.view,
+      'reads',
+      `${path(about.claudeDir || '~/.claude')} <span>— and writes there only the skills and agents you edit</span>`,
+    ],
     [ICON.cog, 'setup', path(about.configFile || '?')],
     [ICON.folder, 'state', path(about.stateFile || '?')],
   ];

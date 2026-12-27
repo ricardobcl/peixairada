@@ -66,8 +66,8 @@ It's a real terminal, and it outlives the board: restart the server or quit the 
 
 ## 🐙 PRs link themselves
 
-A PR a chat opens or mentions — a link, `#482`, `storefront#482` — becomes a square on its card and in its header, in
-GitHub's colours, with nothing to set up but `gh`. A chat is named after its PR — and keeps its own title once it has three or more.
+A PR a chat opens or mentions — a link, `#482`, `storefront#482` — becomes a square on its card and in its header, in the
+colour of what it needs next, with nothing to set up but `gh`. A chat is named after its PR — and keeps its own title once it has three or more.
 
 <img src="docs/shots/clip-prs.webp" alt="A question answered, Claude opens a draft PR, and its chip comes in on the card and in the header while the chat takes the PR's title">
 
@@ -91,9 +91,22 @@ have Claude write a review that you edit and post.
 
 ⌥⌘E opens VS Code Web on the chat's folder in the pane, a tab of the chat like any other — or vim, in a terminal there,
 if that is your pick (Settings › General › In-app editor); ⌥⌘V opens the folder in your external editor, VS Code or
-Zed, in its own window — and a file path in the chat opens there at its line.
+Zed, in its own window — and a ⌥-click on a file path in the chat opens it there, at its line.
 
 <img src="docs/shots/clip-vscode.webp" alt="⌥⌘E opens VS Code Web on the chat's repo beside the transcript; pressed again it fills the column; a file opened from Quick Open">
+
+## 🔗 What Claude names, beside the chat
+
+Click a file, a commit, a PR, a ticket or a page of this Mac that Claude names, and it opens on a tab beside the chat: code
+in colour, a CSV as a table, a page as the page it is. Select what you see there, or press the lines, and **Give to
+Claude** types it into the prompt for you to send. A command Claude wrote has a button that types it into the chat's
+shell, unrun. ⇧⌘A has every sub-agent the chat has run: what each was asked, what it is at and what it answered.
+
+## ✋ Every question in one sitting
+
+**Answer the 4 that ask you**, on Home, goes through whatever waits on you — a chat's question, a review Claude has ready, a
+loop's — one key each. A chat that ends on a question has a **Yes** at its foot; **Always…** beside it gives that kind a
+standing yes, which waits in an outbox where you can still stop it. A merge or a Slack message always asks.
 
 ## 📚 Every skill, and whether Claude picks it
 
@@ -119,8 +132,9 @@ answer under the last. Settings › Loops has those, with a switch each.
 ## ⌨️ Everything a key away
 
 ⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat (`/`, a skill or an agent),
-⌥⌘N starts a chat, ⌥⌘↑ ⌥⌘↓ walk the list. The rail down the window's left has the same places — Home, Chats, PRs, Skills,
-Keeps going, Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
+⌥⌘N starts a chat, ⌥⌘↑ ⌥⌘↓ walk the list. ⌘F finds in what you last clicked — a chat, a shell, the changes, the list — and
+⇧⌘F in everything you and Claude ever said, in every chat. The rail down the window's left has the same places — Home, Chats, PRs,
+Skills, Keeps going, Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
 properties sit at its right. `?` lists every key.
 
 <img src="docs/shots/clip-launcher.webp" alt="⌥⌘L, the launcher: 'node' finds a chat and its PRs, and ⏎ opens the chat">
@@ -140,6 +154,13 @@ Optional, and off until you set it up: one chat, in a private GitHub repo — an
 messages, so there is no server to run, read with the `gh` login every board already has. Its owner invites and removes people
 (the people of your PRs suggested); the others join from Settings › Chat. A poll — *who's going to lunch?* — takes a
 click to answer, everyone's votes shown by name. See [the guide](docs/GUIDE.md#chat-with-the-people-you-share-it-with).
+
+## 💬 Slack, a fish and plugins
+
+Each is off or absent until you ask for it. **Slack** (Settings › Slack): the thread a chat's link names, read in the
+chat; the messages Claude drafts, sent by your second press; and a catch-up on Home. **The fish** on the status bar
+answers questions about the board — who waits on you, where a setting is. **Plugins** (Settings › Plugins) add your
+workplace's own tools, from a repo or a folder: [how to use one](docs/GUIDE.md#plugins), [how to write one](docs/PLUGINS.md).
 
 ## 🔒 Good to know
 
