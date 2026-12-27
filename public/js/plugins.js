@@ -303,7 +303,7 @@ async function extTyped(name, started, prompt, send) {
   let why = await drawerType(chat, prompt, send, { empty: send });
   const after = send && /draft of yours/.test(why || ''); // the server's word for it (DRAFT, terminals/socket.mjs)
 
-  if (after) why = await drawerType(chat, `\n${prompt}`, false);
+  if (after) why = await drawerType(chat, `\n${prompt}`, false, {});
   if (why) note($('#shead'), `${name}: the words were not typed — ${why}`, true);
   else if (after) note($('#shead'), `${name}: typed after your own words, not sent — ⏎ sends both`);
   return { ...started, sessionId: chat.id };
