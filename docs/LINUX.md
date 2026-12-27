@@ -2,8 +2,9 @@
 
 The board runs on Linux as a service of yours, in your browser: Firefox, Chrome or Chromium. The Mac app (`mac/`) has
 no Linux counterpart: the page is the whole of it. Made and checked on Fedora 45 with GNOME on Wayland; what it uses is
-`/proc`, systemd and the freedesktop services, so other distributions should do. Of those, Debian 13 has been tried:
-the unit tests and the service, in a container.
+`/proc`, systemd and the freedesktop services, so other distributions should do. Two have
+been tried, by the unit tests and the real service and no desktop: Debian 13 in a container, Ubuntu 24.04 and 26.04 in
+a virtual machine.
 
 ## Install
 
