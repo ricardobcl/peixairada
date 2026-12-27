@@ -283,6 +283,9 @@ const titleOf = (session, prT = prTitle(session)) =>
   forkTitle(session) ||
   (!session.lastActivity && session.alive ? '(no messages yet)' : '(untitled)');
 
+/** …less an icon taken off it, as its card says it: what `summary()` has, without the rest of it (each folder looked for). */
+export const cardTitle = session => lookOf(session, titleOf(session)).title;
+
 const CLOSING_MS = 3 * 86_400_000; // a question left this long is no longer one you are asked
 
 /** The question a chat that has ended its turn left you with, by its last reply's last words; '' for none, or once you

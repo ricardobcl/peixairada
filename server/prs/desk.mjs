@@ -14,13 +14,13 @@ import { prKey } from './mentions.mjs';
 import { deskRow, DONE_MS, OLD_MS, waits } from './rows.mjs';
 import { shownPr } from './refs.mjs';
 import { prAsked, prStatus, queuePr } from './status.mjs';
-import { homeChat } from './ties.mjs';
+import { homeChats } from './ties.mjs';
 import { setTurnsDirty, unwaiveTurn, waiveTurn } from './turn.mjs';
-import { claudeOn, deskOver } from '../loops/goals/desk.mjs';
+import { claudeOnAll, deskOver } from '../loops/goals/desk.mjs';
 import { yesesOn } from '../loops/outbox.mjs';
 import { offline, OFFLINE_MS, slept } from '../offline.mjs';
 import { ghRepoOf } from '../repos.mjs';
-import { summary } from '../sessions.mjs';
+import { cardTitle } from '../sessions.mjs';
 import { boardConfig, boardCwds, setup } from '../setup.mjs';
 import { autoOf } from '../auto.mjs';
 import { earlyTick } from './early.mjs';
@@ -300,12 +300,14 @@ export function deskRows(now = Date.now()) {
   }
 
   const rows = [];
+  const homes = homeChats();
+  const claudes = claudeOnAll();
 
   for (const [url, light] of all) {
     const info = prStatus.get(url) || null;
     const done = info?.state === 'merged' || info?.state === 'closed';
-    const home = homeChat(url);
-    const claude = claudeOn(url);
+    const home = homes.get(url) || null;
+    const claude = claudes.get(url) || null;
 
     if (light.goneAt && !done && !(info?.facts?.yours && home) && !claude) continue; // no longer yours, or not said yet
     if (done && now - (Date.parse(info.updated) || light.goneAt || 0) > DONE_MS) continue;
@@ -318,7 +320,7 @@ export function deskRows(now = Date.now()) {
         turnKey: turn?.came ?? turn?.key ?? '',
         awayAs: away.get(url) ?? null,
         claude,
-        chat: home && { id: home.id, title: summary(home).title || '' },
+        chat: home && { id: home.id, title: cardTitle(home) || '' },
       }),
       ...yesesOn(url),
     });
@@ -343,8 +345,14 @@ export function deskState() {
   };
 }
 
+/** @type {ReturnType<typeof deskRows>} */
+let settled = [];
+
+/** The rows as they were when something of them last changed: for what looks at them on a clock. */
+export const lastRows = () => settled;
+
 function settle() {
-  const rows = deskRows();
+  const rows = (settled = deskRows());
   const now = JSON.stringify(rows);
 
   if (now !== said) {

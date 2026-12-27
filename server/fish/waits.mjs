@@ -2,7 +2,7 @@
 // PRs place knows (prs/desk.mjs), so it asks GitHub nothing of its own. The pages say each once, the first of them there
 // is somebody at: which were said is kept here, over a restart.
 import { keepValue, keptValue } from '../db.mjs';
-import { deskRows } from '../prs/desk.mjs';
+import { lastRows } from '../prs/desk.mjs';
 import { prStatus } from '../prs/status.mjs';
 import { setup } from '../setup.mjs';
 import { broadcast, overhear } from '../sse.mjs';
@@ -57,7 +57,7 @@ export function tell() {
 /** Looked at again: on a clock, and as the PRs place hears of a change. */
 export function fishTick() {
   if (indexing) return;
-  waiting = setup.fish?.prs ? waitedOn(deskRows(), askedAt, Date.now(), LEAST_MS) : [];
+  waiting = setup.fish?.prs ? waitedOn(lastRows(), askedAt, Date.now(), LEAST_MS) : [];
   tell();
 }
 

@@ -82,21 +82,32 @@ function stateOf(item) {
 
 const RANK = { ready: 0, ask: 1, failed: 2, out: 3, work: 4, line: 5 };
 
-/** Every loop's thing on a PR that is at work or waits on you, the nearest to done first: `[loop, item]`. */
-function worksOn(url) {
-  if (!store.loaded) return [];
-  const out = [];
+/** Every loop's thing on a PR that is at work or waits on you, the nearest to done first: `[loop, item]`, by the PR. */
+function works() {
+  /** @type {Map<string, any[]>} */
+  const byPr = new Map();
+
+  if (!store.loaded) return byPr;
 
   for (const loop of [...deskLoops(), ...boardLoops()]) {
     if (!loop.desk && !reviews(loop) && loop.goal !== 'mine') continue;
 
     for (const item of store.goals[loop.id]?.items || []) {
-      if (keyOf(item) === url && stateOf(item)) out.push([loop, item]);
+      if (!stateOf(item)) continue;
+      const url = keyOf(item);
+
+      byPr.set(url, [...(byPr.get(url) || []), [loop, item]]);
     }
   }
 
-  return out.sort(([, left], [, right]) => RANK[stateOf(left)] - RANK[stateOf(right)]);
+  for (const list of byPr.values()) {
+    list.sort(([, left], [, right]) => RANK[stateOf(left)] - RANK[stateOf(right)]);
+  }
+
+  return byPr;
 }
+
+const worksOn = url => works().get(url) || [];
 
 const kindOf = loop => (loop.goal === 'mine' || loop.goal === 'deskfix' ? 'fix' : 'review');
 
@@ -104,9 +115,13 @@ const kindOf = loop => (loop.goal === 'mine' || loop.goal === 'deskfix' ? 'fix' 
 export function claudeOn(url) {
   const [first] = worksOn(url);
 
-  if (!first) return null;
-  const [loop, item] = first;
+  return first ? claudeSaid(first) : null;
+}
 
+/** …on every PR it has something on: url -> that. */
+export const claudeOnAll = () => new Map([...works()].map(([url, [first]]) => [url, claudeSaid(first)]));
+
+function claudeSaid([loop, item]) {
   return {
     kind: kindOf(loop),
     state: stateOf(item),

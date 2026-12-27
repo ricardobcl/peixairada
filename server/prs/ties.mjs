@@ -265,3 +265,14 @@ export const homeChat = url => {
   for (const session of sessions.values()) if (session.prs.some(pr => pr.url === url && pr.home)) return session;
   return null;
 };
+
+/** Every PR's, in one pass over the chats: url -> chat. */
+export function homeChats() {
+  const homes = new Map();
+
+  for (const session of sessions.values()) {
+    for (const pr of session.prs) if (pr.home && !homes.has(pr.url)) homes.set(pr.url, session);
+  }
+
+  return homes;
+}
