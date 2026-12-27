@@ -4,11 +4,12 @@
 // the window on a full bar at the app's least width too, never red, and said by the button over the lane; reviews are named
 // in its line, out of your working hours none is; its line opens where it stands, one fish at a time, and its short word is
 // back when it ends; while it thinks it has the app icon's dot, cross and star beside it; pressed, it dives, and the box
-// shut, it is back at its post; on coming back its line names the chat that asks, and a press goes there, the box left shut;
-// and under reduced motion the same poses, still, the three of its breath all there.
+// shut, it is back at its post; on coming back its line names the chat that asks, and a press goes there, counted apart, the box
+// left shut; and under reduced motion the same poses, still, the three of its breath all there.
 import { spawn } from 'node:child_process';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
+import { waitFor } from '../../lib/testserver.mjs';
 import { deskBoard } from '../pr-desk.mjs';
 
 const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300' } });
@@ -200,10 +201,22 @@ export default async function (ctx) {
     );
 
     await strip('back');
+
+    await ctx.server.api('api/tracking', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ uses: true }),
+    });
+
     await click('.fline');
     await ctx.waitFor(`window.peix.state().current === '${plain.id}'`, { what: 'the chat that asks' });
     assert.equal(await run(`document.querySelector('#fishBox').hidden`), true, 'its box left shut');
     assert.equal(await run(`!!document.querySelector('.fline')`), false);
+
+    await waitFor(
+      async () => (await ctx.server.api('api/uses')).body.uses.some(use => use.what === 'fish:back' && use.times === 1),
+      { what: 'its press counted, apart from a review’s', timeout: 10_000 },
+    );
 
     // ---- reduced motion: the same poses, still
     await ctx.send('Emulation.setEmulatedMedia', {

@@ -119,6 +119,8 @@ const USE_WORDS = {
   'offer:shell': 'A command of a reply’s used',
   'offer:other': 'Another block of a reply’s used',
   'fish:line': 'A line the fish said',
+  'fish:told': 'What the fish had for you, pressed in its line',
+  'fish:back': 'The chat that asked while you were out, opened from its line',
   'fish:open': 'The fish’s box opened',
   'fish:review': 'A review opened from the fish',
   'fish:ask': 'A question asked of the fish',

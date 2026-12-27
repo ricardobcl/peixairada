@@ -20,6 +20,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   round of a goal loop on a real PR in its sandbox.
 - (2026-12-24) A file's page, cut off: whether it can still look up a host's name is unmeasured; its WebRTC is shut in
   the app and Chrome, not in other browsers. Let on, it can send, blind, to this Mac's ports.
+- (2026-12-27) The fish's parts are on trial by days, 4 to 15 January (`assess.mjs --trial`); the 18th decides.
 - (2026-12-24) The button on a query or a command in a reply is on trial: does it get pressed, or is it noise?
 - (2026-12-24) Tabs kept over a quit: a token inside an address's path isn't known for one, and is saved with it.
 - (2026-12-24) A terminal's links miss text still streaming, words older than the page holds, a wrapped table cell.

@@ -4,11 +4,13 @@
 //   node scripts/assess.mjs                 # the figures by week, what was changed and whether it moved them, what was
 //                                           # used, what you repeat, what waited longest, the last assessment
 //   node scripts/assess.mjs --change foot-yes --on 2026-12-24 --moves goWait --want down --uses yes:foot --what "Yes at a chat's foot"
-//   node scripts/assess.mjs --drop foot-yes # a change no longer followed
+//   node scripts/assess.mjs --trial fish --on 2027-01-04 --until 2027-01-15 --least 4 --uses fish:open --uses fish:ask --what "…"
+//   node scripts/assess.mjs --drop foot-yes # a change, or a trial, no longer followed
 //
 // A change is held to the weeks before its own and the weeks after: moved only when the middle of those after is outside
 // all of those before, and never on fewer than two. Claude Code deletes a transcript a month old, so each week that ended
-// is kept, its figures alone, in <state dir>/assess/. All of it is read on this Mac; the loop's claude is sent what this
+// is kept, its figures alone, in <state dir>/assess/. A trial is by days: each part used on fewer than --least of them is
+// put to you, once it has ended, as one to take out. All of it is read on this Mac; the loop's claude is sent what this
 // prints. The words of a chat in no folder are counted, never printed: those are your own affairs.
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -257,6 +259,7 @@ function keep(name, value) {
 }
 
 const changesKept = () => readJson(join(DIR, 'changes.json'), []);
+const trialsKept = () => readJson(join(DIR, 'trials.json'), []);
 
 /** A change against its figure: the weeks before its own, those after, and what may be said of it. */
 export function judge(change, weeks) {
@@ -319,6 +322,38 @@ function printChanges(weeks, uses) {
 
     console.log(
       `- **${change.id}** (${change.on}) ${change.what} — \`${change.moves}\` should go ${change.want}. Before: ${before.join(', ') || '–'}. After: ${after.join(', ') || '–'}. ${said}.${used.length ? ` Used since: ${used.join(', ')}.` : ''}`,
+    );
+  }
+}
+
+/** What is on trial: on how many of its days each part was used, and, over, which of them were not enough. */
+function printTrials(uses, today) {
+  const trials = trialsKept();
+
+  if (trials.length) console.log('\n## On trial\n');
+
+  for (const { id, on, until, least, what, uses: parts } of trials) {
+    const inIt = uses.filter(use => use.day >= on && use.day <= until);
+
+    const rows = parts.map(part => {
+      const its = inIt.filter(use => use.what === part && use.times > 0);
+
+      return { part, days: new Set(its.map(use => use.day)).size, times: its.reduce((sum, use) => sum + use.times, 0) };
+    });
+
+    const few = rows.filter(row => row.days < least).map(row => row.part);
+
+    const said =
+      today <= until
+        ? `Not over: say nothing of it before ${until} is past.`
+        : !inIt.length
+          ? 'Nothing at all was counted in those days, so it says nothing: ask for new ones.'
+          : `Over. Show these counts first, and ask which to take out: ${few.join(', ') || 'none was used too little'}. They decide.`;
+
+    console.log(
+      `- **${id}** (${on} to ${until}) ${what} A part stays when it was used on ${least} of those days. ${rows
+        .map(row => `${row.part} on ${row.days} (${row.times}×)`)
+        .join(', ')}. ${said}`,
     );
   }
 }
@@ -502,22 +537,44 @@ function printLast(runs, words) {
   }
 }
 
+const isDay = day => /^\d{4}-\d\d-\d\d$/.test(day) && Date.parse(day) > 0;
+
+const wrongName = id => !/^[a-z0-9][a-z0-9-]{0,39}$/.test(id) && 'a change’s name is small letters, digits and dashes';
+
+function refuse(wrong) {
+  console.error(wrong);
+  process.exit(2);
+}
+
+/** Parts tried between two days, or their line put right. */
+function addTrial({ trial: id, on = dayOf(Date.now()), until, least = '4', what, uses = [] }) {
+  const wrong =
+    wrongName(id) ||
+    (!(isDay(on) && isDay(until) && on <= until) && '--on and --until are days, 2027-01-04 and 2027-01-15') ||
+    (!(Number(least) > 0) && '--least is how many days') ||
+    (!uses.length && '--uses names each part, as Settings › Usage counts it') ||
+    (!what && '--what says what is on trial');
+
+  if (wrong) refuse(wrong);
+  const trial = { id, on, until, least: Number(least), what, uses };
+
+  keep('trials.json', [...trialsKept().filter(one => one.id !== id), trial]);
+  console.log(`${id} is on trial from ${on} to ${until}.`);
+}
+
 /** A change followed from now on, or its line put right. */
 function addChange(values) {
   const { change: id, on = dayOf(Date.now()), moves, want, what, uses = [] } = values;
   const figure = FIGURES.find(([name]) => name === moves);
 
   const wrong =
-    (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id) && 'a change’s name is small letters, digits and dashes') ||
+    wrongName(id) ||
     (!figure && `--moves is one of ${FIGURES.map(([name]) => name).join(', ')}`) ||
     (!['down', 'up'].includes(want) && '--want is down or up') ||
-    (!(/^\d{4}-\d\d-\d\d$/.test(on) && Date.parse(on) > 0) && '--on is a day, 2026-12-24') ||
+    (!isDay(on) && '--on is a day, 2026-12-24') ||
     (!what && '--what says what was changed');
 
-  if (wrong) {
-    console.error(wrong);
-    process.exit(2);
-  }
+  if (wrong) refuse(wrong);
 
   keep('changes.json', [...changesKept().filter(change => change.id !== id), { id, on, moves, want, what, uses }]);
   console.log(`${id} is followed: ${moves} should go ${want}, from ${on}.`);
@@ -527,6 +584,9 @@ async function main() {
   const { values } = parseArgs({
     options: {
       change: { type: 'string' },
+      trial: { type: 'string' },
+      until: { type: 'string' },
+      least: { type: 'string' },
       on: { type: 'string' },
       moves: { type: 'string' },
       want: { type: 'string' },
@@ -537,12 +597,20 @@ async function main() {
   });
 
   if (values.change) return addChange(values);
+  if (values.trial) return addTrial(values);
 
   if (values.drop) {
-    keep(
-      'changes.json',
-      changesKept().filter(change => change.id !== values.drop),
-    );
+    for (const [name, kept] of /** @type {const} */ ([
+      ['changes.json', changesKept()],
+      ['trials.json', trialsKept()],
+    ])) {
+      if (kept.some(one => one.id === values.drop)) {
+        keep(
+          name,
+          kept.filter(one => one.id !== values.drop),
+        );
+      }
+    }
 
     return console.log(`${values.drop} is no longer followed.`);
   }
@@ -580,6 +648,7 @@ async function main() {
   console.log(`# The figures, ${dayOf(now)}\n`);
   printWeeks(weeks);
   printChanges(weeks, db?.uses || []);
+  printTrials(db?.uses || [], dayOf(now));
   printUses(db?.uses || [], from);
   printAsks(words);
   printWords(words);

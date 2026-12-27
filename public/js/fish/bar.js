@@ -279,8 +279,10 @@ const fishBack = line => !!state.config?.fish?.back && !fishy.open && fishLine(l
 
 $('#sbSwim').addEventListener('click', event => {
   if (!fishOn() || !(/** @type {Element} */ (event.target).closest('.fhit, .swimmer, .fline, .fishseg'))) return;
-  const go = fishy.line?.go;
+  const { line } = fishy;
+  const go = line?.go;
 
+  if (line) used(go ? 'fish:back' : 'fish:told', { place: 'else' });
   if (!go) return fishToggle();
   fishLineOff();
   outGo(go);

@@ -1,11 +1,12 @@
 // The weekly figures (scripts/assess.mjs): what a week's transcripts, log and saved PRs come to; a week kept past its
-// transcripts; a change held to the weeks either side of it; and nothing quoted of a chat in no folder.
+// transcripts; a change held to the weeks either side of it; a trial held to the days each part was used; and nothing quoted of a chat in no folder.
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { tmpDir } from '../lib/testserver.mjs';
 import { judge } from '../scripts/assess.mjs';
@@ -171,6 +172,48 @@ test('a week is kept past its transcripts, and a change is held to it', () => {
   assert.match(stdout, /\*\*foot-yes\*\* .* Before: 42\. After: –\. too early: 0 whole weeks since\./);
   run('--drop', 'foot-yes');
   assert.match(run().stdout, /None is followed yet/);
+});
+
+test('a trial is held to the days each part was used, and says so only once over', () => {
+  const { dir, chat, run } = mac();
+  const db = new DatabaseSync(join(dir, 'none.db'));
+
+  chat('one', [said(tuesday(10), 'look at the build', { cwd: '/work/widgets' })]);
+  db.exec('CREATE TABLE uses (day TEXT, what TEXT, place TEXT, times INTEGER, failed INTEGER)');
+  const use = db.prepare("INSERT INTO uses VALUES (?, ?, 'else', ?, 0)");
+  const day = back => dayBefore(new Date().toISOString(), back);
+
+  for (const back of [12, 9, 8, 5, 4]) use.run(day(back), 'fish:open', 1); // the first is before it
+  use.run(day(8), 'fish:ask', 9); // many on one day is one day
+  db.close();
+
+  const trial = (...more) =>
+    run(
+      '--trial',
+      'fish',
+      '--on',
+      day(10),
+      '--uses',
+      'fish:open',
+      '--uses',
+      'fish:ask',
+      '--what',
+      'Its parts.',
+      ...more,
+    );
+
+  assert.match(trial().stderr, /--on and --until are days/);
+  assert.equal(trial('--until', day(0)).status, 0);
+  assert.match(run().stdout, /\*\*fish\*\* .* Not over: say nothing of it/);
+  assert.equal(trial('--until', day(3)).status, 0);
+
+  assert.match(
+    run().stdout,
+    /fish:open on 4 \(4×\), fish:ask on 1 \(9×\)\. Over\. .*which to take out: fish:ask\. They decide\./,
+  );
+
+  run('--drop', 'fish');
+  assert.doesNotMatch(run().stdout, /On trial/);
 });
 
 test('moved only when it leaves the weeks before it', () => {
