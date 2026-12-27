@@ -69,9 +69,15 @@
     animation: none;
     opacity: 0.6;
   } /* a picture on its way: dimmed, not breathing */
-  #sbSwim :is(.lnews, .fline) {
+  #sbSwim :is(.lnews, .fline > span) {
     animation: none;
   }
+  #sbSwim .fbreath svg {
+    animation: none;
+  } /* the fish thinking: its dot, cross and star all there, still */
+  #sbSwim .fishseg {
+    transition: none;
+  } /* its word there at once: it is at its post from the start (swimPose reads REDUCED) */
   #sbSwim .ltick {
     animation: none;
   } /* lunch's dishes stand still in the lane (the sign drops in and turns at once: lunchSign reads REDUCED) */
@@ -193,10 +199,10 @@
     transition: none;
   } /* the goat lowers its horns at once (a goal's hop: goatHop reads REDUCED) */
   #sbSwim .ft,
-  #sbSwim.rest .swimmer,
+  #sbSwim .swimmer,
   #sbSwim .food {
     animation: none;
-  } /* the fish still, in the lane's left — and nothing to eat (no swim, no blurp) */
+  } /* the fish still, mid-lane or at its post — and nothing to eat (no swim, no blurp) */
   .shim > .sw {
     display: none;
   } /* no light runs across clauding */

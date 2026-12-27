@@ -5,7 +5,7 @@
 // the list to the card an answer is about. In its box it keeps to the left FISH_KEEPS px, facing the words, and settles:
 // each rest is longer than the last. Once you have been still for FISH_STILL_MS it lies down on its water's bed, shuts its
 // eyes, and is drawn no more. It is drawn only while it is up, half the frames when it only hovers, and its WebGL context
-// goes back KEEP_FISH_MS after its box shut. Where there is no WebGL 2 the pixels stay in the bar; under reduced motion
+// goes back KEEP_FISH_MS after its box shut. Where there is no WebGL 2 the pixel fish does the same; under reduced motion
 // it stands still in its water.
 const FISH_LEN = 68; // its body, px, and the canvas round it…
 const LINE_LEN = 44; // …beside its line, whole over the bar…
@@ -136,7 +136,7 @@ function fishPut(mode, left, top, wake) {
   Object.assign(fish, { asleep: 0, asleepTo: 0, finUp: wake ? 1 : 0.2 }); // its pixels hold their fins in: they go up as it wakes
   fish.hist = fish.hist.map(() => [0.1, 0, 0]);
   Object.assign(live, { mode, wake, deep: 0, bits: [], leg: null, look: null, sayFor: 0, stirred: performance.now() });
-  if (mode === 'talk') $('#sbSwim').classList.add('fup'); // the bar's pixels are away till it stops
+  if (mode === 'talk') fishDives(); // the bar's pixels are away till it stops
   fishSize();
 }
 
@@ -184,7 +184,7 @@ function fishStops() {
   live.was = { mode: live.mode, at: performance.now() };
   live.mode = '';
   fishRests();
-  $('#sbSwim').classList.remove('fup');
+  fishJumps();
   $('#sbSwim .live')?.classList.remove('live');
   if (live.canvas) live.canvas.style.display = live.fx.style.display = 'none';
   clearTimeout(live.free);
@@ -243,7 +243,7 @@ async function fishPlunges() {
   fishGoes();
   fish.go(fish.x + 24, strip.top + strip.height + 70, { hurry: 2, face: 1 });
   Object.assign(fish, { vx: 70, vy: 150, gather: 0 }); // at once: you pressed
-  await new Promise(done => setTimeout(done, 190));
+  await new Promise(done => setTimeout(done, 130));
 }
 
 /** Its box is up: it comes up in the water at its top, nose first, and turns to the words. */
@@ -260,8 +260,9 @@ async function fishUp() {
   live.next = { roam: fishRest(), star: 0 };
   const [left, middle] = fishSpot();
 
-  fishPut('talk', left - 22, live.strip.top + live.strip.height + 30, 1);
-  live.fish.go(left, middle, { hurry: 0.55, face: 1 });
+  // from deep enough that its nose comes first, and the bar's pixels are under by then: one fish at a time
+  fishPut('talk', left - 22, live.strip.top + live.strip.height + 74, 1);
+  live.fish.go(left, middle, { hurry: beside ? 1 : 0.55, face: 1 }); // …it is late already, coming from its line
   live.fish.gather = 0; // nobody sees it draw itself together down there
   fishFeels(fishWaits().length ? 'curious' : 'calm', 1.8);
   fishGoes();

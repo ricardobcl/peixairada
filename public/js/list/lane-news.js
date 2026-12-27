@@ -178,24 +178,29 @@ function fishingBar() {
  *  word, and one narrower than lunch's widest dish would show the dishes as fragments over the fish; either is put out
  *  of sight (`unfit`; visibility, so it is still measured), the dishes' scroll paused. Wide enough, the dishes run as
  *  ever, their ends clipped as they scroll. The quiet chip on the bar's left says the fishing; lunch's sign and dishes
- *  come back once there is room. On a sign's or the dishes' arrival, a new word of lunch's, and every new width of the
- *  lane. */
+ *  come back once there is room. The fish at its post and its word have the lane's left end: a sign there is out of sight
+ *  too, and the dishes run past them. On a sign's or the dishes' arrival, a new word of lunch's or the fish's, and every new
+ *  width of the lane. */
 function laneSignsFit() {
   const lane = $('#sbSwim');
 
   if (!lane) return;
+  const word = /** @type {HTMLElement} */ (lane.querySelector('.fishseg'));
+  const taken = word ? word.offsetLeft + word.offsetWidth : lane.dataset.is === 'post' ? 92 : 0; // …its breath at least
   const room = lane.clientWidth;
 
   const unfit = (/** @type {HTMLElement} */ el) =>
     el.classList.contains('ltick')
-      ? room < Math.max(0, ...[...el.children].map(item => /** @type {HTMLElement} */ (item).offsetWidth)) // a place's dish whole
-      : el.offsetLeft + el.offsetWidth > room;
+      ? room - taken < Math.max(0, ...[...el.children].map(item => /** @type {HTMLElement} */ (item).offsetWidth)) // a place's dish whole
+      : el.offsetLeft < taken || el.offsetLeft + el.offsetWidth > room;
 
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (lane.querySelectorAll('.fsign, .lsign, .ltick'))) {
     const out = unfit(el);
 
     if (el.classList.contains('unfit') !== out) el.classList.toggle('unfit', out);
   }
+
+  word?.classList.toggle('over', !!lane.querySelector('.ltick'));
 }
 
 new ResizeObserver(laneSignsFit).observe($('#sbSwim'));

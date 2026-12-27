@@ -902,9 +902,9 @@ main:is(.space, .skills) ~ #sbar #sbPeople {
 #sbar[data-fit~='kept'] .xseg.kept {
   display: none;
 } /* a plugin's segments go first (2026-12-19), but for those it keeps — a warning's too —, which go last (2026-12-20) */
-#sbar[data-fit~='lane'] #sbSwim {
+#sbar[data-fit~='lane'] #sbSwim:not([data-is='post']) {
   min-width: 0;
-}
+} /* with something for you, the fish keeps room for itself and its word */
 #sbar[data-fit] #sbRight .m.q > b {
   display: none;
 } /* given way at all, a quiet meter's figure stays in its tooltip: under the pointer it would push the clock off */

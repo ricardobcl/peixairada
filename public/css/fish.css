@@ -41,6 +41,9 @@
 #sbSwim.rest .swimmer {
   animation: fbob 1.6s ease-in-out infinite alternate;
 }
+#sbSwim[data-is='post'] .ft {
+  animation-duration: 1.2s; /* at its post (swimPose) */
+}
 #sbSwim .bub {
   position: absolute;
   width: 4px;

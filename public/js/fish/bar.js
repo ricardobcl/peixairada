@@ -1,15 +1,18 @@
-// ---- the status bar's fish as an agent: its line and its count (2026-12-24; Settings › General › The fish, off at first) ---
-// The server says who has waited on you (server/fish/waits.mjs), and the fish says each once: one line in its own lane,
-// LINE_MS of it, several as one, and never over what you do (fishMay). The count beside it stays till your reviews are
-// posted. After ten minutes away its line names the chat that asks you (lane-news.js), and a press on it goes there; one on
-// the fish, another line of its or its count opens its box (box.js).
+// ---- the status bar's fish as an agent: its line and its word (2026-12-24; Settings › General › The fish, off at first) ----
+// The server says who has waited on you (server/fish/waits.mjs), and the fish says each once, by name and in your working
+// hours: one line in its own lane, LINE_MS of it, several as one, and never over what you do (fishMay). What it has for you
+// it says itself (2026-12-27, `fishHas`; a chip on the bar's left before, away from the fish): it comes to its post
+// (status-bar.js's swimPose) and stays there, its word beside it — *2 reviews* till they are posted, *it answered you* till
+// that is read —, and while it thinks it breathes the app icon's dot, cross and star. Its line opens at the same place.
+// After ten minutes away its line names the chat that asks you (lane-news.js), and a press on it goes there; one on the
+// fish or another line of its opens its box (box.js).
 const LINE_MS = 10_000;
 const LINE_IDLE_MS = 3000; // since a key or a press: it never speaks as you type
 
 const fishy = {
   open: false,
   wait: 0, // the timer of a line that could not be said yet
-  line: /** @type {any} */ (null), // …of the one up: { el, timer, go: the chat a press opens }
+  line: /** @type {any} */ (null), // …of the one up: { el, timer, go: the chat a press opens, ends }
   unread: false, // it answered with its box shut
   from: /** @type {any} */ (null), // what had the keys before the box
   shown: '', // the answer whose thing was shown on the list
@@ -55,11 +58,15 @@ function fishDraw() {
   let hit = lane.querySelector('.fhit');
 
   if (fishOn() && !hit && lane.firstChild) {
-    hit = html2el('<button type="button" class="fhit"></button>');
+    hit = html2el('<button type="button" class="fhit" aria-haspopup="dialog"></button>');
+    hit.addEventListener('pointerenter', pat); // the fish answers the pointer, wherever on its lane
     lane.append(hit);
   } else if (!fishOn()) hit?.remove();
 
-  hit?.setAttribute('aria-label', fishy.open ? 'Put the fish’s box away' : 'Ask the fish');
+  const words = fishHas()?.says;
+
+  hit?.setAttribute('aria-label', fishy.open ? 'Put the fish’s box away' : `Ask the fish${words ? `: ${words}` : ''}`);
+
   hit?.setAttribute('aria-expanded', String(fishy.open));
   renderBar();
   if (fishy.open) fishBoxDraw();
@@ -73,24 +80,74 @@ function fishHitSays(said) {
   if (hit && (hit.dataset.tip ?? hit.title) !== words) hit.title = words;
 }
 
-/** Its count, on the bar's left: never red, which is a chat's question. */
-function fishSeg() {
+/** What it has for you, at its post: its word, whether it thinks, and the same said; null for nothing. */
+function fishHas() {
+  if (!fishOn()) return null;
   const count = fishWaits().length;
+  const thinks = fishAsking();
 
-  if (!fishOn() || !(count || fishy.unread)) return [];
+  if (!count && !fishy.unread && !thinks && !fishy.line) return null;
 
   const words = [
-    count ? `${count}<span class="wd">&nbsp;review${count > 1 ? 's' : ''}</span>` : '',
+    count ? `<b>${count}</b><span class="wd"> review${count > 1 ? 's' : ''}</span>` : '',
     fishy.unread ? '<span>it answered you</span>' : '',
   ].filter(Boolean);
 
-  const tip = count
-    ? `${several(count, 'review')} asked of you, waiting two working hours or more. A press says whose`
-    : 'The fish answered you. A press opens its box';
+  const says = [
+    count ? `${several(count, 'review')} asked of you` : '',
+    fishy.unread ? 'it answered you' : '',
+    thinks ? 'it is thinking' : '',
+  ].filter(Boolean);
 
-  return [
-    `<button type="button" class="seg fishseg${fishy.open ? ' on' : ''}" data-fish aria-haspopup="dialog" aria-expanded="${fishy.open}" title="${esc(tip)}">${words.join('<i>·</i>')}</button>`,
-  ];
+  const tip = thinks
+    ? 'The fish is thinking about your question'
+    : fishy.unread
+      ? 'The fish answered you. A press opens its box'
+      : count
+        ? `${several(count, 'review')} asked of you, waiting two working hours or more. A press says whose`
+        : '';
+
+  return { words: words.join('<i>·</i>'), thinks, tip, says: says.join(', ') };
+}
+
+// The app icon's breath in the fish's own pixels: a dot, a cross, a star of eight rays
+const FISH_BREATH = [
+  ['.##.', '####', '####', '.##.'],
+  ['..#..', '..#..', '#####', '..#..', '..#..'],
+  ['...#...', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '...#...'],
+]
+  .map(
+    rows =>
+      `<svg viewBox="0 0 ${rows.length} ${rows.length}" width="${rows.length}" height="${rows.length}" shape-rendering="crispEdges"><path d="${fishRuns(0, rows.length, '#', rows)}"/></svg>`,
+  )
+  .join('');
+
+/** Drawn beside it (swimAt): its word, and its breath while it thinks. Both are said by the button over the lane. */
+function fishBeside(lane, has) {
+  let word = lane.querySelector('.fishseg');
+  const was = word?._drawn;
+  let breath = lane.querySelector('.fbreath');
+
+  if (has?.words) {
+    if (!word) {
+      word = html2el('<span class="fishseg" aria-hidden="true"></span>');
+      lane.append(word);
+    }
+
+    setHtml(word, has.words);
+  } else {
+    word?.remove();
+    word = null;
+  }
+
+  if (has?.thinks && !breath) {
+    breath = html2el(`<span class="fbreath" aria-hidden="true">${FISH_BREATH}</span>`);
+    lane.append(breath);
+  } else if (!has?.thinks) breath?.remove();
+
+  lane.classList.toggle('thinks', !!has?.thinks);
+  lane.classList.toggle('says', !!has?.words);
+  if (word?._drawn !== was) laneSignsFit(); // fishing's and lunch's, beside it
 }
 
 /** What waits, unsaid so far, said once: in its box when that is open, else on the lane as soon as it may, in your working
@@ -141,8 +198,8 @@ function fishTold(waits) {
   });
 }
 
-/** A line on the lane beside the fish. `go`: the chat a press on it opens; else its box. False when the lane has no room for
- *  it whole. */
+/** A line on the lane, beside the fish at its post: it goes there first, and wakes there. `go`: the chat a press on it opens;
+ *  else its box. False when the lane has no room for it whole. */
 function fishLine(html, { id: go = null, tip = 'Open the fish’s box' } = {}) {
   const lane = $('#sbSwim');
 
@@ -155,39 +212,56 @@ function fishLine(html, { id: go = null, tip = 'Open the fish’s box' } = {}) {
   el.title = tip;
   lane.append(el);
 
-  if (el.scrollWidth > lane.clientWidth) {
+  const words = /** @type {HTMLElement} */ (el.lastElementChild);
+
+  if (words.offsetLeft + words.scrollWidth + 12 > lane.clientWidth) {
     el.remove();
     return false;
   }
 
-  fishy.line = { el, go, timer: setTimeout(fishLineEnd, LINE_MS) };
-  el.addEventListener('pointerenter', () => clearTimeout(fishy.line?.timer));
-  el.addEventListener('focus', () => clearTimeout(fishy.line?.timer));
+  const line = { el, go, ends: false, timer: setTimeout(fishLineEnd, LINE_MS) };
+
+  fishy.line = line;
+
+  for (const type of ['pointerenter', 'focus']) el.addEventListener(type, () => line.ends || clearTimeout(line.timer));
 
   for (const type of ['pointerleave', 'blur']) {
     el.addEventListener(type, () => {
-      if (fishy.line?.el === el) fishy.line.timer = setTimeout(fishLineEnd, 2500);
+      if (fishy.line !== line || line.ends) return;
+      clearTimeout(line.timer);
+      line.timer = setTimeout(fishLineEnd, 2500);
     });
   }
 
   $('#fishSay').textContent = el.textContent;
-  fishRise(el);
+  renderBar(); // to its post
+
+  swimThere(() => {
+    if (fishy.line === line) fishRise(el);
+  });
+
   used('fish:line', { place: 'else' });
   noteMotion(null, 'fish:line', el.textContent);
   return true;
 }
 
-/** Its time is up: the fish goes under with it. */
+/** Its time is up: its words go, and the line with them once the living fish is its pixels again: one fish at a time. */
 function fishLineEnd() {
-  const el = fishy.line?.el;
+  const { line } = fishy;
 
-  if (!el) return;
+  if (!line || line.ends) return;
   if (REDUCED.matches) return fishLineOff();
+  line.ends = true;
   fishSink();
 
-  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: EASE_OUT, fill: 'forwards' }).onfinish = () => {
-    if (fishy.line?.el === el) fishLineOff();
-  };
+  line.el
+    .querySelector('span')
+    .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: EASE_OUT, fill: 'forwards' });
+
+  line.timer = setTimeout(function off() {
+    if (live.mode) line.timer = setTimeout(off, 40);
+    else fishLineOff();
+  }, 220);
 }
 
 function fishLineOff() {
@@ -197,13 +271,14 @@ function fishLineOff() {
   fishy.line.el.remove();
   fishy.line = null;
   if (live.mode === 'line') fishStops();
+  renderBar(); // its short word again, or off for a swim
 }
 
 /** Back after ten minutes away: the lane's line said by the fish. False: the lane says it. */
 const fishBack = line => !!state.config?.fish?.back && !fishy.open && fishLine(line.html, line);
 
 $('#sbSwim').addEventListener('click', event => {
-  if (!fishOn() || !(/** @type {Element} */ (event.target).closest('.fhit, .swimmer, .fline'))) return;
+  if (!fishOn() || !(/** @type {Element} */ (event.target).closest('.fhit, .swimmer, .fline, .fishseg'))) return;
   const go = fishy.line?.go;
 
   if (!go) return fishToggle();

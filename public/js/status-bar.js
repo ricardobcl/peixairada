@@ -1,6 +1,6 @@
 // ---- the status bar: the machine at the window's foot (2026-10-09) ------------------------------------------------
 // The studies' F (Orca's): on the left what waits on you — the questions, the quiet mark, the board's chat room —, the
-// faces on the chats' PRs (people.js), the fish's lane, and on the right the machine — a clone under way, an update to
+// faces on the chats' PRs (people.js), the fish's lane, with what it has for you beside it, and on the right the machine — a clone under way, an update to
 // take, loops held back, then what the settings add: CPU, memory, Claude's memory, asked of the server every 3 s while
 // shown —, the plan usage as small meters (a click: its rows in a panel over the board), the Mac kept awake and the
 // clock. Always shown. Drawn when its markup changes (setHtml), from renderBoard, the usage, the awake state, the
@@ -46,9 +46,10 @@ const FISH = [
 
 // …and swimming in the status bar at the pace of the agents at work (2026-10-11, RunCat's cat): `#sbSwim`, a lane of
 // its own outside the bar's redrawn slots, the fish an SVG of those pixels — its tail one of its own, wagging. The
-// swim is one animation whose pace follows the count (swimPaceTo keeps its place). It never stops (2026-10-11,
-// later; paused while nothing was at work before): nothing at work, it potters at half the pace; and it swims back
-// and forth, turning at either end (it went off the left and came back on the right before).
+// swim is one animation whose pace follows the count (swimPaceTo keeps its place), back and forth, turning at either end
+// (it went off the left and came back on the right before). It never stops: nothing at work, it potters at half the pace.
+// But with something for you (bar.js's fishHas, 2026-12-27) it comes to its post at the lane's left end and stays there, only
+// its tail moving, its word beside it (swimPose).
 // Its lips are a path of their own (m, 2026-10-11, late night): hidden, its mouth is open. The whole fish is a box
 // (.fw) a pat can turn, the swimmer's own transform being the swim's.
 // Boxes, not SVG groups (2026-10-13): the swimmer a span, its body (.fb) and its tail (.ft) an svg each — WebKit never
@@ -73,7 +74,24 @@ const SWIM_FISH =
   `<svg class="ft" viewBox="21 0 5 11" width="5" height="11" shape-rendering="crispEdges">${FISH_TAIL}</svg></span></span>`;
 
 const REST_FISH = `<svg class="restfish" viewBox="0 0 26 11" width="52" height="22" shape-rendering="crispEdges" aria-hidden="true">${FISH_BODY}${FISH_TAIL}</svg>`; // the empty list's, still
-const swim = { n: -1, anim: null, w: 0, h: 0, food: [], eaten: 0, dart: false, raf: 0, patAt: -Infinity, out: false };
+
+const swim = {
+  n: -1,
+  anim: null,
+  w: 0,
+  h: 0,
+  food: [],
+  eaten: 0,
+  dart: false,
+  raf: 0,
+  patAt: -Infinity,
+  out: false, // at lunch
+  under: false, // dived: the living one is up in its box (fishDives)
+  is: '', // swim, or at its `post`…
+  want: '', // …or what it will be once it is back
+  at: { x: 0, dir: -1 }, // where it is while it does not swim, and which way it faces
+  dash: /** @type {Animation | null} */ (null), // on its way to its post
+};
 
 // The lane is the bar's free room (2026-10-11, later), so its width moves: the swim's path is the lane's width and its
 // length keeps the fish's speed in pixels (92 px in 6 s, as in the 64 px lane it had), and a new width keeps where the
@@ -111,15 +129,112 @@ new ResizeObserver(() => {
   const anim = swim.anim;
   const width = lane.clientWidth;
 
-  if (!anim || !width || width === swim.w) return;
-  anim.effect.setKeyframes(swimFrames(width));
-  swimPaceTo(width);
+  if (!width || width === swim.w || !swim.is) return;
+
+  if (anim) {
+    anim.effect.setKeyframes(swimFrames(width));
+    swimPaceTo(width);
+  } else if (swim.is === 'swim') {
+    swim.at.x = swimEnd(width) / 2; // still, but in the lane
+    swimStand(lane);
+  }
+
   swim.w = width;
 }).observe($('#sbSwim'));
 
-/** The fish at the pace of `working` (chats and their agents at work), or at rest while you are gone fishing (`until`:
- *  when that ends) — the lane's name saying which, in words, as its tooltip does: the fish itself is hidden from a
- *  reader. */
+// ---- swimming, or at its post ----
+const FISH_POST = 28; // its left edge at its post, px: where its line has it too (.fline), and the living one room to grow
+
+/** Where it stands while it does not swim. */
+const swimStand = lane => {
+  const { x, dir } = swim.at;
+
+  lane.querySelector('.swimmer').style.transform = `translate(${x}px, 0) scaleX(${-dir})`;
+};
+
+/** The swim on again, from `at` and the way it faces. */
+function swimOn(lane, at) {
+  const width = lane.clientWidth || 64;
+  const way = swimEnd(width) - SWIM_PAD;
+  const along = way ? Math.min(1, Math.max(0, (at.x - SWIM_PAD) / way)) : 0;
+  const duration = swimMs(width) / swimPace();
+  const fish = lane.querySelector('.swimmer');
+
+  fish.style.transform = '';
+  swim.w = width;
+  swim.anim = fish.animate(swimFrames(width), { duration, iterations: Infinity, id: 'swim' });
+  swim.anim.currentTime = duration * (at.dir < 0 ? (1 - along) / 2 : (1 + along) / 2);
+}
+
+/** What it does from now on: `swim`, or stand at its `post`, from where it is. `soon`: there at once, not seen on its way.
+ *  Out at lunch or under, it does so once it is back. Under reduced motion it stands still, mid-lane or at its post. */
+function swimPose(is, soon = false) {
+  swim.want = is;
+  if (is === swim.is && !soon) return;
+  if ((swim.out || swim.under) && swim.is) return;
+
+  const lane = $('#sbSwim');
+  const fish = lane.querySelector('.swimmer');
+  const first = !swim.is;
+  const from = first ? { x: swimEnd(lane.clientWidth || 64) / 2, dir: -1 } : fishAt(); // the lane's middle, heading left
+  const still = soon || first || REDUCED.matches || document.hidden;
+
+  swim.is = lane.dataset.is = is;
+  swim.dash?.cancel();
+  swim.anim?.cancel();
+  swim.anim = null;
+  swimFed(lane);
+  noteMotion(null, `fish:${is}`);
+
+  if (is === 'swim' && !REDUCED.matches) swimOn(lane, from);
+  else {
+    swim.at = is === 'post' ? { x: FISH_POST, dir: 1 } : { x: swimEnd(lane.clientWidth || 64) / 2, dir: -1 };
+    swimStand(lane);
+  }
+
+  if (!still && is === 'post') swimDash(lane, fish, from);
+}
+
+/** Back in its lane, there at once: what it is to do now, and a swim again if motion was let on meanwhile. */
+const swimAgain = () => {
+  if (swim.want !== swim.is || (swim.is === 'swim' && !swim.anim && !REDUCED.matches)) swimPose(swim.want, true);
+};
+
+/** To its post from where it was, head first, the farther the faster: half a second at most. There it turns to its word. */
+function swimDash(lane, fish, from) {
+  const far = Math.abs(from.x - FISH_POST);
+
+  if (far < 3) return;
+  const face = from.x > FISH_POST ? 1 : -1;
+
+  lane.classList.add('dashes');
+
+  const dash = (swim.dash = fish.animate(
+    [
+      { transform: `translate(${from.x}px, 0) scaleX(${face})` },
+      { transform: `translate(${FISH_POST}px, 0) scaleX(${face})` },
+    ],
+    { duration: Math.min(520, Math.max(180, far * 1.1)), easing: 'cubic-bezier(.3, 0, .2, 1)', id: 'dash' },
+  ));
+
+  dash.onfinish = dash.oncancel = () => {
+    if (swim.dash !== dash) return;
+    swim.dash = null;
+    lane.classList.remove('dashes');
+  };
+}
+
+/** `then` once it is at its post: now, or as it gets there. */
+const swimThere = then => (swim.dash ? swim.dash.finished.then(then, then) : then());
+
+// macOS's switch flipped while it swims (REDUCED is of a later part)
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
+  if (swim.is) swimPose(swim.is, true);
+});
+
+/** The fish at the pace of `working` (chats and their agents at work), or at half of it while you are gone fishing
+ *  (`until`: when that ends); at its post with something for you — the lane's name saying which, in words, as its tooltip
+ *  does: the fish itself is hidden from a reader. */
 function swimAt(working, until = 0) {
   const lane = $('#sbSwim');
 
@@ -130,37 +245,38 @@ function swimAt(working, until = 0) {
     lane.firstChild.addEventListener('pointerenter', pat);
   }
 
+  const has = fishHas();
   const count = until ? 0 : working;
   const atWork = working ? `${working} at work` : 'Nothing at work';
 
-  const said = until
-    ? `${atWork} — gone fishing till ${hhmm(until)}, so the fish potters at half pace`
-    : working
-      ? `${atWork} — the fish swims at their pace`
-      : `${atWork} — the fish potters at half pace`;
+  const is = has ? 'post' : 'swim';
+
+  const does = has
+    ? has.thinks && !has.words
+      ? 'the fish is thinking'
+      : 'the fish has something for you'
+    : count
+      ? 'the fish swims at their pace'
+      : 'the fish potters at half pace';
+
+  const said = `${atWork} — ${until ? `gone fishing till ${hhmm(until)}, ` : ''}${until && is === 'swim' ? 'so ' : ''}${does}`;
 
   if ((lane.dataset.tip ?? lane.title) !== said) lane.title = said; // under the pointer the title is the tip's (tip.js)
   if (lane.getAttribute('aria-label') !== said) lane.setAttribute('aria-label', said);
-  fishHitSays(said);
+  fishHitSays(has?.tip || said);
+  fishBeside(lane, has);
 
-  if (count === swim.n) return;
-  swim.n = count;
+  const paced = count !== swim.n;
 
-  const fish = lane.firstChild;
-  const width = lane.clientWidth || 64;
+  if (paced) {
+    swim.n = count;
+    lane.classList.toggle('rest', !count);
+    lane.style.setProperty('--wag', count ? `${Math.max(0.14, 0.5 / Math.sqrt(count))}s` : '1.6s');
+    noteMotion(null, 'swim', count);
+  }
 
-  lane.classList.toggle('rest', !count);
-  lane.style.setProperty('--wag', count ? `${Math.max(0.14, 0.5 / Math.sqrt(count))}s` : '1.6s');
-  if (REDUCED.matches) return;
-
-  if (!swim.anim) {
-    swim.anim = fish.animate(swimFrames(width), { duration: swimMs(width), iterations: Infinity, id: 'swim' });
-    swim.anim.currentTime = swimMs(width) / 4;
-    swim.w = width;
-  } // from the lane's middle, heading left
-
-  swimPaceTo();
-  noteMotion(null, 'swim', count);
+  swimPose(is);
+  if (paced && swim.anim) swimPaceTo();
 }
 
 // The seabed (2026-11-01, round XIX's W2; a switch, off by default): the lane's floor is your day, from the first turn to
@@ -339,6 +455,7 @@ const FOOD_MS = 12_000;
 const SPIT_MS = 420;
 
 const fishAt = () => {
+  if (!swim.anim) return swim.at;
   const length = swimLen();
   const progress = (swim.anim.currentTime % length) / length;
   const end = swimEnd(swim.w);
@@ -354,7 +471,7 @@ const swimPace = () => swimRate(Math.max(0, swim.n)) * (swim.dart ? DART : 1);
 function blurp(count = 1 + Number(Math.random() < 0.35) + Number(Math.random() < 0.12)) {
   const lane = $('#sbSwim');
 
-  if (!swim.anim || swim.food.length || !lane || swim.out) return false;
+  if (!swim.anim || swim.food.length || !lane || swimHid(lane)) return false;
 
   const fish = fishAt();
   const mouth = mouthOf(fish);
@@ -459,6 +576,16 @@ function gulp(bubble, mouth, lane) {
   if (swim.eaten % 3 === 0) setTimeout(burp, 600);
 }
 
+/** Whether it is not to be seen in its lane: at lunch, or alive in its box. */
+const swimHid = lane => swim.out || swim.under || lane.classList.contains('fup');
+
+/** What it had to eat is let go of, as it does something else. */
+function swimFed(lane) {
+  for (const bubble of [...swim.food]) lose(bubble);
+  swim.dart = false;
+  lane.classList.remove('open');
+}
+
 function lose(bubble) {
   swim.food.splice(swim.food.indexOf(bubble), 1);
 
@@ -475,7 +602,7 @@ function burp() {
   // a bubble rising from its mouth, whichever way it faces
   const lane = $('#sbSwim');
 
-  if (!swim.anim || document.hidden || swim.out) return;
+  if (!swim.anim || document.hidden || swimHid(lane)) return;
 
   const fish = fishAt();
   const bubble = document.createElement('i');
@@ -507,15 +634,15 @@ function swimOff(seen = true) {
   swim.out = true;
   noteMotion(null, 'lunch:off');
 
-  if (!swim.anim || !seen || REDUCED.matches) {
+  if (!seen || REDUCED.matches) {
     lane.classList.add('out');
     return;
   }
 
   const fish = fishAt();
-  const distance = fish.dir < 0 ? fish.x + 34 : swim.w - fish.x + 8;
+  const distance = fish.dir < 0 ? fish.x + 34 : lane.clientWidth - fish.x + 8;
 
-  swim.anim.pause();
+  swim.anim?.pause();
 
   lane.querySelector('.fw').animate([{ transform: 'none' }, { transform: `translateX(${-distance}px)` }], {
     duration: Math.max(500, distance * 9),
@@ -532,11 +659,12 @@ function swimBack(fed) {
   swim.out = false;
   lane.classList.remove('out');
   noteMotion(null, fed ? 'lunch:fed' : 'lunch:in');
-  if (!swim.anim || REDUCED.matches) return;
-  swim.anim.play();
+  swimAgain();
+  if (REDUCED.matches) return;
+  swim.anim?.play();
 
   const fish = fishAt();
-  const distance = fish.dir < 0 ? swim.w - fish.x + 8 : fish.x + 34;
+  const distance = fish.dir < 0 ? lane.clientWidth - fish.x + 8 : fish.x + 34;
   const ms = Math.max(600, distance * 10);
 
   lane
@@ -555,11 +683,70 @@ function swimBack(fed) {
   setTimeout(burp, ms + 300);
 }
 
+// Its box (2026-12-27): one fish, so it goes there under the bar. Pressed, it tips over and dives where it is as the living
+// one comes up in its water (body.js calls both); the box shut, it jumps out where it dived, or at its post. Under reduced
+// motion it is simply gone, and there again.
+function fishDives() {
+  const lane = $('#sbSwim');
+
+  if (!lane?.firstChild || swim.under || swim.out) return;
+  swim.under = true;
+  swim.dash?.finish();
+  swim.anim?.pause();
+  swimFed(lane);
+  noteMotion(null, 'fish:dive');
+
+  // …or it went from beside its line, where it was the living one already
+  if (REDUCED.matches || document.hidden || lane.classList.contains('fup')) {
+    lane.classList.add('fup');
+    return;
+  }
+
+  const dive = lane.querySelector('.fw').animate(
+    [
+      { transform: 'none' },
+      { transform: 'translateY(-3px) rotate(10deg)', offset: 0.3 },
+      { transform: 'translate(-9px, 32px) rotate(-58deg)' }, // its head is to the left in here, whichever way it faces
+    ],
+    { duration: 190, easing: 'ease-in', fill: 'forwards', id: 'dive' },
+  );
+
+  dive.onfinish = () => {
+    if (swim.under) lane.classList.add('fup');
+    dive.cancel();
+  };
+}
+
+/** The living one is gone: this one is back. */
+function fishJumps() {
+  const lane = $('#sbSwim');
+
+  lane.classList.remove('fup');
+  if (!swim.under) return;
+  swim.under = false;
+  noteMotion(null, 'fish:jump');
+  for (const anim of lane.querySelector('.fw').getAnimations()) if (anim.id === 'dive') anim.cancel();
+  swimAgain();
+  if (REDUCED.matches) return;
+  swim.anim?.play();
+
+  lane
+    .querySelector('.fw')
+    .animate(
+      [
+        { transform: 'translate(7px, 30px) rotate(50deg)' },
+        { transform: 'translateY(-4px)', offset: 0.6 },
+        { transform: 'none' },
+      ],
+      { duration: 260, easing: 'ease-out', id: 'jump' },
+    );
+}
+
 function pat() {
   const now = performance.now();
   const lane = $('#sbSwim');
 
-  if (!swim.anim || swim.out || now - swim.patAt < 1200) return;
+  if (REDUCED.matches || swimHid(lane) || now - swim.patAt < 1200) return;
   swim.patAt = now;
 
   lane
@@ -759,7 +946,6 @@ function renderBar() {
           `<button class="seg ask${bar.panel === 'ask' ? ' on' : ''}" data-panel="ask" aria-haspopup="dialog" aria-controls="sbPanel" aria-expanded="${bar.panel === 'ask'}" title="Chats waiting on your answer${askWait ? `, the longest ${askWait}` : ''} — a click lists them, longest wait first"><em>${rn('asking', ask)} asking${askWait ? ` · ${askWait}` : ''}</em></button>`,
         ]
       : []),
-    ...fishSeg(), // who has waited on you (2026-12-24)
     ...quietSeg(),
     chatSeg(), // the chat (2026-10-17)
   ];
@@ -910,15 +1096,25 @@ function fitBar(force = false) {
   const people = $('#sbPeople');
   const right = $('#sbRight');
 
-  const key = [left._drawn, people._drawn, people.className, people.hidden, right._drawn, $('#main').className].join(
-    '|',
-  );
+  const lane = $('#sbSwim');
+  const word = /** @type {any} */ (lane.querySelector('.fishseg'));
+
+  const key = [
+    left._drawn,
+    people._drawn,
+    people.className,
+    people.hidden,
+    right._drawn,
+    $('#main').className,
+    lane.dataset.is === 'post',
+    lane.classList.contains('thinks'),
+    word?._drawn,
+  ].join('|');
 
   if (!force && key === fitBar.key) return;
   fitBar.key = key;
   if (sbar.dataset.fit) delete sbar.dataset.fit;
 
-  const lane = $('#sbSwim');
   const shown = el => el.getClientRects().length > 0;
   const width = el => (shown(el) ? el.getBoundingClientRect().width : 0);
   const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]) || 0;
@@ -934,14 +1130,14 @@ function fitBar(force = false) {
   // …its padding and edge round it
   const mark = faces && fold + px(people, 'paddingLeft') + px(people, 'paddingRight') + px(people, 'borderRightWidth');
 
-  const laneLeast = px(lane, 'minWidth');
+  const laneLeast = word ? word.offsetLeft + word.offsetWidth : px(lane, 'minWidth');
   const over = width(left) + faces + laneLeast + width(right) - (sbar.clientWidth - px(sbar, 'paddingLeft') * 2);
 
   const saves = {
     plugins: room('#sbRight .xseg:not(.kept)', gap),
     kept: room('#sbRight .xseg.kept', gap),
-    lane: laneLeast,
-    words: room('#sbLeft .wd, #sbRight .wd', gap) + faces - mark,
+    lane: lane.dataset.is === 'post' ? 0 : laneLeast, // at its post the fish keeps the room for it and its word
+    words: room('#sbLeft .wd, #sbRight .wd', gap) + room('#sbSwim .wd', el => px(el, 'marginLeft')) + faces - mark,
     figures: room('#sbRight .m:not(.cm) > b', gap) + room('#sbRight .m.cm', el => px(el, 'marginLeft')),
     tags: room('#sbRight .m:not(.cm) > .mtg', gap),
     faces: mark,
@@ -1067,8 +1263,6 @@ $('#sbar').addEventListener('click', event => {
     uTableOpen();
     return;
   } // …and every project and chat (2026-12-01)
-
-  if (event.target.closest('[data-fish]')) return fishToggle();
 
   if (event.target.closest('#sbChat')) {
     chatSegClick();

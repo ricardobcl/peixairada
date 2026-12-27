@@ -1,17 +1,14 @@
 /* ---- the status bar's fish as an agent (2026-12-24; js/fish/) --------------------------------------------------------
-     Its button over the lane, its line there, its count on the bar's left, and its box over the list's foot: water at the
-     top for the fish, what waits, the talk, and your words. */
+     Its button over the lane, its line there, its word at its post, and its box over the list's foot: water at the top for
+     the fish, what waits, the talk, and your words. */
 #sbSwim .fhit {
   position: absolute;
-  inset: 2px 0;
+  inset: 0; /* down to the window's edge, where a pointer thrown down stops */
   padding: 0;
   border: 0;
   border-radius: var(--r-3);
   background: none;
   cursor: pointer;
-}
-#sbSwim .fhit:hover {
-  background: var(--ctl);
 }
 #sbSwim .fhit:focus-visible {
   outline-offset: -2px;
@@ -26,18 +23,32 @@
   z-index: 4;
   display: flex;
   align-items: center;
-  gap: 38px; /* the living fish is larger than its pixels */
-  padding: 0 12px 0 28px;
+  gap: 26px; /* the living fish is larger than its pixels */
+  padding: 0 12px 0 28px; /* its pixels where the lane's own stands at its post (FISH_POST) */
   border: 0;
   background: var(--bar, var(--panel));
   color: var(--ink);
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
-  animation: lnewsin 0.32s var(--ease-out) both;
 }
-#sbSwim .fline:hover {
-  background: color-mix(in srgb, var(--ink) 5%, var(--bar, var(--panel)));
+#sbSwim .fline > span {
+  animation: lnewsin 0.32s var(--ease-out) 0.08s both;
+}
+#sbSwim .fline > .asks {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+}
+#sbSwim.dashes .fline > svg {
+  visibility: hidden;
+}
+#sbSwim.dashes .fline > span {
+  animation-play-state: paused;
+}
+#sbSwim .fline:hover > span {
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
 }
 #sbSwim .fline:focus-visible {
   outline-offset: -2px;
@@ -55,8 +66,8 @@
   font-style: normal;
 }
 #sbSwim .fline i {
-  margin: 0 7px;
   color: var(--muted);
+  font-weight: 600;
 }
 /* a chat that asks, on coming back: its title and its question give way, the +2 does not */
 #sbSwim .outt {
@@ -71,15 +82,6 @@
   min-width: 7em;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-#sbSwim .fline > .asks {
-  display: flex;
-  gap: 5px;
-  min-width: 0;
-}
-#sbSwim .fline > .asks i {
-  margin: 0;
-  font-weight: 600;
 }
 #sbSwim .fline em {
   color: var(--needs);
@@ -99,24 +101,6 @@
 #sbSwim.fup .swimmer {
   visibility: hidden;
 }
-/* the bed of its water, in the bar's own pixels: it comes up from behind these dots and lies on them (body.js: `bed`) */
-#fishBox .fbtop {
-  position: relative;
-}
-#fishBox .fbtop::after {
-  --near: color-mix(in srgb, var(--watch) 24%, transparent);
-  --far: color-mix(in srgb, var(--watch) 15%, transparent);
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 8px;
-  background:
-    linear-gradient(var(--near) 0 100%) 0 100% / 2px 2px repeat-x,
-    linear-gradient(90deg, var(--near) 2px, transparent 0) 0 calc(100% - 2px) / 4px 2px repeat-x,
-    linear-gradient(90deg, var(--far) 2px, transparent 0) 2px calc(100% - 4px) / 4px 2px repeat-x,
-    linear-gradient(90deg, var(--far) 2px, transparent 0) 2px calc(100% - 6px) / 8px 2px repeat-x;
-  pointer-events: none;
-}
 /* the card it is about, in its water's teal: terracotta and red are a question's */
 #slist > .card.fishlit {
   outline: 1.5px solid color-mix(in srgb, var(--watch) 62%, transparent);
@@ -126,19 +110,110 @@
 #slist > .card.asking.fishlit {
   outline-offset: -4px; /* inside its red line, which stays */
 }
-#sbar button.fishseg {
-  gap: 0;
+/* its word at its post, never red: that is a chat's question. In the lane's flow, alone in it: the lane is never narrower */
+#sbSwim .fishseg {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 100%;
+  margin-left: 60px;
+  padding-right: 10px;
   color: var(--ink);
   font-weight: 600;
-  cursor: pointer;
+  white-space: nowrap;
+  pointer-events: none; /* the lane is one button (.fhit) */
+  transition:
+    opacity 0.16s var(--ease-out),
+    translate 0.16s var(--ease-out);
 }
-#sbar .fishseg i {
+/* lunch's dishes run past it and the fish, not under them */
+#sbSwim .fishseg.over,
+#sbSwim .fishseg.over::before {
+  background: var(--bar, var(--panel));
+}
+#sbSwim .fishseg.over::before {
+  content: '';
+  position: absolute;
+  inset: 0 100% 0 -92px;
+}
+#sbSwim[data-is='post'] .swimmer {
+  z-index: 3;
+}
+/* on its way there: over its line's ground, whose words wait for it */
+#sbSwim.dashes .swimmer {
+  z-index: 5;
+}
+#sbSwim .fishseg .wd {
+  margin-left: 0.28em; /* its space, which a flex row drops */
+}
+#sbSwim .fishseg i {
   margin: 0 6px;
   font-style: normal;
   color: var(--muted);
 }
-#sbar .fishseg:is(:hover, .on) {
-  background: var(--ctl);
+#sbSwim.thinks .fishseg {
+  margin-left: 92px;
+}
+#sbSwim.dashes .fishseg {
+  opacity: 0;
+  translate: -6px 0;
+  transition: none;
+}
+#sbSwim[data-is='post'] {
+  min-width: 64px;
+}
+#sbSwim.thinks {
+  min-width: 92px;
+}
+#sbSwim.says {
+  min-width: min-content;
+}
+/* the app icon's breath, while it thinks: a dot, a cross and a star, each out of its mouth and a little on */
+#sbSwim .fbreath {
+  position: absolute;
+  left: 57px;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  pointer-events: none;
+}
+#sbSwim .fbreath svg {
+  fill: currentColor;
+  animation: fbreath 2.4s var(--ease-out) infinite both;
+}
+#sbSwim .fbreath svg:nth-child(2) {
+  animation-delay: 0.35s;
+}
+#sbSwim .fbreath svg:nth-child(3) {
+  animation-delay: 0.7s;
+}
+@keyframes fbreath {
+  0% {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.3);
+  }
+  14%,
+  55% {
+    opacity: 1;
+    transform: none;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+#sbSwim.fup .fishseg {
+  visibility: hidden; /* it is in its box, which says it */
+}
+#sbSwim:is(.dashes, .fup) .fbreath {
+  display: none; /* …and none running unseen */
 }
 
 #fishBox {
@@ -180,6 +255,7 @@
 }
 /* its water: what is so now, in a sentence; its first 110 px are the fish's */
 #fishBox .fbtop {
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
@@ -192,6 +268,21 @@
     color-mix(in srgb, var(--watch) 13%, var(--panel)),
     color-mix(in srgb, var(--watch) 6%, var(--panel))
   );
+}
+/* the bed of its water, in the bar's own pixels: it comes up from behind these dots and lies on them (body.js: `bed`) */
+#fishBox .fbtop::after {
+  --near: color-mix(in srgb, var(--watch) 24%, transparent);
+  --far: color-mix(in srgb, var(--watch) 15%, transparent);
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  background:
+    linear-gradient(var(--near) 0 100%) 0 100% / 2px 2px repeat-x,
+    linear-gradient(90deg, var(--near) 2px, transparent 0) 0 calc(100% - 2px) / 4px 2px repeat-x,
+    linear-gradient(90deg, var(--far) 2px, transparent 0) 2px calc(100% - 4px) / 4px 2px repeat-x,
+    linear-gradient(90deg, var(--far) 2px, transparent 0) 2px calc(100% - 6px) / 8px 2px repeat-x;
+  pointer-events: none;
 }
 #fishBox .fbfirst {
   flex: 1;

@@ -583,8 +583,10 @@ it. Esc, its × or a press anywhere else puts it away, the keys go back where th
   stopped, failed or with no network, its words are back in the box.
 - **It says who waits for your review**, by name and once each, after two working hours and only within them (Monday to
   Friday, 09:30 to 18:30): one line in the bar, never while you type. A review asked for again counts; a bot's PR is
-  nobody waiting. The bar keeps the count until your review is posted. Its switch in Settings ends it.
+  nobody waiting. Its switch in Settings ends it.
 - **Back after ten minutes away**, the line about the chat that asked you is the fish's own. This has a switch too.
+- **What it has for you stands beside it**, at the left end of its lane: *2 reviews* till they are posted, *it answered
+  you* till you read it, a dot, a cross and a star while it thinks. With nothing for you it swims.
 - When there is nothing to say it is the bar's pixel fish again. Awake it is drawn on the GPU; with nobody there
   it lies down on its water's bed, shuts its eyes and is drawn no more, and it stands still under macOS's *Reduce motion*.
 

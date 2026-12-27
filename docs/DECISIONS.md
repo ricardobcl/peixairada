@@ -426,7 +426,8 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-10-11) Cards show no +n counts. Only the open card and clauding cards get a coloured edge.
 - (2026-10-11) A PR taken off a chat comes back only when the user names it. "Done for good" is per chat.
 - (2026-10-11) Motion means something is running or just changed. A move made with a key is instant. One-off animations
-  stay under 300 ms, and each animation has a reduced-motion rule. The status-bar fish always moves.
+  stay under 300 ms, and each animation has a reduced-motion rule. The status-bar fish always moves (at its
+  post, its tail).
 - (2026-10-11) There are no toasts. Sounds are off by default.
 - (2026-10-11) The board never ends processes it didn't start, except a ticked chat's claude. Every new call that
   leaves the Mac goes in the README's list, with a way to turn it off.
