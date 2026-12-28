@@ -36,6 +36,7 @@ const newTerm = (el, half) => ({
   gpuTries: 0, // the GPU tried again on an attach after a loss (gpuAgain)
   gpuSince: 0, // a context let go and not yet given back, since then
   still: /** @type {{ cols: number, rows: number, go: () => void } | null} */ (null), // the grid on the screen while its frames are held (holdFrames)
+  covered: false, // a place stands over the chat, its screen out of the layout
   exited: null,
   gone: false, // its server is away: what is typed is kept (term-away.js)…
   goneSince: 0, // …since then

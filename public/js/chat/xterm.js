@@ -518,6 +518,29 @@ const keepEnd = tm => {
   }
 };
 
+// A place over the chat takes its drawers out of the layout, and xterm sizes its scroll area off a screen of no height for
+// the lines that come meanwhile: a screen short (2026-12-28). As the chat came back the browser cut the scroll it had kept
+// to that, so a drawer you had scrolled up went to its end, or the next turn of the wheel to near its start. So the
+// scroller goes back to the row xterm shows, yours or the end, in the task that brings the chat back: before the scroll's
+// own event is told. One that did not move tells none, and xterm is not left waiting for it: it would take your next turn
+// of the wheel for that one.
+hear('place:changed', () => {
+  for (const tm of terms) {
+    const viewport = tm.xt?._core.viewport;
+    const scroller = tm.xt?.element?.querySelector('.xterm-viewport');
+
+    if (!viewport || !scroller) continue;
+    const back = tm.covered;
+
+    tm.covered = !scroller.getClientRects().length;
+    if (!back || tm.covered) continue;
+    const was = scroller.scrollTop;
+
+    viewport.syncScrollArea?.(true);
+    if (scroller.scrollTop === was) viewport._ignoreNextScrollEvent = false;
+  }
+});
+
 /** The page's grid to the body at once, the old way: xterm reflows what it holds (a zsh's lines, a screen no app answers for). */
 function fitLocal(tm, size) {
   if (size.cols === tm.xt.cols && size.rows === tm.xt.rows) return;

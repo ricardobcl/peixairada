@@ -8,7 +8,8 @@
 // stays.
 //   And a place opened over the chat and shut moves nothing (2026-12-28): a drawer under the header (`.under`: its screen
 // has room) came back some rows up, its end below the fold, for the chat was laid out for a moment with a header of no
-// height. The scroller stands where the screen does: the next turn of the wheel goes on from there.
+// height; one you had scrolled up went to its end when lines came meanwhile. The scroller stands where the screen does:
+// the next turn of the wheel goes on from there.
 export const meta = { realMotion: true, server: true, fixture: 'auto', fake: true };
 
 export default async function (ctx) {
@@ -112,27 +113,44 @@ export default async function (ctx) {
   await ctx.settle();
   out.places = [];
 
-  for (const [label, up] of [
-    ['at its end', 0],
-    ['a row up', 1],
-  ]) {
-    await ctx.evaluate(
-      `(xt => { xt.scrollToBottom(); if (${up}) xt._core.viewport._viewportElement.scrollTop -= ${up} * xt.element.querySelector('.xterm-screen').offsetHeight / xt.rows; })(window.peix.xt(0))`,
-    );
+  /** @type {[string, number, number][]} what it is, the rows a hand left it up, the lines that come meanwhile */
+  const cases = [
+    ['at its end', 0, 0],
+    ['a row up', 1, 0],
+    ['at its end, lines meanwhile', 0, 4],
+    ['two rows up, lines meanwhile', 2, 4],
+  ];
+
+  for (const [label, up, lines] of cases) {
+    await ctx.evaluate(`window.peix.xt(0).scrollToBottom()`);
+    await ctx.sleep(300); // its scroller follows at the next frame
+
+    if (up) {
+      await ctx.evaluate(
+        `(xt => { ${VP}.scrollTop -= ${up} * xt.element.querySelector('.xterm-screen').offsetHeight / xt.rows; })(window.peix.xt(0))`,
+      );
+    }
 
     await ctx.sleep(300);
     const before = await stands();
 
     ctx.assert.equal(before.end - before.row, up, `${label}, to begin with: ${JSON.stringify(before)}`);
     await place('skills');
+
+    if (lines) {
+      await write(`\x1b[999;1H${'a late line\r\n'.repeat(lines)}`);
+      await ctx.sleep(300); // xterm sizes its scroll area at the next frame, the chat still covered
+    }
+
     await place('chats');
     const after = await stands();
 
     out.places.push({ label, before, after });
+    const row = up ? before.row : before.end + lines;
 
     ctx.assert.deepEqual(
       after,
-      { row: before.row, end: before.end, scroller: before.row, last: before.end },
+      { row, end: before.end + lines, scroller: row, last: before.end + lines },
       `${label}: a place opened and shut moves nothing`,
     );
   }
