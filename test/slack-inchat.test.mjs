@@ -356,6 +356,15 @@ test('rows are kept under a block of a reply for the page that asks, and go with
     other.close();
     await new Promise(resolve => setTimeout(resolve, 200));
     assert.equal((await news()).length, 2, 'another page’s none is not this one’s');
+
+    // the look turned: the rows on its ground, in the same news
+    const { seen } = (await srv.api(`api/slack/chat?term=${id}&seen=`)).body;
+    const next = srv.api(`api/slack/chat?term=${id}&seen=${seen}`);
+
+    page.send(JSON.stringify({ t: 'look', dark: false, cards: false, keeps: [{ ...keep, ground: '#f1eee7' }] }));
+    const turned = (await next).body;
+
+    assert.deepEqual([turned.dark, turned.under], [false, [{ ...keep, ground: '#f1eee7' }]]);
     page.close();
     await waitFor(async () => !(await news()).length, { what: 'none, with the page gone' });
   } finally {

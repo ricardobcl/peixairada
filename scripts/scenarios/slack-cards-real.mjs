@@ -360,7 +360,15 @@ export default async function (ctx) {
 
   // in the dark
   await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
-  await ctx.sleep(1000);
+
+  await until(
+    `(({ rows, buffer: { active } }) => Array.from({ length: rows }, (_, row) => active.getLine(active.viewportY + row).getCell(2))
+      .filter(cell => cell.isBgRGB()).map(cell => (cell.getBgColor() & 0xf8f8f8).toString(16)).filter(ground => ['202018', 'e8e0d8'].includes(ground))
+      .every((ground, _, all) => all.length > 9 && ground === '202018'))(window.peix.xt(0))`,
+    'their rows on its ground',
+  );
+
+  await ctx.sleep(600);
   await ctx.shot('1-laid-dark');
 
   // the switch off: Claude Code's own

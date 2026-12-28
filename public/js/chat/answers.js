@@ -9,7 +9,10 @@
 //   · With no rows to keep — a low window, a claude without the board's plugin, a block out of sight, a selection — there
 //     is no card: `where` is `beside`, and the offer opens a tab of its own.
 const ANSWERS_MAX = 20; // the oldest goes
-const UNDER_GROUND = { dark: '#2c2a27', light: '#f1eee7' }; // never the Slack cards' (lib/claude-mod/hooks/colors.mjs)
+// what shows of the rows at a card's round corners: the terminal's own (tokens.css's --term-bg), as Claude Code can say it;
+// never the Slack cards' (lib/claude-mod/hooks/colors.mjs)
+const UNDER_GROUND = { dark: '#181715', light: '#f4f3ee' };
+const UNDER_GROUNDS = Object.values(UNDER_GROUND).map(ground => parseInt(ground.slice(1), 16));
 const UNDER_LEAST = 24; // rows a terminal has, for one to stand in it
 const UNDER_WIDE = 120; // columns, at most
 const SHOWN_MS = 400; // drawn by then, once its offer is done
@@ -88,27 +91,25 @@ const canKeep = tm => !!state.sessions.get(tm.sessionId)?.terminal?.inChat && tm
 const answerLaid = one => terms.find(tm => one.laid && tm.laid?.boxes.get(one.key) === one.laid) || null;
 const underWide = xt => Math.max(10, Math.min(UNDER_WIDE, xt.cols - 5));
 
-/** All that stands under this drawer's messages, for its claude to keep rows for. */
-function underSay(tm) {
-  if (tm.ws?.readyState !== 1) return; // said as it opens
-
-  const keeps = [...answers.values()]
+/** All that stands under this drawer's messages, for its claude to keep rows for, on the ground of the look worn. */
+const undersOf = tm =>
+  [...answers.values()]
     .filter(one => one.laid?.rows && answerLaid(one) === tm)
-    .map(({ nr, spot: { uuid, size, cut }, laid: { rows, wide, ground } }) => ({
+    .map(({ nr, spot: { uuid, size, cut }, laid: { rows, wide } }) => ({
       ...{ nr, uuid, size, cut, rows, wide },
-      ground: `#${ground.toString(16).padStart(6, '0')}`,
+      ground: UNDER_GROUND[darkNow() ? 'dark' : 'light'],
     }));
 
-  tm.ws.send(JSON.stringify({ t: 'under', keeps }));
+/** Those told, but as its socket opens and as the look turns: they go with the look then (sayLook). */
+function underSay(tm) {
+  if (tm.ws?.readyState === 1) tm.ws.send(JSON.stringify({ t: 'under', keeps: undersOf(tm) }));
 }
 
 /** A card over a terminal, its rows asked for. */
 function answerLay(tm, one) {
-  const ground = UNDER_GROUND[darkNow() ? 'dark' : 'light'];
-
   one.laid = {
     ...{ el: one.el, nr: one.nr, wide: underWide(tm.xt), rows: 0 },
-    ground: parseInt(ground.slice(1), 16),
+    grounds: UNDER_GROUNDS,
     needs: underSay,
   };
 
@@ -283,7 +284,7 @@ document.addEventListener(
   { capture: true, passive: true },
 );
 
-const answerRows = (tm, one) => laidRows(tm).get(`${one.laid.ground} ${one.nr}`);
+const answerRows = (tm, one) => laidAt(laidRows(tm), one.laid);
 
 /** A card whose rows came below the edge brought into sight, as far as its block stays there; never after you scrolled. */
 async function intoSight(tm, one) {

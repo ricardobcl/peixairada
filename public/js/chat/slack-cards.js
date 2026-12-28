@@ -151,7 +151,7 @@ function cardsHeard(tm, cards) {
       card,
       ...{ id: card.id, nr: card.nr, wide: card.wide, needs: cardsNeed },
       ...(same && known.card.level !== card.level && { level: null }), // folded or shown by a press on its link
-      ground: parseInt(card.ground.slice(1), 16),
+      grounds: [parseInt(card.ground.slice(1), 16)],
     });
   }
 

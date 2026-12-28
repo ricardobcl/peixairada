@@ -2,7 +2,8 @@
 // stands on rows the board's plugin keeps in that very message, where the block ends, as high as it needs. It goes where
 // they go: a longer answer, a second question of yours, a scroll, a resize. The same query in an older reply keeps
 // nothing. Scrolled away while it is read, the terminal stays where you left it; and in another chat by then you stay
-// there, the card there when you are back. Where there is no room for one it goes beside. TERM_GPU=1 draws the terminal on the GPU. No Claude Code here, or
+// there, the card there when you are back. As the look turns, by the switch or with macOS, its rows' ground turns too, and
+// the card stands still. Where there is no room for one it goes beside. TERM_GPU=1 draws the terminal on the GPU. No Claude Code here, or
 // one too old, and it says so and passes.
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -206,6 +207,44 @@ export default async function (ctx) {
 
   assert.deepEqual(await ctx.evaluate(`window.asked`), ['terminal']);
   assert.equal(await ctx.evaluate(`document.querySelector('.offl .offgo').innerText.trim()`), 'Run again');
+
+  // the look turned: what shows at its corners is the look's own ground, and it neither moves nor goes meanwhile
+  const look = mode => ctx.evaluate(`document.querySelector('#lookPick [data-look="${mode}"]').click()`);
+
+  const macOS = value =>
+    ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] });
+
+  const corner = `(() => {
+    const el = document.querySelector('.laidl .ansc').getBoundingClientRect();
+    const screen = document.querySelector('#termBody .xterm-screen').getBoundingClientRect();
+    const { rows, cols, buffer } = window.peix.xt(0);
+    const row = Math.floor((el.top + 2 - screen.top) / (screen.height / rows));
+    const cell = buffer.active.getLine(buffer.active.viewportY + row).getCell(Math.floor((el.left + 2 - screen.left) / (screen.width / cols)));
+    return (cell.getBgColor() & 0xf8f8f8).toString(16);
+  })()`;
+
+  for (const [ground, name, turn] of /** @type {[string, string, () => Promise<any>][]} */ ([
+    ['181010', 'dark', () => look('dark')],
+    ['f0f0e8', 'light', () => look('light')],
+    ['181010', 'dusk', () => look('auto').then(() => macOS('dark'))],
+    ['f0f0e8', 'dawn', () => macOS('light')],
+  ])) {
+    await ctx.evaluate(`(() => {
+      const el = document.querySelector('.laidl .ansc');
+      const at = () => [el.style.visibility, el.style.transform, el.style.clipPath, el.offsetHeight].join(' ');
+      window.stood = new Set([at()]);
+      clearInterval(window.stands);
+      window.stands = setInterval(() => window.stood.add(at()), 10);
+    })()`);
+
+    await turn();
+    await until(`${corner} === '${ground}'`, `the ground of the look, ${name}`);
+    await ctx.sleep(300);
+    assert.equal(await ctx.evaluate(`window.stood.size`), 1, `${name}: it stood still`);
+    if (ground === '181010') await ctx.shot(`2-${name}`);
+  }
+
+  await ctx.evaluate(`clearInterval(window.stands)`);
 
   // more rows: it is higher, and what is under it goes down
   await ctx.evaluate(`window.many = 8`);

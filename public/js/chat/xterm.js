@@ -1262,7 +1262,6 @@ function openTermSocket(tm, term) {
     tm.saidLook = null;
     cardsDrop(tm);
     sayLook(tm);
-    underSay(tm);
     fitTerm(tm, true);
     const at = document.activeElement;
 

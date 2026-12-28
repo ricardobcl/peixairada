@@ -12,7 +12,7 @@
  * @typedef {object} LaidBox
  * @property {HTMLElement} el what is laid: its first child is measured
  * @property {number} nr its number among those of its ground, 1 to 250
- * @property {number} ground the colour its rows are marked on
+ * @property {number[]} grounds the colours its rows may be marked on: more than one where they change with the look
  * @property {number} wide its columns
  * @property {number} rows how many rows it was last found to need
  * @property {(tm: any, needed: [number, number][]) => void} needs told of those of its kind that need other rows: `[nr, rows]`
@@ -127,7 +127,7 @@ function laidMeasure(tm) {
 function laidRows(tm) {
   const { xt } = tm;
   const buffer = xt.buffer.active;
-  const grounds = new Set([...tm.laid.boxes.values()].map(box => box.ground));
+  const grounds = new Set([...tm.laid.boxes.values()].flatMap(box => box.grounds));
   const found = new Map();
 
   for (let row = 0; row < xt.rows; row++) {
@@ -159,6 +159,17 @@ function laidRows(tm) {
   return found;
 }
 
+/** Where one's rows stand, of those: on two grounds at once while Claude Code draws them on the other. */
+function laidAt(found, { grounds, nr }) {
+  const [at, ...more] = grounds.map(ground => found.get(`${ground} ${nr}`)).filter(Boolean);
+
+  for (const { top, from, to } of more) {
+    if (top === at.top) Object.assign(at, { from: Math.min(from, at.from), to: Math.max(to, at.to) });
+  }
+
+  return at || null;
+}
+
 /** Each box on its rows, cut to those in sight. Runs as xterm draws a frame: the buffer is read, never the page. */
 function laidPlace(tm) {
   const { laid, xt } = tm;
@@ -181,7 +192,7 @@ function laidPlace(tm) {
   const found = laidRows(tm);
 
   for (const box of laid.boxes.values()) {
-    const at = found.get(`${box.ground} ${box.nr}`);
+    const at = laidAt(found, box);
 
     if (!at) {
       if (box.shown) box.goes ||= setTimeout(() => laidHide(box), LAID_GONE_MS);

@@ -268,10 +268,12 @@ export function chatNews(id, seen, res) {
   return true;
 }
 
-/** The look of the page a drawer is shown in: its cards are drawn in it, by the page itself where it says so (cards.mjs). */
-export function wears(term, ws, { dark, cards }) {
+/** The look of the page a drawer is shown in: its cards are drawn in it, by the page itself where it says so (cards.mjs);
+ *  and `keeps`, the rows it needs on the ground of that look, in the same news: the chat is drawn again once. */
+export function wears(term, ws, { dark, cards, keeps = null }) {
   term.dark = dark === true;
   cardsFor(term, ws, cards === true);
+  if (keeps) underTold(term, ws, keeps);
   look(term);
 }
 
