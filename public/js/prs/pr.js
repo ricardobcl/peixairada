@@ -898,12 +898,13 @@ function ppHeadHtml(row, look) {
   const chat = row.chat && state.sessions.get(row.chat.id);
   const own = chat && (!chat.runOf || chat.runOf.shown); // a chat of yours, not the one Claude writes its review in
 
-  const views = [
-    ['about', 'Overview'],
-    ['diff', 'Changes'],
-  ];
+  const views = [['about', 'Overview'], ['diff', 'Changes'], ...(ppWebHere(row.url) ? [['gh', 'GitHub']] : [])];
 
-  return `<button type="button" class="pptxt ppall" data-pp="list">‹ All PRs</button><h2>${ticks(esc(row.title))}</h2><p class="ppby"><button type="button" class="ppref" data-out="${esc(row.url)}" title="${esc(`${row.url} — on GitHub`)}">${esc(ppShort(row))}</button>, by ${esc(row.mine ? 'you' : row.author)}${own ? ` <button type="button" class="ppchat" data-chat="${esc(chat.id)}" style="${repoStyle(chatColor(chat))}" title="Its chat — open it"><i></i>${chatIcon(chat)}<span>${ticks(esc(chat.title))}</span></button>` : ''}</p>${ppStackHtml(row)}<div class="ppviews" role="tablist" aria-label="This PR">${views.map(([key, name]) => `<button type="button" role="tab" data-view="${key}" aria-selected="${pp.view === key}">${name}${key === 'diff' && look?.files ? ` <span>${look.files}</span>` : ''}</button>`).join('')}</div>`;
+  const number = ppWebHere(row.url)
+    ? `${row.url} — its page on GitHub, here · ⌥-click: in your browser`
+    : `${row.url} — on GitHub`;
+
+  return `<button type="button" class="pptxt ppall" data-pp="list">‹ All PRs</button><h2>${ticks(esc(row.title))}</h2><p class="ppby"><button type="button" class="ppref" data-gh title="${esc(number)}">${esc(ppShort(row))}</button>, by ${esc(row.mine ? 'you' : row.author)}${own ? ` <button type="button" class="ppchat" data-chat="${esc(chat.id)}" style="${repoStyle(chatColor(chat))}" title="Its chat — open it"><i></i>${chatIcon(chat)}<span>${ticks(esc(chat.title))}</span></button>` : ''}</p>${ppStackHtml(row)}<div class="ppviews" role="tablist" aria-label="This PR">${views.map(([key, name]) => `<button type="button" role="tab" data-view="${key}" aria-selected="${pp.view === key}">${name}${key === 'diff' && look?.files ? ` <span>${look.files}</span>` : ''}</button>`).join('')}</div>`;
 }
 
 /** Nothing open: that nothing waits, or that there is one to pick. */
@@ -930,6 +931,7 @@ function ppDrawPr() {
 
   if (!row) {
     setHtml($('#ppempty'), ppEmptyHtml());
+    ppWebDraw();
     return;
   }
 
@@ -972,6 +974,7 @@ function ppDrawPr() {
 
   lgKids(body, parts, ppField);
   foot.hidden = !html;
+  ppWebDraw();
 
   if (setHtml(foot, html)) {
     for (const input of /** @type {NodeListOf<HTMLInputElement>} */ (foot.querySelectorAll('[data-f]'))) {

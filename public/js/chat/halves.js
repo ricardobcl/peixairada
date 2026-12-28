@@ -325,11 +325,10 @@ function closeHalf(half) {
 // closes the half (its whole job from 2026-09-22), and with one half there is nothing of the board's to close, so the
 // key is handed back and the window takes it. A dialog goes first — with the picker up ⌘W is how you get rid of it —,
 // then a place over the chat's column: never a tab of the chat hidden behind it, nor the window (2026-12-26).
-/** A place over the chat's column closed, a page in front in Loops first. False with none open. */
+/** A place over the chat's column closed, a page of its own in front there first. False with none open. */
 function closePlace() {
   if (!placeOpen('main')) return false;
-  if (loopsOn() && lp.page) lpClosePage(lp.page);
-  else placeShut(null, 'main');
+  if (!placeOpen('main').pages?.shut()) placeShut(null, 'main');
   return true;
 }
 

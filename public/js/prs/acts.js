@@ -11,6 +11,7 @@ const PP_YES = /^(?:approve|post|merge)$/; // what says yes, or no, to the code 
 function ppHeld(url) {
   if (!pp.moved.delete(url)) return false;
   pp.wrong.set(url, `${ppCame(ppLook(url))} while you were reading, so nothing was sent.`);
+  ppWebAside(url);
   ppDraw();
   return true;
 }
@@ -32,6 +33,7 @@ async function ppAct(row, act, body = {}, busy = act) {
     out = await api('POST', `/api/prs/${act}`, { url, head, ...body });
   } catch (error) {
     pp.wrong.set(url, error.message);
+    ppWebAside(url);
 
     if (error.body?.moved) {
       if (head && !ppLook(url)?.claude && !pp.since.has(url)) pp.since.set(url, head); // what came in under you is shown, and nothing else
@@ -61,6 +63,7 @@ async function ppAct(row, act, body = {}, busy = act) {
 /** What came of a press, in the PR's place till you leave it, or till it is your turn again. */
 const ppDid = (row, text, more = {}) => {
   pp.said.set(row.url, { text, was: ppTime(row.at), ...more });
+  ppWebAside(row.url);
   ppDraw();
 };
 
@@ -94,6 +97,7 @@ async function ppDo(url) {
   const quick = ppQuick(row);
 
   ppPick(url);
+  ppWebAside(url);
   if (quick === 'Review') return ppReviewIt(row);
   if (quick === 'Fix') return ppFixIt(row);
   if (!['Answer', 'Reply', 'Merge'].includes(quick)) return;
@@ -340,6 +344,7 @@ $('#prs').addEventListener('click', event => {
   const out = by('out');
 
   if (out) return ppOut(out.dataset.out);
+  if (by('gh')) return ppWebOpen(pp.sel, event);
   if (by('quick')) return ppDo(by('quick').dataset.quick);
 
   if (by('tab')) return ppTab(by('tab').dataset.tab);
@@ -360,6 +365,7 @@ $('#prs').addEventListener('click', event => {
   if (by('layer')) return ppPick(by('layer').dataset.layer);
 
   if (by('view')) {
+    if (by('view').dataset.view === 'gh') return ppWebOpen(pp.sel, event);
     pp.view = by('view').dataset.view;
     if (pp.view === 'diff') void ppDiff(pp.sel);
     return ppDraw();

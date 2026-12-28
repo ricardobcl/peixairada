@@ -24,7 +24,7 @@ const pp = {
   read: false,
   row: null, // …its row as last seen: one that left the list is still open
   side: 'list', // the column a narrow window shows: `list` or `pr`
-  view: 'about', // the open PR's: `about` or `diff`
+  view: 'about', // the open PR's: `about`, `diff`, or `gh`, its page on GitHub (github.js)
   looks: new Map(), // address → { data, at, asking, error }: the PR read whole
   diffs: new Map(), // address@commit → { diff } or { error }
   logs: new Map(), // address:job → a failing check's last lines
@@ -446,6 +446,7 @@ function ppClose() {
   pp.sure = null;
   $('#main').classList.remove('prs');
   $('#prs').hidden = true;
+  ppWebDraw(); // GitHub's page goes with it, and comes back with it
   emit('place:changed');
   const session = state.sessions.get(state.current);
 
@@ -491,7 +492,7 @@ function ppSeek() {
 /** Whether a loop is the PRs place's own: what it did is read here, not in Loops. */
 const ppLoop = id => /^prs-(?:review|fix)$/.test(id || '');
 
-/** Esc: the merge not wanted, the word, the PR in a narrow window — then the place. */
+/** Esc: the merge not wanted, the word, the PR in a narrow window, GitHub's page — then the place. */
 function ppBack() {
   if (pp.sure) pp.sure = null;
   else if (pp.word) {
@@ -500,7 +501,7 @@ function ppBack() {
   } else if (pp.side === 'pr' && !ppWide()) {
     pp.side = 'list';
     $('#pplist').focus({ preventScroll: true });
-  } else return false;
+  } else return ppWebShut();
 
   ppDraw();
   return true;
@@ -515,6 +516,7 @@ place({
   open: ppOpen,
   shut: ppClose,
   back: ppBack,
+  pages: PP_PAGES,
 
   // a dot and no number: Your turn has it
   mark: () =>

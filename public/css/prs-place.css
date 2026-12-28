@@ -507,6 +507,25 @@ main.prs > #prs {
 #ppbody > * {
   margin-bottom: 12px;
 }
+#pphead {
+  grid-row: 1;
+}
+#pppr > :is(#ppbody, #ppweb) {
+  grid-row: 2;
+}
+#ppfoot {
+  grid-row: 3;
+}
+/* GitHub's page: a browser's buttons, and the box the app lays the page over (github.js) */
+#ppweb {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+#ppweb .tbar {
+  padding-left: 24px;
+}
 .pplead {
   max-width: 58ch;
   margin: 0 0 14px;

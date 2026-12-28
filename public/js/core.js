@@ -129,6 +129,9 @@ const claimOf = href => {
 //    mark?() → {n, asks, tip} | null, back?() → true when it stepped back within itself (Esc),
 //    bar?() → {title, count, key?} (the list's bar names it), find?: how ⌘F searches it (find/find.js),
 //    beside?: one of area `main` that leaves the chat list in sight beside it (Loops),
+//    pages?: the web pages it shows itself, one of area `main` (Loops, PRs): {panes() → the ones up, each over its box,
+//      kept() → the keys never let go of, keys() → the one that has the keys, shut() → true when ⌘W closed one,
+//      open?(key, url, behind) → true when it took a new window of its page's, pressed?(key), moved?(key)},
 //    byProject?: what it shows is the project in view's, so picking one there stays (Skills)}
 /** @type {any[]} */
 const PLACES = [];

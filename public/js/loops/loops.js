@@ -416,6 +416,26 @@ place({
   shut: lpClose,
   back: lpBack,
   mark: lpMark,
+
+  pages: {
+    panes: lpPanes,
+    kept: () => lp.pages.map(page => page.key),
+    keys: () => lp.page,
+
+    // a new window one asks for: a tab of its own there
+    open(key, url) {
+      if (!lp.pages.some(page => page.key === key)) return false;
+      lpOpenPage(url);
+      return true;
+    },
+
+    shut() {
+      if (!lp.page) return false;
+      lpClosePage(lp.page);
+      return true;
+    },
+  },
+
   find: LOOPS_FIND,
   rail: {
     tip: 'Keeps going — the chats that go on without you, in every project · ⌥⌘Z',

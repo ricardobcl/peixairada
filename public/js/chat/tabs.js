@@ -158,6 +158,7 @@ window.peixPaneUrl = (key, url) => {
 
   if (paneUrls.get(key) !== url) keepTabsSoon(); // where a tab went decides what opening its page again does (pageTab)
   paneUrls.set(key, url);
+  placeOpen('main')?.pages?.moved?.(key);
   slackAt(key, url);
 
   for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.purl'))) {
@@ -1195,19 +1196,20 @@ const groupRect = half => {
 // Nothing reloads: the shell only hides the web view, and the tab comes back with the dialog's close — the settings
 // are a dialog too since 2026-09-28; the status bar's usage panel, which rises into the column, too (2026-12-03); and the
 // properties laid over the chat in a narrow window (2026-12-14, propsOver). A place has the chat's column (Skills,
-// Loops, a plugin's: placeOpen): no page of the chat's over it — but Loops' own page in front, on its tab (lpPanes), and
+// Loops, a plugin's: placeOpen): no page of the chat's over it — but the place's own (its `pages`: Loops', PRs'), and
 // a plugin place's own, each over its box (xPanes), as those in a plugin's tab are.
 function postPane(session, place = placeOf(session)) {
   if (!inApp) return;
   if (sharing.size) shareSweep();
   const lowered = !!document.querySelector('dialog[open], #sbPanel > *, #props.over, #fishBox.over:not([hidden])');
-  const loops = loopsOn();
-  const shut = lowered || !!placeOpen('main');
+  const over = placeOpen('main');
+  const own = over?.pages; // the open place's own pages
+  const shut = lowered || !!over;
 
   const panes = lowered
     ? []
-    : loops
-      ? lpPanes()
+    : own
+      ? own.panes()
       : shut
         ? xPanes()
         : [
@@ -1224,8 +1226,8 @@ function postPane(session, place = placeOf(session)) {
   // the message did not change between the two, a move from claude back to the page was never posted
   const held = panes.find(pane => pane.key === xp.keys)?.key || null; // a plugin's page, once it is clicked
 
-  const focus = loops
-    ? panes[0]?.key || null
+  const focus = own
+    ? panes.find(pane => pane.key === own.keys())?.key || null
     : shut
       ? held
       : isPaneTab(place[focusG]) && panes.some(pane => pane.key === place[focusG])
@@ -1239,7 +1241,7 @@ function postPane(session, place = placeOf(session)) {
   const msg = {
     type: 'pane',
     id: session?.id || null,
-    keys: [...paneKeys(session), ...(loops ? lp.pages.map(page => page.key) : []), ...xPagesKept()], // kept, never let go of
+    keys: [...paneKeys(session), ...(own ? own.kept() : []), ...xPagesKept()], // kept, never let go of
     panes,
     lowered, // for a dialog: a program's picture leaves its box a still of it
     focus,
@@ -1410,6 +1412,9 @@ window.peixPaneFocus = key => {
   const tab = xPageTab(xPages.get(key));
 
   if (xPages.has(key) && !tab) return xPageKeys(key); // a plugin place's page (2026-12-21)
+  const own = placeOpen('main')?.pages;
+
+  if (own?.kept().includes(key)) return own.pressed?.(key); // …or the open place's own
   if (tab) xp.keys = key; // …or one in a tab of its: its half first, then its keys (postPane)
   const half = session ? placeOf(session).indexOf(tab?.dataset.tab || key) : -1;
 
@@ -1433,10 +1438,7 @@ window.peixPaneClose = key => {
 // which stays in front, as a browser's; ⇧⌘ brings it forward as any new window. A site the board does not keep goes
 // to the browser either way.
 window.peixPaneOpen = (key, url, behind = false) => {
-  if (loopsOn() && IN_PANE.test(url) && lp.pages.some(page => page.key === key)) {
-    lpOpenPage(url);
-    return true;
-  } // a page of Loops' (2026-12-16): a tab of its own there
+  if (IN_PANE.test(url) && placeOpen('main')?.pages?.open?.(key, url, behind)) return true; // the open place's own page's
 
   const session = state.sessions.get(state.current);
 
