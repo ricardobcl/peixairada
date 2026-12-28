@@ -148,7 +148,8 @@ setup file, and how the pictures are made.
 - 🧵 **Slack in Claude's own chat** — in a chat that runs here, a thread its Claude reads is a card right there, in the
   terminal: each person with their initials in a colour of their own, when, and the words as Slack sets them — bold,
   lists, code, emoji, a mention of you marked —, with the files and reactions under them. A PR or a ticket in them says
-  where it stands: approved, checks failing, merged. A long thread is folded to its
+  where it stands: approved, checks failing, merged; where a plugin knows, a merged one of the chat's own says how far it is
+  out as well: *merged · not on sandbox*. A long thread is folded to its
   first message and its last two, and says who the others are from until you press *more messages*. The pointer on a message
   shows *Copy*, *Give to Claude*, which has its words in the box to type them into this chat, and *Open*. A message Claude
   drafts is a card too: *Copy*, and *Send*, which names the place and sends at a second press; once sent it is one line,

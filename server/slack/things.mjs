@@ -26,8 +26,8 @@ export function askThings(things) {
 export const waitedFor = things =>
   things.some(thing => (prMatch(thing) ? prAsked(thing) : ticketWanted(thing) && !ticketLook(thing)));
 
-/** Where one stands, `{words, tone}`: null while nobody said. */
-function stands(thing) {
+/** Where one stands, `{words, tone, more}`: null while nobody said. `out`: where the chat's own are out, as a plugin says. */
+function stands(thing, out) {
   if (!prMatch(thing)) {
     const ticket = ticketLook(thing);
 
@@ -37,7 +37,13 @@ function stands(thing) {
   const { state, checks, review, missing } = prStatus.get(thing) || {};
 
   if (!state || missing) return null;
-  if (state === 'merged') return { words: 'merged', tone: 'ok' };
+
+  if (state === 'merged') {
+    const [words, ...more] = (out?.[thing] || 'merged').split(' · ');
+
+    return { words, tone: 'ok', ...(more.length && { more: more.join(' · ') }) };
+  }
+
   if (state === 'closed' || state === 'draft') return { words: state, tone: 'dim' };
   if (checks === 'fail') return { words: 'checks failing', tone: 'bad' };
   if (review?.decision === 'changes') return { words: 'changes asked', tone: 'warn' };
@@ -45,5 +51,5 @@ function stands(thing) {
   return { words: 'in review', tone: 'dim' };
 }
 
-export const thingsSaid = things =>
-  Object.fromEntries(things.map(thing => [thing, stands(thing)]).filter(([, said]) => said));
+export const thingsSaid = (things, out = null) =>
+  Object.fromEntries(things.map(thing => [thing, stands(thing, out)]).filter(([, said]) => said));

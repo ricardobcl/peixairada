@@ -4,7 +4,7 @@
 import './env.mjs';
 import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { askBoard } from '../lib/claude-mod/hooks/board.mjs';
@@ -25,7 +25,7 @@ const took = JSON.stringify({
 });
 
 /** A board with one chat about a Slack thread, its claude the fake one of `version`. */
-async function board({ version = '2.1.358', slack = {}, env = {} } = {}) {
+async function board({ version = '2.1.358', slack = {}, env = {}, dir: stateDir = null } = {}) {
   const dir = tmpDir('peix-inchat-');
 
   const {
@@ -34,6 +34,7 @@ async function board({ version = '2.1.358', slack = {}, env = {} } = {}) {
 
   const srv = await startTestServer({
     claudeDir: dir,
+    dir: stateDir,
     fake: true,
     env: { FAKE_VERSION: `${version} (Claude Code)`, ...env },
   });
@@ -214,11 +215,24 @@ test('where the PRs its threads name stand is in the news, and the look of the p
     }),
   );
 
-  const { srv, chat } = await board({ env: { FAKEGH_PRS: prs } });
+  // a plugin that says where the chat's PRs are out (ctx.out)
+  const stateDir = tmpDir('peix-inchat-state-');
+  const plugin = join(stateDir, 'acme-out');
+
+  mkdirSync(plugin, { mode: 0o755 });
+  writeFileSync(join(plugin, 'plugin.json'), JSON.stringify({ name: 'acme-out', api: 13, server: 'server.mjs' }));
+
+  writeFileSync(
+    join(plugin, 'server.mjs'),
+    'export const start = ctx => ctx.route(({ body }) => (ctx.out(body.chat, body.said), { body: {} }));',
+  );
+
+  writeFileSync(join(stateDir, 'config.json'), JSON.stringify({ plugins: [plugin] }));
+  const { srv, chat } = await board({ env: { FAKEGH_PRS: prs }, dir: stateDir });
 
   try {
     const { id } = await drawer(srv, chat);
-    const news = async () => (await srv.api(`api/slack/chat?term=${id}&seen=`)).body;
+    const news = async (seen = '') => (await srv.api(`api/slack/chat?term=${id}&seen=${seen}`)).body;
 
     assert.equal((await news()).things, null, 'told of none');
     const things = [pr(1), pr(2), pr(3), pr(4), pr(5), `${pr(6)}/files`, 'https://acme.example/', 'PAY-12', 7];
@@ -239,6 +253,13 @@ test('where the PRs its threads name stand is in the news, and the look of the p
         [pr(4)]: { words: 'in review', tone: 'dim' },
       },
     );
+
+    // where it is out, once a plugin says it, is news by itself
+    const { seen } = await news('');
+    const next = news(seen);
+
+    await srv.post('api/x/acme-out/out', { chat: chat.id, said: [{ url: pr(3), words: 'merged · not on sandbox' }] });
+    assert.deepEqual((await next).things[pr(3)], { words: 'merged', tone: 'ok', more: 'not on sandbox' });
 
     const page = new WebSocket(srv.ws(`api/terminals/${id}/ws`));
 
@@ -553,6 +574,32 @@ test('a message is copied in plain words, or given to its Claude by the board, b
   assert.deepEqual([body.term, body.title], ['t1-a', 'a message in Slack']);
   assert.match(body.text, /^Rui Mota, #payments, .*\d\d:\d\d in Slack:\n> now `409`$/);
   assert.equal(asked.length, 0);
+});
+
+test('after a PR’s name its card says how it stands, and where it is out', async () => {
+  const pull = 'https://github.com/acme/widgets/pull/412';
+  const things = { [pull]: { words: 'merged', tone: 'ok', more: 'not on sandbox' } };
+  let isTold = false;
+
+  const { $ } = engine({
+    term: 't1-lab',
+    answer: path => {
+      if (!path.startsWith('api/slack/chat')) return { ok: true };
+      if (isTold) return new Promise(() => {});
+      isTold = true;
+      return { seen: 's1', on: true, ws: 'acme', dark: true, things, drafts: [], ask: null, cards: null };
+    },
+  });
+
+  const hooks = await load();
+
+  $.config = { list: async () => [] };
+  await hooks['session.start']($, { isInteractive: true }, async () => ({}));
+  const calls = [threadCall('one', [{ who: 'Ana Prado', at: at(1), text: `see <${pull}|widgets#412>` }])];
+
+  await waitFor(async () => /see widgets#412 merged · not on sandbox/.test(textOf(await draw(hooks, $, calls))), {
+    what: 'its words',
+  });
 });
 
 test('a card the page draws has its rows kept, marked with its number and theirs', async () => {

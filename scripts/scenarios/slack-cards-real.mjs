@@ -1,12 +1,30 @@
 // The board's own Slack cards over the real Claude Code's (2026-12-28; Settings › Slack, `slack.cards`,
 // chat/slack-cards.js): each stands on the rows its plugin keeps for it, as high as it needs, goes where they go as the
-// chat scrolls and as another folds, and says what it says. Its chat is fakes/slacklab.mjs'. No Claude Code here, or one
+// chat scrolls and as another folds, and says what it says: of a PR of the chat's own that is merged, how far it is out,
+// as a plugin says it (ctx.out). Its chat is fakes/slacklab.mjs'. No Claude Code here, or one
 // too old, and it says so and passes.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpDir } from '../../lib/testserver.mjs';
 import { at, id, labFit, labMeta, linkOf, log, place, plan, PR, short, words } from '../fakes/slacklab.mjs';
 import { tsOf } from '../fakes/slackwords.mjs';
 
-export const meta = labMeta;
+const box = realpathSync(tmpDir('peix-cards-'));
+const plugin = join(box, 'acme-out');
+const [setup, prs] = ['config.json', 'prs.json'].map(name => join(box, name));
+
+mkdirSync(plugin, { mode: 0o755 });
+writeFileSync(join(plugin, 'plugin.json'), JSON.stringify({ name: 'acme-out', api: 13, server: 'server.mjs' }));
+
+writeFileSync(
+  join(plugin, 'server.mjs'),
+  'export const start = ctx => ctx.route(({ body }) => (ctx.out(body.chat, body.said), { body: {} }));',
+);
+
+writeFileSync(setup, JSON.stringify({ plugins: [plugin] }));
+writeFileSync(prs, JSON.stringify({ 'acme/widgets#412': { state: 'MERGED', title: 'Retry' } }));
+
+export const meta = { ...labMeta, env: { ...labMeta.env, CONFIG_FILE: setup, FAKEGH_PRS: prs } };
 
 export default async function (ctx) {
   if (!labFit()) {
@@ -52,7 +70,15 @@ export default async function (ctx) {
     `[...document.querySelectorAll('.slkc')].some(el => el.style.visibility === 'visible' && el.innerText.includes(${JSON.stringify(text)}))`;
 
   await until(shown('4 messages'), 'the thread’s card, the page’s own');
-  await until(shown('✓ approved'), 'the PR it names, and where it stands');
+  await until(shown('widgets#412 merged'), 'the PR it names, and where it stands');
+
+  await ctx.server.api('api/x/acme-out/out', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ chat: id, said: [{ url: PR, words: 'merged · not on sandbox' }] }),
+  });
+
+  await until(shown('widgets#412 merged · not on sandbox'), 'and how far it is out');
   await until(shown('@you'), 'your name marked');
   await ctx.settle();
   await ctx.sleep(400);

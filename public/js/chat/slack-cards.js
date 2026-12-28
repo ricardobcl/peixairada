@@ -20,6 +20,7 @@ function cardPart({ text, code, at, you, href, bold, italic, struck, stands }) {
   else if (you || at) html = `<span class="${you ? 'you' : 'at'}">${html}</span>`;
   else if (href) html = `<a href="${esc(href)}" title="${esc(href)}">${html}</a>`;
   if (stands) html += ` <span class="slkcs" data-tone="${esc(stands.tone)}">${esc(stands.words)}</span>`;
+  if (stands?.more) html += ` <span class="slkcs">· ${esc(stands.more)}</span>`;
   if (struck) html = `<s>${html}</s>`;
   if (italic) html = `<em>${html}</em>`;
   return bold ? `<b>${html}</b>` : html;

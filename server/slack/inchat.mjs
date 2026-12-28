@@ -26,6 +26,7 @@ import { execFileP, ROOT, STATE_FILE } from '../env.mjs';
 import { boardUrl, KEY_FILE, privateDir } from '../key.mjs';
 import { broadcast, overhear, schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
+import { outSummary } from '../plugins.mjs';
 import { terms } from '../terminals/terms.mjs';
 import { toolsLent } from '../plugin-tools.mjs';
 import { underNews, underTold } from '../terminals/under.mjs';
@@ -194,7 +195,7 @@ function newsOf(term) {
     on,
     ws: link?.ws || null,
     dark: term.dark ?? null,
-    things: on && term.things ? thingsSaid(term.things) : null, // null: not told of any, or not since this server began
+    things: on && term.things ? thingsSaid(term.things, session && outSummary(session)) : null, // null: not told of any, or not since this server began
     cards: cardsNews(term),
     tools: toolsLent(),
     under: underNews(term), // not Slack's: rows under a block of a reply
