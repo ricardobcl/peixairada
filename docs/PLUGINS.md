@@ -199,7 +199,7 @@ promise it returns, says so in its box.
 | `schemes` | `[{scheme, open(url, {chat})}]`: links it claims (below) |
 | `under(chat)` | what a card says of it: words, or `{text, tip, href, key, wrong}`, `href` a link a press opens (below, *On a card*) |
 | `mark(chat)` | a glyph in a card's top row: `{icon, tip, href, key}` (below, *On a card*; API 10) |
-| `blocks(block, chat)` | what it can do with a block of Claude's newest reply: `{label, tip, tone, icon, fn(block)}` (below, *A block of a reply*; API 12) |
+| `blocks(block, chat)` | what it can do with a block of Claude's newest reply: `{label, tip, tone, icon, fn(block)}`, or `answer` to say what it found under it (below, *A block of a reply*; API 12, 13) |
 | `props(chat)` | a section of the open chat's properties: `{title, items: [{t, sub, tip, href, fn}]}` |
 | `bar()` | segments on the status bar's right: `[{text, tip, tone, key, keep, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow, but for a `warn`'s and a `keep: true`'s, which go last, after the board's own, one at a time from the right; `keep` has no colour of its own. Each is a `.xseg` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for your CSS to style. A press is `fn({at, rect})`: the segment's `rect`, and `at` for `handle.menu(rows, at)`, a menu above it |
 | `current(chat, handle)` | the open chat changed: it as the page has it, or `null` when none is open, before its transcript comes — so a bar segment or a place need not look on every draw; draw by `handle.redraw()`. Not called at register: read `handle.current()` then |
@@ -248,9 +248,35 @@ blocks: (block, chat) =>
 ```
 
 The board draws every offer from one list: a button on the block, a row at the top of ＋, and ⌥⌘⏎. A command has the
-board's own first, typed in the chat's zsh. **A press opens or types; it never runs**: what runs it is a press where it
-opened. `tone: 'production'` is violet. It is asked once a block, and again when the chat's `x` or its branch changed, so
+board's own first, typed in the chat's zsh. **An offer runs only what its label says, and only a read** (`answer`, below);
+its `fn` opens or types, and what runs it is a press there. A shell command is typed and never run. `tone: 'production'`
+is violet. It is asked once a block, and again when the chat's `x` or its branch changed, so
 an answer that waits on your server part is fine: the button comes with it.
+
+With `answer(box, block, at)` (API 13) the press says what it found under the block, in the transcript and over Claude's
+terminal:
+
+```js
+{
+  label: 'Run on orders · dev',
+  first: [{ id: 'dev', t: 'dev' }, { id: 'staging', t: 'staging', sub: 'this chat speaks of it' }],
+  fn: ({ text }) => acme.openTab(chat.id, 'query', text),
+  async answer(box, { text, pick }, at) {
+    const rows = await acme.api('/read', { sql: text, env: pick });
+    if (at.where === 'beside') return acme.openTab(chat.id, 'query', text);
+    box.innerHTML = table(rows);
+  },
+}
+```
+
+- The board has the card, its place, *Run again*, *Stop* and the words of what went wrong (a rejection's). It is in the
+  page's memory alone, and `box` is as you left it when the button is pressed again. Eight rows at most; more is for a tab.
+- `first`, where you are not certain, is asked before anything runs; the row picked comes as `block.pick`.
+- `at.where` is `words`, `terminal`, or `beside`: no room for a card, so open a tab. `at.beside()` puts the card away once
+  a tab has what it shows; `at.menu(rows, button)` is the menu of its ···; `at.signal` says when nobody waits any more.
+- `fn` beside an `answer` is the second way, *Open it, not run*, under ▾.
+- To give what it shows to Claude, `giveToChat(chat.id, { text, seen: [[cell, value], …] })`: with every value whole on
+  screen there is no sheet. Put rows in a fence that says `rows`, and ⇧⌘F keeps none of them.
 
 ### On a card
 

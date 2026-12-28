@@ -11,11 +11,13 @@ const buttonsHeld = new Map(); // a block's id → {block, entry}: what its butt
 
 function offerButton(block, entry, over) {
   const [offer] = entry.list;
+  const stands = answers.get(block.id);
+  const says = stands?.going ? 'Stop' : stands ? 'Run again' : offer.label; // answered under it (answers.js), and where is said there
   const tip = `${offer.tip || offer.label}${replyBlocks().some(one => one.id === block.id) ? ' · ⌥⌘⏎' : ''}`;
   const tab = over ? ' tabindex="-1"' : ''; // over the terminal ⌥⌘⏎ is the keyboard's way
 
   buttonsHeld.set(block.id, { block, entry });
-  return `<span class="offb${offer.tone === 'production' ? ' prod' : ''}" data-b="${esc(block.id)}"><button type="button" class="offgo"${tab} title="${esc(tip)}">${offerIcon(offer)}<span>${esc(offer.label)}</span></button>${entry.list.length > 1 ? `<button type="button" class="offmore"${tab} aria-haspopup="menu" title="What else can be done with it" aria-label="What else can be done with it"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6.8 3 3 3-3"/></svg></button>` : ''}</span>`;
+  return `<span class="offb${offer.tone === 'production' && !stands ? ' prod' : ''}" data-b="${esc(block.id)}"><button type="button" class="offgo"${tab} title="${esc(tip)}">${offerIcon(offer)}<span>${esc(says)}</span></button>${offerWays(entry.list).length > 1 ? `<button type="button" class="offmore"${tab} aria-haspopup="menu" title="What else can be done with it" aria-label="What else can be done with it"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6.8 3 3 3-3"/></svg></button>` : ''}</span>`;
 }
 
 document.addEventListener('click', event => {
@@ -28,12 +30,18 @@ document.addEventListener('click', event => {
   const place = at.closest('.tbody') ? 'terminal' : 'words';
 
   if (!entry?.list.length) return;
-  if (button.matches('.offgo')) return void pressOffer(entry.list[0], block, { at, place });
+
+  if (button.matches('.offgo')) {
+    const stands = answers.get(block.id);
+
+    return stands?.going ? answerGone(stands) : void pressOffer(entry.list[0], block, { at, place });
+  }
+
   if (ctxJustShut('offer')) return;
   const box = at.getBoundingClientRect();
 
   ctxShow(
-    entry.list.map(offer => ({
+    offerWays(entry.list).map(offer => ({
       t: offer.label,
       tip: offer.tip,
       ic: offerIcon(offer),
@@ -116,6 +124,7 @@ function watchBlocks(anew = false) {
     blockSight.observe(box);
   }
 
+  answersStand();
   termButtons();
 }
 

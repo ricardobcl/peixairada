@@ -115,6 +115,42 @@ export default async function (ctx) {
   await ctx.sleep(1200); // sent, it would be a prompt of the chat by now
   ctx.assert.equal(await prompts(), before, 'never sent');
 
+  // ---- values you have before you go with no sheet: each whole on screen, nothing in the text that doesn't show
+  const seen = (text, shows, style = '') =>
+    ctx.evaluate(`(() => {
+      const turn = (window.__turn = (window.__turn || 0) + 1), say = how => turn === window.__turn && (window.__given = how);
+      window.__given = null;
+      document.querySelector('#cells')?.remove();
+      const box = document.createElement('div');
+      box.id = 'cells';
+      box.style = 'position:fixed;left:300px;top:200px;z-index:99;background:#fff;color:#000;${style}';
+      box.innerHTML = '<div style="overflow:hidden;white-space:nowrap">' + ${JSON.stringify(shows)} + '</div>';
+      document.body.append(box);
+      window.acmeNotes.giveToChat(${id}, { text: ${JSON.stringify(text)}, seen: [[box.firstChild, 'pending']] }).then(value => say({ value }), error => say({ error: error.message }));
+    })()`);
+
+  const typed = words =>
+    ctx.waitFor(`(window.peix.screen() || []).join(' ').includes(${JSON.stringify(words)})`, { what: words });
+
+  await seen('state: pending', 'pending');
+  ctx.assert.deepEqual(await answer(), { value: true });
+  ctx.assert.equal((await sheet()).open, false, 'no sheet');
+  await typed('state: pending');
+
+  for (const [why, ...given] of [
+    ['shown short', 'it is pending', 'pend…'],
+    ['cut by its box', 'it is pending', 'pending', 'width:20px'],
+    ['past the edge', 'it is pending', 'pending', 'left:-20px'],
+    ['a character that doesn’t show', 'it is\u200b pending', 'pending'],
+  ]) {
+    await seen(...given);
+    await ctx.waitFor(`document.querySelector('#give').open`, { what: `the sheet: ${why}` });
+    await press('Escape', 'Escape');
+    ctx.assert.deepEqual(await answer(), { value: false }, why);
+  }
+
+  await ctx.evaluate(`document.querySelector('#cells').remove()`);
+
   // ---- after a draft of yours: apart from it, or Claude Code takes the path for the end of a word
   const line = words => `(window.peix.screen(0) || []).some(row => row.includes(${JSON.stringify(words)}))`;
 

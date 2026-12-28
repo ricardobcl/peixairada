@@ -5,7 +5,7 @@ import { WebSocketServer } from 'ws';
 import { SESSIONS_DIR } from '../env.mjs';
 import { keyWant } from '../key.mjs';
 import { foreign } from '../origin.mjs';
-import { needsRows, wears } from '../slack/inchat.mjs';
+import { keepsRows, needsRows, wears } from '../slack/inchat.mjs';
 import { draftIn, noteKeys, promptIn } from './draft.mjs';
 import { holderSend, requestLine, requestSnap } from './holder.mjs';
 import { terms } from './terms.mjs';
@@ -214,11 +214,13 @@ export function attachTermSocket(req, socket, head) {
       } else if (msg.t === 'clear') holderSend(term, { t: 'clear' });
       else if (msg.t === 'look') wears(term, ws, msg);
       else if (msg.t === 'rows') needsRows(term, msg.rows);
+      else if (msg.t === 'under') keepsRows(term, ws, msg.keeps);
     });
 
     ws.on('close', () => {
       term.clients.delete(ws);
       if (ws.cards) wears(term, ws, { dark: term.dark, cards: false });
+      if (term.under?.ws === ws) keepsRows(term, ws, []);
       term.leftAt = Date.now(); // idle from now on, whatever its chat's last word (idle.mjs)
     });
 

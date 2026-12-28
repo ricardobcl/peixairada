@@ -85,6 +85,11 @@ export function snippet(text, max = 240) {
 export const foldText = text =>
   text.replace(/[^ -~]/g, char => (/\s/.test(char) ? ' ' : char.normalize('NFD')[0].toLowerCase()[0])).toLowerCase();
 
+const GIVEN_ROWS_RE = /^(`{3,})rows[ \t]*\n[\s\S]*?(?:^\1[ \t]*$|$(?![\s\S]))/gm;
+
+/** Your words without the rows given with them, in a fence that says `rows`: a database's, and never the index's. */
+export const withoutRows = text => (text.includes('```rows') ? text.replace(GIVEN_ROWS_RE, '') : text);
+
 /** Markdown's marks that a match may stand across, taken out: what is left reads as the page draws it. */
 export const drawnText = text =>
   text

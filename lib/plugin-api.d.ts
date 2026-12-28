@@ -270,17 +270,40 @@ export interface PluginBlock {
   from: 'reply' | 'selection';
 }
 
-/** What a plugin can do with a block (API 12): a button on it, a row at the top of ＋, ⌥⌘⏎. */
+/** What a plugin can do with a block (API 12): a button on it, a row at the top of ＋, ⌥⌘⏎. With `answer`, `fn` or both.
+ *  An offer runs only what its label says, and only a read; a shell command is typed and never run. */
 export interface PluginOffer {
   /** on the button: `Run orders · dev`; 48 characters at most */
   label: string;
   tip?: string;
-  /** violet: production, which waits for a press of its own where it opens */
+  /** violet: production */
   tone?: 'production';
   /** a 16 px stroke drawing, SVG shapes alone */
   icon?: string;
-  /** pressed. It opens or types, and never runs: what runs it is a press there. A throw or a rejection is said, in its words */
-  fn(block: PluginBlock): unknown;
+  /** pressed. It opens or types, and never runs: what runs it is a press there. A throw or a rejection is said, in its
+   *  words. Beside an `answer` it is the second way, a row under the button's ▾ */
+  fn?(block: PluginBlock): unknown;
+  /** pressed: it runs what its label says, a read, and says what it found in `box`, under the block (API 13). The board
+   *  holds the card, its place, its scroll, Run again and what went wrong; it is in memory alone, gone with a reload.
+   *  Pressed again, `box` is as it was left. Eight rows at most: more is for beside */
+  answer?(box: HTMLElement, block: PluginBlock & { pick?: string }, at: PluginAnswerAt): Promise<void> | void;
+  /** a question first, where the answer is not certain: rows of a menu; the picked one's `id` is handed on as `block.pick`
+   *  (API 13) */
+  first?: { t: string; id: string; sub?: string }[];
+}
+
+export interface PluginAnswerAt {
+  chat: PageChat;
+  handle: PluginHandle;
+  /** where `box` stands: in the transcript, over Claude's terminal, or `beside`: there is no room for a card (a low window,
+   *  a selection), `box` is shown nowhere, and the answer opens a tab of its own */
+  where: 'words' | 'terminal' | 'beside';
+  /** the card was put away, or run again: what it waits for is of no more use */
+  signal: AbortSignal;
+  /** what it shows stands beside now: the card here goes */
+  beside(): void;
+  /** the menu of its ···: these rows, then the board's own, Run again and Put it away */
+  menu(rows: { t: string; fn(): void }[], button: HTMLElement): void;
 }
 
 export interface PluginHooks {
@@ -624,8 +647,10 @@ export interface PluginHandle {
   /** a text for the chat's claude in a sheet, whole and theirs to change, a character that doesn't show written out:
    *  typed at their press, never sent, the chat opened with the keys in its prompt; one that runs nowhere is resumed
    *  first (API 12). True once typed, false when dropped; rejected in words where it could not be typed. `title` says
-   *  what the text is, short */
-  giveToChat(chatId: string, given: { title?: string; text: string }): Promise<boolean>;
+   *  what the text is, short. `seen` (API 13): every value the text gives, each with the element that shows it. All of
+   *  them whole on screen as it is called, and no character in the text that doesn't show, it is typed with no sheet. Rows
+   *  of a database go in a fence that says `rows`: the board's own search never keeps what is in one */
+  giveToChat(chatId: string, given: { title?: string; text: string; seen?: [HTMLElement, string][] }): Promise<boolean>;
   /** a chat that runs nowhere resumed in a drawer here, as the board's Resume does it — nothing sent, the chat not
    *  opened —: resolved once its claude is up and waits on nothing (`resumed` false for one already in a drawer here),
    *  so typeInChat can type into it; rejected saying why (it asks you, runs elsewhere, has nothing to resume) */

@@ -3,6 +3,8 @@
 // very text, yours to change, and one button. It is typed into the chat's prompt, never sent, and the keys go there. A
 // chat that runs nowhere is resumed first; one that asks you something takes no words, and the sheet says so and stays.
 // A character that doesn't show is written out (⟨U+202E⟩), there and in what is typed: what you read is what it gets.
+// What you have read already needs no sheet (`seen`, 2026-12-28): every value whole on screen as you press, nothing in the
+// text that doesn't show.
 const GIVE_MAX = 20_000; // characters: past them a file's path serves Claude better than its text
 
 // The one rule of what doesn't show, a command typed from a reply (type-in.js) goes by it too. What joins an emoji's parts
@@ -88,19 +90,48 @@ function giveClean() {
   giveSay();
 }
 
+/** Whether a value is on screen whole: the element that shows it says it and nothing else, no edge cuts it, nothing lies
+ *  over it. */
+function wholeInSight([el, value]) {
+  if (!(el instanceof HTMLElement) || !el.isConnected || el.textContent !== String(value)) return false;
+  if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') return false;
+  const { left, right, top, bottom, width } = el.getBoundingClientRect();
+
+  return (
+    width > 0 &&
+    [left + 1, (left + right) / 2, right - 1].every(across => {
+      const on = document.elementFromPoint(across, (top + bottom) / 2);
+
+      return !!on && (el.contains(on) || on.contains(el));
+    })
+  );
+}
+
+/** A text you have read, typed with no sheet: whether it was. */
+async function giveSeen(session, text) {
+  if (!drawerOf(session) || sendWhy(session) || text.length > GIVE_MAX || unseenOut(text).count) return false;
+  if (await drawerType(session, text.endsWith('\n') ? text : `${text}\n`, false)) return false; // the sheet says why
+  used('press:giveGo', { place: 'else' });
+  if (state.current !== session.id) await openSession(session.id);
+  keysToClaude(state.sessions.get(session.id));
+  return true;
+}
+
 /**
  * A text shown whole, to be typed into a chat's Claude at your press. `files`: what goes with it, a path each, named
  * after the text as Claude Code names a file; `url` a picture's, to show it. `warn`: what to look at before the press.
+ * `seen`: each value the text gives and the element that shows it, for a press beside them.
  * @param {string} sessionId
- * @param {{ title?: string, text?: string, files?: (string | { path: string, url?: string })[], warn?: string }} given
+ * @param {{ title?: string, text?: string, files?: (string | { path: string, url?: string })[], warn?: string, seen?: [HTMLElement, string][] }} given
  * @returns {Promise<boolean>} typed, or dropped; rejects in words where it could not be typed and you gave up
  */
-function giveToChat(sessionId, { title = '', text = '', files = [], warn = '' } = {}) {
+async function giveToChat(sessionId, { title = '', text = '', files = [], warn = '', seen = null } = {}) {
   const session = state.sessions.get(sessionId);
   const dlg = /** @type {HTMLDialogElement} */ ($('#give'));
 
-  if (!session) return Promise.reject(new Error('it is not on the board'));
-  if (dlg.open) return Promise.reject(new Error('another text is waiting for your press'));
+  if (!session) throw new Error('it is not on the board');
+  if (dlg.open) throw new Error('another text is waiting for your press');
+  if (seen?.length && seen.every(wholeInSight) && (await giveSeen(session, text))) return true;
   giveUp(); // dropped a moment ago: `close` is said a frame late
 
   const named = files.map(file => (typeof file === 'string' ? { path: file } : file));

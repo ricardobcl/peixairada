@@ -78,7 +78,7 @@ function turnBlocks(session, msgs) {
       return;
     }
 
-    if (node.nodeType !== Node.ELEMENT_NODE || node.matches('.vh, svg')) return;
+    if (node.nodeType !== Node.ELEMENT_NODE || node.matches('.vh, svg, .ansc')) return;
 
     if (node.matches('.codebox, .codefold')) {
       const pre = /** @type {HTMLElement} */ (node.querySelector('pre'));
@@ -166,7 +166,8 @@ function replyBlocks() {
 const offersHad = new Map(); // a block's id → {of, list, all}
 const OFFERS_MOST = 200;
 
-const goodOffer = offer => !!offer && typeof offer.label === 'string' && typeof offer.fn === 'function';
+const goodOffer = offer =>
+  !!offer && typeof offer.label === 'string' && [offer.fn, offer.answer].some(one => typeof one === 'function');
 
 function blockOffers(block, session = state.sessions.get(state.current)) {
   const of = JSON.stringify([block.text, block.before, session?.id, session?.gitBranch, session?.x ?? null]);
@@ -206,12 +207,32 @@ function offersAnew() {
   emit('offers:changed');
 }
 
-/** An offer pressed, on a block, from wherever it was: its failure said where the press was. */
+/** What can be done with a block, the ways of each offer: one that answers under it may open somewhere too, not run. */
+const offerWays = list =>
+  list.flatMap(offer =>
+    offer.answer && offer.fn
+      ? [offer, { ...offer, answer: null, first: null, label: 'Open it, not run', tip: 'To look at or change first' }]
+      : [offer],
+  );
+
+/** An offer pressed, on a block, from wherever it was: its failure said where the press was. One that is not certain asks
+ *  first, and the row picked is handed on as `block.pick`. */
 async function pressOffer(offer, block, { at = $('#shead'), place = usePlace() } = {}) {
+  if (offer.first?.length && !block.pick) {
+    const box = at.getBoundingClientRect();
+
+    const rows = offer.first.map(({ t, sub, id }, index) => ({
+      ...{ t, sub, key: index < 9 ? index + 1 : undefined },
+      fn: () => void pressOffer(offer, { ...block, pick: id }, { at, place }),
+    }));
+
+    return ctxShow([{ head: offer.label }, ...rows], box.left, box.bottom + 4, 'offer-first');
+  }
+
   const what = `offer:${block.kind}`;
 
   try {
-    await offer.fn(block);
+    await (offer.answer ? answerOffer(offer, block) : offer.fn(block));
     used(what, { place });
   } catch (error) {
     used(what, { failed: true, place });

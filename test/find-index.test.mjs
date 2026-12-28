@@ -39,6 +39,29 @@ const fixture = () =>
     { cwd, title: 'Nothing', prompt: 'Hello', reply: 'Hello.', at: ago(1) },
   ]);
 
+test('rows given to Claude are in no index, the words round them are', { timeout: 30_000 }, async () => {
+  const rows = (fence, end = fence) => `I ran this:\n\n${fence}rows\nid | email\n1 | zebra@acme.test\n${end}`;
+
+  const fx = makeFixture(tmpDir('peix-fx-'), [
+    { cwd, title: 'Rows', prompt: `${rows('```')}\n\nwhich is the giraffe?`, reply: 'The first.', at: ago(2) },
+    { cwd, title: 'Longer', prompt: `${rows('````')}\n\na giraffe too`, reply: 'Yes.', at: ago(1) },
+    { cwd, title: 'Cut', prompt: `a giraffe, then ${rows('```', '')}`, reply: 'No end.', at: ago(1) },
+    { cwd, title: 'Code', prompt: 'giraffe:\n```sql\nselect okapi\n```', reply: 'Kept.', at: ago(1) },
+  ]);
+
+  const srv = await startTestServer({ claudeDir: fx.dir });
+
+  try {
+    const total = async text => (await srv.post('/api/find', { q: text })).body.total;
+
+    await waitFor(async () => (await total('giraffe')) === 4, { what: 'what was said round them' });
+    assert.equal(await total('zebra'), 0);
+    assert.equal(await total('okapi'), 1, 'any other block is words of yours');
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('a word is found in every chat it was said in, and nowhere once it is let go', { timeout: 30_000 }, async () => {
   const fx = fixture();
   const [payments, ledger, nothing] = fx.chats;

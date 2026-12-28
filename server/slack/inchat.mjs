@@ -28,6 +28,7 @@ import { broadcast, overhear, schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
 import { terms } from '../terminals/terms.mjs';
 import { toolsLent } from '../plugin-tools.mjs';
+import { underNews, underTold } from '../terminals/under.mjs';
 import { cardsFor, cardsNews, cardsTold, rowsHeard } from './cards.mjs';
 import { draftsSaid } from './drafts.mjs';
 import { slackLinks } from './read.mjs';
@@ -196,6 +197,7 @@ function newsOf(term) {
     things: on && term.things ? thingsSaid(term.things) : null, // null: not told of any, or not since this server began
     cards: cardsNews(term),
     tools: toolsLent(),
+    under: underNews(term), // not Slack's: rows under a block of a reply
     drafts: drafts.map(({ words: _words, title: _title, ...draft }) => draft),
   };
 
@@ -275,6 +277,12 @@ export function wears(term, ws, { dark, cards }) {
 /** The rows that page's own cards need. */
 export function needsRows(term, rows) {
   rowsHeard(term, rows);
+  look(term);
+}
+
+/** The rows a page needs under blocks of its replies. */
+export function keepsRows(term, ws, keeps) {
+  underTold(term, ws, keeps);
   look(term);
 }
 

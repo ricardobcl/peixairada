@@ -343,7 +343,7 @@ function refLinks(root, session) {
   for (let node; (node = walker.nextNode());) {
     const parent = node.parentElement;
 
-    if (node.data.includes('#') && parent?.closest('.msg .text') && !parent.closest('a, code, pre, summary')) {
+    if (node.data.includes('#') && parent?.closest('.msg .text') && !parent.closest('a, code, pre, summary, .ansc')) {
       nodes.push(node);
     }
   }

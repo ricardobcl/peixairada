@@ -14,6 +14,7 @@ import {
   SYNTHETIC_RE,
   takenIn,
   textOf,
+  withoutRows,
 } from '../transcript/text.mjs';
 
 const SLICE = 8 << 20; // read at a time, a search answered between
@@ -88,7 +89,7 @@ function saidIn(raw, asked) {
 
   if (line.type !== 'user') return null;
   if (Array.isArray(content) && content.some(block => block?.type === 'tool_result')) return null;
-  const text = cleanPrompt(textOf(content));
+  const text = withoutRows(cleanPrompt(textOf(content))).trim();
 
   if (text.includes('<command-name>')) asked.words = argsIn(text);
 

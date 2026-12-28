@@ -110,7 +110,7 @@ function namedLinks(root, session) {
   for (let node; (node = walker.nextNode());) {
     const parent = node.parentElement;
 
-    if (!parent?.closest('.msg .text') || parent.closest('summary, .cbar, .offb')) continue;
+    if (!parent?.closest('.msg .text') || parent.closest('summary, .cbar, .offb, .ansc')) continue;
     const block = parent.closest('pre');
 
     if (!block && parent.closest('a')) continue;

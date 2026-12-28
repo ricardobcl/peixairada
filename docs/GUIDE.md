@@ -257,7 +257,7 @@ setup file, and how the pictures are made.
   the same tab. In a browser instead of the app, Open puts them in a window.
 - 📎 **Give to Claude** — what stands beside a chat goes to its Claude from one sheet: the very text, yours to change,
   with any character that doesn't show written out. ⌘⏎ types it into the prompt and leaves the keys there; sending is
-  yours. A chat with no Claude running is resumed first, and one that asks you something takes no words.
+  yours. A short answer already whole on screen beside the button goes with no sheet. Rows given are left out of ⇧⌘F. A chat with no Claude running is resumed first, and one that asks you something takes no words.
 - 📷 **A page, given to Claude** — a page this Mac serves, beside a chat, has Claude's mark after its address: a press
   takes a picture of it, its address with the secrets left out and the last errors it met, all in that same sheet first.
   The mark beside it waits for one click in the page instead, and Claude is told which thing you mean: its test id or its
@@ -334,12 +334,16 @@ prompt, not sent, and never after a draft of yours. One with characters that don
 
 **⌥⌘⏎** takes what you have selected, in the transcript, in Claude's terminal for as long as it is lit, or in a file's
 tab, the changes or a zsh while you are in it; with nothing selected, the last reply's query or command. A command goes into the zsh, a query to the plugin that takes one. When the
-reply has several, a short list, a digit or ⏎ to pick. It never runs anything and never sends what you are typing. The
-same queries and commands are at the top of ＋, a row each with its first line, for when the reply has scrolled away.
+reply has several, a short list, a digit or ⏎ to pick. It never sends what you are typing, and runs nothing but a read a
+plugin's button names. The same queries and commands are at the top of ＋, a row each with its first line, for when the reply has scrolled away.
 
 **A small button on each query or command** does the same, by the code: over Claude's terminal on its last reply, and on
 every block of the transcript. ▾ on it is what else can be done; violet is production. It keeps out of the way of a
 selection, of the wheel, of Claude's own panels and of a question, and is on trial: Settings › Terminal turns it off.
+
+**A plugin's button can answer in place**: it runs the read it names, and the answer stands under Claude's words, in the
+transcript and over its terminal, going where they go. The button is then *Run again*, *Stop* while it reads. The card's
+··· puts it away; a reload has none, and it is Claude's only when you give it. In a low window it opens beside instead.
 
 GitHub and VS Code open in the chat in the Mac app; in a browser they open in a tab of their own. In the app GitHub's pages
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›

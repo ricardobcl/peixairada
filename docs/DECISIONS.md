@@ -223,9 +223,9 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 ## Standing decisions
 
 - (2026-12-24) What opens beside a chat opens at your press, there and not in another app; what it holds reaches Claude
-  as text you saw whole, typed and never sent. A command is typed, never run. A file that holds secrets is covered until
-  Show; Claude Code's and the board's own are shown to nobody. Tabs, panes and an unsent review outlive a quit, on this
-  Mac alone (undoing 2026-10-16), and a page loads once looked at.
+  as text you saw whole, typed, never sent. A press runs only a read it names; a command is typed, never run. A file
+  that holds secrets is covered until Show; Claude Code's and the board's own are shown to nobody. Tabs, panes and an
+  unsent review outlive a quit, on this Mac alone; a page loads once looked at.
 - (2026-12-24, 12-27) Slack has no app of the board's: what is drawn is what Claude read, in its own chat by a plugin; a
   look or a send is Claude's connector. Nothing goes without two presses, nor is stored. No chat carries on at a reply,
   nor a catch-up runs, by itself. The cards the page draws (12-28) are a switch, off, on trial.

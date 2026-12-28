@@ -231,11 +231,15 @@ slot('chat:links', text => {
 });
 
 // what can be done with a block of a reply (API 12): each plugin's `blocks(block, chat)` → {label, tip?, tone?, icon?,
-// fn(block)}, null for none, or a promise of either. The block is a copy, and the plugin's to read alone.
+// fn(block)}, null for none, or a promise of either. The block is a copy, and the plugin's to read alone. With `answer(box,
+// block, at)` the press says what it found under the block (API 13, chat/answers.js), and `fn` is a second way, not run.
 const EXT_LABEL = 48;
+const EXT_FIRST = 12; // rows it asks with
 
-function extOfferOf(name, given) {
-  if (!given || typeof given.label !== 'string' || typeof given.fn !== 'function') return null;
+function extOfferOf(name, given, session) {
+  const answers = typeof given?.answer === 'function'; // API 13
+
+  if (typeof given?.label !== 'string' || !(answers || typeof given.fn === 'function')) return null;
 
   return {
     label: extText(given.label, EXT_LABEL),
@@ -243,7 +247,17 @@ function extOfferOf(name, given) {
     tone: given.tone === 'production' ? 'production' : null,
     ...(given.icon ? { icon: extIcon(given.icon) } : {}),
     plugin: name,
-    fn: block => given.fn({ ...block }),
+    ...(typeof given.fn === 'function' && { fn: block => given.fn({ ...block }) }),
+    ...(answers && {
+      answer: (box, block, at) =>
+        given.answer(box, { ...block }, { ...at, chat: xChatOf(session), handle: exts.get(name)?.handle }),
+    }),
+    ...(Array.isArray(given.first) && {
+      first: given.first
+        .slice(0, EXT_FIRST)
+        .filter(row => row?.t && row.id != null)
+        .map(row => ({ t: extText(row.t, 80), sub: extText(row.sub, 120), id: String(row.id) })),
+    }),
   };
 }
 
@@ -251,10 +265,10 @@ slot('chat:blocks', (block, session) =>
   extEach('blocks', { ...block }, session).map(([name, given]) =>
     typeof given.then === 'function'
       ? given.then(
-          offer => extOfferOf(name, offer),
+          offer => extOfferOf(name, offer, session),
           error => extSlip(name, 'blocks', error),
         )
-      : extOfferOf(name, given),
+      : extOfferOf(name, given, session),
   ),
 );
 
@@ -934,9 +948,14 @@ function extRegister(name, hooks = {}) {
       if (why) throw new Error(`typeInChat: ${why}`);
     },
     /** A text of its own for a chat's claude, shown whole and yours to change, typed unsent at your press (API 12,
-     *  chat/give.js): true once typed, false when dropped, a rejection in words where it could not be. */
+     *  chat/give.js): true once typed, false when dropped, a rejection in words where it could not be. `seen`: the values
+     *  it gives, each with the element that shows it; all whole on screen, there is no sheet (API 13). */
     giveToChat: (id, given) =>
-      giveToChat(String(id), { title: String(given?.title ?? ''), text: String(given?.text ?? '') }).catch(error => {
+      giveToChat(String(id), {
+        title: String(given?.title ?? ''),
+        text: String(given?.text ?? ''),
+        seen: Array.isArray(given?.seen) ? given.seen : null,
+      }).catch(error => {
         throw new Error(`giveToChat: ${error.message}`, { cause: error });
       }),
     /** A chat that runs nowhere resumed in a drawer here, as the board's Resume does it (API 6) — never sent, not

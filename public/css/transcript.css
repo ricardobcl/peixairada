@@ -127,11 +127,12 @@
   word-break: break-word;
   line-height: 1.62;
 }
-/* Inline code: a tint and a warm ink, no border. These paragraphs are dense with `code`, and a
+/* What a plugin draws in a card under a block (answers.css) is its own: none of these are for it.
+   Inline code: a tint and a warm ink, no border. These paragraphs are dense with `code`, and a
      bordered chip per term turns a sentence into a fence of boxes — and, being taller than the words
      around it, it makes every line that contains one taller than the ones that don't. .88em keeps a
      monospace term the same visual size as the prose it sits in. */
-:is(.msg .text, .fvdoc, .text.md) code {
+:is(.msg .text, .fvdoc, .text.md) code:where(:not(.ansc *)) {
   background: var(--inline-bg);
   color: var(--code-ink);
   padding: 0.12em 0.34em;
@@ -140,7 +141,7 @@
   font-size: 0.88em;
 }
 /* Blocks do keep a border — there the point is to delimit, not to sit inside a sentence. */
-:is(.msg .text, .fvdoc, .text.md) pre {
+:is(.msg .text, .fvdoc, .text.md) pre:where(:not(.ansc *)) {
   background: var(--code-bg);
   border: 1px solid var(--code-line);
   padding: 11px 13px;
@@ -149,7 +150,7 @@
   font-size: var(--fs-md);
   line-height: 1.55;
 }
-:is(.msg .text, .fvdoc, .text.md) pre code {
+:is(.msg .text, .fvdoc, .text.md) pre code:where(:not(.ansc *)) {
   background: none;
   padding: 0;
   color: inherit;
@@ -159,7 +160,7 @@
 .text.md {
   white-space: normal;
 }
-.md p {
+.md p:where(:not(.ansc *)) {
   margin: 0 0 11px;
 }
 .md > :last-child {
@@ -168,32 +169,32 @@
 .md > :first-child {
   margin-top: 0;
 }
-.md h1,
-.md h2,
-.md h3,
-.md h4 {
+.md h1:where(:not(.ansc *)),
+.md h2:where(:not(.ansc *)),
+.md h3:where(:not(.ansc *)),
+.md h4:where(:not(.ansc *)) {
   margin: 18px 0 8px;
   line-height: 1.3;
   font-weight: 600;
 }
-.md h1 {
+.md h1:where(:not(.ansc *)) {
   font-size: var(--fs-xl);
 }
-.md h2 {
+.md h2:where(:not(.ansc *)) {
   font-size: var(--fs-lg);
 }
-.md h3 {
+.md h3:where(:not(.ansc *)) {
   font-size: var(--fs-base);
 }
-.md h4 {
+.md h4:where(:not(.ansc *)) {
   font-size: var(--fs-md);
 }
-.md ul,
-.md ol {
+.md ul:where(:not(.ansc *)),
+.md ol:where(:not(.ansc *)) {
   margin: 8px 0 12px;
   padding-left: 22px;
 }
-.md li {
+.md li:where(:not(.ansc *)) {
   margin: 5px 0;
 }
 .md li > p {
@@ -203,7 +204,7 @@
 .md li > ol {
   margin: 5px 0 0;
 }
-.md pre {
+.md pre:where(:not(.ansc *)) {
   margin: 10px 0 13px;
 }
 /* Code blocks (2026-09-27, night): the language in the corner and a copy button, both under the pointer only. The
@@ -259,7 +260,7 @@
   color: var(--idle);
   border-color: var(--idle);
 }
-.md table {
+.md table:where(:not(.ansc *)) {
   border-collapse: collapse;
   margin: 10px 0 13px;
   font-size: var(--fs-md);
@@ -267,34 +268,34 @@
   overflow-x: auto;
   max-width: 100%;
 }
-.md th,
-.md td {
+.md th:where(:not(.ansc *)),
+.md td:where(:not(.ansc *)) {
   border: 1px solid var(--line);
   padding: 6px 10px;
   text-align: left;
   vertical-align: top;
 }
-.md th {
+.md th:where(:not(.ansc *)) {
   background: var(--tool-bg);
   font-weight: 600;
 }
 /* a column no narrower than its longest word, which .text's break-word let shrink to a letter: the table scrolls instead.
    Not `anywhere`, which shrinks it the same */
-.msg .md :is(th, td) {
+.msg .md :is(th, td):where(:not(.ansc *)) {
   word-break: normal;
   overflow-wrap: break-word;
 }
-.md blockquote {
+.md blockquote:where(:not(.ansc *)) {
   margin: 10px 0;
   padding: 3px 13px;
   border-left: 3px solid var(--line);
   color: var(--muted);
 }
-.md a {
+.md a:where(:not(.ansc *)) {
   color: var(--accent);
   text-decoration: none;
 }
-.md a:hover {
+.md a:where(:not(.ansc *)):hover {
   text-decoration: underline;
 }
 /* a word that may be a path, till it is known to be one (chat/paths.js): its sentence's text */

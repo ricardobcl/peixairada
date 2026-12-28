@@ -1,0 +1,345 @@
+// ---- what a press on a block answers, under it (2026-12-28) -----------------------------------------------------------
+// An offer with an `answer` (blocks.js) says here what it found: the rows of a query, under that query. The board has the
+// card, its place, the way to run it again and to put it away; the plugin draws in it. A card is in this page's memory
+// alone: a reload has none.
+//   · In the transcript it stands after its block, put back when the message is drawn again.
+//   · Over Claude's terminal it is laid by over-term.js, on rows the board's plugin keeps in that very message, where the
+//     block ends: this page says which message (the transcript line's uuid), where in its words, how many rows (`underSay`;
+//     the server's terminals/under.mjs). By the message, so the same query in an older reply keeps nothing.
+//   · With no rows to keep — a low window, a claude without the board's plugin, a block out of sight, a selection — there
+//     is no card: `where` is `beside`, and the offer opens a tab of its own.
+const ANSWERS_MAX = 20; // the oldest goes
+const UNDER_GROUND = { dark: '#2c2a27', light: '#f1eee7' }; // never the Slack cards' (lib/claude-mod/hooks/colors.mjs)
+const UNDER_LEAST = 24; // rows a terminal has, for one to stand in it
+const UNDER_WIDE = 120; // columns, at most
+const SHOWN_MS = 400; // drawn by then, once its offer is done
+const KEPT_MS = 1500; // asked for and not there: it goes beside
+
+/**
+ * @typedef {object} Answer
+ * @property {string} id its block's
+ * @property {string} chat
+ * @property {any} offer
+ * @property {any} block
+ * @property {{ uuid: string, ts: string, nth: number, size: number, cut: number }} spot
+ * @property {number} nr
+ * @property {string} key among what is laid over a terminal
+ * @property {HTMLElement} el
+ * @property {HTMLElement} box the offer's to draw in
+ * @property {AbortController} stop
+ * @property {boolean} going
+ * @property {number} shown till when it is brought into sight as it grows: a press is new
+ * @property {LaidBox | null} laid
+ */
+
+/** @type {Map<string, Answer>} */
+const answers = new Map(); // a block's id → what stands under it
+let answerNr = 0;
+
+const blockPres = msg => [...msg.querySelectorAll('.text pre')].filter(pre => !pre.closest('.ansc'));
+
+/** Where a block ends in its message as Claude wrote it: past the whole list one in a list is in. Null when it can't be
+ *  told. */
+function blockCut(text, nth, said) {
+  let count = -1;
+  let end = 0;
+  let cut = null;
+
+  for (const token of marked.lexer(text)) {
+    end += token.raw.length;
+
+    marked.walkTokens([token], one => {
+      if (one.type === 'code' && ++count === nth && one.text.trimEnd() === said.trimEnd()) cut = end;
+    });
+  }
+
+  return end === text.length ? cut : null;
+}
+
+/** A block's place: the transcript line it is in, and where in its words. */
+function answerSpot(block) {
+  if (block.from !== 'reply') return null;
+  const older = () => [...logBlocks].find(([, held]) => held.block.id === block.id)?.[0];
+  const pre = blockEls.get(block.id) || older();
+  const msg = pre?.closest('.msg');
+
+  if (!msg || !hasMd) return null;
+  const nth = blockPres(msg).indexOf(pre);
+
+  const entry = state.entries.find(
+    one => one.kind === 'text' && one.role === 'assistant' && one.ts === msg.dataset.ts && one.text.includes('\n'),
+  );
+
+  const cut = entry?.uuid ? blockCut(entry.text, nth, block.text) : null;
+
+  return cut === null ? null : { uuid: entry.uuid, ts: entry.ts, nth, size: entry.text.length, cut };
+}
+
+/** Claude's terminal, where it covers the open chat's transcript. */
+const answerTerm = () =>
+  ($('#log').hidden &&
+    terms.find(tm => tm.kind === 'claude' && tm.id && tm.exited === null && tm.sessionId === state.current)) ||
+  null;
+
+/** Whether rows can be kept in it: its claude has the board's plugin, and there is room for them. */
+const canKeep = tm => !!state.sessions.get(tm.sessionId)?.terminal?.inChat && tm.xt?.rows >= UNDER_LEAST;
+
+const answerLaid = one => terms.find(tm => one.laid && tm.laid?.boxes.get(one.key) === one.laid) || null;
+const underWide = xt => Math.max(10, Math.min(UNDER_WIDE, xt.cols - 5));
+
+/** All that stands under this drawer's messages, for its claude to keep rows for. */
+function underSay(tm) {
+  if (tm.ws?.readyState !== 1) return; // said as it opens
+
+  const keeps = [...answers.values()]
+    .filter(one => one.laid?.rows && answerLaid(one) === tm)
+    .map(({ nr, spot: { uuid, size, cut }, laid: { rows, wide, ground } }) => ({
+      ...{ nr, uuid, size, cut, rows, wide },
+      ground: `#${ground.toString(16).padStart(6, '0')}`,
+    }));
+
+  tm.ws.send(JSON.stringify({ t: 'under', keeps }));
+}
+
+/** A card over a terminal, its rows asked for. */
+function answerLay(tm, one) {
+  const ground = UNDER_GROUND[darkNow() ? 'dark' : 'light'];
+
+  one.laid = {
+    ...{ el: one.el, nr: one.nr, wide: underWide(tm.xt), rows: 0 },
+    ground: parseInt(ground.slice(1), 16),
+    needs: underSay,
+  };
+
+  layBox(tm, one.key, one.laid);
+  laidMeasure(tm);
+  laidPlace(tm);
+}
+
+/** A card off the terminal it is laid on, and its rows let go. */
+function answerLift(one) {
+  const tm = answerLaid(one);
+
+  if (!tm) return;
+  unlay(tm, one.key);
+  one.laid = null;
+  underSay(tm);
+}
+
+/** A card in the transcript, after its block. */
+function answerPlace(one) {
+  const log = $('#log');
+
+  const pre = [...log.querySelectorAll(`.msg.assistant[data-ts="${CSS.escape(one.spot.ts)}"]`)]
+    .map(msg => blockPres(msg)[one.spot.nth])
+    .find(Boolean);
+
+  const box = pre?.closest('.codefold') || pre?.closest('.codebox');
+
+  if (!box || box.nextElementSibling === one.el) return;
+  one.el.removeAttribute('style'); // what a terminal's cells made of it
+  box.after(one.el);
+  if (one.going) box.scrollIntoView({ block: 'nearest' }); // `scroll-margin`: its button stands on its edge
+  answerSeen(one);
+}
+
+/** A card in the transcript kept in sight: as it is pressed, as much of it as its block leaves room for, the reader at
+ *  that block from then on; else the end stays the end. */
+function answerSeen(one) {
+  const log = $('#log');
+
+  if (!one.going && performance.now() > one.shown) {
+    if (logView.atEnd) log.scrollTop = log.scrollHeight;
+    return;
+  }
+
+  const from = Math.max(log.getBoundingClientRect().top, $('#shead').getBoundingClientRect().bottom);
+  const to = log.getBoundingClientRect().bottom;
+  const { top } = one.el.previousElementSibling.getBoundingClientRect();
+
+  if (top < from - 1 || top > to) return; // you scrolled on
+  const below = one.el.getBoundingClientRect().bottom + 14 - to;
+
+  if (below > 0) log.scrollTop += Math.min(below, Math.max(0, top - from - 32));
+  logView.atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+}
+
+/** Each card where it belongs now: the transcript drawn again, the terminal come or gone, another chat. */
+function answersStand() {
+  const tm = answerTerm();
+
+  for (const one of answers.values()) {
+    const on = answerLaid(one);
+
+    if (one.chat !== state.current) {
+      if (on) answerLift(one);
+      one.el.remove();
+    } else if (tm) {
+      if (on !== tm && canKeep(tm)) {
+        answerLift(one);
+        answerLay(tm, one);
+      }
+    } else if (!$('#log').hidden && $('#log').dataset.sid === one.chat) {
+      answerLift(one);
+      answerPlace(one);
+    }
+  }
+}
+
+const answerSizes = new ResizeObserver(seen => {
+  for (const { target } of seen) {
+    const one = answers.get(/** @type {HTMLElement} */ (target.parentElement)?.dataset.b);
+    const tm = one && answerLaid(one);
+
+    if (tm) {
+      laidMeasure(tm);
+      laidPlace(tm);
+    } else if (one?.el.isConnected) answerSeen(one);
+  }
+});
+
+/** The terminal has other columns: the cards too, and they may need other rows. */
+function answersWide(tm) {
+  const own = [...answers.values()].filter(one => answerLaid(one) === tm);
+
+  if (!own.length) return;
+  for (const one of own) one.laid.wide = underWide(tm.xt);
+  laidMeasure(tm);
+  underSay(tm);
+}
+
+/** @returns {Answer} */
+function answerNew(offer, block, spot) {
+  const el = /** @type {any} */ (html2el)(
+    `<section class="ansc" data-b="${esc(block.id)}" aria-label="${esc(offer.label)}"><div class="anscn"><div class="ansbox"></div><p class="ansno" role="status" hidden></p></div></section>`,
+  );
+
+  answerNr = (answerNr % 250) + 1;
+
+  const one = {
+    ...{ id: block.id, chat: state.current, offer, block, spot },
+    ...{ nr: answerNr, key: `answer ${answerNr}`, el, box: el.querySelector('.ansbox') },
+    ...{ stop: new AbortController(), going: false, shown: 0, laid: null },
+  };
+
+  answers.set(block.id, one);
+  answerSizes.observe(el.firstElementChild);
+  while (answers.size > ANSWERS_MAX) answerGone(answers.values().next().value);
+  return one;
+}
+
+/** A card put away, and what it still waits for let go. */
+function answerGone(one) {
+  one.stop.abort();
+  if (answers.get(one.id) !== one) return;
+  answerLift(one);
+  answers.delete(one.id);
+  answerSizes.unobserve(one.el.firstElementChild);
+  one.el.remove();
+  emit('offers:changed', one.id);
+}
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/** A notch of the wheel for the program in a terminal. */
+function wheelIn(tm, deltaY) {
+  const screen = tm.xt.element.querySelector('.xterm-screen');
+  const { left, top, width, height } = screen.getBoundingClientRect();
+  const at = { clientX: left + width / 2, clientY: top + height / 2 };
+
+  screen.dispatchEvent(new WheelEvent('wheel', { deltaY, ...at, bubbles: true, cancelable: true }));
+}
+
+/** A card whose rows came below the edge brought into sight, as far as its block stays there. */
+async function intoSight(tm, one) {
+  for (let turn = 0, last = null; turn < 20 && answerLaid(one) === tm; turn++) {
+    const at = laidRows(tm).get(`${one.laid.ground} ${one.nr}`);
+
+    if (at && (at.to >= one.laid.rows - 1 || at.top < 4 || at.top === last)) return;
+    last = at?.top ?? null;
+    wheelIn(tm, 60);
+    await pause(80);
+  }
+}
+
+/** The card's rows there, or not in time. */
+async function answerKept(tm, one) {
+  if (answerLaid(one) === tm && one.laid.shown) return true;
+  if (!canKeep(tm) || !tm.spots?.some(spot => spot.id === one.id)) return false;
+  if (answerLaid(one) !== tm) answerLay(tm, one);
+
+  for (const from = performance.now(); performance.now() - from < KEPT_MS;) {
+    if (one.laid?.shown) return true;
+    await pause(30);
+    if (one.stop.signal.aborted) return false;
+    if (performance.now() - from > KEPT_MS / 3) await intoSight(tm, one);
+  }
+
+  return false;
+}
+
+/** What it says of a run that failed, in the card. */
+function answerSay(one, words) {
+  const no = /** @type {HTMLElement} */ (one.el.querySelector('.ansno'));
+
+  no.hidden = !words;
+  no.textContent = words;
+}
+
+/** The menu of a card's ···: the offer's own rows, then the board's. */
+const answerMenu = one => (rows, button) => {
+  const box = button.getBoundingClientRect();
+
+  ctxShow(
+    [
+      ...rows,
+      { t: 'Run again', fn: () => void pressOffer(one.offer, one.block, { at: one.el, place: 'words' }) },
+      { t: 'Put it away', fn: () => answerGone(one) },
+    ],
+    box.left,
+    box.bottom + 4,
+    'answer',
+  );
+};
+
+/** An offer pressed that answers here. Rejects where there is no card to say why. */
+async function answerOffer(offer, block) {
+  const had = answers.get(block.id);
+  const spot = had?.spot || answerSpot(block);
+
+  had?.stop.abort();
+  const one = had || answerNew(offer, block, spot);
+  const stop = new AbortController();
+
+  Object.assign(one, { offer, block, stop, going: true });
+  answerSay(one, '');
+  emit('offers:changed', block.id);
+  const tm = answerTerm();
+  let where = spot ? 'words' : 'beside';
+
+  if (spot && tm) where = (await answerKept(tm, one)) ? 'terminal' : 'beside';
+  if (stop.signal.aborted) return;
+  if (where === 'words') answerPlace(one);
+  if (where === 'beside') answerGone(one);
+
+  const at = {
+    where,
+    signal: where === 'beside' ? new AbortController().signal : stop.signal,
+    beside: () => answerGone(one),
+    menu: answerMenu(one),
+  };
+
+  try {
+    await offer.answer(one.box, block, at);
+    if (where === 'terminal' && !stop.signal.aborted) await pause(150).then(() => intoSight(tm, one)); // its rows, all of them by then
+  } catch (error) {
+    if (where === 'beside') throw error;
+    if (!stop.signal.aborted) answerSay(one, error?.message || String(error));
+  } finally {
+    if (one.stop === stop) Object.assign(one, { going: false, shown: performance.now() + SHOWN_MS });
+    emit('offers:changed', block.id);
+  }
+}
+
+hear('board:drawn', answersStand);
+hear('chat:current', answersStand);

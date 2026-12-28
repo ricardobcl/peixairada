@@ -1,6 +1,6 @@
 // ---- ⌥⌘⏎: what is selected, else the newest query or command ----------------------------------------------------------
 // The keyboard's way to a block's button: what you selected is pressed as a block would be, else the last reply's block;
-// of several, a short list. It opens or types, and what runs it is a press there. A text box keeps its own ⏎.
+// of several, a short list. It does what the button says: a read is run and answered there, the rest opened or typed. A text box keeps its own ⏎.
 //
 // A selection in Claude's terminal is Claude's: it has the mouse, and paints the cells. So the board takes note of the rows
 // a drag went over and of how each cell looked before it (noteDrag): how those look otherwise after is how Claude paints

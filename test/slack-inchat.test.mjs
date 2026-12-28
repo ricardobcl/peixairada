@@ -3,7 +3,7 @@
 // (lib/claude-mod), with a stand-in for what Claude Code hands it. On the real one: scripts/scenarios/slack-inchat-real.mjs.
 import './env.mjs';
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -295,6 +295,53 @@ test('the page draws the cards: it is told what they hold, the plugin the rows t
   }
 });
 
+test('rows are kept under a block of a reply for the page that asks, and go with it', async () => {
+  const { srv, chat } = await board();
+
+  try {
+    const { id } = await drawer(srv, chat);
+    const news = async () => (await srv.api(`api/slack/chat?term=${id}&seen=`)).body.under;
+    const keep = { uuid: randomUUID(), nr: 3, rows: 12, wide: 90, size: 400, cut: 210, ground: '#2c2a27' };
+
+    const open = async () => {
+      const page = new WebSocket(srv.ws(`api/terminals/${id}/ws`));
+
+      await new Promise(resolve => page.addEventListener('open', resolve));
+      return page;
+    };
+
+    assert.deepEqual(await news(), []);
+    const page = await open();
+    const other = await open();
+
+    page.send(
+      JSON.stringify({
+        t: 'under',
+        keeps: [
+          { ...keep, nr: 4, cut: 390, text: 'never on' },
+          keep,
+          ...[{ uuid: 'x' }, { nr: 0 }, { rows: 0 }, { rows: 1e4 }, { cut: 401 }, { ground: 'red' }].map(bad => ({
+            ...keep,
+            ...bad,
+          })),
+          null,
+        ],
+      }),
+    );
+
+    await waitFor(async () => (await news()).length, { what: 'the rows it needs' });
+    assert.deepEqual(await news(), [keep, { ...keep, nr: 4, cut: 390 }], 'in the order they stand, and no other');
+    other.send(JSON.stringify({ t: 'under', keeps: [] }));
+    other.close();
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.equal((await news()).length, 2, 'another page’s none is not this one’s');
+    page.close();
+    await waitFor(async () => !(await news()).length, { what: 'none, with the page gone' });
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('Open in Slack and Give to Claude, pressed in the chat, are the page’s to do, for a drawer’s chat alone', async () => {
   const { srv, chat } = await board();
 
@@ -388,7 +435,12 @@ async function load() {
   const hooks = {};
 
   register((event, matcher, hook) => {
-    hooks[matcher?.component || event] = hook || matcher;
+    const name = matcher?.component || event;
+    const outer = hooks[name];
+    const own = hook || matcher;
+
+    // the first registered is the outermost, as Claude Code has it
+    hooks[name] = outer ? ($, given, next) => outer($, given, inner => own($, inner, next)) : own;
   });
 
   return hooks;
@@ -565,6 +617,64 @@ test('a card the page draws has its rows kept, marked with its number and theirs
   assert.equal(textOf(drawn).trim(), '', 'and nothing under the page’s own');
 
   assert.equal(asked.filter(({ path }) => path === 'api/slack/cards').length, 1, 'told once: nothing changed');
+});
+
+test('a message is drawn in parts round the rows kept in it, that message alone', async () => {
+  const words = 'Look:\n\n```sql\nselect 1\n```\n\nand then\n\n```sql\nselect 2\n```\n';
+  const cut = words.indexOf('and then');
+
+  const under = [
+    { uuid: 'm1', nr: 1, rows: 2, wide: 50, size: words.length, cut, ground: '#2c2a27' },
+    { uuid: 'm1', nr: 2, rows: 3, wide: 50, size: words.length, cut: words.length, ground: '#2c2a27' },
+  ];
+
+  let ask = 0;
+
+  const { $ } = engine({
+    term: 't1-lab',
+    answer: path =>
+      path.startsWith('api/slack/chat') && !ask++
+        ? { seen: 's1', on: false, ws: null, dark: true, things: null, drafts: [], ask: null, cards: null, under }
+        : new Promise(() => {}),
+  });
+
+  const hooks = await load();
+
+  $.config = { list: async () => [] };
+  await hooks['session.start']($, { isInteractive: true }, async () => ({}));
+  await waitFor(() => ask > 1, { what: 'the news heard' });
+  const drawnAs = [];
+
+  const draws = (requestId, text) => {
+    drawnAs.length = 0;
+
+    return hooks.AssistantMessage($, { requestId, props: { text, isFirstOfReply: true } }, async ({ props }) => {
+      drawnAs.push([props.text, props.isFirstOfReply]);
+      return { ...own, children: [props.text] };
+    });
+  };
+
+  const tree = await draws('m1', words);
+
+  assert.deepEqual(drawnAs, [
+    [words.slice(0, cut), true],
+    [words.slice(cut), false],
+  ]);
+
+  assert.deepEqual(
+    tree.children.map(({ kind, props }) => [kind, props.height || 0, props.marginLeft || 0]),
+    [
+      ['own', 0, 0],
+      ['Box', 2, 2],
+      ['Box', 0, 2],
+      ['Box', 3, 2],
+    ],
+  );
+
+  await draws('m2', words);
+  assert.deepEqual(drawnAs, [[words, true]], 'the same words in another message');
+  await draws('m1', `${words}more`);
+  assert.equal(drawnAs.length, 1, 'or the message still coming in');
 });
 
 test('a card is built once, however many steps of a scroll ask for it, and anew when something changes', async () => {

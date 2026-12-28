@@ -147,7 +147,10 @@ function ensureXterm(tm) {
     keptWrote(tm); // a chat just resumed: whether there is a screen to see (kept-words.js)
   });
 
-  tm.xt.onResize(() => termWrote(tm));
+  tm.xt.onResize(() => {
+    termWrote(tm);
+    answersWide(tm);
+  });
 
   tm.xt.onRender(() => {
     if (tm.kind !== 'claude') return;
@@ -1230,6 +1233,7 @@ function openTermSocket(tm, term) {
     tm.saidLook = null;
     cardsDrop(tm);
     sayLook(tm);
+    underSay(tm);
     fitTerm(tm, true);
     const at = document.activeElement;
 

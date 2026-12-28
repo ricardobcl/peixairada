@@ -647,7 +647,11 @@ export function fold(session, line) {
 
       for (const block of blocks) {
         if (block.type === 'text' && block.text?.trim()) {
-          pushEntry(session, (said = { role: 'assistant', kind: 'text', text: block.text, ts, msgId: message.id }));
+          pushEntry(
+            session,
+            (said = { role: 'assistant', kind: 'text', text: block.text, ts, msgId: message.id, uuid: line.uuid }),
+          );
+
           notePrs(session, block.text, ts, 'claude');
           noteTickets(session, block.text, ts, 'claude');
           noteSlackWords(session, block.text, ts, 'claude');
