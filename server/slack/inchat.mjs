@@ -27,6 +27,7 @@ import { boardUrl, KEY_FILE, privateDir } from '../key.mjs';
 import { broadcast, overhear, schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
 import { terms } from '../terminals/terms.mjs';
+import { toolsLent } from '../plugin-tools.mjs';
 import { cardsFor, cardsNews, cardsTold, rowsHeard } from './cards.mjs';
 import { draftsSaid } from './drafts.mjs';
 import { slackLinks } from './read.mjs';
@@ -42,6 +43,7 @@ const PROOF_MS = Number(process.env.MOD_PROOF_MS || GONE_MS); // …and a launch
 const GIVE_MAX = 20_000; // characters, as the page's own sheet
 const THING_MS = 700; // between two looks at whether GitHub or Jira has answered
 const THING_LOOKS = 40;
+const TOOLS_MS = 300;
 const SHOWN_MS = 1500; // what a press waits for the chat to say it shows the thread
 
 const versions = new Map(); // a claude's file → its version, or null
@@ -59,14 +61,16 @@ function put(file, text) {
   renameSync(`${file}.new`, file);
 }
 
-/** The copy as this server's code has it, and beside it the board's address and whether Slack is on, for a chat that has
- *  not heard of it yet. Its folder. */
+/** The copy as this server's code has it, and beside it the board's address, whether Slack is on and the tools its plugins
+ *  lend, for a chat that has not heard of it yet: its first prompt has them. Its folder. */
 export function layMod() {
   privateDir(LAID);
   const dir = join(LAID, 'peixairada');
   const scripts = readdirSync(join(SOURCE, 'hooks')).filter(name => name.endsWith('.mjs'));
 
-  put(join(LAID, 'board.json'), JSON.stringify({ url: boardUrl(), keyFile: KEY_FILE, slack: slackOn() }));
+  const board = { url: boardUrl(), keyFile: KEY_FILE, slack: slackOn(), tools: toolsLent() };
+
+  put(join(LAID, 'board.json'), JSON.stringify(board));
 
   for (const file of [...scripts.map(name => `hooks/${name}`), ...FILES]) {
     put(join(dir, file), readFileSync(join(SOURCE, file), 'utf8'));
@@ -191,6 +195,7 @@ function newsOf(term) {
     dark: term.dark ?? null,
     things: on && term.things ? thingsSaid(term.things) : null, // null: not told of any, or not since this server began
     cards: cardsNews(term),
+    tools: toolsLent(),
     drafts: drafts.map(({ words: _words, title: _title, ...draft }) => draft),
   };
 
@@ -305,6 +310,20 @@ function followThings(term, looks = 0) {
 export const inChatLook = () => {
   for (const id of waiting.keys()) look(terms.get(id));
 };
+
+let newsTimer = null;
+
+/** The tools plugins lend changed (plugin-tools.mjs): told once those of a start are all said. */
+export function newsAgain() {
+  clearTimeout(newsTimer);
+
+  newsTimer = setTimeout(() => {
+    refreshMod(); // for a chat started, or a claude started again, before it hears
+    inChatLook();
+  }, TOOLS_MS);
+
+  newsTimer.unref();
+}
 
 function heard(event, data) {
   if (event !== 'session' && event !== 'terminal') return;

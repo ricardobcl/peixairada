@@ -25,6 +25,7 @@ import { loopRoutes } from './routes/loops.mjs';
 import { skillRoutes } from './routes/skills.mjs';
 import { slackRoutes } from './routes/slack.mjs';
 import { shellRoute, startRoutes, terminalRoutes } from './routes/terminals.mjs';
+import { toolRoutes } from './routes/tools.mjs';
 import { attachTermSocket } from './terminals/socket.mjs';
 import { held, routeName } from './stalls.mjs';
 import { setLastTouchAt } from './update.mjs';
@@ -77,6 +78,7 @@ const ROUTES = [
   fishRoutes,
   pictureRoutes,
   slackRoutes,
+  toolRoutes,
   eventRoutes,
   pluginRoutes, // last (2026-11-27): a plugin's path is its own, /api/x/<name>/…, never one the board answers
 ];

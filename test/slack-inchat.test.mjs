@@ -409,13 +409,13 @@ const own = { kind: 'own', props: {}, children: ['Called claude_ai_Slack'] };
 const draw = (hooks, $, calls, props = {}) =>
   hooks.ToolGroup($, { props: { calls, isCallsOnly: true, ...props } }, async () => own);
 
-test('what is handed `$` in another file is a function declaration, or Claude Code loads none of the plugin', () => {
+test('past the hooks’ own file what is handed `$` is a function declaration, or Claude Code loads none of the plugin', () => {
   const hooks = new URL('../lib/claude-mod/hooks/', import.meta.url);
 
-  for (const name of readdirSync(hooks).filter(file => file.endsWith('.mjs'))) {
+  for (const name of readdirSync(hooks).filter(file => file.endsWith('.mjs') && file !== 'register.mjs')) {
     const code = readFileSync(new URL(name, hooks), 'utf8');
 
-    assert.deepEqual(code.match(/^export const \w+ = (?:async )?\(?\$[^\n]*/gm), null, name);
+    assert.deepEqual(code.match(/^(?:export )?const \w+ = (?:async )?\(?\$[^\n]*/gm), null, name);
   }
 });
 

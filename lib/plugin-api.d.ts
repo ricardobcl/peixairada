@@ -136,6 +136,46 @@ export interface PluginContext {
    *  asks you first in Claude Code's own dialog, and is a no while nobody is here. Reads never ask. The last list said
    *  holds while the plugin is on; none said by any plugin, and the board asks nothing */
   gate(rules: { kubectl: { free: string[] } }): void;
+  /** something Claude may ask of the plugin (API 13): a tool in the chats the board starts, on the list Claude reads.
+   *  Said in `start`; the same name again, in other words, takes its place */
+  tool(spec: ToolSpec): void;
+}
+
+/** A tool a plugin lends Claude. `input` is a JSON schema of an object; `at.chat`, the chat it is asked in. */
+export interface ToolSpec<Input = any> {
+  /** a-z, 0-9 and _: Claude knows it as `mcp__peixairada__<plugin>_<name>` */
+  name: string;
+  /** one line, over what it answered */
+  title: string;
+  /** what Claude reads: what it is for, and when to reach for it */
+  description: string;
+  input: { type: 'object'; properties: Record<string, any>; required?: string[] };
+  /** null, or no `ask` at all: the call runs. Else a question put to the user where they type, over `code` whole. The
+   *  answers are the board's: they see it first, Claude gets it, or no. While nobody is here nothing runs */
+  ask?(input: Input, at: { chat: string }): ToolQuestion | null | Promise<ToolQuestion | null>;
+  /** its answer, a table or a text; what it throws Claude reads, so say what to do about it */
+  run(input: Input, at: { chat: string }): ToolAnswer | Promise<ToolAnswer>;
+}
+
+export interface ToolQuestion {
+  /** a word over the question, 12 letters at most */
+  chip: string;
+  /** production is drawn in violet */
+  tone?: 'production';
+  /** the question itself, one line */
+  title: string;
+  /** Claude's own reason, said as Claude's */
+  why?: string;
+  /** what would run, shown whole: one that does not fit the chat's window is refused */
+  code?: string;
+}
+
+export interface ToolAnswer {
+  columns?: string[];
+  rows?: unknown[][];
+  text?: string;
+  /** a few words beside its title */
+  note?: string;
 }
 
 // ---- the page part -------------------------------------------------------------------------------------------------

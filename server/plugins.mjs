@@ -30,6 +30,7 @@ import { kubeOnly, kubeSays } from './keep/kube.mjs';
 import { privateDir } from './key.mjs';
 import { nativeNotify } from './notify.mjs';
 import { linesOnce } from './plugin-lines.mjs';
+import { setUseTool, toolSaid, toolsOf, toolsOnly } from './plugin-tools.mjs';
 import { askReader, endReader } from './plugin-reader.mjs';
 import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { loginEnv } from './shell-env.mjs';
@@ -242,6 +243,7 @@ const plainPlugin = (dir, entry) => ({
   why: null,
   socket: null, // where its server part may serve its own HTTP (server/plugin-socket.mjs)
   gates: false, // whether it said what kubectl may change unasked (ctx.gate)
+  tools: [], // the names of what it lends Claude (ctx.tool)
   follows: false, // whether it follows the chats (ctx.onChats)
   briefs: new Map(), // …a chat → what it was last told of it, as JSON
   owed: new Map(), // …and what it is owed: a chat → its brief, null for gone
@@ -313,6 +315,7 @@ async function startPlugin(plugin) {
     if (plugin.server) await startHost(plugin, await hostEnv());
     plugin.ok = true;
     if (!plugin.gates) kubeSays(plugin.name, null); // a version of it that says no list any more
+    toolsOnly(plugin.name, plugin.tools);
 
     console.log(
       `[peixairada] plugin ${plugin.name}${plugin.version ? ` ${plugin.version}` : ''} from ${tildePath(plugin.dir)}`,
@@ -557,6 +560,7 @@ export function syncPlugins() {
     const on = plugins.filter(plugin => !plugin.off);
 
     if (on.every(plugin => plugin.name)) kubeOnly(on.map(plugin => plugin.name));
+    toolsOf(on.map(plugin => plugin.name));
     pushLaunched();
     watchFolders();
     if (plugins.some(plugin => plugin.child)) beatSoon();
@@ -1093,6 +1097,16 @@ function fromHost(plugin, message) {
       kubeSays(plugin.name, message.rules);
       return pushLaunched();
 
+    case 'tool': // something it lends Claude (ctx.tool, API 13)
+      try {
+        toolSaid(plugin.name, message.tool);
+        plugin.tools.push(message.tool.name);
+      } catch (error) {
+        slip(plugin, 'tool', error.message);
+      }
+
+      return;
+
     case 'answer': {
       const ask = plugin.asks.get(message.n);
 
@@ -1497,7 +1511,7 @@ export async function pluginRoute(name, sub, req, res, url) {
 
   delete query.key;
   const body = req.method === 'GET' || req.method === 'HEAD' ? {} : await jsonBody(req);
-  const answer = await askHost(plugin, { method: req.method, path: sub, query, body });
+  const answer = await askHost(plugin, { t: 'route', request: { method: req.method, path: sub, query, body } });
 
   if (answer.none) return json(res, 404, none);
   if (answer.error) return json(res, 500, { error: `the ${plugin.name} plugin: ${answer.error}` });
@@ -1506,7 +1520,18 @@ export async function pluginRoute(name, sub, req, res, url) {
 
 let lastAsk = 0;
 
-function askHost(plugin, request) {
+// a tool of its, asked for or run (plugin-tools.mjs): what it throws is for Claude to read, and in no log
+setUseTool(async (name, message) => {
+  const plugin = plugins.find(candidate => candidate.ok && candidate.name === name);
+
+  if (!plugin) throw new Error(`the ${name} plugin is not running: try again in a minute`);
+  const answer = await askHost(plugin, message);
+
+  if (answer.error) throw new Error(answer.error);
+  return answer.body;
+});
+
+function askHost(plugin, message) {
   return new Promise(res => {
     const num = ++lastAsk;
 
@@ -1520,6 +1545,6 @@ function askHost(plugin, request) {
 
     plugin.asks.set(num, { settle });
     if (!plugin.child) return settle({ error: 'its process ended' });
-    tell(plugin, { t: 'route', n: num, request });
+    tell(plugin, { ...message, n: num });
   });
 }

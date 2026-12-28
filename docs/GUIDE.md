@@ -900,6 +900,18 @@ sub-agents; reading never asks.
 - **It is no lock**: a script can hide a command from it. A chat started by a Taskfile that leaves the board's gate out
   says so under it.
 
+### Claude asks to read, and you see it first
+
+A plugin may lend Claude a tool: a database it can read, say. Where the plugin wants your word first, Claude's call asks
+you where you type, with its reason and the query whole:
+
+- **Let me see it first** shows the rows in the chat to you alone. Then you say whether Claude gets them.
+- **Yes, give it to Claude** runs it, and you both see the rows.
+- **No**, or Esc, runs nothing, and Claude is told. Type instead, and it is a no with your words.
+
+It holds in auto mode and for sub-agents, whose questions say so. While you are away nothing runs, and Claude's reply ends
+with the question. It is answered in the chat alone, never from Space or Home.
+
 ## Keys
 
 | Key | Does |

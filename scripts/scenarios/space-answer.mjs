@@ -389,6 +389,37 @@ export default async function (ctx) {
     ctx.assert.deepEqual(out.own, { q: 'Which queue?', about: null });
     await key('Escape', 'Escape', 27);
 
+    // a tool's of a plugin (lib/claude-mod/hooks/tools.mjs): what it would read is cut here, so it is the chat's to answer
+    out.lent = await read(
+      [
+        '─'.repeat(100),
+        '  Ask · Production',
+        '',
+        '  │ Read backend · production?',
+        '  │ Claude says: To see which stay pending.',
+        '  │',
+        '  │   select id from orders',
+        '  │',
+        '  ❯ 1. Let me see it first',
+        '    2. Yes, give it to Claude',
+        '    3. No',
+        '',
+        '  ↑/↓ to navigate',
+      ],
+      'a tool’s question',
+    );
+
+    const before = (await sent()).length;
+
+    await key('2', 'Digit2', 50);
+
+    await ctx.waitFor(`/in the chat/.test(document.querySelector('.note')?.textContent)`, {
+      what: 'where to answer it',
+    });
+
+    ctx.assert.equal((await sent()).length, before, 'nothing sent');
+    await key('Escape', 'Escape', 27);
+
     // the number took the first of two commands, and the second is up in the same words: nobody's answer to it
     await draw(command(['touch first']), command(['touch second']));
     await press(`#spgrid .spt[data-id="${here.id}"] .spask`);

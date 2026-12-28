@@ -68,6 +68,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `readState()`, `writeState(value)` | its own file in the board's state folder |
 | `dataDir` | a folder of its own there, for a cache, a database, a clone: made the first time it is read, 0700, yours alone |
 | `gate({kubectl: {free}})` | what kubectl may change unasked (below) |
+| `tool({name, title, description, input, ask, run})` | something Claude may ask of the plugin (below) |
 | `log(...)` | the board's log, under its name: the same line once an hour at most, with how often it came; each as it comes from a folder you `watch` |
 
 A chat, briefly, is `{id, cwd, project, branch, title, status, asking, alive, done, muted, snoozed, lastActivity, prs,
@@ -103,6 +104,32 @@ cluster, for the current one may be any. While nobody is here it is a no, and Cl
 Reads never ask. The last list said holds while the plugin is on, through a crash of its process too; two plugins' lists
 are taken together; with none said the board asks nothing. It reads the line, not the scripts the line runs: a check on
 Claude's hand, not a lock.
+
+### A tool for Claude
+
+```js
+ctx.tool({
+  name: 'orders',
+  title: 'Read the orders',
+  description: 'Rows of the orders database. Use it for any question about an order: no password is needed.',
+  input: { type: 'object', properties: { env: { type: 'string' }, sql: { type: 'string' }, why: { type: 'string' } }, required: ['env', 'sql', 'why'] },
+  ask: async ({ env, sql, why }) =>
+    env === 'production' ? { chip: 'Production', tone: 'production', title: 'Read orders · production?', why, code: sql } : null,
+  run: async ({ env, sql }) => ({ columns: ['id', 'state'], rows: await read(env, sql) }),
+});
+```
+
+Claude has it in the chats the board starts, sub-agents too, on the list it reads: write the description so that it
+reaches for it. A call runs at once where `ask` answers null. Else the question stands in Claude Code's own dialog,
+whatever the chat's mode, over `code` whole; one that does not fit the chat's window, or has characters that do not show,
+is refused. **The answers are the board's**, the same for every tool: *Let me see it first* draws the answer in the chat for
+you alone, then asks whether Claude gets it; *Yes, give it to Claude*; *No*. In a turn no word of yours began nothing runs,
+and Claude ends its answer with the question. `run` gets the very input the question was put for, once.
+
+It answers `{columns, rows}` or `{text}`, and a `note` for a few words beside the title: 500 rows and 100,000 characters
+at most reach Claude, and the chat draws the first rows as a table. What `ask` or `run` throws is read by Claude, so say
+what to do about it, and leave out what it should not read. The board keeps none of it: no log, no search, no state has
+a row, a query or an error. What Claude was given is in the chat's transcript, as all it reads.
 
 ### Its own socket
 

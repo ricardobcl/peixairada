@@ -300,6 +300,9 @@ function spAskClose() {
   }
 }
 
+// the answer of a tool a plugin lends Claude (lib/claude-mod/hooks/tools.mjs): what it asks about is cut and joined here
+const LENT_YES = 'Yes, give it to Claude';
+
 /** An answer's number into a chat's drawer, by the small terminal its question was read from; or, nothing sent, why not:
  *  another question has taken the place of the one drawn (`ask`), or words of yours are in the chat's prompt, which has
  *  the keys then, no answer ringed. */
@@ -308,6 +311,7 @@ function askPress(mini, ask, key) {
   const now = spAskOf(spScreen(mini.xt));
 
   if (!sameAsk(now, ask)) return 'It asks something else now: nothing was sent';
+  if (now?.opts.some(option => option.t === LENT_YES)) return 'Answer it in the chat, over what it would read';
   if (now && !now.sel) return 'A message of yours is in its prompt: open the chat, and send or clear it first';
   mini.ws.send(JSON.stringify({ t: 'in', d: String(key) }));
   return '';
