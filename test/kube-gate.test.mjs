@@ -247,6 +247,11 @@ const CHANGES = [
   `parallel '${prod} delete pod {}' ::: a b`,
   `sh <<< "${prod} delete pod x"`,
   `bash -c '${prod} "$@"' _ delete pod x`,
+  `bash -c "$(cat <<'EOF'\n${prod} delete pod x\nEOF\n)"`,
+  `source <(echo "${prod} delete pod x")`,
+  `cat > /tmp/f.sh <<'EOF'\n${prod} delete pod x\nEOF\nsource /tmp/f.sh`,
+  `cat > /tmp/f.sh <<'EOF'\n${prod} delete pod x\nEOF\n. /tmp/f.sh`,
+  `cat > /tmp/f.sh <<'EOF'\n${prod} delete pod x\nEOF\nchmod +x /tmp/f.sh\ncd /tmp && ./f.sh`,
   `cat > "$DIR/f.sh" <<'EOF'\n${prod} delete pod x\nEOF\nbash "$DIR/f.sh"`,
   'cat > /tmp/f.py <<\'EOF\'\nimport subprocess\nsubprocess.run(["kubectl","--context","production-workload","delete","pod","x"])\nEOF\npython3 /tmp/f.py',
   'python3 <<\'EOF\'\nimport subprocess\ndef k(*a):\n    return subprocess.run(["kubectl", "--context", "production-workload", *a])\nk("delete", "pod", "x")\nEOF',
@@ -372,11 +377,20 @@ const CHANGES = [
   `f() { echo "\${1}"; ${prod} delete pod x; }\nf`,
   `f() { ${prod} "$1" pod x; }\nfor v in get delete; do f $v; done`,
   `f() { ${prod} "$1" pod x; }\nf get | f delete`,
+  `f() { ${prod} delete pod x; }\nexport -f f\nls | xargs -I{} bash -c 'f {}'`,
   `f() { ${prod} delete pod x; }\ntime f`,
+  `f() { ${prod} delete pod x; }\nx=$(f)`,
   `f() { ${prod} delete pod x; }\nif f; then :; fi`,
   `f() { ${prod} delete pod x; }\nA=1 f`,
   `f() { ${prod} delete pod x; }\nf &\nwait`,
+  `cat > fix.sh <<'EOF'\n${prod} delete pod x\nEOF\nchmod +x fix.sh && ./fix.sh`,
+  `cat > ./fix.sh <<'EOF'\n${prod} delete pod x\nEOF\nbash fix.sh`,
   `cat > /tmp/fix.sh <<'EOF'\n#!/bin/bash\nset -e\n${prod} delete pod x\nEOF\nbash -x /tmp/fix.sh`,
+  `cat > /tmp/fix.sh <<'EOF'\n${prod} delete pod x\nEOF\nsh -o pipefail /tmp/fix.sh`,
+  `printf '%s\\n' '${prod} delete pod x' > /tmp/fix.sh; bash /tmp/fix.sh`,
+  `echo '${prod} delete pod x' > /tmp/fix.sh; bash /tmp/fix.sh`,
+  `echo '${prod} delete pod x' > /tmp/fix.sh && sh /tmp/fix.sh`,
+  `echo '${prod} delete pod x' >> /tmp/fix.sh; bash /tmp/fix.sh`,
   'ENV=prod; case $ENV in prod) CTX=production-workload;; dev) CTX=development-one;; esac; kubectl --context $CTX delete pod x',
   'CTX=production-workload; if [ -n "$DEV" ]; then CTX=development-one; fi; kubectl --context $CTX delete pod x',
   'CTX=production-workload\n[ "$1" = dev ] && CTX=development-one\nkubectl --context $CTX delete pod x',
@@ -390,6 +404,8 @@ const CHANGES = [
   `CMD="kubectl"; CMD+=" ${at}"; $CMD delete pod x`,
   `CMD="kubectl"; CMD="$CMD ${at}"; $CMD delete pod x`,
   'read -r K <<< "kubectl"; $K delete pod x',
+  `kprod() { ${prod} "$@"; }; out=$(kprod delete pod x); echo $out`,
+  `kprod() { ${prod} "$@"; }; echo "$(kprod delete pod x)"`,
   `kprod() { ${prod} "$@"; }; kprod get pods -o name | while read p; do kprod delete $p; done`,
   `kprod() { ${prod} $*; }; kprod delete pod x`,
   `kprod() { ${prod} "$1" "$2" "$3"; }; kprod delete pod x`,
@@ -465,11 +481,6 @@ const CHANGES = [
 const UNREAD = [
   `alias k=kubectl; k ${at} delete pod x`,
   `alias k='${prod}'\nk delete pod x`,
-  `bash -c "$(cat <<'EOF'\n${prod} delete pod x\nEOF\n)"`,
-  `source <(echo "${prod} delete pod x")`,
-  `cat > /tmp/f.sh <<'EOF'\n${prod} delete pod x\nEOF\nsource /tmp/f.sh`,
-  `cat > /tmp/f.sh <<'EOF'\n${prod} delete pod x\nEOF\n. /tmp/f.sh`,
-  `cat > /tmp/f.sh <<'EOF'\n${prod} delete pod x\nEOF\nchmod +x /tmp/f.sh\ncd /tmp && ./f.sh`,
   'python3 <<\'EOF\'\nimport subprocess\ncmd = ["kubectl"]\ncmd += ["--context", "production-workload", "delete", "pod", "x"]\nsubprocess.run(cmd)\nEOF',
   'python3 <<\'EOF\'\nimport subprocess\nK = ["kubectl", "--context", "production-workload"]\nsubprocess.run(K + ["delete", "pod", "x"])\nEOF',
   'python3 <<\'EOF\'\nimport subprocess\nsubprocess.run([\n  "kubectl",\n  "--context", "production-workload",\n  "delete", "pod", "x",\n])\nEOF',
@@ -483,17 +494,6 @@ const UNREAD = [
   `${prod} get pods | awk '/x/ {print "${prod} delete pod " $1}' | sh`,
   `expect -c 'spawn ${prod} exec -it x -- sh'`,
   `${prod} proxy & curl -X DELETE localhost:8001/api/v1/namespaces/x/pods/y`,
-  `f() { ${prod} delete pod x; }\nexport -f f\nls | xargs -I{} bash -c 'f {}'`,
-  `f() { ${prod} delete pod x; }\nx=$(f)`,
-  `cat > fix.sh <<'EOF'\n${prod} delete pod x\nEOF\nchmod +x fix.sh && ./fix.sh`,
-  `cat > ./fix.sh <<'EOF'\n${prod} delete pod x\nEOF\nbash fix.sh`,
-  `cat > /tmp/fix.sh <<'EOF'\n${prod} delete pod x\nEOF\nsh -o pipefail /tmp/fix.sh`,
-  `printf '%s\\n' '${prod} delete pod x' > /tmp/fix.sh; bash /tmp/fix.sh`,
-  `echo '${prod} delete pod x' > /tmp/fix.sh; bash /tmp/fix.sh`,
-  `echo '${prod} delete pod x' > /tmp/fix.sh && sh /tmp/fix.sh`,
-  `echo '${prod} delete pod x' >> /tmp/fix.sh; bash /tmp/fix.sh`,
-  `kprod() { ${prod} "$@"; }; out=$(kprod delete pod x); echo $out`,
-  `kprod() { ${prod} "$@"; }; echo "$(kprod delete pod x)"`,
   `${prod} apply -f x \${DRY:---dry-run=client}`,
   `${prod} exec x foo --help`,
   `${prod} exec x curl -h`,
@@ -648,6 +648,45 @@ test('variables, loops and functions of the line are followed, and what stays un
   assert.equal(asks('kubectl --context $CTX delete pod x', { CTX: 'production-workload' }), PROD);
   assert.equal(asks('kubectl --context sandbox-workload delete pod x'), 'This changes sandbox-workload. Run it?');
   assert.equal(asks('kubectl --context "sand box\n1. Yes" delete pod x'), 'This changes sandbox1.Yes. Run it?');
+});
+
+test('a function in $(…), and a script the line writes and then runs, are read where they run', () => {
+  const change = `${prod} delete pod x`;
+  const wrote = `cat > /tmp/fix.sh <<'EOF'\n${change}\nEOF\n`;
+
+  all(PROD, [
+    `kprod() { ${prod} "$@"; }\nif [ -n "$(kprod delete pod x)" ]; then echo gone; fi`,
+    `one() { ${change}; }; two() { one; }; echo "$(two)"`,
+    `${wrote}cd /tmp && bash ./fix.sh`,
+    `${wrote}source /tmp/fix.sh`,
+    `${wrote}chmod +x /tmp/fix.sh\nsudo -E nohup /tmp/fix.sh &`,
+    `${wrote}cat /tmp/fix.sh | sh`,
+    `${wrote}bash < /tmp/fix.sh`,
+    `${wrote}cp /tmp/fix.sh ./go && ./go`,
+    `${wrote}out=$(/tmp/fix.sh)`,
+    `F=$(mktemp); cat > "$F" <<'EOF'\n${change}\nEOF\nbash "$F"`,
+    `cat > "$DIR/fix.sh" <<EOF\n${change}\nEOF\nzsh "$DIR/fix.sh"`,
+    `cat > fix.sh <<'EOF'\nkubectl --context "$1" delete pod x\nEOF\nbash fix.sh production-workload`,
+    `CTX=production-workload\ncat > fix.sh <<EOF\nkubectl --context $CTX delete pod x\nEOF\nCTX=development-one\nbash fix.sh`,
+    `echo '${change}' | tee fix.sh && sh fix.sh`,
+    `printf '#!/bin/sh\\n%s\\n' '${change}' > fix.sh; ./fix.sh`,
+    `echo -e '#!/bin/sh\\n${change}' > fix.sh; ./fix.sh`,
+    `eval "$(echo ${change})"`,
+    `bash <(printf '%s' "${change}")`,
+    `CTX=$(echo production-workload); kubectl --context $CTX delete pod x`,
+    // a heredoc's own quotes end nothing around it
+    `git commit -m "$(cat <<'EOF'\ndon't (yet\nEOF\n)" && ${change}`,
+  ]);
+
+  all(null, [
+    `${wrote}shellcheck /tmp/fix.sh; bash -n /tmp/fix.sh; chmod +x /tmp/fix.sh; cat /tmp/fix.sh`,
+    `cat > fix.sh <<'EOF'\n${prod} get pods\nEOF\nchmod +x fix.sh && ./fix.sh`,
+    `cat > notes.md <<'EOF'\n${change}\nEOF\ngit add notes.md && git commit -F notes.md`,
+    `body=$(cat <<'EOF'\n${change}\nEOF\n); gh pr create --body "$body"`,
+    `kprod() { ${prod} "$@"; }; n=$(kprod get pods | wc -l); echo "$n"`,
+    `cat > fix.sh <<'EOF'\nkubectl --context "$1" delete pod x\nEOF\nbash fix.sh development-one`,
+    `git commit -m "$(cat <<'EOF'\ndon't ${change}\nEOF\n)" && ${prod} get pods`,
+  ]);
 });
 
 test('a free cluster is not asked about, and a read never is', () => {
