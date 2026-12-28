@@ -392,7 +392,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 8px;
-  padding: 6px 8px;
+  padding: 7px 8px;
   border-radius: var(--r-3);
 }
 #fishBox .fbrow:hover {
@@ -433,6 +433,34 @@
   position: relative;
   z-index: 1;
 }
+/* whose row it is, small over what it asks */
+#fishBox .fbw {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+}
+#fishBox .fbw :is(time, i) {
+  flex: none;
+  font-style: normal;
+}
+#fishBox .fbw .cic {
+  margin-right: -1px;
+}
+#fishBox .fbwho {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#fishBox .fbsq {
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+  background: var(--repo, var(--nocolor));
+}
 #fishBox .fbt {
   display: flex;
   align-items: baseline;
@@ -460,8 +488,10 @@
   overflow-wrap: anywhere;
   color: var(--muted);
 }
-#fishBox .fbq.asks {
+#fishBox .fbhead > .fbq:not(.no) {
   color: var(--ink);
+  font-weight: 600;
+  text-wrap: pretty;
 }
 #fishBox :is(.fbq.asks, .fbrow.open .fbq) {
   display: block; /* what you say yes to is read whole; as many rows as stand so (fishBoxDraw) */
@@ -816,7 +846,7 @@
   container-type: inline-size;
 }
 @container (width < 330px) {
-  #fishBox .fbt .since {
+  #fishBox .fbw .since {
     display: none;
   }
   #fishBox .fbfirst b {

@@ -37,7 +37,7 @@ async function check(ctx, pid) {
   /** Its rows of chats: whose, what it says, its button. */
   const rows = () =>
     run(
-      `JSON.stringify([...document.querySelectorAll('#fishBox .fbrow[data-id]')].map(row => [row.querySelector('b').textContent, row.querySelector('.fbq').textContent, row.querySelector('.btn')?.textContent]))`,
+      `JSON.stringify([...document.querySelectorAll('#fishBox .fbrow[data-id]')].map(row => [row.querySelector(row.dataset.id ? '.fbwho' : '.fbq').textContent, row.querySelector('.fbq').textContent, row.querySelector('.btn')?.textContent]))`,
     ).then(JSON.parse);
 
   const cwd = tmpDir('peix-acme-');

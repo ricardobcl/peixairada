@@ -21,7 +21,12 @@ export default async function (ctx) {
   const { assert } = ctx;
   const run = js => ctx.evaluate(js);
   const read = js => run(`JSON.stringify(${js})`).then(JSON.parse);
-  const titles = () => read(`[...document.querySelectorAll('#fishBox .fbrow b')].map(one => one.textContent)`);
+
+  const titles = () =>
+    read(
+      `[...document.querySelectorAll('#fishBox .fbrow')].map(row => row.querySelector(row.dataset.id ? '.fbwho' : '.fbq').textContent)`,
+    );
+
   const yesOf = chat => `#fishBox .fbrow[data-key="chat:${chat.id}"] .btn`;
   const press = chat => run(`document.querySelector('${yesOf(chat)}').click()`);
 
@@ -66,7 +71,7 @@ export default async function (ctx) {
 
         if (!row || row.dataset.id === '${chat.id}') return requestAnimationFrame(look);
         btn.click();
-        Object.assign(trap, { hit: row.querySelector('b').textContent, took: row.isConnected && row.matches('.said') });
+        Object.assign(trap, { hit: row.querySelector(row.dataset.id ? '.fbwho' : '.fbq').textContent, took: row.isConnected && row.matches('.said') });
       };
 
       look();

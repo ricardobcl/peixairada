@@ -53,12 +53,12 @@ export default async function (ctx) {
   /** Its rows as they stand: the chat's title, what it says, its buttons. */
   const rows = () =>
     read(
-      `[...document.querySelectorAll('#fishBox .fbrow')].map(row => ({ title: row.querySelector('b').textContent, says: [...row.querySelectorAll('.fbhead .fbq')].map(one => one.textContent).join(' / '), btns: [...row.querySelectorAll('.btn')].map(one => one.textContent), open: row.classList.contains('open') }))`,
+      `[...document.querySelectorAll('#fishBox .fbrow')].map(row => ({ title: row.querySelector('.fbwho').textContent, says: [...row.querySelectorAll('.fbhead .fbq')].map(one => one.textContent).join(' / '), btns: [...row.querySelectorAll('.btn')].map(one => one.textContent), open: row.classList.contains('open') }))`,
     );
 
   const rowOf = title =>
     run(
-      `[...document.querySelectorAll('#fishBox .fbrow')].find(row => row.querySelector('b').textContent === ${JSON.stringify(title)})?.dataset.key`,
+      `[...document.querySelectorAll('#fishBox .fbrow')].find(row => row.querySelector(row.dataset.id ? '.fbwho' : '.fbq').textContent === ${JSON.stringify(title)})?.dataset.key`,
     ).then(key => `.fbrow[data-key="${key}"]`);
 
   const noWebGL = () =>
@@ -234,7 +234,7 @@ export default async function (ctx) {
     { title: 'Retry a failed export', says: 'Want me to push it?', btns: ['Yes'], open: false },
     { title: 'Index the ledger', says: LONG, btns: ['Yes'], open: false },
     { title: AMOUNTS, says: 'alpha#40: checks failing', btns: ['Fix it'], open: false },
-    { title: '2 reviews wait', says: 'priya, joel', btns: ['Review'], open: false },
+    { title: 'priya, joel', says: '2 reviews wait', btns: ['Review'], open: false },
   ]);
 
   assert.equal(await text('#fishBox .fbfoot'), '2 more chats');
@@ -365,7 +365,7 @@ export default async function (ctx) {
 
   assert.deepEqual(
     (await rows()).map(row => row.title),
-    ['Approve the retry budget', AMOUNTS, 'Index the ledger', '2 reviews wait'],
+    ['Approve the retry budget', AMOUNTS, 'Index the ledger', 'priya, joel'],
   );
 
   // …and the rest, in the box itself: those there were stay where they are
@@ -373,7 +373,7 @@ export default async function (ctx) {
 
   assert.deepEqual(
     (await rows()).map(row => row.title),
-    ['Approve the retry budget', AMOUNTS, 'Index the ledger', 'Move webhooks', '2 reviews wait'],
+    ['Approve the retry budget', AMOUNTS, 'Index the ledger', 'Move webhooks', 'priya, joel'],
   );
 
   assert.deepEqual((await rows())[3].btns, ['Open'], 'a question a yes does not answer');
@@ -422,7 +422,9 @@ export default async function (ctx) {
     await ctx.server.post(`api/sessions/${chat.id}/done`, { done: true });
   }
 
-  await ctx.waitFor(`document.querySelector('#fishBox .fbrow b').textContent === '${AMOUNTS}'`, { what: 'the PR' });
+  await ctx.waitFor(`document.querySelector('#fishBox .fbrow .fbwho').textContent === '${AMOUNTS}'`, {
+    what: 'the PR',
+  });
 
   assert.match(await text('#fishFirst'), /^1 PR needs you/);
 
@@ -436,7 +438,7 @@ export default async function (ctx) {
   const third = await rowOf(AMOUNTS);
 
   await ctx.settle();
-  await press(`#fishBox ${third} .fbhead b`);
+  await press(`#fishBox ${third} .fbwho`);
   await ctx.waitFor(`document.querySelector('#fishBox .fbmore p')`, { what: 'what goes' });
 
   assert.equal(

@@ -50,7 +50,10 @@ export default async function (ctx) {
     }
   };
 
-  const titles = () => read(`[...document.querySelectorAll('#fishBox .fbrow b')].map(one => one.textContent)`);
+  const titles = () =>
+    read(
+      `[...document.querySelectorAll('#fishBox .fbrow')].map(row => row.querySelector(row.dataset.id ? '.fbwho' : '.fbq').textContent)`,
+    );
 
   const tops = () =>
     read(`[...document.querySelectorAll('#fishBox .fbrow')].map(row => Math.round(row.getBoundingClientRect().top))`);

@@ -1,8 +1,8 @@
 // ---- the fish's box (2026-12-24; its rows 2026-12-27) --------------------------------------------------------------------
 // Over the list's foot, the list's width and at most half its height: the chat beside it is never covered. It opens at
 // once with the keys in it. Its water says in a sentence what is so now; under it, up to ROWS_MAX other chats a word of
-// yours moves on, the newest first, each with its question and that word on its one button, one of them a stuck PR's
-// where there is one (fishKeep), and one row for the reviews; the rest unfolds. A press on a row unfolds it there. Under those is your one lasting talk with it
+// yours moves on, the newest first, each with its question, the chat's name small over it, and that word on its one button,
+// one of them a stuck PR's where there is one (fishKeep), and one row for the reviews; the rest unfolds. A press on a row unfolds it there. Under those is your one lasting talk with it
 // (talk.js): while you talk the rows fold into the sentence, and a talk of before is a line at the foot.
 //   · What asks is Home's own test (sitAll). A press reaches the row you aimed at: rows keep their places while it is up,
 //     the next chat takes the place of one that went, and anything else that comes waits till your pointer leaves the box
@@ -297,6 +297,13 @@ function fishMends(prs) {
   };
 }
 
+/** Whose row it is, over what it asks: its icon, or its project's colour. */
+const fishMark = session => {
+  const color = chatColor(session);
+
+  return chatIcon(session) || `<i class="fbsq"${color ? ` style="--repo:${esc(color)}"` : ''}></i>`;
+};
+
 const fishTip = session => [projSaid(session), session.title].filter(Boolean).join(' · ');
 
 /** A chat that asks: *Yes* where that answers it and can be typed there, else its own box (*Open*). */
@@ -309,7 +316,7 @@ function fishAskRow({ key, session, since, mark }) {
     since,
     id: session.id,
     at: session.lastReplyAt,
-    title: `${chatIcon(session)}${ticks(esc(session.title))}`,
+    icon: fishMark(session),
     name: session.title,
     tip: fishTip(session),
     says: asking(session) ? askWords(session) : session.closing,
@@ -375,7 +382,7 @@ function fishPrRow(session, tolds) {
     since: Date.parse(stepAt(pr) || at),
     id,
     at,
-    title: `${chatIcon(session)}${ticks(esc(session.title))}`,
+    icon: fishMark(session),
     name: session.title,
     tip: fishTip(session),
     says: told
@@ -585,7 +592,7 @@ function fishRowHtml(row) {
         )
       : fishBtn('chat', 'Open', '', ` aria-label="${esc(`Open: ${name}`)}"`);
 
-  return `<div class="fbrow${open ? ' open' : ''}${said ? ' said' : ''}" role="listitem" data-key="${esc(key)}" data-id="${esc(row.id)}"${least ? ` style="min-height:${least}px"` : ''}><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}" title="${esc(row.tip)}"${said ? ' disabled' : ''}><span class="fbt"><b>${row.title}</b><time data-at="${esc(new Date(row.since).toISOString())}"></time></span>${says}</button>${btn}${open ? fishMoreHtml(row, word && word.words) : ''}</div>`;
+  return `<div class="fbrow${open ? ' open' : ''}${said ? ' said' : ''}" role="listitem" data-key="${esc(key)}" data-id="${esc(row.id)}"${least ? ` style="min-height:${least}px"` : ''}><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}" title="${esc(row.tip)}"${said ? ' disabled' : ''}><span class="fbw">${row.icon}<span class="fbwho">${ticks(esc(name))}</span><time data-at="${esc(new Date(row.since).toISOString())}"></time></span>${says}</button>${btn}${open ? fishMoreHtml(row, word && word.words) : ''}</div>`;
 }
 
 /** One that waits for your review: a press opens it. */
@@ -618,7 +625,7 @@ function fishWaitParts(waits, alone) {
   return [
     {
       key: 'reviews',
-      html: `<div class="fbrow${open ? ' open' : ''}" role="listitem" data-key="reviews" data-url="${esc(first.url)}"><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}"><span class="fbt"><b>${head}</b><i><span class="since">since </span>${esc(sinceLow(first.since))}</i></span>${open ? '' : `<span class="fbq">${names}</span>`}</button>${open ? `<div class="fbmore">${ones.map(fishWaitHtml).join('')}${rest}</div>` : fishBtn('review', 'Review', '', ` aria-label="Review: ${esc(first.title)}"`)}</div>`,
+      html: `<div class="fbrow${open ? ' open' : ''}" role="listitem" data-key="reviews" data-url="${esc(first.url)}"><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}"><span class="fbw"><span class="fbwho">${names}</span><i><span class="since">since </span>${esc(sinceLow(first.since))}</i></span><span class="fbq">${head}</span></button>${open ? `<div class="fbmore">${ones.map(fishWaitHtml).join('')}${rest}</div>` : fishBtn('review', 'Review', '', ` aria-label="Review: ${esc(first.title)}"`)}</div>`,
     },
   ];
 }
@@ -662,7 +669,7 @@ function fishKeep(rows, held) {
 
   const keys = fbox.keys.flatMap(key => {
     if (has.has(key)) return key;
-    if (still && next.length) fbox.least.set(next[0], fishRowAt(key)?.offsetHeight);
+    if (still && next.length) fbox.least.set(next[0], fishRowAt(key)?.getBoundingClientRect().height);
     return next.splice(0, 1);
   });
 
