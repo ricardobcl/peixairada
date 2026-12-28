@@ -594,6 +594,8 @@ were, and what you were writing stays, over a reload too.
   moves under it: what comes waits till it leaves. A PR whose chat you told, and which is where it was, is not offered
   again: *Open* it to see what its chat answered. With the board's server away, it says that your words go when it is
   back.
+- **Not now**, on a row while you point at it, puts that chat off until it asks something else, or until the page is
+  loaded again. It is Home's *Not now*: put off in one, it is put off in both. The line at the box's foot brings them back.
 - **The last one answered, it goes home**, unless you are writing to it. The bar's fish opens it again.
 - **Ask it about the board**: who waits on you, what a chat is at, where a setting is, which key does something, how much
   of the plan is gone. The chats and PRs it names are a press away; if it is about a chat whose card is in sight, the

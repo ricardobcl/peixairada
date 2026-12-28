@@ -429,9 +429,51 @@
 #fishBox .fbhead:disabled {
   cursor: default;
 }
-#fishBox .fbrow > :is(.btn, .fbmore) {
+#fishBox .fbrow > :is(.fbend, .fbmore) {
   position: relative;
   z-index: 1;
+}
+/* its button, and Not now beside the name over its left: there while you are at the row */
+#fishBox .fbend {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+#fishBox .fbend > * {
+  pointer-events: auto;
+}
+#fishBox .fbnot {
+  position: absolute;
+  top: -1px;
+  right: calc(100% + 2px);
+  padding: 1px 7px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  white-space: nowrap;
+  opacity: 0;
+  cursor: pointer;
+}
+#fishBox .fbnot:hover {
+  color: var(--ink);
+  text-decoration: underline 1px;
+  text-underline-offset: 2px;
+}
+#fishBox .fbrow:is(:hover, :focus-within) .fbnot {
+  opacity: 1;
+}
+#fishBox .fbrow:not(.said):is(:hover, :focus-within) .fbw {
+  padding-right: 58px;
+}
+@media (hover: none) {
+  #fishBox .fbnot {
+    opacity: 1;
+  }
 }
 /* whose row it is, small over what it asks */
 #fishBox .fbw {
@@ -669,8 +711,9 @@
 #fishBox .fbfoot {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 0 4px;
   padding: 0 7px 1px;
 }
 #fishBox .fbwaits[hidden] + .fbfoot {

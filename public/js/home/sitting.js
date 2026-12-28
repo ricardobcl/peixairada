@@ -22,7 +22,8 @@ const sit = {
   mark: '', // …and its own mark: a chat asks another by the same key
   done: [], // what you answered in this sitting: { key, from, said }
   going: new Map(), // answered, not said yet by the board: key → the answer
-  left: new Map(), // Not now: key → the question's own mark
+  left: new Map(), // answered, or put off by a Not now: key → the question's own mark…
+  off: new Map(), // …the ones put off, here or in the fish's box, which brings them back
   wrong: new Map(),
   words: new Map(), // what you are writing to a chat
   replies: new Map(), // `chat:time` → its last reply whole
@@ -51,8 +52,14 @@ const sitReady = item =>
 /** Whether a question is still in the line: not on its way, nor left. */
 const sitWaits = one => !sit.going.has(one.key) && sit.left.get(one.key) !== one.mark;
 
-/** Everything that asks you, the longest wait first. `mark` tells one question of a thing from its next. */
-function sitAll() {
+/** Not now: aside till it asks another thing, wherever it was asked of you. */
+function sitPutOff(key, mark) {
+  sit.left.set(key, mark);
+  sit.off.set(key, mark);
+}
+
+/** Everything that asks you, put off or not, the longest wait first. `mark` tells one question of a thing from its next. */
+function sitEvery() {
   const chats = [...state.sessions.values()]
     .filter(session => visible(session) && !session.done && !session.muted && !asleep(session))
     .filter(session => asking(session) || (session.closing && !session.foot?.yes)) // …nor one a standing yes is about to answer
@@ -84,8 +91,11 @@ function sitAll() {
       ready: sitReady(one.item),
     }));
 
-  return [...chats, ...items].filter(sitWaits).sort((left, right) => left.since - right.since);
+  return [...chats, ...items].sort((left, right) => left.since - right.since);
 }
+
+/** …and is in the line. */
+const sitAll = () => sitEvery().filter(sitWaits);
 
 /** What this sitting goes through, in order. */
 const sitLine = () => [...sitAll(), ...(sit.prs ? sitPrs() : [])];
@@ -543,7 +553,7 @@ $('#sit').addEventListener('click', event => {
   if (act === 'ready') return sitApprove();
 
   if (act === 'left') {
-    sit.left.set(one.key, one.mark);
+    sitPutOff(one.key, one.mark);
     return sitNext(one);
   }
 

@@ -8,6 +8,7 @@
 //     the next chat takes the place of one that went, and anything else that comes waits till your pointer leaves the box
 //     (fishHeld). What still moves, or stands where another did, takes no press for a moment.
 //   · A word goes by /api/sessions/:id/say, for the reply its row showed; why it did not go is said in the row.
+//   · Not now puts a chat off till it asks something else, here and on Home alike (sitPutOff); the foot brings it back.
 //   · Its foot stands: a change of its height eases, its water and the fish riding on its top.
 //   · The last of all there was answered, it says so and goes home by itself (fishLasts), unless you do anything.
 // Esc, its × or a press elsewhere puts it away and gives the keys back to what had them, and so does a key that takes
@@ -399,13 +400,15 @@ function fishPrRow(session, tolds) {
 
 /** All there is but the chat in front, whose foot has its own: what asks first, then the PRs, those told last, each the
  *  newest first; `here`, that the one in front asks too, and `stuck`, that a PR of its is; `items`, what asks and is no
- *  chat's, nor among the reviews. */
+ *  chat's, nor among the reviews; `off`, the rows put off by a Not now. */
 function fishThings() {
   const front = placeHides() ? null : state.current;
-  const all = sitAll();
+  const every = sitEvery();
+  const all = every.filter(sitWaits);
   const newest = (left, right) => right.since - left.since;
   const asks = all.filter(one => one.session && one.session.id !== front);
-  const asked = new Set(all.map(one => one.session?.id));
+  const asked = new Set(every.map(one => one.session?.id));
+  const isOff = one => sit.off.get(one.key) === one.mark;
   const reviews = new Set(fishWaits().map(one => one.url)); // one Claude has read asks on Home too: here it is counted once
 
   const tolds = fishTolds();
@@ -418,8 +421,11 @@ function fishThings() {
   return {
     rows: [
       ...asks.sort(newest).map(fishAskRow),
-      ...prs.sort((left, right) => Number(left.told) - Number(right.told) || newest(left, right)),
+      ...prs
+        .filter(row => !isOff(row))
+        .sort((left, right) => Number(left.told) - Number(right.told) || newest(left, right)),
     ],
+    off: [...every.filter(one => one.session && one.session.id !== front), ...prs].filter(isOff).map(one => one.key),
     here: all.some(one => one.session?.id === front),
     stuck: state.sessions.has(front) && !!fishPrRow(state.sessions.get(front), tolds),
     items: all.filter(one => !one.session && !reviews.has(one.item.desk)).length,
@@ -592,7 +598,11 @@ function fishRowHtml(row) {
         )
       : fishBtn('chat', 'Open', '', ` aria-label="${esc(`Open: ${name}`)}"`);
 
-  return `<div class="fbrow${open ? ' open' : ''}${said ? ' said' : ''}" role="listitem" data-key="${esc(key)}" data-id="${esc(row.id)}"${least ? ` style="min-height:${least}px"` : ''}><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}" title="${esc(row.tip)}"${said ? ' disabled' : ''}><span class="fbw">${row.icon}<span class="fbwho">${ticks(esc(name))}</span><time data-at="${esc(new Date(row.since).toISOString())}"></time></span>${says}</button>${btn}${open ? fishMoreHtml(row, word && word.words) : ''}</div>`;
+  const later = said
+    ? ''
+    : `<button type="button" class="fbnot" data-fb="later" title="Till it asks something else" aria-label="${esc(`Not now: ${name}`)}">Not now</button>`;
+
+  return `<div class="fbrow${open ? ' open' : ''}${said ? ' said' : ''}" role="listitem" data-key="${esc(key)}" data-id="${esc(row.id)}"${least ? ` style="min-height:${least}px"` : ''}><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}" title="${esc(row.tip)}"${said ? ' disabled' : ''}><span class="fbw">${row.icon}<span class="fbwho">${ticks(esc(name))}</span><time data-at="${esc(new Date(row.since).toISOString())}"></time></span>${says}</button><span class="fbend">${btn}${later}</span>${open ? fishMoreHtml(row, word && word.words) : ''}</div>`;
 }
 
 /** One that waits for your review: a press opens it. */
@@ -723,6 +733,9 @@ function fishRowsDraw({ things, waits, talking, unfolded, held }) {
   const foot = [
     unfolded && more && !bare ? fishLink('all', more, ` aria-expanded="${fbox.all}"`) : '',
     unfolded && things.items && !bare ? fishLink('home', shown.length ? `${things.items} on Home` : 'Open Home') : '',
+    unfolded && things.off.length && !bare
+      ? fishLink('back', `Bring back the ${things.off.length > 1 ? things.off.length : 'one'} put off`)
+      : '',
     !talking && ftalk.said.length && !bare ? fishLink('old', `Our talk, ${esc(fishAgo(ftalk.said.at(-1).at))}`) : '',
   ].join('');
 
@@ -859,6 +872,22 @@ async function fishTell(key, words) {
   setTimeout(() => fbox.said.get(key) === one && fishy.open && fishLeaves(key), SAID_MS);
 }
 
+/** Not now: its row goes till its chat asks something else, and with the last of all there was the box does. */
+function fishLater(key) {
+  const row = fbox.by.get(key);
+
+  if (!row || fbox.said.has(key) || !fishStands(key)) return;
+  sitPutOff(key, row.mark);
+  used('fish:later', { place: 'else' });
+  $('#fishSay').textContent = `${row.name}: not now`;
+  if (fbox.open === key) fbox.open = '';
+  const { rows, items } = fishThings();
+
+  if (rows.length || items || fbox.waits.length || fbox.said.size || fishTalking() || fishAsk.value) fishLeaves(key);
+  else fishShut();
+  homeSoon();
+}
+
 /** A row's own height, eased: the box stands on its foot, so what is under the row stays where it is. */
 function fishSpan(node, from, to) {
   const span = node.animate(
@@ -880,7 +909,7 @@ function fishSpan(node, from, to) {
   return span;
 }
 
-/** Your word went, and so does its row: the next one comes up in its very place, or, none left, it folds. */
+/** Your word went, or you put it off, and so its row goes: the next one comes up in its very place, or, none left, it folds. */
 function fishLeaves(key) {
   const node = fishRowAt(key);
   const was = fbox.keys;
@@ -1048,6 +1077,17 @@ const FISH_ACTS = {
   shut: () => fishShut(),
   row: row => fishUnfold(row.dataset.key),
   say: (row, button) => void fishTell(row.dataset.key, button.dataset.words),
+  later: row => fishLater(row.dataset.key),
+  back() {
+    for (const key of fishThings().off) {
+      sit.off.delete(key);
+      sit.left.delete(key);
+    }
+
+    Object.assign(fbox, { as: null, moved: performance.now() }); // at once, though your pointer is on it
+    fishBoxDraw();
+    homeSoon();
+  },
   review(row, button) {
     used('fish:review', { place: 'else' });
     fishGo('pr', button.dataset.url || row.dataset.url);
