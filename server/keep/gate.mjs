@@ -14,7 +14,7 @@ const SETTINGS = JSON.stringify({
   hooks: {
     PreToolUse: [
       {
-        matcher: '^(Bash|AskUserQuestion|ScheduleWakeup|CronCreate|mcp__.*)$',
+        matcher: '^(Bash|Monitor|AskUserQuestion|ScheduleWakeup|CronCreate|mcp__.*)$',
         hooks: [
           {
             type: 'command',

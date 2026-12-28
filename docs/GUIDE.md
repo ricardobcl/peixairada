@@ -888,6 +888,18 @@ button comes back while it is open or asks you something. One in another's menu 
 The list is the setup file's `plugins`, and each one's settings are its `x.<name>` there. Writing a plugin:
 [PLUGINS.md](PLUGINS.md).
 
+### kubectl asks before it changes production
+
+A plugin that knows your clusters can say which of them Claude may change freely. In the chats the board starts, a
+kubectl that changes any other then asks you where you type, in Claude Code's own dialog, over the exact command: *This
+changes production. Run it?* So does one that does not say which cluster it is for. It holds in auto mode and for
+sub-agents; reading never asks.
+
+- **Yes** runs it once; the next one asks again. **No** runs nothing and ends Claude's turn there.
+- **While you are away** the answer is no, and Claude's reply ends with the question.
+- **It is no lock**: a script can hide a command from it. A chat started by a Taskfile that leaves the board's gate out
+  says so under it.
+
 ## Keys
 
 | Key | Does |

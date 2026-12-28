@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { ROOT, STATE_FILE } from '../env.mjs';
 import { claudeBin } from '../bins.mjs';
+import { kubeGated } from '../keep/kube.mjs';
 import { nodePty } from '../pty.mjs';
 import { askStarts, pidAlive, squash } from '../registry.mjs';
 
@@ -109,7 +110,7 @@ export function termSummary(term) {
         connected: !!(term.sock && !term.sock.destroyed),
         lastSnapshotChars: term.lastSnap,
         inChat: !!term.inChat, // its claude draws Slack in the chat (slack/inchat.mjs)
-        ungated: !!term.task && !term.gate, // a launcher that starts claude without the board's gate (launcherTakes)
+        ungated: !!term.task && !term.gate && kubeGated(), // a launcher that starts claude without the board's gate (launcherTakes), which has something to ask about
       }
     : null;
 }

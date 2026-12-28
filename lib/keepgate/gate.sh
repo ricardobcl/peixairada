@@ -1,20 +1,48 @@
 #!/bin/sh
-# Before every tool a drawer's claude calls that could post, merge or set a clock (2026-12-27; server/keep/gate.mjs gives
-# it to each claude the board starts): $1 is node, $2 the file with the chats that keep going. A chat that is not in it
-# goes on at once, and node starts for the others alone. No answer from node lets the call on, but never one with a merge
-# in it.
-[ -s "$2" ] || exit 0
+# Before every tool a drawer's claude calls that could post, merge, set a clock or change a cluster (2026-12-27;
+# server/keep/gate.mjs gives it to each claude the board starts): $1 is node, $2 the file with the chats that keep going;
+# beside it, kubectl.json, the clusters kubectl may change unasked, there while a plugin says so (server/keep/kube.mjs). A
+# chat that does not keep going, with no kubectl in its call, goes on at once: node starts for the others alone. No answer
+# from node lets the call on, but never one with a merge in it, nor a kubectl that changes something.
+kube=${2%/*}/kubectl.json
+[ -s "$2" ] || [ -s "$kube" ] || exit 0
 call=$(cat)
-id=${call#*\"session_id\":\"}
-id=${id%%\"*}
-grep -qF "\"$id\"" "$2" 2>/dev/null || exit 0
-printf '%s' "$call" | "$1" "${0%/*}/gate.mjs" "$2"
+kept=
+asks=
+if [ -s "$2" ]; then
+  id=${call#*\"session_id\":\"}
+  id=${id%%\"*}
+  grep -qF "\"$id\"" "$2" 2>/dev/null && kept=$2
+fi
+case $call in *kubectl*) [ -s "$kube" ] && asks=$kube ;; esac
+[ -n "$kept$asks" ] || exit 0
+printf '%s' "$call" | "$1" "${0%/*}/gate.mjs" "$kept" "$asks" &
+node=$!
+# Claude Code lets a call on once its hook takes too long: one that hangs is ended before that, and counts as no answer
+# (perl beside it, not around it: node started by way of perl's exec takes macOS a second)
+/usr/bin/perl -e 'sleep 20; kill 9, @ARGV' "$node" >/dev/null 2>&1 &
+guard=$!
+wait "$node" 2>/dev/null
 code=$?
+kill "$guard" 2>/dev/null
 case $code in 0 | 2) exit $code ;; esac
-case $call in
-  *merge* | *Merge*)
-    echo "the board could not check this, and a chat that keeps going never merges" >&2
-    exit 2
-    ;;
-esac
+if [ -n "$kept" ]; then
+  case $call in
+    *merge* | *Merge*)
+      echo "the board could not check this, and a chat that keeps going never merges" >&2
+      exit 2
+      ;;
+  esac
+fi
+if [ -n "$asks" ]; then
+  case $call in
+    *'"tool_name":"Bash"'* | *'"tool_name":"Monitor"'*)
+      if printf '%s' "$call" | sed 's/"description":"[^"]*"//' |
+        grep -Eq 'kubectl[^;&|]*[^[:alnum:]_-](exec|cp|create|apply|delete|patch|edit|scale|autoscale|expose|restart|undo|pause|resume|set|label|annotate|drain|cordon|uncordon|taint|debug|run|attach|replace|reconcile|certificate)([^[:alnum:]_-]|$)'; then
+        echo "the board could not check this command, and it may change production: ask the user to run it" >&2
+        exit 2
+      fi
+      ;;
+  esac
+fi
 exit 0

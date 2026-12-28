@@ -3,7 +3,7 @@
 // said to be without the board's gate, by its Taskfile's words or by the plugin that never asked (slack/inchat.mjs).
 import './env.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
@@ -92,7 +92,7 @@ test('the place has to stand bare, in the command that runs claude', () => {
 });
 
 /** A board, a folder Claude Code trusts with this Taskfile, and a way to start its launcher there. */
-async function board({ taskfile = TASKFILE.replace('  prod:', '  production-workload:'), env = {} } = {}) {
+async function board({ taskfile = TASKFILE.replace('  prod:', '  production-workload:'), env = {}, rule = true } = {}) {
   const cwd = tmpDir('peix-gate-');
   const ran = join(tmpDir('peix-gate-ran-'), 'runs');
 
@@ -104,7 +104,22 @@ async function board({ taskfile = TASKFILE.replace('  prod:', '  production-work
     JSON.stringify({ projects: { [realpathSync(dirname(cwd))]: { hasTrustDialogAccepted: true } } }),
   );
 
+  // a rule for the gate to hold, else nothing is missed there (`ctx.gate`)
+  const dir = realpathSync(tmpDir('peix-'));
+  const plugin = join(realpathSync(tmpDir('peix-plugs-')), 'acme-clusters');
+
+  mkdirSync(plugin, { mode: 0o755 });
+  writeFileSync(join(plugin, 'plugin.json'), '{"name":"acme-clusters","api":13,"server":"server.mjs"}');
+
+  writeFileSync(
+    join(plugin, 'server.mjs'),
+    `export const start = ctx => ctx.gate({ kubectl: { free: ['development-*'] } });`,
+  );
+
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: rule ? [plugin] : [] }));
+
   const srv = await startTestServer({
+    dir,
     claudeDir: fx.dir,
     fake: true,
     env: { FAKE_TASK_LOG: ran, FAKE_VERSION: '2.1.358', ...env },
@@ -160,6 +175,14 @@ test('one that drops them is said to be without the gate: by its Taskfile, or on
     assert.equal((await terminal()).ungated, true);
   } finally {
     await plain.srv.stop();
+  }
+
+  const free = await board({ taskfile: deaf, rule: false });
+
+  try {
+    assert.equal((await (await free.start()).terminal()).ungated, false, 'with no rule nothing is missed');
+  } finally {
+    await free.srv.stop();
   }
 
   const { srv, start } = await board({ env: { FAKE_TASK_DROPS: '1', MOD_PROOF_MS: '1500' } });

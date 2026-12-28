@@ -84,7 +84,7 @@ function footCutHtml(session, { why, waits, goes }) {
 
 /** A launcher that starts claude its own way (server/terminals/launchers.mjs): what the board holds elsewhere runs here. */
 const footBareHtml = ({ task }) =>
-  `<span class="t" role="status"><b>The board’s gate is not in this chat</b> <span title="${esc(`Its Taskfile does not hand on what the board gives: {{.CLI_ARGS}} after claude, in task ${task}, would`)}">${esc(`task ${task} starts Claude without it`)}</span></span>${footBtn('bare', 'OK')}`;
+  `<span class="t" role="status"><b>The board’s gate is not in this chat</b> <span title="${esc(`Its Taskfile does not hand on what the board gives: {{.CLI_ARGS}} after claude, in task ${task}, would`)}">${esc(`kubectl runs unasked: task ${task} starts Claude without it`)}</span></span>${footBtn('bare', 'OK')}`;
 
 /** A standing yes on its way: to what, and in how long. */
 const footYesHtml = (session, yes) =>

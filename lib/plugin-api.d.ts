@@ -131,6 +131,11 @@ export interface PluginContext {
   /** a folder of its own in the board's state folder — a cache, a database —, made the first time it is read: 0700,
    *  this user's alone. Its code's folder is `dir` */
   readonly dataDir: string;
+  /** what `kubectl` may change without a question in the chats the board starts (API 13): the clusters by the name a
+   *  context has, `*` for any letters in one. With a list said, a command that changes any other, or names no cluster,
+   *  asks you first in Claude Code's own dialog, and is a no while nobody is here. Reads never ask. The last list said
+   *  holds while the plugin is on; none said by any plugin, and the board asks nothing */
+  gate(rules: { kubectl: { free: string[] } }): void;
 }
 
 // ---- the page part -------------------------------------------------------------------------------------------------

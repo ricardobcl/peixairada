@@ -67,6 +67,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `reader({prompt, schema, timeout, model})` | Claude asked once (below) |
 | `readState()`, `writeState(value)` | its own file in the board's state folder |
 | `dataDir` | a folder of its own there, for a cache, a database, a clone: made the first time it is read, 0700, yours alone |
+| `gate({kubectl: {free}})` | what kubectl may change unasked (below) |
 | `log(...)` | the board's log, under its name: the same line once an hour at most, with how often it came; each as it comes from a folder you `watch` |
 
 A chat, briefly, is `{id, cwd, project, branch, title, status, asking, alive, done, muted, snoozed, lastActivity, prs,
@@ -88,6 +89,20 @@ An update starts again only the plugins it changed. Yours runs on when nothing c
 the repo it names by a `../` in its files (`'../lib/clusters.mjs'`), nor in those that one names. A path whose folder
 cannot be told from the text (a bare `'..'`, one put together as it runs, a file at the repo's top) counts as all of the
 repo; reach what you share by a plain `../<folder>/<file>`.
+
+### A question before kubectl changes a cluster
+
+```js
+ctx.gate({ kubectl: { free: ['development-*', 'orbstack', 'kind-*'] } });
+```
+
+`free` names the clusters a chat may change without asking, as `--context` has them, `*` for any letters in a name. With
+a list said, a kubectl in a chat the board starts (a launcher's too, where its Taskfile takes `{{.CLI_ARGS}}`) that
+changes any other cluster asks you first, in Claude Code's own dialog over the exact command; so does one that names no
+cluster, for the current one may be any. While nobody is here it is a no, and Claude ends its answer with the question.
+Reads never ask. The last list said holds while the plugin is on, through a crash of its process too; two plugins' lists
+are taken together; with none said the board asks nothing. It reads the line, not the scripts the line runs: a check on
+Claude's hand, not a lock.
 
 ### Its own socket
 

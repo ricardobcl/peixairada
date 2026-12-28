@@ -26,6 +26,7 @@ import { execFileP, inClaudeDir, ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { booted as boardBooted, json, jsonBody } from './http.mjs';
 import { summary } from './sessions.mjs';
+import { kubeOnly, kubeSays } from './keep/kube.mjs';
 import { privateDir } from './key.mjs';
 import { nativeNotify } from './notify.mjs';
 import { linesOnce } from './plugin-lines.mjs';
@@ -240,6 +241,7 @@ const plainPlugin = (dir, entry) => ({
   missed: 0,
   why: null,
   socket: null, // where its server part may serve its own HTTP (server/plugin-socket.mjs)
+  gates: false, // whether it said what kubectl may change unasked (ctx.gate)
   follows: false, // whether it follows the chats (ctx.onChats)
   briefs: new Map(), // …a chat → what it was last told of it, as JSON
   owed: new Map(), // …and what it is owed: a chat → its brief, null for gone
@@ -310,6 +312,7 @@ async function startPlugin(plugin) {
     Object.assign(plugin, manifest);
     if (plugin.server) await startHost(plugin, await hostEnv());
     plugin.ok = true;
+    if (!plugin.gates) kubeSays(plugin.name, null); // a version of it that says no list any more
 
     console.log(
       `[peixairada] plugin ${plugin.name}${plugin.version ? ` ${plugin.version}` : ''} from ${tildePath(plugin.dir)}`,
@@ -550,6 +553,11 @@ export function syncPlugins() {
 
     plugins.sort((left, right) => order.indexOf(pluginKey(left)) - order.indexOf(pluginKey(right)));
     await Promise.all(fresh.map(startPlugin));
+    // the clusters of a plugin switched off or gone; with one that could not be read, all stay as they were said
+    const on = plugins.filter(plugin => !plugin.off);
+
+    if (on.every(plugin => plugin.name)) kubeOnly(on.map(plugin => plugin.name));
+    pushLaunched();
     watchFolders();
     if (plugins.some(plugin => plugin.child)) beatSoon();
     broadcast('plugins', pluginState());
@@ -1050,6 +1058,13 @@ function chatsSoon(plugin) {
   }, CHATS_MS);
 }
 
+/** The chats of a launcher, said again: whether the board's gate is missed there goes by the rules there are (terms.mjs). */
+function pushLaunched() {
+  for (const { task, sessionId } of terms.values()) {
+    if (task && sessions.has(sessionId)) schedulePush(sessions.get(sessionId));
+  }
+}
+
 function fromHost(plugin, message) {
   switch (message?.t) {
     case 'pong':
@@ -1072,6 +1087,11 @@ function fromHost(plugin, message) {
       if (message.value == null) plugin.said.delete(message.id);
       else plugin.said.set(message.id, message.value);
       return schedulePush(sessions.get(message.id));
+
+    case 'gate': // what kubectl may change unasked (ctx.gate, API 13)
+      plugin.gates = true;
+      kubeSays(plugin.name, message.rules);
+      return pushLaunched();
 
     case 'answer': {
       const ask = plugin.asks.get(message.n);
