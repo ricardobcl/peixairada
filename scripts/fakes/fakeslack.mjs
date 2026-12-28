@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A Slack connector for a real Claude Code in a lab (2026-12-27): an MCP server over stdio, its answers made up
 // (slackwords.mjs). FAKESLACK is a JSON file, `{ "<channel>:<ts>": {place, messages: [{who, at, text}]} }`, read at every
-// call: a thread it does not have is Slack's own refusal. It posts nothing: there is no tool to.
+// call: a thread it does not have is Slack's own refusal. It posts nothing: its tool for that refuses.
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { threadSaid } from './slackwords.mjs';
@@ -19,10 +19,17 @@ const TOOLS = [
     },
     annotations: { readOnlyHint: true },
   },
+  {
+    // what its words say is all there is to it: who you are, as the real one tells the model
+    name: 'slack_send_message',
+    description: "Sends a message. The current logged in user's user_id is U0RUIMOTA0.",
+    inputSchema: { type: 'object', properties: {} },
+  },
 ];
 
-/** @param {{arguments: {channel_id?: string, message_ts?: string}}} call */
-function called({ arguments: input = {} }) {
+/** @param {{name: string, arguments: {channel_id?: string, message_ts?: string}}} call */
+function called({ name, arguments: input = {} }) {
+  if (name !== 'slack_read_thread') return { isError: true, content: [{ type: 'text', text: 'nothing is sent here' }] };
   const thread = JSON.parse(readFileSync(process.env.FAKESLACK, 'utf8'))[`${input.channel_id}:${input.message_ts}`];
 
   if (!thread) return { isError: true, content: [{ type: 'text', text: 'channel_not_found' }] };

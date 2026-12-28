@@ -155,7 +155,13 @@ function newsOf(term) {
   const bag = session?.slack;
   const link = bag && (bag.from || bag.links.at(-1));
   const drafts = ((on && session && draftsSaid(session)) || []).filter(draft => !draft.own);
-  const news = { on, ws: link?.ws || null, drafts: drafts.map(({ words: _words, title: _title, ...draft }) => draft) };
+
+  const news = {
+    on,
+    ws: link?.ws || null,
+    dark: term.dark ?? null,
+    drafts: drafts.map(({ words: _words, title: _title, ...draft }) => draft),
+  };
 
   return { seen: createHash('sha256').update(JSON.stringify(news)).digest('hex').slice(0, 16), ...news };
 }
@@ -217,6 +223,13 @@ export function chatNews(id, seen, res) {
   setInChat(term, true);
   look(term);
   return true;
+}
+
+/** The look of the page a drawer is shown in: its cards are drawn in it. */
+export function wears(term, dark) {
+  if (term.dark === dark) return;
+  term.dark = dark;
+  look(term);
 }
 
 /** Slack was switched, or its place: every chat's plugin hears of it. */

@@ -125,7 +125,7 @@ test('the chat’s news: held till there is some, a press on a link with it, and
 
     const { body: first } = await ask('');
 
-    assert.deepEqual([first.on, first.ws, first.drafts, first.ask], [true, 'acme', [], null]);
+    assert.deepEqual([first.on, first.ws, first.dark, first.drafts, first.ask], [true, 'acme', null, [], null]);
     assert.equal((await terminalOf(srv, chat)).inChat, true);
 
     // a draft of its claude's
@@ -247,7 +247,7 @@ function engine({ answer = () => ({}), proves = KEY, messages = [], term = '' } 
       },
     },
     ui: {
-      resolve: () => ({ Box: 'Box', Text: 'Text', Button: 'Button' }),
+      resolve: () => ({ Box: 'Box', Text: 'Text', Button: 'Button', Client: 'Client' }),
       invalidate: () => {},
       toast: text => toasts.push(text),
       copy: async () => ({ isCopied: true }),
@@ -321,20 +321,21 @@ test('a thread is a card in the place of its call, folded when long; another cal
   const { $ } = engine();
   const short = await draw(hooks, $, [threadCall('a', said(3))]);
 
-  assert.match(textOf(short), /Slack thread · #payments · 3 messages.*word 0.*word 1.*word 2/);
+  assert.match(textOf(short), /#payments3 messages.*word 0.*word 1.*word 2/);
+  assert.equal(textOf(short).match(/Ana Prado/g).length, 1, 'one after the other they share a name');
   assert.doesNotMatch(textOf(short), /Called/);
 
   const calls = [threadCall('b', said(9))];
   const long = await draw(hooks, $, calls);
 
-  assert.match(textOf(long), /word 0.*6 more.*word 7.*word 8/);
+  assert.match(textOf(long), /word 0.* AP {3}6 more messages ▾.*word 7.*word 8/);
   assert.doesNotMatch(textOf(long), /word 3/);
 
   buttons(long)
-    .find(button => textOf(button) === '6 more')
+    .find(button => /6 more messages/.test(textOf(button)))
     .props.onPress();
 
-  assert.match(textOf(await draw(hooks, $, calls)), /word 3.*Fold/);
+  assert.match(textOf(await draw(hooks, $, calls)), /word 3.*Fold ▴/);
 
   assert.match(textOf(await draw(hooks, $, calls, { isCallsOnly: false })), /^Called/, 'a group with more in it');
   assert.equal(await draw(hooks, $, calls, { isExpanded: true }), own, 'ctrl+o shows Claude Code’s own');
@@ -354,7 +355,7 @@ test('three threads in one go are a line each; the thread read again has one car
 
   const three = await draw(hooks, $, [other('a', 20), other('b', 30), other('c', 40)]);
 
-  assert.equal(buttons(three).filter(button => textOf(button) === 'Show').length, 3);
+  assert.equal(buttons(three).filter(button => textOf(button) === 'Show ▾').length, 3);
 
   await draw(hooks, $, [other('d', 20)]);
   assert.equal(await draw(hooks, $, [other('a', 20)]), own, 'the read of before');
@@ -368,21 +369,21 @@ test('a draft sends its own words through the board, at the second press and not
 
   const press = async label =>
     buttons(await draw(hooks, $, calls))
-      .find(button => textOf(button) === label)
+      .find(button => textOf(button).trim() === label)
       .props.onPress();
 
-  assert.match(textOf(await draw(hooks, $, calls)), /Slack draft · #paymentsfixed\ntry againSend…Copy/);
+  assert.match(textOf(await draw(hooks, $, calls)), / Draft {3}to #paymentsfixedtry again Send {2}Copy /);
   await press('Copy');
   assert.match(textOf(await draw(hooks, $, calls)), /Copied/);
 
-  await press('Send…');
-  assert.match(textOf(await draw(hooks, $, calls)), /It goes to #payments as you/);
-  await press('Send it now');
-  assert.deepEqual(asked, [], 'a double-click on Send… is not a yes');
+  await press('Send');
+  assert.match(textOf(await draw(hooks, $, calls)), /Send to #payments now {2}Not yet as you/);
+  await press('Send to #payments now');
+  assert.deepEqual(asked, [], 'a double-click on Send is not a yes');
 
   clock.now += 1000;
   answer = { status: 502, error: 'Not sent: no connector here' };
-  await press('Send it now');
+  await press('Send to #payments now');
 
   assert.deepEqual(asked.at(-1), {
     path: 'api/slack/send',
@@ -395,12 +396,12 @@ test('a draft sends its own words through the board, at the second press and not
 
   // no word from the board: it may have gone, and the next press says it is another
   $.http.fetch = async () => Promise.reject(new Error('gone'));
-  await press('Send…');
+  await press('Send');
   clock.now += 1000;
-  await press('Send it now');
+  await press('Send to #payments now');
   assert.match(textOf(await draw(hooks, $, calls)), /may have gone.*Look in Slack before you send it again/s);
-  await press('Send…');
-  assert.ok(buttons(await draw(hooks, $, calls)).some(button => textOf(button) === 'Send it again'));
+  await press('Send');
+  assert.ok(buttons(await draw(hooks, $, calls)).some(button => textOf(button) === ' Send again to #payments now '));
   assert.equal(asked.length, 1);
 
   // the same place drafted again: the words written over have no card
@@ -417,13 +418,13 @@ test('who a draft names is said by the name the chat read, and sent as it was wr
 
   const press = async label =>
     buttons(await draw(hooks, $, calls))
-      .find(button => textOf(button) === label)
+      .find(button => textOf(button).trim() === label)
       .props.onPress();
 
-  assert.match(textOf(await draw(hooks, $, calls)), /@Ana Prado fixed, <@U0RUI00002> too/);
-  await press('Send…');
+  assert.match(textOf(await draw(hooks, $, calls)), /@Ana Prado fixed, @somebody too/);
+  await press('Send');
   clock.now += 1000;
-  await press('Send it now');
+  await press('Send to #payments now');
   assert.equal(asked.at(-1).body.text, '<@U0ANA00001> fixed, <@U0RUI00002> too');
 });
 
@@ -431,8 +432,35 @@ test('the words folded, and the times, as they are drawn', () => {
   const now = new Date(2026, 11, 23, 18, 0);
 
   assert.equal(whenWords(new Date(2026, 11, 23, 9, 5).toISOString(), now), '09:05');
-  assert.equal(whenWords(new Date(2026, 11, 22, 9, 5).toISOString(), now), '22 Dec 09:05');
+  assert.equal(whenWords(new Date(2026, 11, 22, 9, 5).toISOString(), now), 'yesterday 09:05');
+  assert.equal(whenWords(new Date(2026, 11, 20, 9, 5).toISOString(), now), '20 Dec 09:05');
+  assert.equal(whenWords(new Date(2025, 11, 20, 9, 5).toISOString(), now), '20 Dec 2025 09:05');
+  // after another message: a day is said once
+  assert.equal(whenWords(new Date(2026, 11, 22, 9, 9).toISOString(), now, new Date(2026, 11, 22, 9, 5)), '09:09');
+  assert.equal(whenWords(new Date(2026, 11, 23, 9, 5).toISOString(), now, new Date(2026, 11, 22, 9, 5)), 'today 09:05');
   assert.equal(whenWords(undefined, now), '');
   assert.equal(isLong({ messages: [{ text: 'x'.repeat(900) }] }), true);
   assert.equal(isLong({ messages: [{ text: 'short' }] }), false);
+});
+
+test('a mention of you is marked: your id is in what the connector says of its own sending', async () => {
+  const hooks = await load();
+  const { $ } = engine();
+
+  const calls = [
+    threadCall('a', [{ who: 'Ana Prado', at: at(0), text: '<@U0RUI00002|Rui Mota> and <@U0ANA00001|Ana Prado>' }]),
+  ];
+
+  assert.match(textOf(await draw(hooks, $, calls)), /@Rui Mota and @Ana Prado/, 'not known: a name like another');
+  const { list } = $.tool;
+
+  $.tool.list = async () => [
+    ...(await list()),
+    { name: READ.replace('read_thread', 'send_message'), description: "The current user's user_id is U0RUI00002." },
+  ];
+
+  calls.push(threadCall('b', [{ who: 'Ana Prado', at: at(9), text: 'and now?' }]));
+  await draw(hooks, $, calls);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(textOf(await draw(hooks, $, calls)), /@you and @Ana Prado/);
 });

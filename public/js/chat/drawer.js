@@ -217,7 +217,14 @@ const termSend = (tm, data) => {
 const LOOK_MODE = 2031;
 
 function sayLook(tm) {
-  const look = darkNow() ? 1 : 2;
+  const dark = darkNow();
+  const look = dark ? 1 : 2;
+
+  // …and the server's, for what the board itself has drawn in the chat (lib/claude-mod): Claude Code says no look to that
+  if (tm.kind === 'claude' && tm.darkSaid !== dark && tm.ws?.readyState === 1) {
+    tm.darkSaid = dark;
+    tm.ws.send(JSON.stringify({ t: 'look', dark }));
+  }
 
   if (!tm.followsLook || tm.lookSaid === look || tm.ws?.readyState !== 1) return;
   tm.lookSaid = look;

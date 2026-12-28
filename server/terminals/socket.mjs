@@ -5,6 +5,7 @@ import { WebSocketServer } from 'ws';
 import { SESSIONS_DIR } from '../env.mjs';
 import { keyWant } from '../key.mjs';
 import { foreign } from '../origin.mjs';
+import { wears } from '../slack/inchat.mjs';
 import { draftIn, noteKeys, promptIn } from './draft.mjs';
 import { holderSend, requestLine, requestSnap } from './holder.mjs';
 import { terms } from './terms.mjs';
@@ -210,6 +211,7 @@ export function attachTermSocket(req, socket, head) {
           else other.send(size);
         }
       } else if (msg.t === 'clear') holderSend(term, { t: 'clear' });
+      else if (msg.t === 'look') wears(term, msg.dark === true);
     });
 
     ws.on('close', () => {

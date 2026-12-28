@@ -144,12 +144,16 @@ setup file, and how the pictures are made.
   from is on its card by its first words, and in its header, its ··· and its properties beside its PRs and tickets; a
   click opens it. The header's mark shows it over whatever the chat shows, a terminal too, with *Open in Slack* beside it; ⌥-click goes to Slack at once. A Slack link opens beside the chat, in Slack's own page, where you sign in once as in a browser; ⌥-click
   opens Slack's app. Settings › Slack turns the two round. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
-- 🧵 **Slack in Claude's own chat** — in a chat that runs here, a thread its Claude reads is drawn right there, in the
-  terminal: who wrote, when and what, a long one folded to its first message and its last two until you press *more*. A
-  message Claude drafts is there too, with *Copy* and *Send…*, which a second press sends. A click on a Slack link shows its
+- 🧵 **Slack in Claude's own chat** — in a chat that runs here, a thread its Claude reads is a card right there, in the
+  terminal: each person with their initials in a colour of their own, when, and the words as Slack sets them — bold,
+  lists, code, emoji, a mention of you marked —, with the files and reactions under them. A long thread is folded to its
+  first message and its last two, and says who the others are from until you press *more messages*. A message Claude
+  drafts is a card too: *Copy*, and *Send*, which names the place and sends at a second press; once sent it is one line,
+  with a link to it. A click on a Slack link shows its
   thread under your message, and another puts it away; one Claude has not read is asked of Slack by that chat's own
   connector, and Claude hears nothing of it. ⌥-click, or *Open in Slack*, opens Slack. ⌃O shows Claude Code's own rows
-  again. The board draws it with a small plugin of its own, given to each claude it starts while Settings › Slack is on
+  again. The cards wear the board's dark or light look. The board draws them with a small plugin of its own, given to each
+  claude it starts while Settings › Slack is on
   (Claude Code 2.1.358 or later), and writes nothing under `~/.claude`. A chat that was already running has it once it is
   resumed, one a `task` started too.
 - ✏️ **Slack drafts** — a Slack message the chat's Claude drafts is a box in the chat, and in its ··· and properties:

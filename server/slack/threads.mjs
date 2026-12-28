@@ -198,7 +198,9 @@ export function slackThread(session, key) {
   return thread
     ? {
         ...said(session, link),
-        messages: thread.messages.map(({ who, at, text, bot, files }) => ({ who, at, text, bot, files })),
+        messages: thread.messages.map(({ id, who, ts, at, text, bot, files, reactions, attached }) => ({
+          ...{ id, who, ts, at, text, bot, files, reactions, attached },
+        })),
       }
     : null;
 }

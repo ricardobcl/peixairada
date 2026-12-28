@@ -1,5 +1,6 @@
 // What Slack's connector answers, made up (2026-12-24): the shapes server/slack/read.mjs reads, of people and
-// channels that are nobody's. A message is {who, id?, at, text, bot?, files?}, `at` a Date; its ts is that second's.
+// channels that are nobody's. A message is {who, id?, at, text, bot?, reactions?: [name, count][], attached?: [name, type,
+// size][]}, `at` a Date; its ts is that second's.
 export const tsOf = (at, micro = 0) => `${Math.floor(at.getTime() / 1000)}.${String(micro).padStart(6, '0')}`;
 
 const mail = who => `<${who.split(' ')[0].toLowerCase()}@acme.example>`;
@@ -8,12 +9,21 @@ const gmt = at => `${at.toISOString().slice(0, 19).replace('T', ' ')} GMT`;
 const quoted = text => text.split('\n').map(line => `> ${line}`);
 const channelLine = place => (place ? [`Channel: ${place.kind === 'dm' ? 'DM' : `#${place.name}`} (${place.id})`] : []);
 
+const saidOf = ({ reactions = [], attached = [] }) => [
+  ...(reactions.length ? [`Reactions: ${reactions.map(([name, count]) => `${name} (${count})`).join(', ')}`] : []),
+  ...(attached.length
+    ? [
+        `Files: ${attached.map(([name, kind, size], at) => `${name} (ID: F0ACME000${at}, ${kind}, ${size})`).join(', ')}`,
+      ]
+    : []),
+];
+
 const block = (message, after = []) => [
   `From: ${message.who} ${mail(message.who)} (${idOf(message)})`,
   `Time: ${gmt(message.at)}`,
   `Message TS: ${message.ts || tsOf(message.at)}`,
   ...quoted(message.text),
-  ...after.map(line => `> ${line}`),
+  ...[...after, ...saidOf(message)].map(line => `> ${line}`),
 ];
 
 /** slack_read_thread's answer: whole (the default) or concise. */

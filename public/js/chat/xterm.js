@@ -1168,6 +1168,8 @@ function openTermSocket(tm, term) {
     tm.snapped = false;
     tm.snapSaid = null;
     tm.followsLook = false; // until its save says so
+    tm.darkSaid = null;
+    sayLook(tm);
     fitTerm(tm, true);
     const at = document.activeElement;
 

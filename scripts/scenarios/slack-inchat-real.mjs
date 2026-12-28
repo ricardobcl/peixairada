@@ -14,6 +14,7 @@ import { threadSaid, tsOf } from '../fakes/slackwords.mjs';
 import { chatLines, replyLines, toolLines } from '../fixture.mjs';
 
 const lab = realLab();
+const [DARK, LIGHT] = ['#24221f', '#e9e6df']; // the cards' ground (lib/claude-mod/hooks/colors.mjs)
 const fake = name => fileURLToPath(new URL(`../fakes/${name}`, import.meta.url));
 const plan = join(lab.dir, 'plan.json');
 const log = join(lab.dir, 'loop.log');
@@ -23,9 +24,18 @@ const at = minutes => new Date(Date.now() - 3_600_000 + minutes * 60_000);
 const place = { id: 'C0PAYMENTS1', kind: 'channel', name: 'payments' };
 const linkOf = ts => `https://acme.slack.com/archives/${place.id}/p${ts.replace('.', '')}`;
 
+const PR = 'https://github.com/acme/widgets/pull/412';
+
 const short = [
-  { who: 'Noor Haddad', at: at(0), text: 'The refund of order 1182 is stuck since *Friday*, can someone look?' },
-  { who: 'Ana Prado', at: at(4), text: 'Looking. The provider answered 409 twice, so our retry gave up' },
+  {
+    who: 'Noor Haddad',
+    at: at(0),
+    text: `The refund of order 1182 is stuck since *Friday*, <@U0RUIMOTA0|Rui Mota> can you look? :pray:\n• the customer wrote twice\n• see <${PR}|widgets#412>`,
+    reactions: [['eyes', 2]],
+    attached: [['refund 1182.pdf', 'application/pdf', '155.6 KB']],
+  },
+  { who: 'Ana Prado', at: at(4), text: 'Looking. The provider answered `409` twice, so our retry gave up' },
+  { who: 'Ana Prado', at: at(5), text: 'I will ask them' },
   { who: 'Noor Haddad', at: at(9), text: 'ok, the customer asks again today' },
 ];
 
@@ -132,18 +142,19 @@ export default async function (ctx) {
   }
 
   const { assert } = ctx;
+  const ROWS = `window.peix.screen(0).map(row => row.replace(/\\u00a0/g, ' '))`; // a button's words are held together
 
   const has = (text, what = text, timeout = 8000) =>
-    ctx.waitFor(`window.peix.screen(0).some(row => row.includes(${JSON.stringify(text)}))`, { what, timeout });
+    ctx.waitFor(`${ROWS}.some(row => row.includes(${JSON.stringify(text)}))`, { what, timeout });
 
   const gone = (text, what) =>
-    ctx.waitFor(`!window.peix.screen(0).some(row => row.includes(${JSON.stringify(text)}))`, { what, timeout: 8000 });
+    ctx.waitFor(`!${ROWS}.some(row => row.includes(${JSON.stringify(text)}))`, { what, timeout: 8000 });
 
   /** A press of the mouse on words in the terminal; ⌥ held or not. */
   const press = async (text, { alt = false } = {}) => {
     const find = () =>
       ctx.evaluate(`(() => {
-        const rows = window.peix.screen(0);
+        const rows = ${ROWS};
         const at = rows.findIndex(row => row.includes(${JSON.stringify(text)}));
         const screen = document.querySelector('#termBody .xterm-screen').getBoundingClientRect();
         const { cols, rows: high } = window.peix.grid(0);
@@ -196,33 +207,72 @@ export default async function (ctx) {
       body: JSON.stringify({ slack: slackSet }),
     });
 
+  // tall enough for every card at once
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 1700,
+    height: 1300,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
   await config({});
   await ctx.waitFor(`window.peix?.sessions().some(s => s.id === '${id}')`, { what: 'the lab chat' });
   await ctx.openChat(id);
   await ctx.key('KeyC');
   await ctx.waitPrompt(30_000);
-  await has('Slack thread · #payments · 3 messages', 'the thread its Claude read', 15_000);
+  await has('4 messages', 'the thread its Claude read', 15_000);
   await ctx.waitFor(`window.peix.session('${id}')?.terminal?.inChat`, { what: 'the plugin heard by the board' });
-  await has('[ Open in Slack ]', 'the board’s news heard: the workspace is its word');
+  await has('Open in Slack', 'the board’s news heard: the workspace is its word');
+  await has('@you', 'your id read off the connector’s own words');
   await ctx.settle();
   await ctx.shot('1-cards');
 
-  const screen = async () => (await ctx.screen()).join('\n');
+  const screen = async () => (await ctx.evaluate(ROWS)).join('\n');
   const first = await screen();
 
-  assert.match(first, /Ana Prado \d\d:\d\d {2}Looking\. The provider answered 409 twice/);
-  assert.match(first, /Slack draft · #payments, in the thread/);
+  assert.match(first, /#payments +4 messages[^]* NH {2}Noor Haddad {2}(?:yesterday )?\d\d:\d\d\n/);
+  assert.match(first, /stuck since Friday, @you can you look\? 🙏/);
+  assert.match(first, /• the customer wrote twice/);
+  assert.match(first, /▣ refund 1182\.pdf {2}155\.6 KB/);
+  assert.match(first, /👀 2/);
+
+  assert.match(
+    first,
+    /Ana Prado {2}(?:yesterday |today )?\d\d:\d\d\n +Looking\. The provider answered {2}409 {2}twice[^\n]*\n +I will ask them/,
+  );
+
+  assert.match(first, / Draft {3}to #payments, in the thread/);
   assert.match(first, /fix is up, the refund goes out today/);
   assert.doesNotMatch(first, /looking into it/, 'the draft written over has no card');
   assert.equal(await ctx.evaluate(`document.querySelector('#slkline').hidden`), true, 'no line under the drawer');
 
+  // in the board's look, whatever Claude Code's own theme is
+  const card = () =>
+    ctx.evaluate(`(() => {
+      const { active } = window.peix.xt(0).buffer;
+      const row = ${ROWS}.findIndex(one => one.includes('4 messages'));
+
+      return '#' + active.getLine(active.viewportY + row).getCell(4).getBgColor().toString(16).padStart(6, '0');
+    })()`);
+
+  const look = async (scheme, ground) => {
+    await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+    await waitFor(async () => (await card()) === ground, { what: `the card in the ${scheme} look` });
+  };
+
+  assert.equal(await card(), LIGHT);
+  await look('dark', DARK);
+  await ctx.settle();
+  await ctx.shot('1-cards-dark');
+  await look('light', LIGHT);
+
   // a long thread, folded
-  assert.match(first, /Step 1 of the rollout[^]*\[ 6 more \][^]*Step 8 of the rollout[^]*Step 9 of the rollout/);
+  assert.match(first, /Step 1 of the rollout[^]*6 more messages ▾[^]*Step 8 of the rollout[^]*Step 9 of the rollout/);
   assert.doesNotMatch(first, /Step 4 of the rollout/);
-  await press('6 more');
+  await press('6 more messages');
   await has('Step 4 of the rollout', 'the thread whole');
   await ctx.shot('2-whole');
-  await press('[ Fold ]');
+  await press('Fold ▴');
   await gone('Step 4 of the rollout', 'the thread folded again');
 
   // a link of a message: its thread, asked of the connector, under it; again, and it goes
@@ -239,7 +289,7 @@ export default async function (ctx) {
   // one whose card is there: the card itself
   await press(linkOf(tsOf(short[0].at)));
   await gone('Looking. The provider answered', 'the card folded to its line');
-  await press('[ Show ]');
+  await press('Show ▾');
   await has('Looking. The provider answered', 'the card back');
 
   // out of the chat: ⌥, and the card's own button
@@ -247,7 +297,7 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#termBody textarea').focus()`);
   await press(linkOf(tsOf(unread[0].at)), { alt: true });
   await ctx.waitFor(`window.__opened.length === 1`, { what: '⌥ opens it outside' });
-  await press('[ Open in Slack ]');
+  await press('Open in Slack');
   await ctx.waitFor(`window.__opened.length === 2`, { what: 'the button opens it outside' });
 
   assert.deepEqual(await ctx.evaluate(`window.__opened`), [linkOf(tsOf(unread[0].at)), linkOf(tsOf(short[0].at))]);
@@ -255,15 +305,14 @@ export default async function (ctx) {
   // Send… asks once more; Enter, typed for the prompt, is no yes
   const sends = () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).length : 0);
 
-  await press('[ Send… ]');
-  await has('[ Send it now ]', 'the second press asked for');
-  await has('It goes to #payments as you', 'where it goes');
+  await press(' Send  ');
+  await has('Send to #payments now', 'the second press asked for, by where it goes');
   await ctx.shot('4-sure');
   await ctx.type('');
   await ctx.sleep(1000);
   assert.equal(sends(), 0, 'Enter sends nothing');
-  await press('[ Not yet ]');
-  await has('[ Send… ]', 'taken back');
+  await press('Not yet');
+  await has(' Send  ', 'taken back');
 
   // refused, then sent: once
   writeFileSync(
@@ -271,10 +320,10 @@ export default async function (ctx) {
     JSON.stringify([{ match: 'slack_send_message', answer: { sent: false, trouble: 'no connector here' } }]),
   );
 
-  await press('[ Send… ]');
-  await has('[ Send it now ]');
+  await press(' Send  ');
+  await has('Send to #payments now');
   await ctx.sleep(700);
-  await press('[ Send it now ]');
+  await press('Send to #payments now');
   await has('no connector here', 'why it was not sent', 15_000);
   assert.equal(sends(), 1);
 
@@ -298,15 +347,16 @@ export default async function (ctx) {
     ]),
   );
 
-  await press('[ Send… ]');
-  await has('[ Send it now ]');
+  await press(' Send  ');
+  await has('Send to #payments now');
   await ctx.sleep(700);
-  await press('[ Send it now ]');
-  await has('On its way', 'that it goes');
-  await has('in the thread · sent ', 'that it went', 15_000);
-  await ctx.shot('5-sent');
+  await press('Send to #payments now');
+  await has('on its way to #payments', 'that it goes');
+  await ctx.shot('5-going');
+  await has('✓ Sent to #payments · ', 'that it went', 15_000);
+  await ctx.shot('6-sent');
   assert.equal(sends(), 2);
-  assert.doesNotMatch(await screen(), /\[ Send…|\[ Copy \]/, 'nothing left to press but its link');
+  assert.doesNotMatch(await screen(), / Send {2}| Copy /, 'nothing left to press but its link');
 
   // the board's server started again: the plugin finds it, proves it and asks on
   await ctx.server.restart();
@@ -320,9 +370,9 @@ export default async function (ctx) {
 
   // Slack off: Claude Code's own rows
   await config(null);
-  await gone('Slack thread ·', 'the cards');
+  await gone('#payments', 'the cards');
   await has('Called claude_ai_Slack', 'Claude Code’s own rows');
   await config({});
-  await has('Slack thread · #payments', 'the cards back');
+  await has('#payments', 'the cards back');
   return { ok: true };
 }
