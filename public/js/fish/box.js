@@ -1,8 +1,8 @@
 // ---- the fish's box (2026-12-24; its rows 2026-12-27) --------------------------------------------------------------------
 // Over the list's foot, the list's width and at most half its height: the chat beside it is never covered. It opens at
 // once with the keys in it. Its water says in a sentence what is so now; under it, up to ROWS_MAX other chats a word of
-// yours moves on, the newest first, each with its question and that word on its one button, and one row for the reviews;
-// the rest is a press away on Home. A press on a row unfolds it there. Under those is your one lasting talk with it
+// yours moves on, the newest first, each with its question and that word on its one button, one of them a stuck PR's
+// where there is one (fishKeep), and one row for the reviews; the rest unfolds. A press on a row unfolds it there. Under those is your one lasting talk with it
 // (talk.js): while you talk the rows fold into the sentence, and a talk of before is a line at the foot.
 //   · What asks is Home's own test (sitAll). A press reaches the row you aimed at: rows keep their places while it is up,
 //     the next chat takes the place of one that went, and anything else that comes waits till your pointer leaves the box
@@ -12,7 +12,7 @@
 // Esc, its × or a press elsewhere puts it away and gives the keys back to what had them, and so does a key that takes
 // them elsewhere; what you were writing stays in it.
 const FISH_EDGE = 8;
-const ROWS_MAX = 3; // other chats, where they stand whole (fishPlace); the rest are Home's
+const ROWS_MAX = 3; // other chats, where they stand whole (fishPlace), till you ask for them all
 const WAITS_MAX = 3; // reviews, unfolded; the rest are the PRs place's
 const FISH_ROOM = 191; // its height but for its rows of chats: its water, the reviews' row, its foot and your words…
 const FISH_ROW = 69; // …and one of those, its question on two lines
@@ -20,6 +20,8 @@ const SAID_MS = 1600; // how long a row says what you said, before it goes
 const STEADY_MS = 350; // after the rows moved, till a press on one of their buttons counts
 const EASE_BOX_MS = 170;
 const JUST_MS = 10 * 60_000; // after your word to a chat its PR may have moved, and GitHub not said so yet
+const FISH_TOLD = 'peixairada-fish-told'; // the PRs a word went for from here: { url: the step it had }…
+const TOLD_MAX = 60; // …the last ones
 
 const fishBox = $('#fishBox');
 const fishAsk = /** @type {HTMLTextAreaElement} */ ($('#fishAsk'));
@@ -29,6 +31,7 @@ const fbox = {
   by: new Map(), // …each as it was last drawn: key → the row
   open: '', // the row unfolded
   rows: false, // the rows, shown though you talk
+  all: false, // every row there is, unfolded
   old: false, // the talk of before, unfolded
   pr: false, // a PR's row was in it since it opened
   said: new Map(), // key → { row, words, done }: a word of yours, on its way or just gone
@@ -79,7 +82,7 @@ function fishShut(keys = true) {
   const had = at === document.body || fishBox.contains(at); // on nothing they were its own: WebKit gives a pressed button none
 
   fishy.open = false;
-  fbox.old = fbox.rows = fbox.pr = false;
+  fbox.old = fbox.rows = fbox.all = fbox.pr = false;
   fbox.open = fbox.drawn = '';
   fbox.keys = [];
   fbox.as = null;
@@ -183,10 +186,14 @@ function fishEases(change) {
 function fishMends(pr) {
   const why = stepWhy(pr);
 
-  const pushed = why.match(/^(.+) pushed$/)?.[1]; // to a PR of yours, and nothing else to answer
+  const [, wrote, by] = why.match(/^(?:\d+ comments? from ([^·]+) · )?([^·]+) pushed$/) || [];
 
-  if (stepK(pr) === 'reply' && pushed && !why.includes(' · ')) {
-    return { label: 'Look at it', words: `Look at what ${pushed} pushed to ${pr.label}` };
+  // somebody pushed to a PR of yours, and all else there is of it is theirs: no review of it
+  if (stepK(pr) === 'reply' && by && (!wrote || wrote === by)) {
+    return {
+      label: 'Look at it',
+      words: `Look at what ${by} pushed to ${pr.label}${wrote ? ', and wrote there' : ''}`,
+    };
   }
 
   if (stepK(pr) === 'reply') return { label: 'Address it', words: `Address the review on ${pr.label}` };
@@ -218,22 +225,55 @@ function fishAskRow({ key, session, since, mark }) {
   };
 }
 
-/** A chat at rest whose own PR it could mend, no loop at it. */
-function fishPrRow(session) {
+/** @returns {Record<string, string>} */
+function fishTolds() {
+  try {
+    return JSON.parse(localStorage.getItem(FISH_TOLD)) || {};
+  } catch {
+    return {}; // no store, or not ours: its word is offered again
+  }
+}
+
+const fishStep = pr => `${stepAt(pr)} ${stepWhy(pr)}`;
+
+/** The PR's chat has your word for the step it is at: not offered again till it moves, over a reload too. */
+function fishToldOf({ url, step }) {
+  const { [url]: _was, ...rest } = fishTolds();
+
+  try {
+    localStorage.setItem(
+      FISH_TOLD,
+      JSON.stringify(Object.fromEntries([...Object.entries(rest), [url, step]].slice(-TOLD_MAX))),
+    );
+  } catch {
+    /* no store: its word is offered again */
+  }
+}
+
+/** A chat at rest whose own PR it could mend, no loop at it. `told`: it had your word for that from here, has answered,
+ *  and the PR is where it was. */
+function fishPrRow(session, tolds) {
   const { id, lastReplyAt: at, lastUserAt } = session;
 
   if (!visible(session) || session.done || session.muted || session.forGood || asleep(session)) return null;
   if (session.status === 'working' || !at || session.foot?.yes || session.foot?.cut) return null;
   if (lastUserAt > at || fbox.went.get(id) === at) return null; // your word is with it already
   if (Date.now() - Date.parse(lastUserAt) < JUST_MS) return null;
+  if (session.tasks?.length || session.wake || session.keep?.on) return null; // it goes on by itself
 
-  const pr = needing(session).find(
+  const stuck = needing(session).filter(
     one => one.turn?.mine && ['reply', 'fix'].includes(stepK(one)) && stepWhy(one) && !loopHas(one.url),
   );
+
+  const pr = stuck.find(one => tolds[one.url] !== fishStep(one)) || stuck[0];
+  const told = !!pr && tolds[pr.url] === fishStep(pr);
 
   return pr
     ? {
         key: `pr:${id}`,
+        told,
+        url: pr.url,
+        step: fishStep(pr),
         mark: at,
         since: Date.parse(stepAt(pr) || at),
         id,
@@ -241,13 +281,15 @@ function fishPrRow(session) {
         title: `${chatIcon(session)}${ticks(esc(session.title))}`,
         name: session.title,
         tip: fishTip(session),
-        says: `${pr.label}: ${stepWhy(pr)}`,
-        word: session.alive && !spDrawer(session) ? null : fishMends(pr), // elsewhere it is no board's to type into
+        says: `${pr.label}: ${told ? 'its chat answered you, and nothing moved since' : stepWhy(pr)}`,
+        answers: told ? `Still ${stepWhy(pr)}` : '',
+        word: told || (session.alive && !spDrawer(session)) ? null : fishMends(pr), // elsewhere it is no board's to type into
       }
     : null;
 }
 
-/** All there is but the chat in front, whose foot has its own: what asks first, then the PRs, each the newest first;
+/** All there is but the chat in front, whose foot has its own: what asks first, then the PRs, those told last, each the
+ *  newest first;
  *  `here`, that the one in front asks too; `items`, what asks and is no chat's, nor among the reviews. */
 function fishThings() {
   const front = placeOpen() ? null : state.current;
@@ -257,13 +299,18 @@ function fishThings() {
   const asked = new Set(all.map(one => one.session?.id));
   const reviews = new Set(fishWaits().map(one => one.url)); // one Claude has read asks on Home too: here it is counted once
 
+  const tolds = fishTolds();
+
   const prs = [...state.sessions.values()]
     .filter(session => session.id !== front && !asked.has(session.id))
-    .map(fishPrRow)
+    .map(session => fishPrRow(session, tolds))
     .filter(Boolean);
 
   return {
-    rows: [...asks.sort(newest).map(fishAskRow), ...prs.sort(newest)],
+    rows: [
+      ...asks.sort(newest).map(fishAskRow),
+      ...prs.sort((left, right) => Number(left.told) - Number(right.told) || newest(left, right)),
+    ],
     here: all.some(one => one.session?.id === front),
     items: all.filter(one => !one.session && !reviews.has(one.item.desk)).length,
   };
@@ -276,7 +323,9 @@ function fishFirst({ rows, here, items }, waits) {
   const asks = rows.filter(row => row.asks);
   const yes = asks.filter(row => row.word).length;
   const chat = here ? 'other chat' : 'chat'; // the one in front asks too, and its foot says so
-  const prs = rows.length - asks.length;
+  const told = rows.filter(row => row.told).length;
+  const prs = rows.length - asks.length - told;
+  const stuck = `${several(prs, 'PR')} need${prs > 1 ? '' : 's'} you`;
 
   if (asks.length) {
     const each = asks.length === 1 ? 'and' : asks.length === 2 ? 'both' : 'all';
@@ -284,15 +333,25 @@ function fishFirst({ rows, here, items }, waits) {
 
     return [
       `${several(asks.length, chat)} ask${one} you`,
-      !yes
-        ? `${each} want${one} more than a yes`
-        : yes === asks.length
-          ? `${each} only need${one} a yes`
-          : `${yes} only need${yes === 1 ? 's' : ''} a yes`,
+      `${
+        !yes
+          ? `${each} want${one} more than a yes`
+          : yes === asks.length
+            ? `${each} only need${one} a yes`
+            : `${yes} only need${yes === 1 ? 's' : ''} a yes`
+      }${prs ? ` · ${stuck}` : ''}`,
     ];
   }
 
-  if (prs) return [`${several(prs, 'PR')} need${prs > 1 ? '' : 's'} you`, 'a word to its chat may do'];
+  if (prs) return [stuck, 'a word to its chat may do'];
+
+  if (told) {
+    return [
+      `${several(told, 'PR')} still need${told > 1 ? '' : 's'} you`,
+      `${told > 1 ? 'their chats' : 'its chat'} answered, and nothing moved`,
+    ];
+  }
+
   if (waits.length === 1) return [`${waits[0].author} waits for your review`, `since ${sinceLow(waits[0].since)}`];
   if (waits.length) return [`${waits.length} reviews wait on you`, `the first since ${sinceLow(waits[0].since)}`];
   if (items) return [`${several(items, 'thing')} wait${items > 1 ? '' : 's'} on Home`, 'and no chat asks you'];
@@ -427,29 +486,41 @@ const fishRowAt = key =>
  *  another when you have just pressed it so, and then all of it is drawn anew. */
 const fishHeld = how => fbox.as?.[0] === how && fishBox.matches(':hover');
 
-/** The rows there are to draw, those drawn before in the places they had; the place of one that went is the next one's. */
+/** The rows there are to draw. One place is a stuck PR's, if any is stuck (those who ask would else have them all, always),
+ *  the others are for who asks, then for PRs. Those drawn stay where they were, and the place of one that went is the
+ *  next one's. */
 function fishKeep(rows, held) {
   const by = new Map(rows.map(row => [row.key, row]));
 
   for (const [key, one] of fbox.said) by.set(key, one.row);
-  const next = [...by.keys()].filter(key => !fbox.keys.includes(key));
+  const most = fbox.all ? Infinity : fbox.most;
+  const still = held && fbox.keys.length + fbox.waits.length > 0;
+  const had = fbox.keys.filter(key => by.has(key));
+  const all = [...new Set([...had, ...by.keys()])];
+  const asks = all.filter(key => by.get(key).asks);
+  const told = all.filter(key => by.get(key).told);
+  const prs = all.filter(key => !asks.includes(key) && !told.includes(key));
+
+  // who has a place, the first first
+  const order = new Set([
+    ...fbox.said.keys(),
+    ...(still ? had : []),
+    ...(most > 1 ? prs.slice(0, 1) : []),
+    ...asks,
+    ...prs,
+    ...told,
+  ]);
+
+  const has = new Set([...order].slice(0, still ? fbox.keys.length : most));
+  const next = [...by.keys()].filter(key => has.has(key) && !had.includes(key));
 
   const keys = fbox.keys.flatMap(key => {
-    if (by.has(key)) return key;
-    const [come] = next;
-
-    if (come && held) fbox.least.set(come, fishRowAt(key)?.offsetHeight);
+    if (has.has(key)) return key;
+    if (still && next.length) fbox.least.set(next[0], fishRowAt(key)?.offsetHeight);
     return next.splice(0, 1);
   });
 
-  if (!held || !(keys.length || fbox.waits.length)) keys.push(...next);
-
-  while (keys.length > fbox.most) {
-    const pr = keys.findLastIndex(key => !by.get(key).asks); // a chat that asks goes before a PR
-
-    keys.splice(pr < 0 ? fbox.most : pr, 1);
-  }
-
+  keys.push(...next);
   Object.assign(fbox, { keys, by });
   return keys.map(key => by.get(key));
 }
@@ -472,7 +543,7 @@ function fishBoxDraw() {
   const talking = fishTalking();
   const things = fishThings();
   const unfolded = !talking || fbox.rows;
-  const how = `${unfolded} ${fbox.open}`;
+  const how = `${unfolded} ${fbox.all} ${fbox.open}`;
   const held = fishHeld(how);
   const now = fishWaits();
   const waits = held && !now.length !== !fbox.waits.length ? fbox.waits : now; // their row neither comes nor goes
@@ -483,11 +554,12 @@ function fishBoxDraw() {
   fbox.waits = waits;
   fishStamp(how);
   const [first, second] = fishFirst(things, waits);
-  const rest = things.rows.filter(row => !fbox.keys.includes(row.key)).length + things.items;
+  const rest = things.rows.filter(row => !fbox.keys.includes(row.key)).length;
   const some = shown.length > 0 || waits.length > 0;
   const under = $('#fishBox .fbfoot');
   const bare = held && under.hidden; // a line there would move all that is over it
   const then = bare && rest ? `${rest} more came just now` : second;
+  const more = fbox.all && shown.length > fbox.most ? 'Fewer' : rest ? `${rest} more` : '';
 
   const parts = unfolded
     ? [...shown.map(row => ({ key: row.key, html: fishRowHtml(row) })), ...fishWaitParts(waits, !shown.length)]
@@ -501,7 +573,8 @@ function fishBoxDraw() {
         : `<b>${esc(first)}</b><span>${esc(then)}</span>`;
 
   const foot = [
-    unfolded && rest && !bare ? fishLink('home', shown.length ? `${rest} more on Home` : 'Open Home') : '',
+    unfolded && more && !bare ? fishLink('all', more, ` aria-expanded="${fbox.all}"`) : '',
+    unfolded && things.items && !bare ? fishLink('home', shown.length ? `${things.items} on Home` : 'Open Home') : '',
     !talking && ftalk.said.length && !bare ? fishLink('old', `Our talk, ${esc(fishAgo(ftalk.said.at(-1).at))}`) : '',
   ].join('');
 
@@ -559,9 +632,14 @@ async function fishTell(key, words) {
     one.done = true;
     fishFeels('glad', 1);
     fbox.went.set(row.id, row.at);
+
     // it asks no more, before the board says so itself; a yes to a question is counted as the server hears of it
     if (row.asks) sit.left.set(key, row.mark);
-    else used('fish:mend', { place: 'else' });
+    else {
+      fishToldOf(row);
+      used('fish:mend', { place: 'else' });
+    }
+
     $('#fishSay').textContent = `You said “${words}” to ${row.name}`;
     renderBoardSoon();
   } catch (error) {
@@ -639,6 +717,10 @@ const FISH_ACTS = {
   },
   old() {
     fbox.old = true;
+    fishBoxDraw();
+  },
+  all() {
+    fbox.all = !fbox.all;
     fishBoxDraw();
   },
   home: () => fishGo('place', 'home'),

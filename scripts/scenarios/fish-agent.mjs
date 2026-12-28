@@ -2,7 +2,7 @@
 // What this checks: nothing of it till it is switched on; then who has waited on you said once, in the lane, never as you
 // type nor over a dialog, and counted on the bar, not in red. Its box over the list's foot (its rows, 2026-12-27), at the
 // list's narrowest, as it comes and wide, and in a short window: three other chats that ask, the newest first, a button each and one solid at
-// most, one row for the reviews, the rest on Home; a row unfolded by a press on it; a yes and a word for a PR gone into
+// most, one row for the reviews, the rest unfolded in it; a row unfolded by a press on it; one place a stuck PR's; a yes and a word for a PR gone into
 // their chats and counted, the row going with a word and the next taking its place (where presses go: fish-press.mjs); what the server refuses said in the
 // row; a change of its height eased, its foot still; and small, with one sentence, when nothing waits. Esc, a press
 // elsewhere, its × and the launcher's row for it, the keys back where they were, also where a press takes them from
@@ -17,6 +17,7 @@ import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 
 const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300', REGISTRY_POLL_MS: '500' } });
 const ago = minutes => new Date(Date.now() - minutes * 60_000);
+const AMOUNTS = 'Round amounts the same way everywhere'; // the chat of a PR whose checks fail
 
 // the plan's use, as the server would say it: no page asks for it here
 const USAGE = `(real => { window.fetch = (url, more) => String(url).includes('/api/usage') ? Promise.resolve(new Response(JSON.stringify({ windows: [{ key: 'seven_day', label: 'week · all models', percent: 40, resetsAt: new Date(Date.now() + 9e7).toISOString() }], other: [], fetchedAt: new Date().toISOString() }), { headers: { 'content-type': 'application/json' } })) : real(url, more); })(window.fetch)`;
@@ -175,7 +176,7 @@ export default async function (ctx) {
         at: ago(48),
       },
       {
-        title: 'Round amounts the same way everywhere',
+        title: AMOUNTS,
         reply: 'One function rounds now.',
         at: ago(95),
         lines: pr('acme/alpha#40'),
@@ -203,18 +204,18 @@ export default async function (ctx) {
 
   assert.match(
     await text('#fishFirst'),
-    /^4 other chats ask you3 only need a yes$/,
+    /^4 other chats ask you3 only need a yes · 1 PR needs you$/,
     'and the one in front, at its foot',
   );
 
   assert.deepEqual(await rows(), [
     { title: 'Retry a failed export', says: 'Want me to push it?', btns: ['Yes'], open: false },
     { title: 'Index the ledger', says: 'Shall I open the PR?', btns: ['Yes'], open: false },
-    { title: 'Approve the retry budget', says: 'Want me to approve it?', btns: ['Yes'], open: false },
+    { title: AMOUNTS, says: 'alpha#40: checks failing', btns: ['Fix it'], open: false },
     { title: '2 reviews wait', says: 'priya, joel', btns: ['Review'], open: false },
   ]);
 
-  assert.equal(await text('#fishBox .fbfoot'), '2 more on Home');
+  assert.equal(await text('#fishBox .fbfoot'), '2 more');
 
   // …at the list's narrowest, as it comes and wide: inside the list, its words clear of the fish, nothing cut at a side
   for (const width of [300, 372, 440]) {
@@ -247,7 +248,8 @@ export default async function (ctx) {
 
   await ctx.waitFor(`document.querySelectorAll('#fishBox .fbrow').length === 3`, { what: 'two chats and the reviews' });
   await ctx.settle();
-  assert.equal(await text('#fishBox .fbfoot'), '3 more on Home');
+  assert.equal(await text('#fishBox .fbfoot'), '3 more');
+  assert.equal((await rows())[1].title, AMOUNTS, 'one of the two is the PR’s');
 
   assert.equal(
     await run(`(box => box.scrollHeight > box.clientHeight)(document.querySelector('#fishBox .fbwaits'))`),
@@ -304,17 +306,30 @@ export default async function (ctx) {
 
   assert.equal(await focus(), 'fishAsk', 'the keys where they were');
   assert.equal(await open(), true);
-  assert.match(await text('#fishFirst'), /^3 other chats ask you2 only need a yes$/);
+  assert.match(await text('#fishFirst'), /^3 other chats ask you2 only need a yes · 1 PR needs you$/);
   await ctx.shot('said');
   await ctx.waitFor(`!document.querySelector('#fishBox ${first}')`, { what: 'the row gone' });
   await waitFor(() => told(retry) === 'yes', { what: 'the yes in the chat', timeout: 10_000 });
 
   assert.deepEqual(
     (await rows()).map(row => row.title),
-    ['Move webhooks', 'Index the ledger', 'Approve the retry budget', '2 reviews wait'],
+    ['Approve the retry budget', AMOUNTS, 'Index the ledger', '2 reviews wait'],
   );
 
-  assert.deepEqual((await rows())[0].btns, ['Open'], 'a question a yes does not answer');
+  // …and the rest, in the box itself: those there were stay where they are
+  await act('all');
+
+  assert.deepEqual(
+    (await rows()).map(row => row.title),
+    ['Approve the retry budget', AMOUNTS, 'Index the ledger', 'Move webhooks', '2 reviews wait'],
+  );
+
+  assert.deepEqual((await rows())[3].btns, ['Open'], 'a question a yes does not answer');
+  assert.equal(await text('#fishBox .fbfoot'), 'Fewer');
+  await ctx.settle();
+  await ctx.shot('all');
+  await act('all');
+  assert.equal(await text('#fishBox .fbfoot'), '1 more');
 
   const used = what => ctx.server.api('api/uses').then(({ body }) => body.uses.find(use => use.what === what)?.times);
 
@@ -345,7 +360,7 @@ export default async function (ctx) {
   await press(`#fishBox ${second} [data-fb="say"]`);
   await ctx.waitFor(`document.querySelector('#fishBox ${second} .no')`, { what: 'the refusal' });
   assert.equal(await text(`#fishBox ${second} .no`), 'The chat went on since: read it first');
-  assert.deepEqual((await rows())[1].btns, ['Open']);
+  assert.deepEqual((await rows())[2].btns, ['Open']);
   assert.equal(told(index), 'index the ledger', 'nothing went');
   await ctx.settle();
   await ctx.shot('refused');
@@ -355,21 +370,18 @@ export default async function (ctx) {
     await ctx.server.post(`api/sessions/${chat.id}/done`, { done: true });
   }
 
-  await ctx.waitFor(
-    `document.querySelector('#fishBox .fbrow b').textContent === 'Round amounts the same way everywhere'`,
-    { what: 'the PR' },
-  );
+  await ctx.waitFor(`document.querySelector('#fishBox .fbrow b').textContent === '${AMOUNTS}'`, { what: 'the PR' });
 
   assert.match(await text('#fishFirst'), /^1 PR needs you/);
 
   assert.deepEqual((await rows())[0], {
-    title: 'Round amounts the same way everywhere',
+    title: AMOUNTS,
     says: 'alpha#40: checks failing',
     btns: ['Fix it'],
     open: false,
   });
 
-  const third = await rowOf('Round amounts the same way everywhere');
+  const third = await rowOf(AMOUNTS);
 
   await ctx.settle();
   await press(`#fishBox ${third} .fbhead b`);
