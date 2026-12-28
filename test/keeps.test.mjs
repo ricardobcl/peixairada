@@ -330,7 +330,13 @@ test('words of yours begin it: a push and a new PR are one look, and a question 
 
     // reviewed and approved, by GitHub's own word: on its round
     gh({ 'acme/widgets#12': pr('bbb2', mine('bbb2', 'APPROVED')), 'acme/widgets#13': pr('ccc1', mine('ccc1')) });
-    const did = await until('what it did', session => session.keep.rounds.at(-1).did?.changes.length);
+
+    // of both: a look at each may come on its own
+    const did = await until('what it did', session => {
+      const { approved, changes } = session.keep.rounds.at(-1).did ?? {};
+
+      return approved?.length && changes.length;
+    });
 
     assert.deepEqual(did.keep.rounds.at(-1).did, { approved: ['widgets#12'], changes: ['widgets#13'], said: 0 });
 
