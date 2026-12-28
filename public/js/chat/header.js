@@ -887,8 +887,14 @@ function headNotch() {
 // The floating header's rows' height, for the chat that runs up behind them (2026-10-11, late morning): from the
 // column's top to under the last one shown — the header, the PR rows, the rival's bar. The transcript at its end
 // stays at its end.
+//   With a place over the chat there is none to measure, and the last one stands (2026-12-28). It was 0 there, so the chat
+// came back laid out with no header for a moment: a drawer under it (`.under`) stood taller by its rows, the browser cut
+// the scroll it had kept to that body's end, the header's height came back a frame before the scroll's event, and xterm
+// took the event for a hand some rows up.
 function floatH() {
   const chat = $('#chat');
+
+  if (!chat.getClientRects().length) return;
   const was = chat.style.getPropertyValue('--float-h');
 
   const top = $('#groups').getBoundingClientRect().top;

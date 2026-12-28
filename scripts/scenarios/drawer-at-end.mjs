@@ -6,6 +6,9 @@
 // scroller is put at 0 and the browser says so with its own scroll event, as WebKit's comes. Each switch must end at
 // the bottom, the prompt on screen, and new output followed; a scroll after the drawer has settled is the hand's, and
 // stays.
+//   And a place opened over the chat and shut moves nothing (2026-12-28): a drawer under the header (`.under`: its screen
+// has room) came back some rows up, its end below the fold, for the chat was laid out for a moment with a header of no
+// height. The scroller stands where the screen does: the next turn of the wheel goes on from there.
 export const meta = { realMotion: true, server: true, fixture: 'auto', fake: true };
 
 export default async function (ctx) {
@@ -84,5 +87,55 @@ export default async function (ctx) {
   );
 
   out.hand = hand;
+
+  // a place over the chat, and gone: the drawer is where it was, at its end or where a hand left it
+  const write = text =>
+    ctx.evaluate(`new Promise(done => window.peix.xt(0).write(${JSON.stringify(text)}, () => done(true)))`);
+
+  const stands = () =>
+    ctx.evaluate(`(() => { const xt = window.peix.xt(0), b = xt.buffer.active, v = ${VP}, row = xt.element.querySelector('.xterm-screen').offsetHeight / xt.rows;
+    return { row: b.viewportY, end: b.baseY, scroller: Math.round(v.scrollTop / row), last: Math.round((v.scrollHeight - v.clientHeight) / row) }; })()`);
+
+  const place = async id => {
+    await ctx.evaluate(`document.querySelector('#rail [data-place="${id}"]').click()`);
+    await ctx.settle();
+    await ctx.sleep(300); // the scroll's event is told a frame or two later
+  };
+
+  await write('\x1b[2J\x1b[H'); // its screen has room again, its scrollback is kept
+
+  await ctx.waitFor(`document.querySelector('#term').classList.contains('under')`, {
+    what: 'the drawer under the header',
+    timeout: 6000,
+  });
+
+  await ctx.settle();
+  out.places = [];
+
+  for (const [label, up] of [
+    ['at its end', 0],
+    ['a row up', 1],
+  ]) {
+    await ctx.evaluate(
+      `(xt => { xt.scrollToBottom(); if (${up}) xt._core.viewport._viewportElement.scrollTop -= ${up} * xt.element.querySelector('.xterm-screen').offsetHeight / xt.rows; })(window.peix.xt(0))`,
+    );
+
+    await ctx.sleep(300);
+    const before = await stands();
+
+    ctx.assert.equal(before.end - before.row, up, `${label}, to begin with: ${JSON.stringify(before)}`);
+    await place('skills');
+    await place('chats');
+    const after = await stands();
+
+    out.places.push({ label, before, after });
+
+    ctx.assert.deepEqual(
+      after,
+      { row: before.row, end: before.end, scroller: before.row, last: before.end },
+      `${label}: a place opened and shut moves nothing`,
+    );
+  }
+
   return out;
 }
