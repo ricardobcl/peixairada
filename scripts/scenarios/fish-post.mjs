@@ -127,6 +127,16 @@ export default async function (ctx) {
       await ctx.settle();
     };
 
+    // The machine's numbers are held first: a meter's figure shows from 80 % up, and one that went between two looks left
+    // the lane wider than the room set for it here.
+    await run(`(() => { const real = window.fetch; window.fetch = (url, options) => String(url).includes('/api/stats')
+      ? Promise.resolve(new Response(JSON.stringify({ cpu: 23, mem: { used: 42, total: 100 } }), { headers: { 'content-type': 'application/json' } })) : real(url, options); })()`);
+
+    await ctx.waitFor(
+      `['CPU 23%', 'RAM 42%'].every(said => [...document.querySelectorAll('#sbar span.m')].some(meter => (meter.dataset.tip ?? meter.title).startsWith(said)))`,
+      { what: 'the held numbers on the bar', timeout: 10_000 },
+    );
+
     await wide(760);
     const free = (await lane()).width;
 
