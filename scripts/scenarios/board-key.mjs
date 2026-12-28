@@ -33,6 +33,7 @@ export default async ctx => {
   ctx.assert.match(url, /#ticket=[\w-]+$/, 'the server opened a tab at the board with a ticket');
   // that tab: the ticket traded for the key, the address plain, the board
   await ctx.send('Page.navigate', { url: 'about:blank' });
+  await ctx.waitFor(`location.href === 'about:blank'`, 5000); // there first: Chrome may never answer the next one else
   await ctx.send('Page.navigate', { url }); // a new tab's load, not a fragment's
 
   await ctx.waitFor(
