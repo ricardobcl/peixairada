@@ -317,10 +317,13 @@ const answerMenu = one => (rows, button) => {
 
 /** An offer pressed that answers here. Rejects where there is no card to say why. */
 async function answerOffer(offer, block) {
-  const had = answers.get(block.id);
-  const spot = had?.spot || answerSpot(block);
+  const stood = answers.get(block.id);
+  const spot = stood?.spot || answerSpot(block);
+  const had = stood?.offer.plugin === offer.plugin ? stood : null; // another's has a card of its own, and nothing of this one's
 
-  had?.stop.abort();
+  if (had) had.stop.abort();
+  else if (stood) answerGone(stood);
+
   const one = had || answerNew(offer, block, spot);
   const stop = new AbortController();
 

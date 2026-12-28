@@ -2,7 +2,9 @@
 // after its block, a folded one's after its row, and stays when the messages are drawn again and when you come back to
 // the chat; the button is Stop while it runs, Run again after, and a run again finds its box as it was left; a question
 // first, where the offer has one, and the row picked handed on; ▾ has the way that runs nothing; what went wrong is said
-// in the card; Stop and Put it away take it, and what it waited for is told; none of its words is Claude's: not a block's,
+// in the card; Stop and Put it away take it, and what it waited for is told; its key's list says and does what the button
+// does; run again asks who answered, whatever the block's first offer, and another plugin's answer has a card of its own;
+// none of its words is Claude's: not a block's,
 // not ⌘F's; a selection has no place for a card and goes beside, in a tab that waits for you where you left the chat
 // meanwhile. Over the real Claude Code: answers-real.mjs.
 import { chatLines, makeFixture } from '../fixture.mjs';
@@ -12,6 +14,7 @@ from ledger.entries
 where state = 'pending';`;
 
 const LONG = `select id,\n${Array.from({ length: 30 }, (_, nr) => `  field_${nr},`).join('\n')}\n  state\nfrom ledger.entries;`;
+const PODS = 'kubectl get pods -n acme';
 const fence = text => `\`\`\`sql\n${text}\n\`\`\``;
 
 export const meta = { server: true, fixture: 'auto' };
@@ -30,7 +33,7 @@ export default async function (ctx) {
       lines: id =>
         chatLines({
           ...{ id, cwd, prompt: 'and now?', at: at(300) },
-          reply: `The stuck ones:\n\n${fence(QUERY)}\n\nThen all of it:\n\n${fence(LONG)}\n\nThat is all.`,
+          reply: `The stuck ones:\n\n${fence(QUERY)}\n\nThen all of it:\n\n${fence(LONG)}\n\nThat is all.\n\n\`\`\`bash\n${PODS}\n\`\`\``,
         }),
     },
   ]);
@@ -68,7 +71,7 @@ export default async function (ctx) {
   const button = nth => `[...document.querySelectorAll('#log .offgo')][${nth}]`;
   const says = nth => ctx.evaluate(`${button(nth)}.innerText.trim()`);
 
-  await ctx.waitFor(`document.querySelectorAll('#log .offgo').length === 3`, { what: 'a button a query' });
+  await ctx.waitFor(`document.querySelectorAll('#log .offgo').length === 4`, { what: 'a button a block' });
   const ran = count => ctx.waitFor(`window.runs.length === ${count}`, { what: `run ${count}` });
 
   const words = text =>
@@ -171,15 +174,87 @@ export default async function (ctx) {
   assert.equal(await ctx.evaluate(`window.runs[3].stopped`), true);
   await ctx.waitFor(`${button(1)}.innerText.trim() === 'Run on orders · dev'`, { what: 'the button as it was' });
 
-  // a selection
-  await ctx.evaluate(`getSelection().selectAllChildren(document.querySelectorAll('#log .codebox code')[1])`);
+  // its key, by its short list: what each button says, and what it does
+  const key = (more = '') =>
+    ctx.evaluate(
+      `document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, metaKey: true, altKey: true, ${more} bubbles: true, cancelable: true }))`,
+    );
 
-  await ctx.evaluate(
-    `document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, metaKey: true, altKey: true, bubbles: true, cancelable: true }))`,
+  const listed = async () => {
+    await key();
+    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'the short list' });
+    return ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm button .ct')].map(row => row.textContent.replace(/^\\d/, ''))`,
+    );
+  };
+
+  const pick = nth => ctx.evaluate(`document.querySelectorAll('#ctxm button')[${nth}].click()`);
+
+  assert.deepEqual(await listed(), ['Run on orders · dev', 'Run on orders…', 'Type in zsh']);
+  await pick(0);
+  await ran(5);
+  assert.deepEqual(await listed(), ['Stop', 'Run on orders…', 'Type in zsh']);
+  await pick(0);
+  await ctx.waitFor(`!document.querySelector('.ansc')`, { what: 'stopped by its key' });
+  assert.deepEqual(await ctx.evaluate(`[window.runs.length, window.runs[4].stopped]`), [5, true], 'and not run again');
+
+  // another plugin's, picked under ▾: run again is its own to answer, on a command too; the next one starts clean
+  await ctx.evaluate(`(() => {
+    window.told = [];
+    window.peix.ext.register('beta', {
+      blocks: () => ({ label: 'Read it', answer: async box => {
+        window.told.push(box.textContent);
+        box.innerHTML = '<div style="padding:.6em .9em">yak ' + window.told.length + '</div>';
+      } }),
+    });
+  })()`);
+
+  const under = async (nth, says) => {
+    await ctx.waitFor(`document.querySelectorAll('#log .offmore').length === 4`, { what: 'more than one thing to do' });
+    await ctx.evaluate(`document.querySelectorAll('#log .offmore')[${nth}].click()`);
+    await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: '▾' });
+
+    await ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm button')].find(row => row.innerText.includes(${JSON.stringify(says)})).click()`,
+    );
+  };
+
+  await under(3, 'Read it');
+  await words('yak 1');
+  await ctx.waitFor(`${button(3)}.innerText.trim() === 'Run again'`, { what: 'run again, on a command' });
+  await ctx.evaluate(`${button(3)}.click()`);
+  await words('yak 2');
+
+  assert.deepEqual(
+    await ctx.evaluate(`[window.told, [...document.querySelectorAll('.ptab')].some(tab => /zsh/.test(tab.innerText))]`),
+    [['', 'yak 1'], false],
+    'asked of who answered, and nothing typed in a zsh',
   );
 
-  await ran(5);
-  assert.deepEqual(await ctx.evaluate(`[window.runs[4].where, !!document.querySelector('.ansc')]`), ['beside', false]);
+  await under(1, 'Read it');
+  await words('yak 3');
+  await under(1, 'Run on orders · dev');
+  await ran(6);
+
+  assert.deepEqual(
+    await ctx.evaluate(`[window.runs[5].had, document.querySelectorAll('#log .ansc').length]`),
+    ['', 2],
+    'nothing of the other’s in its card, and one a block',
+  );
+
+  await ctx.evaluate(`${button(1)}.click()`);
+  await ctx.waitFor(`document.querySelectorAll('#log .ansc').length === 1`, { what: 'stopped' });
+
+  // a selection
+  await ctx.evaluate(`getSelection().selectAllChildren(document.querySelectorAll('#log .codebox code')[1])`);
+  await key();
+  await ran(7);
+
+  assert.deepEqual(
+    await ctx.evaluate(`[window.runs[6].where, document.querySelectorAll('.ansc').length]`),
+    ['beside', 1],
+    'no card for it',
+  );
 
   // in another chat by the time it opens its tab: you stay there, and the tab comes once you are back
   await ctx.openChat(two.id);

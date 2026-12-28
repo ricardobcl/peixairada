@@ -346,8 +346,9 @@ every block of the transcript. ▾ on it is what else can be done; violet is pro
 selection, of the wheel, of Claude's own panels and of a question, and is on trial: Settings › Terminal turns it off.
 
 **A plugin's button can answer in place**: it runs the read it names, and the answer stands under Claude's words, in the
-transcript and over its terminal, going where they go. The button is then *Run again*, *Stop* while it reads. The card's
-··· puts it away; a reload has none, and it is Claude's only when you give it. In a low window it opens beside instead.
+transcript and over its terminal, going where they go. The button, and ⌥⌘⏎ with it, is then *Run again*, the same read by
+who answered it, and *Stop* while it reads. The card's ··· puts it away; a reload has none, and it is Claude's only when
+you give it. In a low window it opens beside instead.
 
 GitHub and VS Code open in the chat in the Mac app; in a browser they open in a tab of their own. In the app GitHub's pages
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›

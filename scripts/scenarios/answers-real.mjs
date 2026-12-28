@@ -342,8 +342,22 @@ export default async function (ctx) {
   await whole(8);
   await ctx.shot('9-back');
 
+  // its key is its button: run again, and stopped while it reads
+  const key = () =>
+    ctx.evaluate(
+      `document.querySelector('#termBody textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, metaKey: true, altKey: true, bubbles: true, cancelable: true }))`,
+    );
+
+  await ctx.evaluate(`window.asked = []`);
+  await key();
+  await until(`document.querySelector('.offl .offgo')?.innerText.trim() === 'Stop'`, 'Stop');
+  await key();
+  await until(`!document.querySelector('.ansc')`, 'stopped, and no card');
+  await ctx.sleep(400);
+  assert.deepEqual(await ctx.evaluate(`window.asked`), ['terminal'], 'and not run again');
+
   // a low window has no room for one: beside, and no card
-  await ctx.evaluate(`window.holds = false; window.asked = []; window.at.beside()`);
+  await ctx.evaluate(`window.holds = false; window.asked = []`);
   await screen(1500, 380);
   await ctx.sleep(1500);
   await until(`document.querySelectorAll('.offl .offb').length === 1`, 'its button, in a low window');

@@ -410,15 +410,19 @@ function offeredBlocks(session) {
 
 /** A menu's rows of blocks, each what its button does and its first line. */
 const offerRows = (offered, place, at = $('#shead')) =>
-  offered.map(({ block, list: [offer] }) => ({
-    t: offer.label,
-    sub: blockSays(block),
-    tip: offer.tip,
-    ic: offerIcon(offer),
-    offer: true,
-    prod: offer.tone === 'production',
-    fn: () => pressOffer(offer, block, { at, place }),
-  }));
+  offered.map(({ block, list }) => {
+    const { offer, says, go } = blockPress(block, list);
+
+    return {
+      t: says,
+      sub: blockSays(block),
+      tip: offer.tip,
+      ic: offerIcon(offer),
+      offer: true,
+      prod: offer.tone === 'production',
+      fn: () => go({ at, place }),
+    };
+  });
 
 const OFFERS_MS = 1500; // a plugin that asks its server first
 
@@ -459,7 +463,7 @@ async function offerNow(session) {
 
   const offered = offeredBlocks(session);
 
-  if (offered.length === 1) return pressOffer(offered[0].list[0], offered[0].block, { at, place: 'key' });
+  if (offered.length === 1) return blockPress(offered[0].block, offered[0].list).go({ at, place: 'key' });
   if (offered.length) return offerMenu(session, offered);
   const runs = blocks.find(block => block.kind !== 'other');
 

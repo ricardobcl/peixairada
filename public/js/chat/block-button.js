@@ -9,10 +9,22 @@
 // streaming — it has no button, and ⌥⌘⏎ and ＋ have it still. A question open, a drag, the wheel: none meanwhile.
 const buttonsHeld = new Map(); // a block's id → {block, entry}: what its button presses
 
-function offerButton(block, entry, over) {
-  const [offer] = entry.list;
+/** What a press on a block does, from its button, its key or a row of a list: its first offer; with an answer under it
+ *  (answers.js) the same asked again, of who gave it and where; what is on its way stopped. */
+function blockPress(block, [first]) {
   const stands = answers.get(block.id);
-  const says = stands?.going ? 'Stop' : stands ? 'Run again' : offer.label; // answered under it (answers.js), and where is said there
+
+  if (!stands) return { offer: first, says: first.label, go: at => pressOffer(first, block, at) };
+  const { offer } = stands;
+
+  return stands.going
+    ? { offer, says: 'Stop', go: () => stands.going && answerGone(stands) }
+    : { offer, says: 'Run again', go: at => pressOffer(offer, stands.block, at) };
+}
+
+function offerButton(block, entry, over) {
+  const { offer, says } = blockPress(block, entry.list);
+  const stands = answers.has(block.id); // where is said in what stands there
   const tip = `${offer.tip || offer.label}${replyBlocks().some(one => one.id === block.id) ? ' · ⌥⌘⏎' : ''}`;
   const tab = over ? ' tabindex="-1"' : ''; // over the terminal ⌥⌘⏎ is the keyboard's way
 
@@ -31,11 +43,7 @@ document.addEventListener('click', event => {
 
   if (!entry?.list.length) return;
 
-  if (button.matches('.offgo')) {
-    const stands = answers.get(block.id);
-
-    return stands?.going ? answerGone(stands) : void pressOffer(entry.list[0], block, { at, place });
-  }
+  if (button.matches('.offgo')) return void blockPress(block, entry.list).go({ at, place });
 
   if (ctxJustShut('offer')) return;
   const box = at.getBoundingClientRect();
