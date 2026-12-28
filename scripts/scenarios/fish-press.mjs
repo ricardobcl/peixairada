@@ -2,9 +2,10 @@
 // with the pointer on it, a row that comes waits till it leaves, and is said meanwhile, so that a press goes to the chat
 // it was aimed at; the next chat takes the place of one that went, the others where they were; ⏎ on a Yes, twice, is one
 // chat told; a word that did not go says why, may be said again once the box was shut, at once where no server answered,
-// and with the box shut by then the bar says it. The last one answered, it goes home by itself, unless you are writing.
-import { readFileSync } from 'node:fs';
-import { makeFixture } from '../fixture.mjs';
+// and with the box shut by then the bar says it. The last one answered, it goes home by itself, unless you are writing. A
+// question the chat's own task has it say more under stays, with Open for Yes, and shows what was said.
+import { appendFileSync, readFileSync } from 'node:fs';
+import { makeFixture, replyLines, taskNoteLine } from '../fixture.mjs';
 import { deskBoard } from '../pr-desk.mjs';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 
@@ -247,6 +248,46 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('.fhit')`, { what: 'the fish' });
   await run(`document.querySelector('.fhit').click()`);
   assert.equal(await run(`document.querySelector('#fishAsk').value`), 'And');
+
+  // ---- a chat's own background task has it say more under its question: still listed, and no yes answers it now
+  const [golf] = makeFixture(ctx.fixture.dir, [
+    { cwd, title: 'Golf', prompt: 'golf', reply: 'It is in.\n\nShall I merge it?', at: ago(3) },
+  ]).chats;
+
+  await ctx.waitFor(`document.querySelector('${yesOf(golf)}')?.textContent === 'Yes'`, {
+    what: 'a yes for it',
+    timeout: 20_000,
+  });
+
+  appendFileSync(
+    golf.file,
+    `${[
+      taskNoteLine({ id: golf.id, cwd, taskId: 'b1', summary: 'The checks completed', status: 'completed' }),
+      ...replyLines({ id: golf.id, cwd, text: 'One check failed: `lint`.', at: new Date() }),
+    ]
+      .map(line => JSON.stringify(line))
+      .join('\n')}\n`,
+  );
+
+  const row = `#fishBox [data-key="chat:${golf.id}"]`;
+
+  await ctx.waitFor(`document.querySelector('${yesOf(golf)}')?.textContent === 'Open'`, {
+    what: 'Open in its place',
+    timeout: 20_000,
+  });
+
+  assert.equal(await text(`${row} .fbq`), 'Shall I merge it?');
+  await ctx.settle();
+  await run(`document.querySelector('${row} .fbhead').click()`);
+  await ctx.waitFor(`document.querySelector('${row} .fbmore p')`, { what: 'what it said since' });
+
+  assert.deepEqual(await read(`[...document.querySelectorAll('${row} .fbmore p > *')].map(part => part.textContent)`), [
+    'It has said more since:',
+    'One check failed: lint.',
+  ]);
+
+  await ctx.settle();
+  await ctx.shot('since');
 
   return { ok: true };
 }

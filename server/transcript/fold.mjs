@@ -19,6 +19,7 @@ import { tickCleared } from '../registry.mjs';
 import { noteTaskCall, noteTaskEvent, startTask, TASK_NOTE_RE } from '../tasks.mjs';
 import { noteDraftCall, noteDraftResult } from '../slack/drafts.mjs';
 import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads.mjs';
+import { doneMarks } from '../state.mjs';
 import { noteSpan } from '../today.mjs';
 import { windowResetting } from '../usage.mjs';
 import { noteAnswer } from '../asks.mjs';
@@ -292,7 +293,16 @@ function limitNotice(session, words, ts) {
 function begunBy(session, who, ts) {
   session.turnBy = who;
   session.turnAt = ts;
+  session.byTask = false;
 }
+
+/** Whether the question a reply ended on still stands as one comes that ends on none (2026-12-28): begun by the chat's own
+ *  background task, with no word of yours since it was asked, nor the chat ticked done. */
+const stillAsks = session =>
+  !!session.closing &&
+  session.byTask &&
+  !(session.lastUserAt > session.lastReplyAt) &&
+  !(doneMarks[session.id] > (session.closingAt || session.lastReplyAt));
 
 /** A turn begun by words, yours or the board's: the files it edits counted from here (the changes tab's `turn`). */
 function beginTurn(session, ts) {
@@ -506,6 +516,7 @@ export function fold(session, line) {
           session.woke = ts;
           session.typed = null; // a turn of its own, not the one the board began
           if (ofWatch(text)) begunBy(session, 'watch', ts); // …else what you asked for, come back
+          session.byTask = true;
         }
 
         const ended = noteAgentNotices(session, text, ts); // an agent's: how it ended (2026-11-02)
@@ -563,7 +574,8 @@ export function fold(session, line) {
       session.looked = null;
       session.typed = null;
 
-      if (session.closing && session.lastReplyAt > (session.lastUserAt || '')) {
+      // …but one its own task has said more under: your words may be to that
+      if (session.closing && !session.closingAt && session.lastReplyAt > (session.lastUserAt || '')) {
         noteAnswer(session, text, ts);
         countYes(session, text);
       }
@@ -726,10 +738,13 @@ export function fold(session, line) {
         }
 
         if (text && !quiet) {
+          const asks = closingAsk(text);
+
+          if (!asks && stillAsks(session)) session.closingAt ||= session.lastReplyAt;
+          else Object.assign(session, { closing: asks, closingAt: null });
           session.lastReply = plainSnippet(text, 300);
           session.lastReplyAt = ts;
           session.replyText = cut(text, REPLY_MAX);
-          session.closing = closingAsk(text);
         }
 
         // the reply that ends the turn, and how long since your last word it took — the transcript's footer under it

@@ -318,6 +318,7 @@ function fishAskRow({ key, session, since, mark }) {
     longer: ask?.more || '',
     asks: true,
     up: asking(session), // in Claude Code, over its prompt
+    later: !asking(session) && !!session.closingAt, // its last reply came after the question
   };
 }
 
@@ -533,14 +534,16 @@ function fishMoreHtml(row, words) {
   const reply = row.asks && !row.answers && sit.replies.get(`${row.id}:${row.at}`);
 
   const end = reply
-    ? fishEnd(reply, row.up ? '' : row.says)
+    ? fishEnd(reply, row.up || row.later ? '' : row.says)
     : [row.answers || (words && !row.asks ? `Its chat is told: “${words}”` : '')]
         .filter(Boolean)
         .map(said => ({ words: said, code: false }));
 
-  const said = end
+  const since = reply && row.later ? '<span>It has said more since:</span>' : '';
+
+  const said = `${since}${end
     .map(one => (one.code ? `<code>${esc(one.words)}</code>` : `<span>${ticks(esc(one.words))}</span>`))
-    .join('');
+    .join('')}`;
 
   const longer = words && row.longer;
 

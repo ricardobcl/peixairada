@@ -93,7 +93,7 @@ function alertOf(session, kind) {
   };
 
   // it only reports: said with the others of its quarter of an hour, if you have them gathered (2026-12-24)
-  const reports = kind === 'reply' && !evt.quiet && !sum.closing && !sum.stopped;
+  const reports = kind === 'reply' && !evt.quiet && (!sum.closing || !!sum.closingAt) && !sum.stopped;
 
   if (reports && gathers(session, { name: evt.title, project: evt.project, snippet: evt.snippet }, nativeAlert)) {
     evt.quiet = true;

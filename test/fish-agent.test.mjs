@@ -145,6 +145,17 @@ test('the board in words: states and names, never your prompt or what was asked'
   assert.doesNotMatch(text, /secret/);
   assert.equal(things.get('c1').id, 'one');
 
+  const kept = chat('three', {
+    closing: 'Drop the secret table?',
+    closingAt: new Date(at(5, 8)).toISOString(),
+    lastReplyAt: new Date(at(5, 9, 30)).toISOString(),
+  });
+
+  const later = boardWords(board({ chats: [kept] }), at(5, 10)).text;
+
+  assert.match(later, /: asked the user something 2 h ago, not answered yet; .* say more since, 30 min ago/);
+  assert.doesNotMatch(later, /secret/);
+
   assert.match(
     askWords(
       text,

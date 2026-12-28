@@ -103,8 +103,9 @@ export function yesable(question, reply = '') {
 /** @type {WeakMap<object, { closing: string, reply: string, yes: boolean }>} */
 const yesRead = new WeakMap(); // a summary asks each time, and a reply may be long
 
-/** The same of a chat, by its last reply. */
+/** The same of a chat, by its last reply: none once its own task has had it say more, which may have changed the answer. */
 export function yesOf(session, closing) {
+  if (session.closingAt) return false;
   const had = yesRead.get(session);
   const reply = session.replyText || '';
 

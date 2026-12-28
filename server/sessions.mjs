@@ -117,6 +117,8 @@ export function newSession(id, file) {
     toReview: null, // the PR its first words ask to have reviewed
     replyText: null,
     closing: '', // the question that reply ends on
+    closingAt: null, // …or one before it did: when that came, where its own task alone has had it say more since (fold)
+    byTask: false, // its last turn was begun by its own background task
     typed: null, // the board's own words that began its last turn: { at, words, why } (standing.mjs, pickup.mjs)
     answers: [], // what you answered such questions with: { kind, words, at } (asks.mjs)
     said: [], // your words of the last days, short: { at, text } (loops/habits.mjs)
@@ -289,14 +291,14 @@ export const cardTitle = session => lookOf(session, titleOf(session)).title;
 
 const CLOSING_MS = 3 * 86_400_000; // a question left this long is no longer one you are asked
 
-/** The question a chat that has ended its turn left you with, by its last reply's last words; '' for none, or once you
- *  answered. One up in Claude Code itself is `ask`. */
+/** The question a chat that has ended its turn left you with, by its last reply's last words, or by an earlier one's
+ *  (`closingAt`); '' for none, or once you answered. One up in Claude Code itself is `ask`. */
 export const closingOf = (session, status) =>
   status !== 'working' &&
   status !== 'needs-input' &&
   !isDone(session) &&
   !(session.lastUserAt > session.lastReplyAt) &&
-  Date.parse(session.lastReplyAt) > Date.now() - CLOSING_MS
+  Date.parse(session.closingAt || session.lastReplyAt) > Date.now() - CLOSING_MS
     ? session.closing
     : '';
 
@@ -334,9 +336,12 @@ export function summary(session, ti = null) {
     promptColor: session.promptColor,
     lastPrompt: session.lastPrompt,
     lastReply: session.lastReply,
-    ...(closing => ({ closing, closingYes: yesOf(session, closing), foot: footSaid(session, closing) }))(
-      closingOf(session, status),
-    ), // …whether a yes answers it, and what stands at the chat's foot (2026-12-24)
+    ...(closing => ({
+      closing,
+      ...(closing && session.closingAt && { closingAt: session.closingAt }),
+      closingYes: yesOf(session, closing),
+      foot: footSaid(session, closing),
+    }))(closingOf(session, status)), // …whether a yes answers it, and what stands at the chat's foot (2026-12-24)
     ...(session.typed && { saidForYou: session.typed.words }), // the turn's first words, when the board typed them
     prs: session.prs.filter(shownPr),
     tickets: shownTickets(session),

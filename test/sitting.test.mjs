@@ -1,13 +1,14 @@
 // What the sitting asks the server for (2026-12-24, public/js/home/sitting.js): a chat whose last reply ends on a question
 // says so till you answer it, tick it or let it go stale; the reply whole; your answer typed into the chat, and refused
-// for a reply it is no longer on. What Claude has ready in the PRs place, each as one question: a review as it would go,
+// for a reply it is no longer on; a question its own background task has it report under. What Claude has ready in the PRs place, each as one question: a review as it would go,
 // one with nothing in it a yes, one read before a push another reading, none of what you put away.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { makeFixture } from '../scripts/fixture.mjs';
+import { makeFixture, replyLines, taskNoteLine } from '../scripts/fixture.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 
 const ago = minutes => new Date(Date.now() - minutes * 60_000);
@@ -58,6 +59,80 @@ test('the question a chat’s last reply ends on, answered from outside it', asy
 
     await srv.post(`api/sessions/${plain.id}/done`, {});
     assert.equal((await say(asks.id, { text: 'yes', at: read.at })).status, 409, 'once');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('a question stands as the chat’s own background task has it say more, and a yes no longer answers it', async () => {
+  const claudeDir = tmpDir('peix-sit-');
+  const cwd = tmpDir('peix-sit-cwd-');
+  const reply = 'It is in.\n\nShall I merge it?';
+
+  const { chats } = makeFixture(
+    claudeDir,
+    ['told', 'done', 'answered', 'asked again'].map(title => ({ cwd, title, prompt: 'go', reply, at: ago(30) })),
+  );
+
+  const [told, done, answered, again] = chats;
+  const srv = await startTestServer({ claudeDir, fake: true });
+
+  try {
+    const chat = async ({ id }) => (await srv.api('api/sessions')).body.sessions?.find(one => one.id === id);
+
+    const add = (one, lines) =>
+      appendFileSync(one.file, `${lines.map(line => JSON.stringify({ ...line, cwd })).join('\n')}\n`);
+
+    const reports = async (one, text, at) => {
+      add(one, [
+        taskNoteLine({ id: one.id, cwd, taskId: 'b1', summary: 'The checks completed', status: 'completed', at }),
+        ...replyLines({ id: one.id, cwd, text, at: new Date(at.getTime() + 1000) }),
+      ]);
+
+      await waitFor(async () => (await chat(one)).lastReply === text.replace(/\s+/g, ' '), { what: text });
+      return chat(one);
+    };
+
+    await waitFor(async () => (await chat(again))?.closingYes, { what: 'the chats' });
+    const asked = (await chat(told)).lastReplyAt;
+
+    assert.equal((await chat(told)).closingAt, undefined, 'its last reply asks it');
+
+    for (const [text, minutes] of /** @type {[string, number][]} */ ([
+      ['The checks passed.', 20],
+      ['The build is up too.', 18],
+    ])) {
+      const { closing, closingAt, closingYes, foot } = await reports(told, text, ago(minutes));
+
+      assert.deepEqual([closing, closingAt, closingYes, foot], ['Shall I merge it?', asked, false, null], text);
+    }
+
+    await srv.post(`api/sessions/${done.id}/done`, {});
+    const after = new Date();
+
+    assert.equal((await reports(done, 'The checks passed.', after)).closing, '', 'you had ticked it done');
+
+    add(answered, [
+      {
+        type: 'user',
+        sessionId: answered.id,
+        uuid: randomUUID(),
+        timestamp: ago(25).toISOString(),
+        message: { role: 'user', content: 'not yet' },
+      },
+      ...replyLines({ id: answered.id, cwd, text: 'Then it waits.', at: ago(24) }),
+    ]);
+
+    await waitFor(async () => (await chat(answered)).lastReply === 'Then it waits.', { what: 'your answer' });
+    assert.equal((await reports(answered, 'The checks passed.', ago(20))).closing, '', 'you had answered');
+
+    const { closing, closingAt, closingYes } = await reports(again, 'They passed.\n\nMerge it now?', ago(20));
+
+    assert.deepEqual(
+      [closing, closingAt, closingYes],
+      ['Merge it now?', undefined, true],
+      'its new question is the one',
+    );
   } finally {
     await srv.stop();
   }

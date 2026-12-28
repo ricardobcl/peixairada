@@ -57,7 +57,7 @@ function sitAll() {
     .filter(session => visible(session) && !session.done && !session.muted && !asleep(session))
     .filter(session => asking(session) || (session.closing && !session.foot?.yes)) // …nor one a standing yes is about to answer
     .map(session => {
-      const since = asking(session) ? askedAt(session) : Date.parse(session.lastReplyAt);
+      const since = asking(session) ? askedAt(session) : Date.parse(session.closingAt || session.lastReplyAt);
 
       return {
         key: `chat:${session.id}`,
@@ -141,7 +141,9 @@ function sitWordsHtml(one) {
   const question = session.closing;
   const whole = reply && plainText(reply) !== plainText(question);
 
-  return `<p class="sitq">${ticks(esc(question))}</p>${whole ? `<div class="sitsaid text" tabindex="0" aria-label="What it said">${md(reply, session.cwd).html}</div>` : ''}<div class="lgbs">${session.foot?.ask ? sitBtn('yes', 'Yes', { main: true }) : ''}${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}<form class="lgsay" data-sitsay><input type="text" data-f="sit:${esc(session.id)}" placeholder="${session.foot?.ask ? 'or say what to do instead' : 'say what'}" aria-label="Your answer" autocomplete="off"></form></div>`;
+  const later = whole && session.closingAt ? '<p class="sitn">It has said more since:</p>' : '';
+
+  return `<p class="sitq">${ticks(esc(question))}</p>${later}${whole ? `<div class="sitsaid text" tabindex="0" aria-label="What it said">${md(reply, session.cwd).html}</div>` : ''}<div class="lgbs">${session.foot?.ask ? sitBtn('yes', 'Yes', { main: true }) : ''}${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}<form class="lgsay" data-sitsay><input type="text" data-f="sit:${esc(session.id)}" placeholder="${session.foot?.ask ? 'or say what to do instead' : 'say what'}" aria-label="Your answer" autocomplete="off"></form></div>`;
 }
 
 const plainText = text => text.replace(/[\s*_`#>]+/g, ' ').trim();

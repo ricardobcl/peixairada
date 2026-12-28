@@ -76,7 +76,11 @@ function stateOf(chat, now) {
   if (chat.status === 'needs-input') {
     said.push(`asks the user something, for ${age(chat.statusSince || chat.lastReplyAt, now)}`);
   } else if (chat.status === 'working') said.push('at work');
-  else if (chat.closing) said.push(`its last reply asks the user something, ${age(chat.lastReplyAt, now)} ago`);
+  else if (chat.closingAt) {
+    said.push(
+      `asked the user something ${age(chat.closingAt, now)} ago, not answered yet; its own background task has had it say more since, ${age(chat.lastReplyAt, now)} ago`,
+    );
+  } else if (chat.closing) said.push(`its last reply asks the user something, ${age(chat.lastReplyAt, now)} ago`);
   else if (chat.lastReplyAt) said.push(`ready, its last reply ${age(chat.lastReplyAt, now)} ago`);
   else said.push('no word yet');
 

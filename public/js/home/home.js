@@ -253,7 +253,7 @@ function drawHome() {
 
   by.words = sitAll()
     .filter(one => one.session?.closing && !first.has(one.session.id))
-    .map(({ session }) => [session, { k: 'words', at: session.lastReplyAt }]);
+    .map(({ session }) => [session, { k: 'words', at: session.closingAt || session.lastReplyAt }]);
 
   by.reply = by.reply.filter(([session]) => !by.words.some(([other]) => other === session));
   by.ask.sort(([left], [right]) => byWait(left, right));

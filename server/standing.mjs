@@ -81,8 +81,8 @@ export function sendsInChat(session) {
 
   // `asksRead`, never `sends`: that one is the messages on their way to other chats (peers.mjs)
   if (session.asksRead?.mark !== mark) {
-    // one whose last paragraph is not all there to be read is not read
-    const whole = !!session.closing && lastWords(session.replyText) === session.closing;
+    // one whose last paragraph is not all there to be read is not read, nor one its own task has had it say more under
+    const whole = !!session.closing && !session.closingAt && lastWords(session.replyText) === session.closing;
 
     session.asksRead = { mark, read: whole ? asksToSend(session.closing, session.replyText) : null };
   }
