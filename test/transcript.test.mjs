@@ -800,6 +800,11 @@ test("a card's snippet is markdown as a sentence: links, headings, items, tables
   assert.equal(plain('an *emphasis* here'), 'an emphasis here');
 
   assert.equal(
+    plain('**Delete** `src/__tests__/a.js` and `build/**/*.map`?'),
+    'Delete `src/__tests__/a.js` and `build/**/*.map`?',
+  );
+
+  assert.equal(
     plain('|:-:|---|\n---\n- - -\n|-|'),
     '\n\n· - -\n-',
     'a rule is two dashes running, in a line of nothing else',

@@ -82,6 +82,9 @@ const HOME_KINDS = [
 const HOME_WORK_MAX = 8;
 const HOME_OUT_MS = 15 * 60_000; // how long *while you were out* stays said
 
+// what the registry alone says of one: a dialog's words are never in the transcript, or come with their answer
+const ASK_WAITS = { 'permission prompt': 'Wants your permission', 'input needed': 'Has a question for you' };
+
 /** What a chat asks, in words (2026-12-12): its question, else the tool's ask, else what Claude Code says it waits on.
  *  Home's rows and the status bar's list of the chats asking (2026-12-14). */
 function askWords(session) {
@@ -91,7 +94,7 @@ function askWords(session) {
     ? 'Wants its plan approved'
     : ask.tool === 'PermissionRequest'
       ? `Wants permission${ask.text ? `: ${ask.text}` : ''}`
-      : ask.text || ask.waitingFor || 'A question';
+      : ask.text || ASK_WAITS[ask.waitingFor] || ask.waitingFor || 'A question';
 }
 
 /** The question itself (2026-12-12), not that there is one: its words, its answers once the transcript has them. */

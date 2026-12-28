@@ -124,7 +124,7 @@ export function plain(text) {
     .join('\n')
     .replace(/!?\[([^\]\n]*)\]\((?:[^()\s]|\([^()\s]*\))+\)/g, '$1')
     .replace(/<(https?:\/\/[^>\s]+)>/g, '$1')
-    .replace(/(\*\*|__)(?=\S)([^\n]*?\S)\1/g, '$2')
+    .replace(/`[^`\n]*`|(\*\*|__)(?=\S)([^\n]*?\S)\1/g, (whole, mark, words) => (mark ? words : whole)) // `__init__.py` is a name
     .replace(/(^|[\s(])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?=[\s).,;:!?]|$)/gm, '$1$2')
     .replace(GH_URL_RE, '$1#$2')
     .replace(/https?:\/\/(?:www\.)?([^\s)\]>]+)/g, (_, rest) =>

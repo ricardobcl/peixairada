@@ -72,9 +72,9 @@ export default async function (ctx) {
       list,
       {
         rows: [
-          ['Waiting ninety minutes', '1h', 'input needed'],
-          ['Waiting forty minutes', '40m', 'input needed'],
-          ['Waiting five minutes', '5m', 'input needed'],
+          ['Waiting ninety minutes', '1h', 'Has a question for you'],
+          ['Waiting forty minutes', '40m', 'Has a question for you'],
+          ['Waiting five minutes', '5m', 'Has a question for you'],
         ],
         keys: true,
         expanded: 'true',

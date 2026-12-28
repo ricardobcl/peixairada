@@ -260,9 +260,9 @@ setTimeout(() => {
 const outAsks = session =>
   asking(session)
     ? askWords(session)
-        .replace(/^Wants permission|^permission prompt$/, 'for permission')
+        .replace(/^Wants (?:your )?permission/, 'for permission')
         .replace(/^Wants its plan approved$/, 'you to approve its plan')
-        .replace(/^input needed$/, 'for your input')
+        .replace(/^Has a question for you$/, 'for your input')
         .replace(/^A question$/, 'a question')
     : session.closing;
 

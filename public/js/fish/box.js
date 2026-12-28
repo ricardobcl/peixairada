@@ -382,24 +382,46 @@ const fishBtn = (act, words, cls = '', more = '') =>
 const fishLink = (act, words, more = '') =>
   `<button type="button" class="fblink" data-fb="${act}"${more}>${words}</button>`;
 
-/** The end of a reply before the question it ends on, as plain words: what a yes is given to. One up in Claude Code
- *  (`question` '') is not in it, and its last words are all of it. */
+/** The end of a reply before the question it ends on: what a yes is given to, its code word for word, the rest as plain
+ *  words. One up in Claude Code (`question` '') is not in it, and its last words are all of it. */
 function fishEnd(reply, question) {
+  const plainer = words =>
+    words
+      .replace(/(?:^[ \t]*\|.*(?:\n|$))+/gm, '(a table: open the chat)\n')
+      .replace(/^\s*(?:#+|>|[-*]|\d+\.)\s+/gm, '')
+      .replace(/`[^`\n]*`|\*\*|__/g, mark => (mark[0] === '`' ? mark : ''))
+      .trim();
+
   const parts = reply
-    .replace(/^```[\s\S]*?^```/gm, '')
-    .split(/\n\s*\n/)
-    .map(part => part.replace(/^\s*(?:#+|>|[-*]|\d+\.)\s+/gm, '').replace(/\*\*|__/g, ''))
-    .map(part => part.trim())
-    .filter(part => part && !part.startsWith('|'));
+    .split(/^[ \t]*(?:```|~~~)[^\n]*\n([\s\S]*?)^[ \t]*(?:```|~~~)[ \t]*$/m)
+    .flatMap((part, index) =>
+      index % 2
+        ? { code: true, words: part.trimEnd() }
+        : part.split(/\n\s*\n/).map(words => ({ code: false, words: plainer(words) })),
+    )
+    .filter(part => part.words.trim());
 
-  const last = parts.pop() || '';
-  // its question is over it, in full
-  let end = !question ? last : last.endsWith(question) ? last.slice(0, -question.length).trim() : '';
+  const asks = question ? parts.findLastIndex(part => !part.code) : -1; // its question is over it, in full
 
-  if (!end) end = parts.pop() || '';
+  if (asks >= 0) {
+    const { words } = parts[asks];
+    const before = words.endsWith(question) ? words.slice(0, -question.length).trim() : '';
 
-  while (parts.length && end.length + parts.at(-1).length < 420) end = `${parts.pop()}\n${end}`;
-  return end.length > 480 ? `…${end.slice(-480).replace(/^\S*\s/, '')}` : end;
+    parts.splice(asks, 1, ...(before ? [{ code: false, words: before }] : []));
+  }
+
+  const end = parts.splice(-1);
+  let long = end[0]?.words.length || 0;
+
+  while (parts.length && long + parts.at(-1).words.length < 420) {
+    end.unshift(parts.pop());
+    long += end[0].words.length;
+  }
+
+  return end.map(({ code, words }) => ({
+    code,
+    words: words.length > 480 ? `…${words.slice(-480).replace(code ? /^.*/ : /^\S*\s/, '')}` : words,
+  }));
 }
 
 /** A row unfolded: what came before the question, or the words that would go; the other ways as words. */
@@ -408,7 +430,13 @@ function fishMoreHtml(row, words) {
 
   const end = reply
     ? fishEnd(reply, row.up ? '' : row.says)
-    : row.answers || (words && !row.asks ? `Its chat is told: “${words}”` : '');
+    : [row.answers || (words && !row.asks ? `Its chat is told: “${words}”` : '')]
+        .filter(Boolean)
+        .map(said => ({ words: said, code: false }));
+
+  const said = end
+    .map(one => (one.code ? `<code>${esc(one.words)}</code>` : `<span>${ticks(esc(one.words))}</span>`))
+    .join('');
 
   const longer = words && row.longer;
 
@@ -423,8 +451,8 @@ function fishMoreHtml(row, words) {
     words ? fishLink('chat', 'Open the chat') : '',
   ].join('');
 
-  if (!end && !ways) return '';
-  return `<div class="fbmore">${end ? `<p>${ticks(esc(end))}</p>` : ''}${ways ? `<div class="fbways">${ways}</div>` : ''}</div>`;
+  if (!said && !ways) return '';
+  return `<div class="fbmore">${said ? `<p>${said}</p>` : ''}${ways ? `<div class="fbways">${ways}</div>` : ''}</div>`;
 }
 
 function fishRowHtml(row) {
@@ -654,6 +682,7 @@ function fishBoxDraw() {
   }
 
   fillAges($('#fishBox .fbwaits'));
+  void fishEndRead();
 }
 
 /** The board moved: the box says what is so now. */
@@ -787,19 +816,28 @@ function fishLasts() {
   }, LASTS_MS);
 }
 
-/** A row unfolded, or folded again. The reply is read whole for it: its last words alone are here. */
-async function fishUnfold(key) {
+/** A row unfolded, or folded again. */
+function fishUnfold(key) {
   fbox.open = fbox.open === key ? '' : key;
   fishBoxDraw();
-  const row = fbox.by.get(key);
+  fishInSight(key);
+}
 
-  if (!fbox.open || !row?.asks || row.answers) return void fishInSight(key);
+/** The reply of the row unfolded, read whole for it, and again as its chat asks something else: its last words alone are
+ *  here. */
+async function fishEndRead() {
+  const key = fbox.open;
+  const row = fbox.by.get(key);
+  const of = row && `${row.id}:${row.at}`;
+
+  if (!row?.asks || row.answers || sit.replies.has(of)) return;
   await sitReply(state.sessions.get(row.id) || row);
-  if (fbox.open !== key || !fishy.open) return;
+  if (!fishy.open || fbox.open !== key || !sit.replies.get(of)) return;
   const was = fbox.drawn;
 
   fishBoxDraw();
-  if (fbox.drawn !== was) fbox.moved = performance.now(); // the reply's end came in over its ways
+  if (fbox.drawn === was) return;
+  fbox.moved = performance.now(); // the reply's end came in over its ways
   fishInSight(key);
 }
 
@@ -832,7 +870,7 @@ function fishGo(kind, id) {
 /** @type {Record<string, (row: any, button: any) => void>} */
 const FISH_ACTS = {
   shut: () => fishShut(),
-  row: row => void fishUnfold(row.dataset.key),
+  row: row => fishUnfold(row.dataset.key),
   say: (row, button) => void fishTell(row.dataset.key, button.dataset.words),
   review(row, button) {
     used('fish:review', { place: 'else' });

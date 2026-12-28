@@ -134,14 +134,14 @@ function sitDialogHtml(one) {
   return `${top}${read && ask ? `<div class="sitos">${answers}</div>` : read && lines.length ? `<pre class="sitpre">${esc(lines.join('\n').trim().split('\n').slice(-18).join('\n'))}</pre>` : '<p class="sitn">Reading its screen…</p>'}<div class="lgbs quiet">${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}</div>`;
 }
 
-/** The one a reply ends on: the reply over it, a yes where that answers it, and your own words. */
+/** The one a reply ends on: the reply over it, a yes where that answers it and can be typed there, and your own words. */
 function sitWordsHtml(one) {
   const { session } = one;
   const reply = sit.replies.get(`${session.id}:${session.lastReplyAt}`);
   const question = session.closing;
   const whole = reply && plainText(reply) !== plainText(question);
 
-  return `<p class="sitq">${ticks(esc(question))}</p>${whole ? `<div class="sitsaid text" tabindex="0" aria-label="What it said">${md(reply, session.cwd).html}</div>` : ''}<div class="lgbs">${session.closingYes ? sitBtn('yes', 'Yes', { main: true }) : ''}${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}<form class="lgsay" data-sitsay><input type="text" data-f="sit:${esc(session.id)}" placeholder="${session.closingYes ? 'or say what to do instead' : 'say what'}" aria-label="Your answer" autocomplete="off"></form></div>`;
+  return `<p class="sitq">${ticks(esc(question))}</p>${whole ? `<div class="sitsaid text" tabindex="0" aria-label="What it said">${md(reply, session.cwd).html}</div>` : ''}<div class="lgbs">${session.foot?.ask ? sitBtn('yes', 'Yes', { main: true }) : ''}${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}<form class="lgsay" data-sitsay><input type="text" data-f="sit:${esc(session.id)}" placeholder="${session.foot?.ask ? 'or say what to do instead' : 'say what'}" aria-label="Your answer" autocomplete="off"></form></div>`;
 }
 
 const plainText = text => text.replace(/[\s*_`#>]+/g, ' ').trim();
@@ -391,7 +391,7 @@ async function sitSend(one, said, send) {
   try {
     why = (await send()) || '';
   } catch (error) {
-    why = `Not sent: ${error.message}`;
+    why = /^not sent/.test(error.message) ? sentence(error.message) : `Not sent: ${error.message}`;
   }
 
   if (why) sit.wrong.set(one.key, why);

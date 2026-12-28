@@ -2,7 +2,8 @@
 // What this checks: nothing of it till it is switched on; then who has waited on you said once, in the lane, never as you
 // type nor over a dialog, and counted on the bar, not in red. Its box over the list's foot (its rows, 2026-12-27), at the
 // list's narrowest, as it comes and wide, and in a short window: three other chats that ask, the newest first, a button each and one solid at
-// most, one row for the reviews, the rest unfolded in it; a row unfolded by a press on it; one place a stuck PR's; a yes and a word for a PR gone into
+// most, one row for the reviews, the rest unfolded in it; a row unfolded by a press on it,
+// the code its question is about in it; one place a stuck PR's; a yes and a word for a PR gone into
 // their chats and counted, the row going with a word and the next taking its place (where presses go: fish-press.mjs); what the server refuses said in the
 // row; a change of its height eased, its foot still; and small, with one sentence, when nothing waits. Esc, a press
 // elsewhere, its × and the launcher's row for it, the keys back where they were, also where a press takes them from
@@ -169,7 +170,8 @@ export default async function (ctx) {
     [
       {
         title: 'Retry a failed export',
-        reply: 'Mara is right on both: I changed the limit, and the tests pass.\n\nWant me to push it?',
+        reply:
+          'Mara is right on both: I changed `__init__.py`, and the **tests pass**. This is what goes:\n\n```sh\ngit push origin retry # `__init__.py`\n```\n\nWant me to push it?',
         at: ago(6),
       },
       { title: 'Index the ledger', reply: `It takes 40 s on a copy.\n\n${LONG}`, at: ago(19) },
@@ -287,7 +289,18 @@ export default async function (ctx) {
 
   await press(`#fishBox ${first} .fbq`);
   await ctx.waitFor(`document.querySelector('#fishBox .fbmore p')`, { what: 'what it said before' });
-  assert.equal(await text('#fishBox .fbmore p'), 'Mara is right on both: I changed the limit, and the tests pass.');
+
+  assert.deepEqual(
+    await read(
+      `[...document.querySelectorAll('#fishBox .fbmore p > *')].map(part => [part.localName, part.textContent])`,
+    ),
+    [
+      ['span', 'Mara is right on both: I changed __init__.py, and the tests pass. This is what goes:'],
+      ['code', 'git push origin retry # `__init__.py`'],
+    ],
+    'its code as it was written',
+  );
+
   assert.equal(await run(`document.querySelector('#fishBox ${first} .fbhead').getAttribute('aria-expanded')`), 'true');
   assert.deepEqual((await rows())[0].btns, ['Yes'], 'still the one button');
   assert.equal(await focus(), 'fishAsk');

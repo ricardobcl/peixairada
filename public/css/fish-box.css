@@ -568,6 +568,14 @@
   color: var(--muted);
   pointer-events: auto;
 }
+#fishBox .fbmore > p > * {
+  display: block;
+}
+#fishBox .fbmore > p > code {
+  margin-block: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--fs-xs);
+}
 #fishBox .fbmore button {
   pointer-events: auto;
 }
