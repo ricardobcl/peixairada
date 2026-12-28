@@ -38,7 +38,7 @@ if [ -n "$asks" ]; then
   case $call in
     *'"tool_name":"Bash"'* | *'"tool_name":"Monitor"'*)
       if printf '%s' "$call" | sed 's/"description":"[^"]*"//' |
-        grep -Eq 'kubectl[^;&|]*[^[:alnum:]_-](exec|cp|create|apply|delete|patch|edit|scale|autoscale|expose|restart|undo|pause|resume|set|label|annotate|drain|cordon|uncordon|taint|debug|run|attach|replace|reconcile|certificate)([^[:alnum:]_-]|$)'; then
+        grep -Eq 'kubectl.*[^[:alnum:]_-](exec|cp|create|apply|delete|patch|edit|scale|autoscale|expose|restart|undo|pause|resume|set|label|annotate|drain|cordon|uncordon|taint|debug|run|attach|replace|reconcile|certificate)([^[:alnum:]_-]|$)'; then
         echo "the board could not check this command, and it may change production: ask the user to run it" >&2
         exit 2
       fi
