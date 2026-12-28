@@ -11,7 +11,7 @@ export default async function (ctx) {
   await ctx.board();
   await ctx.ask('going', { after: 2 });
   await paintStrips(ctx);
-  await ctx.evaluate('window.peix.loops()');
+  await ctx.js('window.peix.loops()');
   await ctx.until(`document.querySelector('#main').classList.contains('loops')`, 'Loops up');
   const url = ctx.solid(BLUE);
   const key = await ctx.js(`return peix.loopPage(${JSON.stringify(url)})`);
@@ -90,7 +90,7 @@ export default async function (ctx) {
 
   await ctx.js(`return peix.loopPage(${JSON.stringify(url)})`);
   ctx.assert.equal(await up(true), true, 'opened again');
-  await ctx.evaluate('window.peix.loops()');
+  await ctx.js('window.peix.loops()');
   ctx.assert.equal(await up(false), false, 'Loops left: nothing of it over the chat');
 
   return { seen: verdict.seen };
