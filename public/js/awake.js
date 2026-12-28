@@ -124,6 +124,7 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
   const menu = $('#hmenu');
 
   if (menu.open) menu.close();
+  headBoxShut(); // no chat's header is drawn after this, which would have shut it
   $('#prlist').hidden = true;
   $('#chat').classList.remove('vsc');
   tintChat(color);

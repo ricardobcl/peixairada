@@ -2,12 +2,12 @@
 // nothing; its marks, legs and word after the PRs' squares and before ＋, said whole in its label; a change of what it says is
 // an attribute of the same node, so its ink runs on, and a header drawn anew keeps that node; a press opens its box under the
 // header, its right edge the mark's, inside the window, the app's page lowered under it, and Esc, a press outside, the mark
-// itself, its own `shut`, another chat and its chat deleted close it, `close` told once each time, of an `open` that answers
-// later too, shut after that or before, what fails in either the plugin's slip; a menu opened from it goes before it, by Esc
-// and by ⌘W; a row in ··· opens it. The column narrowed: the mark's word goes first, before Done's word, an amber one's only
-// after ＋ and the layout, then all but one mark, and that one last, its box opening under ··· then; with one PR and with
-// three, a mark or none, the row is one line at every width a column can have. And one that gives what is not a mark is no
-// mark.
+// itself, its own `shut`, another chat and its chat deleted, the last one too, close it, `close` told once each time, of an
+// `open` that answers later too, shut after that or before, what fails in either the plugin's slip; a menu opened from it
+// goes before it, by Esc and by ⌘W; a row in ··· opens it. The column narrowed: the mark's word goes first, before Done's
+// word, an amber one's only after ＋ and the layout, then all but one mark, and that one last, its box opening under ···
+// then; with one PR and with three, a mark or none, the row is one line at every width a column can have. And one that gives
+// what is not a mark is no mark.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -439,6 +439,20 @@ export default async function (ctx) {
   await ctx.server.post(`api/sessions/${single.id}/remove`, {});
   await ctx.waitFor(`!document.querySelector('#headBox').open`, { what: 'the box gone with its chat' });
   ctx.assert.equal(await ctx.evaluate(`window.acmeShut`), told + 1, 'and told');
+  await ctx.openChat(chat.id);
+
+  // the last chat gone from the board under it: none is open then
+  await say(ON);
+  if (!(await isOpen())) await press('#shead > .pxmway');
+  const last = await ctx.evaluate(`window.acmeShut`);
+
+  await ctx.server.post(`api/sessions/${another.id}/remove`, {});
+  await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 1`, { what: 'its card alone' });
+  await ctx.server.post(`api/sessions/${chat.id}/remove`, {});
+  await ctx.waitFor(`!document.querySelector('#shead').dataset.sid`, { what: 'no chat open' });
+  ctx.assert.deepEqual([await isOpen(), await ctx.evaluate(`window.acmeShut`)], [false, last + 1], 'nor a box');
+
+  await ctx.server.post(`api/sessions/${chat.id}/remove`, { undo: true });
   await ctx.openChat(chat.id);
 
   // what is no mark draws none, and nothing stops
