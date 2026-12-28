@@ -16,12 +16,14 @@ export default async function (ctx) {
 
   const { assert } = ctx;
 
-  const config = slack =>
-    ctx.server.api('api/config', {
+  const put = (path, body) =>
+    ctx.server.api(path, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ slack }),
+      body: JSON.stringify(body),
     });
+
+  const config = slack => put('api/config', { slack });
 
   await ctx.send('Emulation.setDeviceMetricsOverride', {
     width: 1700,
@@ -66,6 +68,13 @@ export default async function (ctx) {
   );
 
   assert.match(first[0].words, /refund 1182\.pdf 155\.6 KB 👀 2/);
+
+  assert.equal(
+    await ctx.evaluate(`document.querySelectorAll('.slkct:not([hidden])').length`),
+    2,
+    'a box in each thread',
+  );
+
   assert.match(first[1].words, /^Draft to #payments, in the thread found it: .* today Send Edit Copy$/);
 
   /** A press on what `find` gives, by the mouse. */
@@ -248,23 +257,27 @@ export default async function (ctx) {
   await ctx.shot('8-refused');
   assert.equal(sends(), 1);
 
-  writeFileSync(
-    plan,
-    JSON.stringify([
-      {
-        match: 'slack_send_message',
-        answer: { sent: true },
-        ms: 1500,
-        calls: [
-          {
-            name: 'mcp__claude_ai_Slack__slack_send_message',
-            input: { channel_id: place.id, message: sentWords, thread_ts: tsOf(short[0].at) },
-            result: JSON.stringify({ message_link: linkOf(tsOf(at(40))) }),
-          },
-        ],
-      },
-    ]),
-  );
+  /** The next send goes, with these words in the thread, and is there at `link`. */
+  const plays = (message, link) =>
+    writeFileSync(
+      plan,
+      JSON.stringify([
+        {
+          match: 'slack_send_message',
+          answer: { sent: true },
+          ms: 1500,
+          calls: [
+            {
+              name: 'mcp__claude_ai_Slack__slack_send_message',
+              input: { channel_id: place.id, message, thread_ts: tsOf(short[0].at) },
+              result: JSON.stringify({ message_link: link }),
+            },
+          ],
+        },
+      ]),
+    );
+
+  plays(sentWords, linkOf(tsOf(at(40))));
 
   await send();
   await until(`${card(draft)}.innerText.includes('on its way to #payments')`, 'that it goes');
@@ -275,6 +288,45 @@ export default async function (ctx) {
   await until(`${card(draft)}.style.visibility === 'hidden'`, 'its card gone');
   await ctx.shot('10-sent');
   assert.equal(sends(), 2);
+
+  // an answer of your own in the thread: two presses, to that thread; the keys stay in its box whatever the board draws
+  const answer = 'on it: the provider is on the phone';
+  const box = card(thread, 'textarea');
+
+  await press(box, 'the box');
+  await ctx.waitFor(`document.activeElement === ${box}`, { what: 'the keys, in the box' });
+  await type('on it: ');
+  await until(card(thread, '[data-do="sure"]'), 'Send, once something is written');
+  await config({ cards: true, watch: false });
+  await put(`api/sessions/${id}/title`, { title: 'Refunds' });
+  await until(`document.querySelector('#shead').innerText.includes('Refunds')`, 'the board drawn again');
+  await type('the provider is on the phone');
+  assert.equal(await ctx.evaluate(`${box}.value`), answer, 'typed on');
+  await ctx.sleep(400);
+  await ctx.shot('11-answer');
+
+  plays(answer, linkOf(tsOf(at(41))));
+  await press(card(thread, '[data-do="sure"]'), 'Send');
+  await until(`${card(thread)}.innerText.includes('Send to #payments now')`, 'where it goes');
+  await press(card(thread, '[data-do="send"]'), 'Send it now');
+  await until(`${card(thread)}.innerText.includes('on its way to #payments')`, 'that it goes');
+  await until(`${card(thread)}.innerText.includes('✓ Sent')`, 'that it went');
+  assert.equal(await ctx.evaluate(`${box}.value`), '', 'its words gone from the box');
+  assert.equal(sends(), 3);
+  await ctx.sleep(400);
+  await ctx.shot('12-answered');
+
+  // words not sent are there after a reload
+  await press(box, 'the box');
+  await type('and one more');
+  await ctx.reload();
+  await ctx.openChat(id);
+  await until(shown('4 messages'), 'the thread’s card, after a reload');
+
+  await until(
+    `[...document.querySelectorAll('.slkct')].some(area => area.value === 'and one more')`,
+    'the words not sent',
+  );
 
   // the server started again: the cards back
   await ctx.server.restart();

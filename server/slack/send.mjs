@@ -1,4 +1,4 @@
-// A draft sent at your press (2026-12-24), through Claude's Slack connector: a small claude that may make one call, once,
+// A draft, or an answer written in a thread's card (2026-12-28), sent at your press (2026-12-24), through Claude's Slack connector: a small claude that may make one call, once,
 // with exactly the place and the words the press had (lib/loopgate), as the loops' approved messages go. What became of
 // it is read off the tool's own answer, not off what the claude says. Slack writes "Sent using @Claude" under it.
 // Its claude outlives the server: that a send began is on disk before it starts, and off once its end is known, so one
@@ -9,6 +9,7 @@ import { newRunId } from '../loops/engine.mjs';
 import { runRound } from '../loops/goals/round.mjs';
 import { schedulePush } from '../sse.mjs';
 import { dropSlack, keepSlack, slackKept } from '../state.mjs';
+import { answerKey, answerPlace, answerStands } from './answers.mjs';
 import { draftOf, linkIn } from './drafts.mjs';
 import { lastTold, toldKey } from './lastword.mjs';
 
@@ -56,42 +57,72 @@ async function post({ channel, thread, text }) {
   throw new Error(`Not sent: ${said(answer?.trouble || error || 'its claude made no call')}`);
 }
 
-/** The chat's draft sent with these words, to where the draft goes and nowhere else. Throws, its `status` the route's. */
-export async function sendDraft(session, id, text) {
-  const no = (status, words) => Object.assign(new Error(words), { status });
-  const bag = session.slack;
-  const draft = draftOf(session, id);
+const no = (status, words) => Object.assign(new Error(words), { status });
 
-  if (!draft) throw no(404, 'that draft is not in this chat');
-  if (slackKept.sent[id] || bag.sent.has(id)) throw no(409, 'it was sent already');
+/** A message of the chat's on its way, one at a time: that it began is kept by `key` till its end is known. `stands(how)`
+ *  hears where it is, `{sending}` then `{error, maybe?}`, `went(link)` that it went. */
+async function sendOnce(session, { key, place, text, stands, went }) {
   if (!text.trim()) throw no(400, 'there is nothing to send');
   if (text.length > MESSAGE_MAX) throw no(400, `too long for one message: ${text.length} characters of ${MESSAGE_MAX}`);
   if (sending) throw no(409, 'another message is on its way: one at a time');
-  const key = draft.own ? toldKey(session) : id; // a last word's own id is not known to the next server
   const before = slackKept.maybe[key]; // an earlier press may have sent it, whatever becomes of this one
 
   sending = true;
-  bag.sending.set(id, { sending: true });
+  stands({ sending: true });
   keepSlack('maybe', key, new Date().toISOString());
   schedulePush(session);
 
   try {
-    const { link } = await post({ ...draft, text });
+    const { link } = await post({ ...place, text });
 
-    bag.sending.delete(id);
-    if (draft.own) lastTold(session);
-    // when, its link, and whether you had changed its words: not the words
-    keepSlack('sent', id, { at: new Date().toISOString(), link, ...(text !== draft.text && { edited: true }) });
+    went(link);
     dropSlack('maybe', key);
     return { link };
   } catch (error) {
     const maybe = !!(error.maybe || before);
 
     if (!maybe) dropSlack('maybe', key);
-    bag.sending.set(id, { error: error.message, ...(maybe && { maybe }) });
+    stands({ error: error.message, ...(maybe && { maybe }) });
     throw Object.assign(error, { status: error.status || 502, maybe });
   } finally {
     sending = false;
     schedulePush(session);
   }
+}
+
+/** The chat's draft sent with these words, to where the draft goes and nowhere else. Throws, its `status` the route's. */
+export async function sendDraft(session, id, text) {
+  const bag = session.slack;
+  const draft = draftOf(session, id);
+
+  if (!draft) throw no(404, 'that draft is not in this chat');
+  if (slackKept.sent[id] || bag.sent.has(id)) throw no(409, 'it was sent already');
+
+  return sendOnce(session, {
+    key: draft.own ? toldKey(session) : id, // a last word's own id is not known to the next server
+    place: { channel: draft.channel, thread: draft.thread },
+    text,
+    stands: how => bag.sending.set(id, how),
+    went: link => {
+      bag.sending.delete(id);
+      if (draft.own) lastTold(session);
+      // when, its link, and whether you had changed its words: not the words
+      keepSlack('sent', id, { at: new Date().toISOString(), link, ...(text !== draft.text && { edited: true }) });
+    },
+  });
+}
+
+/** Your answer in a thread this chat has, `key` its `channel:ts`: to that thread and nowhere else. */
+export async function sendAnswer(session, key, text) {
+  const place = answerPlace(session, key);
+
+  if (!place) throw no(404, 'that thread is not in this chat');
+
+  return sendOnce(session, {
+    key: answerKey(session, key),
+    place,
+    text,
+    stands: how => answerStands(session, key, how),
+    went: link => answerStands(session, key, { sent: { at: new Date().toISOString(), link } }),
+  });
 }

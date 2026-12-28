@@ -282,10 +282,10 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
 * **A Slack link opens by `slackOpen` alone**, one Slack tab a chat. **In a drawer the board's plugin in its claude draws
-  Slack** (`lib/claude-mod`, `slack/inchat.mjs`: `term.inChat`), or the page over it, on rows found by their cells'
+  Slack** (`lib/claude-mod`, `slack/inchat.mjs`: `term.inChat`), or the page over it, on rows found by their
   ground (`laid.mjs`, `slack-cards.js`). → `slack-{side,inchat-real,cards-real}.mjs`
-* **A Slack draft, or a last word (`lastword.mjs`), is sent by your second press alone**
-  (`sendDraft`): its place off the server's record, one call (`may.once`), its end read off the tool's answer.
+* **A Slack draft, a last word (`lastword.mjs`) or an answer is sent by your second press alone**
+  (`send.mjs`): its place off the server's record, one call (`may.once`), its end off the tool's answer.
   → `slack-{drafts,last,line}.mjs`
 * **A catch-up's row stands on a message Slack's own answer holds** (`checkRows`), never the look's words; nothing
   Slack said is stored, the watch (`slack/watch.mjs`) keeps times alone. → `slack-{catchup,watch}.test.mjs`

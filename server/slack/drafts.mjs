@@ -12,7 +12,7 @@ const DRAFTS_MAX = 24;
 const WORDS_MAX = 12_000;
 
 // a send whose end the board did not hear: its server went in the middle of it, or Slack never answered (2026-12-26)
-const UNHEARD = {
+export const UNHEARD = {
   error: 'It may have gone: the board did not hear the end of it. Look in Slack before you send it again',
   maybe: true,
 };

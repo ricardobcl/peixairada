@@ -400,4 +400,37 @@ test('a draft: its box’s words, sent once at your press to where it goes, and 
   plays({ ...goesTo, message: 'fixed' }, JSON.stringify({ message_link: answered }));
   assert.equal((await send(first, 'fixed')).status, 200);
   assert.deepEqual([(await of(first)).sent.link, kept()], [answered, {}]);
+
+  // an answer of your own in a thread the chat has: there and nowhere else, its words kept nowhere
+  const key = `${place.id}:${tsOf(at(0))}`;
+  const answer = (where, text) => ask('api/slack/answer', 'POST', { chat: chat.id, key: where, text });
+  const answers = async () => (await srv.api('api/sessions')).body.sessions[0].slackAnswers;
+  const ran = runs();
+
+  assert.equal((await answer(`C0GENERAL11:${tsOf(at(0))}`, 'on it')).status, 404, 'a thread it does not have');
+  assert.equal((await answer(key, ' ')).status, 400);
+  assert.equal(runs(), ran, 'nothing started');
+  assert.equal(await answers(), undefined);
+
+  plays({ ...goesTo, message: 'something else' }, '{}');
+  assert.match((await answer(key, 'on it')).body.error, /^Not sent/);
+
+  assert.deepEqual(
+    (await answers()).map(({ key: where, error, maybe }) => [where, /^Not sent/.test(error), maybe]),
+    [[key, true, undefined]],
+  );
+
+  plays({ ...goesTo, message: 'on it' }, null);
+  assert.equal((await answer(key, 'on it')).body.maybe, true);
+  await srv.restart();
+  await waitFor(async () => (await answers())?.[0].maybe, { what: 'said to maybe have gone after a restart' });
+
+  plays({ ...goesTo, message: 'on it' }, JSON.stringify({ message_link: answered }));
+
+  assert.deepEqual(
+    [(await answer(key, 'on it')).body.link, (await answers())[0].sent.link, kept()],
+    [answered, answered, {}],
+  );
+
+  assert.doesNotMatch(readFileSync(`${srv.dir}/state.json`, 'utf8'), /on it/, 'its words are not kept');
 });

@@ -14,7 +14,7 @@ import {
   shownInChat,
 } from '../slack/inchat.mjs';
 import { dropLast, lastSaid, writeLast } from '../slack/lastword.mjs';
-import { sendDraft } from '../slack/send.mjs';
+import { sendAnswer, sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
 import { threadSeen } from '../slack/watch.mjs';
 import { sessions } from '../state.mjs';
@@ -122,13 +122,19 @@ export async function slackRoutes(req, res, url, path) {
   }
 
   // your press on a draft's Send, twice: the words as the box has them, the place as the draft has it
-  if (req.method === 'POST' && path === '/api/slack/send') {
+  // a draft, or an answer written in a thread's card
+  if (req.method === 'POST' && (path === '/api/slack/send' || path === '/api/slack/answer')) {
     const body = await jsonBody(req);
     const session = sessions.get(String(body.chat || ''));
+    const text = String(body.text || '');
 
     if (!session) return json(res, 404, { error: 'that chat is not on the board' });
 
-    return sendDraft(session, String(body.draft || ''), String(body.text || '')).then(
+    return (
+      path === '/api/slack/send'
+        ? sendDraft(session, String(body.draft || ''), text)
+        : sendAnswer(session, String(body.key || ''), text)
+    ).then(
       sent => json(res, 200, sent),
       error => json(res, error.status || 502, { error: error.message, ...(error.maybe && { maybe: true }) }),
     );

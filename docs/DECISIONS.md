@@ -225,9 +225,9 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   as text you saw whole, typed and never sent. A command is typed, never run. A file that holds secrets is covered until
   Show; Claude Code's and the board's own are shown to nobody. Tabs, panes and an unsent review outlive a quit, on this
   Mac alone (undoing 2026-10-16), and a page loads once looked at.
-- (2026-12-24, 12-27) Slack has no app of the board's: what is drawn is what Claude read, in its own chat by a plugin of
-  the board's, a look or a send is Claude's connector. Nothing goes without two presses, nor is stored. No chat carries
-  on at a reply, nor a catch-up runs, by itself.
+- (2026-12-24, 12-27) Slack has no app of the board's: what is drawn is what Claude read, in its own chat by a plugin; a
+  look or a send is Claude's connector. Nothing goes without two presses, nor is stored. No chat carries on at a reply,
+  nor a catch-up runs, by itself. The cards the page draws (12-28) are a switch, off, on trial.
 - (2026-12-22) A chat's agents are one Sub-agents tab, never a tab each. An agent is spoken to through its chat's
   Claude, the words typed and ⏎ left to you; nothing is written to its inbox. Its files are its edits, never a guess at
   what a command wrote. A card has a row each for up to three and one line past that; under the

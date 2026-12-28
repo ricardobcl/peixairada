@@ -106,32 +106,47 @@ function cardThread(card, level) {
   return `${head(`<span>${esc(count)}</span>${card.long && !folded ? cardButton('short', 'Fold', ' word') : ''}${folded && !hidden.length ? cardButton('whole', 'Show all of it', ' word') : ''}${open}`)}<div class="slkcms${folded ? ' folded' : ''}">${rows.join('')}</div>`;
 }
 
+const cardSay = (words, cls = '') => `<span class="slkcsay${cls}">${esc(words)}</span>`;
+
+/** A message on its way; and the second press, which says where it goes. */
+const cardGoing = card =>
+  `<span class="slkcgo"><i></i></span>${cardSay(`on its way${card.to ? ` to ${card.to}` : ''}`)}`;
+
+const cardSure = (card, maybe) =>
+  `${cardButton('send', `Send${maybe ? ' again' : ''}${card.to ? ` to ${esc(card.to)}` : ' it'} now`, ' go')}${cardButton('unsure', 'Not yet')}${cardSay('as you, marked “Sent using @Claude”')}`;
+
 /** A draft: its head, its words unless they are being changed, and what can be done with it. */
 function cardDraft(card, draft, editing) {
   const to = card.to ? `to ${esc(card.to)}` : 'for Slack';
   const { error: no, maybe = draft?.maybe } = slkd.no.get(card.id) || draft || {};
   const edited = slkd.edits.has(card.id);
+  const wrong = no ? cardSay(no, ' no') : '';
 
-  const main = `<div class="slkch"><b class="tag">Draft</b><span>${to}${card.inThread ? ', in the thread' : ''}${maybe && !draft?.sending ? ' · it may have gone' : ''}</span></div>${editing ? '' : `<div class="slkcx">${cardWords(card.blocks)}</div>`}`;
-
-  const say = (words, cls = '') => `<span class="slkcsay${cls}">${esc(words)}</span>`;
-
-  if (draft?.sending) {
-    return { main, foot: `<span class="slkcgo"><i></i></span>${say(`on its way${card.to ? ` to ${card.to}` : ''}`)}` };
-  }
-
-  const wrong = no ? say(no, ' no') : '';
-
-  if (slkd.sure === card.id) {
-    return {
-      main,
-      foot: `${wrong}${cardButton('send', `Send${maybe ? ' again' : ''}${card.to ? ` to ${esc(card.to)}` : ' it'} now`, ' go')}${cardButton('unsure', 'Not yet')}${say('as you, marked “Sent using @Claude”')}`,
-    };
-  }
+  const foot = draft?.sending
+    ? cardGoing(card)
+    : slkd.sure === card.id
+      ? wrong + cardSure(card, maybe)
+      : `${wrong}${cardButton('sure', 'Send', ' go')}${editing ? '' : cardButton('edit', 'Edit')}${cardButton('copy', 'Copy')}${edited ? cardButton('undo', 'Put Claude’s back') : ''}${draft?.lost ? cardSay('Slack did not take the draft: these words are here alone') : ''}`;
 
   return {
-    main,
-    foot: `${wrong}${cardButton('sure', 'Send', ' go')}${editing ? '' : cardButton('edit', 'Edit')}${cardButton('copy', 'Copy')}${edited ? cardButton('undo', 'Put Claude’s back') : ''}${draft?.lost ? say('Slack did not take the draft: these words are here alone') : ''}`,
+    main: `<div class="slkch"><b class="tag">Draft</b><span>${to}${card.inThread ? ', in the thread' : ''}${maybe && !draft?.sending ? ' · it may have gone' : ''}</span></div>${editing ? '' : `<div class="slkcx">${cardWords(card.blocks)}</div>`}`,
+    foot,
+    text: editing ? draftText(card.id) : null,
+    still: !!draft?.sending,
+  };
+}
+
+/** A card as it stands: `text`, the words in its box, null for none; `still`, they are on their way. */
+function cardNow(session, { card, level, editing }) {
+  if (card.kind === 'draft') return cardDraft(card, draftOf(session, card.id), editing);
+  const shown = level || card.level;
+  const answers = shown !== 'line' && card.link && session; // folded to its line, it is only its line
+
+  return {
+    main: cardThread(card, shown),
+    foot: answers ? answerFoot(session, card) : '',
+    text: answers ? answerText(session, card) : null,
+    still: !!(answers && answerOf(session, card.key)?.sending),
   };
 }
 
@@ -149,7 +164,7 @@ function cardsHeard(tm, cards) {
     if (card.kind === 'draft') slkd.words.set(card.id, card.text);
 
     tm.slk.cards.set(card.nr, {
-      ...(same ? known : { el: null, rows: 0, level: null, editing: slkd.edits.has(card.id) }),
+      ...(same ? known : { el: null, drawn: null, rows: 0, level: null, editing: slkd.edits.has(card.id) }),
       card,
       id: card.id,
       ...(same && known.card.level !== card.level && { level: null }), // folded or shown by a press on its link
@@ -204,40 +219,45 @@ function cardsDraw(tm) {
   const layer = cardLayer(tm);
   const session = state.sessions.get(tm.sessionId);
 
+  let changed = false;
+
   layer.style.fontSize = `${tm.xt.options.fontSize + 1}px`;
 
   for (const [nr, one] of tm.slk.cards) {
     const { card } = one;
 
     if (!one.el?.isConnected) {
+      const [says, box] =
+        card.kind === 'thread'
+          ? [`Slack thread, ${card.title}`, 'aria-label="Your answer" placeholder="Answer in the thread…"']
+          : ['Slack draft', 'aria-label="The message"'];
+
+      one.drawn = null;
+
       one.el = html2el(
-        `<section class="slkc" data-nr="${nr}" style="visibility:hidden"><div class="slkcn"><div class="slkcmain"></div><textarea class="slkct" rows="1" aria-label="The message" spellcheck="true" hidden></textarea><div class="slkcfoot" aria-live="polite"></div></div></section>`,
+        `<section class="slkc" data-nr="${nr}" data-kind="${card.kind}" aria-label="${esc(says)}" style="visibility:hidden"><div class="slkcn"><div class="slkcmain"></div><textarea class="slkct" rows="1" ${box} spellcheck="true" hidden></textarea><div class="slkcfoot" aria-live="polite"></div></div></section>`,
       );
 
       layer.append(one.el);
     }
 
+    const now = cardNow(session, one);
+    const drawn = JSON.stringify([now, card.wide, layer.style.fontSize]);
+
+    if (one.drawn === drawn) continue; // the board is drawn far more often than a card changes
+    one.drawn = drawn;
+    changed = true;
     const [main, area, foot] = /** @type {any} */ (one.el.firstElementChild.children);
-    const thread = card.kind === 'thread';
 
-    const { main: said, foot: does } = thread
-      ? { main: cardThread(card, one.level || card.level), foot: '' }
-      : cardDraft(card, draftOf(session, card.id), one.editing);
-
-    one.el.setAttribute('aria-label', thread ? `Slack thread, ${card.title}` : 'Slack draft');
-    setHtml(main, said);
-    setHtml(foot, does);
-    foot.hidden = !does;
-    area.hidden = !one.editing;
-
-    if (one.editing) {
-      const text = draftText(card.id);
-
-      if (area.value !== text) area.value = text;
-      area.readOnly = !!draftOf(session, card.id)?.sending;
-    }
+    setHtml(main, now.main);
+    setHtml(foot, now.foot);
+    foot.hidden = !now.foot;
+    area.hidden = now.text === null;
+    area.readOnly = now.still;
+    if (now.text !== null && area.value !== now.text) area.value = now.text;
   }
 
+  if (!changed) return;
   cardsMeasure(tm);
   cardsPlace(tm);
 }
@@ -310,7 +330,13 @@ function cardsPlace(tm) {
 
   if (slk.cell !== `${cell.width} ${cell.height}`) {
     slk.cell = `${cell.width} ${cell.height}`;
-    requestAnimationFrame(() => cardsDraw(tm)); // ⌘+, or another screen: they need other rows
+
+    // ⌘+, or another screen: they need other rows
+    requestAnimationFrame(() => {
+      cardsDraw(tm);
+      cardsMeasure(tm);
+      cardsPlace(tm);
+    });
   }
 
   const found = cardRows(tm);
@@ -387,6 +413,7 @@ function cardPress(tm, event) {
           whole: level('whole'),
           short: level('short'),
           open: () => slackAsk({ chat: session.id, url: card.link }),
+          ...answerDoes(session, card),
           ...cardMessageDoes(session, card.messages[Number(button.closest('.slkcm')?.dataset.n)], said),
         };
 
@@ -413,9 +440,14 @@ document.addEventListener('input', event => {
   const one = tm && cardOfEvent(tm, area);
 
   if (!one) return;
-  slkd.sure = null; // other words than those you said yes to
-  slkd.no.delete(one.id);
-  draftEdit(one.id, area.value);
+
+  if (one.card.kind === 'thread') answerEdit(state.sessions.get(tm.sessionId), one.card, area.value);
+  else {
+    slkd.sure = null; // other words than those you said yes to
+    slkd.no.delete(one.id);
+    draftEdit(one.id, area.value);
+  }
+
   draftsDraw();
 });
 

@@ -163,6 +163,15 @@ async function draftOpen(session, id, sure = false) {
   draftDialog(session, box);
 }
 
+/** Why a send did not go, or may have: no answer from the board, its server starting again say, and its claude goes on
+ *  without it. */
+const sendWrong = error => ({
+  error: error.status
+    ? error.message
+    : 'It may have gone: the board did not answer. Look in Slack before you send it again',
+  ...(chatMaybe(error) && { maybe: true }),
+});
+
 async function draftSend(session, id) {
   slkd.sure = null;
   slkd.no.delete(id);
@@ -170,10 +179,7 @@ async function draftSend(session, id) {
   try {
     await api('POST', '/api/slack/send', { chat: session.id, draft: id, text: draftText(id) });
   } catch (error) {
-    // no answer from the board, its server starting again say: its claude goes on without it
-    const unheard = 'It may have gone: the board did not answer. Look in Slack before you send it again';
-
-    slkd.no.set(id, { error: error.status ? error.message : unheard, ...(chatMaybe(error) && { maybe: true }) });
+    slkd.no.set(id, sendWrong(error));
   }
 
   draftsDraw();

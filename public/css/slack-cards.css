@@ -282,6 +282,16 @@
   cursor: text;
   user-select: text;
 }
+/* an answer to a thread: a quiet line till something is written in it */
+.slkc[data-kind='thread'] .slkct {
+  margin: 0.5em 0 0;
+}
+.slkct::placeholder {
+  color: var(--slkdim);
+}
+.slkc[data-kind='thread'] .slkcfoot {
+  margin-top: 0.55em;
+}
 .slkct[hidden],
 .slkcfoot[hidden] {
   display: none;
