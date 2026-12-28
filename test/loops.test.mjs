@@ -766,8 +766,13 @@ test('a loop that is a chat: each run is its next message, one chat begun once; 
     await waitFor(async () => (await chats())[0].status === 'idle', { what: 'its answer' });
 
     await srv.post(`api/sessions/${chat.id}/done`, { done: true }); // read, and ticked: its next time brings it back
-    // …once its claude, ended by that, is gone: words for one that is going are refused
-    await waitFor(async () => (await srv.terminals()).every(one => one.exited !== null), { what: 'its claude ended' });
+
+    // …once its claude, ended by that, is gone: words for one that is going are refused. Its drawer's end and its own are
+    // heard apart, and between the two the chat runs outside the board
+    await waitFor(async () => (await srv.terminals()).every(one => one.exited !== null) && !(await chats())[0].alive, {
+      what: 'its claude ended',
+    });
+
     const next = (await srv.post('api/loops/my-week/run', {})).body.run;
 
     const told = await waitFor(
