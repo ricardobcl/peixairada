@@ -303,9 +303,10 @@ test('a new chat in a folder is tied to its session by pid when the fake registe
       { what: 'the terminal learning its session id from the registry' },
     );
 
-    const meta = srv.holders().find(holder => holder.id === response.body.terminal.id);
-
-    assert.equal(meta.sessionId, linked, 'and told its holder, so an adoption after a restart knows it too');
+    await waitFor(
+      () => srv.holders().find(holder => holder.id === response.body.terminal.id)?.sessionId === linked,
+      { what: 'its holder told, so an adoption after a restart knows it too' }, // …which writes it down in its own time
+    );
   } finally {
     await srv.stop();
   }
