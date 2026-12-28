@@ -310,7 +310,7 @@ export function noteAgents(session, dir, work, since, now) {
 
   const names = new Set();
   const rows = [];
-  const roster = rosterOf(session);
+  const roster = session.alive ? rosterOf(session) : []; // its claude not heard of yet, or gone: every file is a past one's
 
   const had = new Map((session.agentRows || []).map(agentRow => [agentRow.id, agentRow]));
   const said = (session.agentSaid ||= new Map());

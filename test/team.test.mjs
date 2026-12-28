@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { appendFileSync, readFileSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, teamFiles, yesterday } from '../scripts/fixture.mjs';
@@ -331,6 +331,45 @@ test(
         { 'sp-1': 'specifier', 'rv-1': 'evidence-reviewer' },
         "its record's spawnedAgentType, not its agentType (its own name)",
       );
+    } finally {
+      await srv.stop();
+      child.kill();
+    }
+  },
+);
+
+test(
+  'a lead read before its claude is heard of: no teammate at work is said to have only joined',
+  { timeout: 30_000 },
+  async () => {
+    const child = standIn();
+    const dir = tmpDir('peix-fx-');
+
+    const fx = makeFixture(dir, [
+      {
+        cwd: '/tmp/acme/storefront',
+        title: 'Lead',
+        prompt: 'go',
+        reply: 'ok',
+        at: yesterday(),
+        live: { pid: child.pid, startedAt: Date.now() - 3600_000 },
+      },
+    ]);
+
+    teamFiles({ dir, lead: fx.chats[0], mates: [{ name: 'reader', summary: 'Read it', work: 'Read the client' }] });
+    const registry = join(dir, 'sessions', `${child.pid}.json`);
+    const claude = readFileSync(registry, 'utf8');
+
+    rmSync(registry);
+    const srv = await startTestServer({ claudeDir: dir });
+    const lead = async () => (await srv.api('api/sessions')).body.sessions[0];
+
+    try {
+      await waitFor(async () => (await lead())?.agentAll, { what: 'its agents read, as past ones' });
+      writeFileSync(registry, claude);
+      const [row] = await waitFor(async () => (await lead()).agentRows, { what: 'its team', every: 20 });
+
+      assert.deepEqual([row.name, row.st], ['reader', 'run']);
     } finally {
       await srv.stop();
       child.kill();
