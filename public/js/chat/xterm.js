@@ -137,8 +137,13 @@ function ensureXterm(tm) {
     if (kept) tm.xt.scrollToBottom();
   });
 
-  tm.xt.onData(data => termSend(tm, overBlank(tm, data)));
+  tm.xt.onData(data => {
+    outKey(tm, data);
+    termSend(tm, overBlank(tm, data));
+  });
+
   hearLook(tm);
+  hearPastes(tm);
 
   tm.xt.onWriteParsed(() => {
     tm.parsedAt = performance.now(); // for the log, should it stop (termSaid)
@@ -1160,6 +1165,7 @@ function emptyScreen(tm) {
   const { xt } = tm;
 
   const empty = () => {
+    outsRedrawn(xt);
     xt.reset();
     xt._core.viewport?.syncScrollArea?.(true);
   };

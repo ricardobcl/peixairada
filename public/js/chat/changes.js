@@ -593,8 +593,8 @@ const PROMPT_MS = 3000;
 const oneLine = () => `its ${shName()} takes one line at a time, and this has several`;
 
 /** `{text, blank}` typed into the zsh `sh` once its socket is up and its prompt too, asked again while its line is busy
- *  for `patience` ms. */
-async function typeOnShell(session, sh, { text, blank = null }, patience) {
+ *  for `patience` ms. `of`: the block it is, for what it prints (typed-out.js). */
+async function typeOnShell(session, sh, { text, blank = null, of = null }, patience) {
   const up = () => termFor(sh.id)?.ws?.readyState === 1;
   const here = () => state.current === session.id;
 
@@ -616,7 +616,11 @@ async function typeOnShell(session, sh, { text, blank = null }, patience) {
     const ready = pastes || (late && !text.includes('\n'));
     const moves = blank ? blankMoves(tm, blank.after) : '';
     const said = !ready ? '' : pastes ? `\x1b[200~${text}\x1b[201~${moves}` : `${text}${moves}`; // '' asks alone
+
+    if (said && of) outTyped(tm, of, text);
     const why = await typeIn(tm.ws, said, false);
+
+    if (why && of) outGone(of);
 
     if (!why && ready) {
       if (blank) await holdBlank(tm, blank.word);

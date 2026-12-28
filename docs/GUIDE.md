@@ -331,6 +331,9 @@ a letter typed there, which goes on into the prompt, unless Claude is asking you
 prompts are left out, since zsh would read them as commands. A `<blank>` is left selected, and what you type takes its
 place; run as it is, it is a wrong name, never a file read or written. A command that starts with `!` goes into Claude's
 prompt, not sent, and never after a draft of yours. One with characters that don't show is shown whole first, each marked.
+Once you pressed ⏎ and it ended, its button is **Give to Claude**: what it printed, from its line to the next prompt, shown
+whole first since it can hold a token, then typed into the prompt, not sent. A long one goes as its first line and its end,
+and says how many lines were left out. ⇧⌘F never finds it.
 
 **⌥⌘⏎** takes what you have selected, in the transcript, in Claude's terminal for as long as it is lit, or in a file's
 tab, the changes or a zsh while you are in it; with nothing selected, the last reply's query or command. A command goes into the zsh, a query to the plugin that takes one. When the

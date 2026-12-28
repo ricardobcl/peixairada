@@ -191,8 +191,8 @@ $('#hidCancel').addEventListener('click', () => $('#hidDlg').close(''));
 $('#hidDlg').addEventListener('close', () => repostPane());
 
 /** A command of a reply into the chat's zsh, or its Claude's prompt when it starts with "!": typed, not run. Throws why
- *  not, the command copied then. */
-async function commandTyped(id, given) {
+ *  not, the command copied then. `of`: the block it is, for what it prints (typed-out.js). */
+async function commandTyped(id, given, of = null) {
   const bang = /^\s*!/.test(given);
 
   if (!(await seenWhole(given, `Type in ${bang ? 'Claude' : shName()}`))) return;
@@ -203,18 +203,19 @@ async function commandTyped(id, given) {
 
   const why = bang
     ? await drawerType(session, text.trim(), false, { empty: true })
-    : await shellTake(session, shellTyped(text));
+    : await shellTake(session, { ...shellTyped(text), of });
 
   if (why) throw new Error(`${why}${(await copyText(text)) ? ' — the command is copied' : ''}`);
   if (bang) openTab(session, 'chat');
 }
 
 const TYPE_GLYPH = '<path d="m3 4.5 3.5 3.5L3 11.5M8.5 12H13"/>';
+const OUT_GLYPH = '<path d="M13 4v3.5a2 2 0 0 1-2 2H3.5m3-3-3 3 3 3"/>';
 
-// the board's own offer: a command, typed where it belongs
+// the board's own offer: a command, typed where it belongs; run and over, what it printed first
 slot('chat:blocks', (block, session) => {
   if (block.kind !== 'shell') return [];
-  const fn = ({ text }) => commandTyped(session.id, text);
+  const fn = ({ text, id, from }) => commandTyped(session.id, text, from === 'reply' ? id : null);
 
   if (/^\s*!/.test(block.text)) {
     return [{ label: 'Type in Claude', tip: 'In this chat’s prompt, not sent', icon: TYPE_GLYPH, fn }];
@@ -222,6 +223,16 @@ slot('chat:blocks', (block, session) => {
 
   return session.cwd
     ? [
+        ...(typedOuts.get(block.id)?.state === 'over'
+          ? [
+              {
+                label: 'Give to Claude',
+                tip: `What it printed in ${shName()}, shown whole first`,
+                icon: OUT_GLYPH,
+                fn: () => outGive(session.id, block.id),
+              },
+            ]
+          : []),
         {
           label: `Type in ${shName()}`,
           tip: `In the chat’s ${shName()}, its lines kept, not run`,
