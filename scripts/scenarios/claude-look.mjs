@@ -60,7 +60,8 @@ export default async function (ctx) {
   await ctx.waitFor(`window.peix.screen(1).some(row => /the end/.test(row))`, { what: 'words typed after' });
   const zsh = (await ctx.screen(1)).join('\n');
 
-  ctx.assert.ok(!/997|\^\[/.test(zsh), `nothing typed into the zsh: ${zsh.trim()}`);
+  // as `cat -v` writes it: 997 alone may be in the computer's name, which the prompt says
+  ctx.assert.ok(!/\?997|\^\[/.test(zsh), `nothing typed into the zsh: ${zsh.trim()}`);
   await ctx.shot('claude-look');
   return { grounds: await grounds() };
 }
