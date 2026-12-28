@@ -184,7 +184,7 @@ function fishStops() {
   live.was = { mode: live.mode, at: performance.now() };
   live.mode = '';
   fishRests();
-  fishJumps();
+  fishJumps(live.was.mode === 'dive');
   $('#sbSwim .live')?.classList.remove('live');
   if (live.canvas) live.canvas.style.display = live.fx.style.display = 'none';
   clearTimeout(live.free);
@@ -458,6 +458,15 @@ function fishHops() {
   fish.amp = 1.1;
   fish.squashV += 1.6;
   fishFeels('glad', 0.9);
+}
+
+/** Its box is about to go by itself: under, nose first, as it came. */
+function fishUnder() {
+  if (live.mode !== 'talk' || REDUCED.matches) return;
+  live.mode = 'dive';
+  live.fish.go(live.fish.x + 30, live.strip.top + live.strip.height + 80, { hurry: 1.6, face: 1 });
+  Object.assign(live.fish, { vy: 60, gather: 0 });
+  fishGoes();
 }
 
 /** You type: it reads along. */

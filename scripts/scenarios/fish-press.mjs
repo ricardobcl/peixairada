@@ -2,7 +2,7 @@
 // with the pointer on it, a row that comes waits till it leaves, and is said meanwhile, so that a press goes to the chat
 // it was aimed at; the next chat takes the place of one that went, the others where they were; ⏎ on a Yes, twice, is one
 // chat told; a word that did not go says why, may be said again once the box was shut, at once where no server answered,
-// and with the box shut by then the bar says it.
+// and with the box shut by then the bar says it. The last one answered, it goes home by itself, unless you are writing.
 import { readFileSync } from 'node:fs';
 import { makeFixture } from '../fixture.mjs';
 import { deskBoard } from '../pr-desk.mjs';
@@ -179,6 +179,52 @@ export default async function (ctx) {
   await run(`document.querySelector('.fhit').click()`);
   assert.equal(await text('#fishBox .fbq.no'), 'Not sent: a draft of yours is in it');
   assert.equal(await run(`/did not go/.test(document.querySelector('#sbSwim').textContent)`), false, 'read');
+
+  // ---- the last of all there was: it says so, and goes home by itself, the keys back where they were
+  desk.write(prs => {
+    for (const key of Object.keys(prs)) if (prs[key].author?.login !== 'me') delete prs[key];
+  });
+
+  await ctx.waitFor(
+    `!document.querySelector('#fishBox [data-key="reviews"]') && document.querySelectorAll('#fishBox .fbrow').length === 1`,
+    { what: 'Bravo alone', timeout: 20_000 },
+  );
+
+  await run(`document.querySelector('.fhit').click()`);
+  await run(`document.querySelector('.fhit').focus()`);
+  await run(`document.querySelector('.fhit').click()`);
+  await ctx.sleep(400);
+
+  await run(
+    `new MutationObserver(() => { window.said ||= /^Nothing else waits on you/.test(document.querySelector('#fishFirst').textContent); }).observe(document.querySelector('#fishFirst'), { childList: true, subtree: true, characterData: true })`,
+  );
+
+  await run(`document.querySelector('${yesOf(bravo)}').click()`);
+  await ctx.waitFor(`document.querySelector('#fishBox').hidden`, { what: 'home after the last one', timeout: 20_000 });
+  assert.equal(await run(`!!window.said`), true, 'but the one in front');
+  assert.equal(told(bravo).at(-1), 'yes');
+  assert.equal(await run(`document.activeElement.className`), 'fhit', 'the keys back');
+
+  // …but it stays while you are about to write
+  await ctx.server.post(`api/sessions/${front.id}/done`, { done: true });
+  await ctx.server.post(`api/sessions/${delta.id}/done`, { done: false });
+
+  await ctx.waitFor(`!peix.session('${delta.id}').done && peix.session('${front.id}').done`, {
+    what: 'one more, and none in front',
+  });
+
+  await run(`document.querySelector('.fhit').click()`);
+  await ctx.sleep(400);
+  await run(`document.querySelector('${yesOf(delta)}').click()`);
+
+  await ctx.waitFor(`/last one/.test(document.querySelector('#fishFirst').textContent)`, {
+    what: 'the last',
+    timeout: 20_000,
+  });
+
+  await ctx.send('Input.insertText', { text: 'And' });
+  await ctx.sleep(2500);
+  assert.equal(await run(`document.querySelector('#fishBox').hidden`), false, 'you are writing');
 
   return { ok: true };
 }

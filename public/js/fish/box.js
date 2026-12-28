@@ -9,6 +9,7 @@
 //     (fishHeld). What still moves, or stands where another did, takes no press for a moment.
 //   · A word goes by /api/sessions/:id/say, for the reply its row showed; why it did not go is said in the row.
 //   · Its foot stands: a change of its height eases, its water and the fish riding on its top.
+//   · The last of all there was answered, it says so and goes home by itself (fishLasts), unless you do anything.
 // Esc, its × or a press elsewhere puts it away and gives the keys back to what had them, and so does a key that takes
 // them elsewhere; what you were writing stays in it.
 const FISH_EDGE = 8;
@@ -17,6 +18,8 @@ const WAITS_MAX = 3; // reviews, unfolded; the rest are the PRs place's
 const LOG_LEAST = 72; // of the talk's height, which gives way to the rows (fish-box.css)
 const SAID_MS = 380; // how long its star stands in the row your word went from, before it goes
 const FOLD_MS = 180;
+const LASTS_MS = 1000; // how long it says that was the last one, before it goes home…
+const UNDER_MS = 340; // …the fish going under first
 const STEADY_MS = 350; // after the rows moved, till a press on one of their buttons counts
 const EASE_BOX_MS = 170;
 const JUST_MS = 10 * 60_000; // after your word to a chat its PR may have moved, and GitHub not said so yet
@@ -44,6 +47,8 @@ const fbox = {
   fresh: new Map(), // key → when it came to its place, or asked something else there
   least: new Map(), // key → the height it keeps, that of the one whose place it took
   waits: /** @type {any[]} */ ([]), // the reviews, as last drawn
+  last: false, // what you answered was the last of all there was
+  lasts: /** @type {any} */ (0), // the timer that takes it home then
   tall: 0, // its height, as last laid out
   room: 0, // the most it may be
   most: ROWS_MAX, // rows of chats there is room for…
@@ -95,6 +100,8 @@ function fishShut(keys = true) {
   fbox.fresh.clear();
   fbox.least.clear();
   fbox.ease?.cancel();
+  clearTimeout(fbox.lasts);
+  fbox.last = false;
   fbox.tall = 0;
   fishBox.hidden = true;
   fishDown();
@@ -547,7 +554,13 @@ function fishStamp(how) {
 /** The rows, the sentence and the foot, as `fbox.most` has them: whether anything of that is new. */
 function fishRowsDraw({ things, waits, talking, unfolded, held }) {
   const shown = fishKeep(things.rows, held);
-  const [first, second] = fishFirst(things, waits);
+
+  fbox.last =
+    !(things.rows.length || things.items || waits.length || talking) &&
+    (fbox.last || [...fbox.said.values()].some(one => one.done));
+
+  const [now, second] = fishFirst(things, waits);
+  const first = fbox.last && !things.here ? 'That was the last one' : now; // the one in front asks yet
   const rest = things.rows.filter(row => !fbox.keys.includes(row.key)).length;
   const some = shown.length > 0 || waits.length > 0;
   const under = $('#fishBox .fbfoot');
@@ -715,9 +728,11 @@ function fishLeaves(key) {
   const gone = () => {
     fbox.said.delete(key);
     if (!fishy.open) return;
-    Object.assign(fbox, { leaves: true, tall: 0 }); // eased here, not by the box
+    // the row's own height is eased here; once that is folded away, the box eases what else goes with it
+    Object.assign(fbox, { leaves: true, tall: fishRowAt(key)?.offsetHeight ? 0 : fishBox.offsetHeight });
     fishBoxDraw();
     Object.assign(fbox, { leaves: false, tall: fishBox.offsetHeight });
+    if (!fbox.keys.length) fishLasts();
   };
 
   if (!node || REDUCED.matches) return gone();
@@ -749,6 +764,27 @@ function fishLeaves(key) {
     ],
     { duration: FOLD_MS, easing: EASE_OUT },
   );
+}
+
+/** That was the last of all there was: home, but for anything you do meanwhile, or are about to write. */
+function fishLasts() {
+  const at = inputAt;
+  const still = () => fishy.open && fbox.last && inputAt === at && !fishAsk.value && !fishAsk.matches(':hover');
+
+  clearTimeout(fbox.lasts);
+
+  fbox.lasts = setTimeout(() => {
+    if (!still()) return;
+    fishUnder();
+
+    fbox.lasts = setTimeout(
+      () => {
+        if (still()) fishShut();
+        else if (fishy.open) void fishUp(); // you stirred as it went
+      },
+      REDUCED.matches ? 0 : UNDER_MS,
+    );
+  }, LASTS_MS);
 }
 
 /** A row unfolded, or folded again. The reply is read whole for it: its last words alone are here. */

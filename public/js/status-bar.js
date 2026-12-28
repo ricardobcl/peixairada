@@ -717,8 +717,9 @@ function fishDives() {
   };
 }
 
-/** The living one is gone: this one is back. */
-function fishJumps() {
+/** The living one is gone: this one is back. `there`: it went under in its box, over this end of the lane, and that is
+ *  where it comes out. */
+function fishJumps(there = false) {
   const lane = $('#sbSwim');
 
   lane.classList.remove('fup');
@@ -728,7 +729,11 @@ function fishJumps() {
   for (const anim of lane.querySelector('.fw').getAnimations()) if (anim.id === 'dive') anim.cancel();
   swimAgain();
   if (REDUCED.matches) return;
-  swim.anim?.play();
+
+  if (there && swim.anim) {
+    swim.anim.cancel();
+    swimOn(lane, { x: FISH_POST, dir: 1 });
+  } else swim.anim?.play();
 
   lane
     .querySelector('.fw')
