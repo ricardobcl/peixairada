@@ -187,7 +187,7 @@ const actionRows = () => {
     ...PLACES.filter(spec => spec.launcher).map(spec => ({
       name: spec.on() ? `Leave ${spec.title}` : spec.title,
       sub: ' — a plugin’s place',
-      fn: () => (spec.on() ? spec.shut() : spec.open()),
+      fn: () => placePress(spec, 'launcher'),
     })), // a plugin's places (2026-12-19)
     ...(sitAll().length
       ? [
@@ -395,7 +395,7 @@ const LAUNCH_MENU = () => {
       name: spec.title,
       hint: 'a plugin’s',
       icon: '◇',
-      go: () => (spec.on() ? spec.shut() : spec.open()),
+      go: () => placePress(spec, 'launcher'),
       leaf: true,
     })),
     { name: 'About peixAIrada', icon: '·', go: aboutOpen, leaf: true },

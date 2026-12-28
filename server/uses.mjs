@@ -2,7 +2,8 @@
 // thing was opened, which key or button pressed, from where, and how many of those failed. One row a day for each, in the
 // board's database and nowhere else, to tell what earns its place from what does not. The names are the board's own, held
 // to USE_WHAT: a path, an address, a query or a chat fits none of them, so none can be kept by mistake. Some the server
-// counts itself (counted.mjs): where a yes came from, and how many chats ask, work and are ready.
+// counts itself (counted.mjs): where a yes came from, and how many chats ask, work and are ready. A plugin's place and
+// its tab beside a chat go by what the plugin calls them in its code, `place:<plugin>-<id>`: never what they opened on.
 import { dbOpen, migrate, stmt, tx } from './db.mjs';
 import { tracked } from './state.mjs';
 
@@ -18,9 +19,10 @@ const USE_STEPS = [
 ];
 
 const USE_WHAT =
-  /^(?:open:(?:pr|page|local|file|editor|ticket|commit|slack|mail|other)|tab:[a-z][a-z0-9-]{0,40}|key:[a-z]{3,8}:[A-Z][A-Za-z0-9]{0,14}|press:[a-z][A-Za-z]{1,24}|offer:(?:sql|shell|other)|menu:(?:file|commit|ticket|pr|block|table)|chat:(?:list|key|banner|home|space|other)|yes:(?:typed|foot|banner|sitting|fish|standing)|fish:(?:line|told|back|open|pr|mend|review|ask|over|send|swim|later|undo|feed)|now:(?:asking|clauding|ready|samples))$/;
+  /^(?:open:(?:pr|page|local|file|editor|ticket|commit|slack|mail|other)|(?:tab|place):[a-z][a-z0-9-]{0,64}|key:[a-z]{3,8}:[A-Z][A-Za-z0-9]{0,14}|press:[a-z][A-Za-z]{1,24}|offer:(?:sql|shell|other)|menu:(?:file|commit|ticket|pr|block|table)|chat:(?:list|key|banner|home|space|other)|yes:(?:typed|foot|banner|sitting|fish|standing)|fish:(?:line|told|back|open|pr|mend|review|ask|over|send|swim|later|undo|feed)|now:(?:asking|clauding|ready|samples))$/;
 
-const USE_PLACES = ['terminal', 'words', 'bar', 'key', 'else'];
+// where the press was; for a place: its button, the menu it stands in, ⌥⌘L, a banner, a plugin's own words
+const USE_PLACES = ['terminal', 'words', 'bar', 'key', 'else', 'rail', 'menu', 'launcher', 'banner', 'plugin'];
 const DAYS_KEPT = 90;
 
 export const initUseStore = () => migrate('uses', USE_STEPS);

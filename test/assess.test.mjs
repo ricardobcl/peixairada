@@ -216,6 +216,31 @@ test('a trial is held to the days each part was used, and says so only once over
   assert.doesNotMatch(run().stdout, /On trial/);
 });
 
+test('the plugins’ places over every day kept, not the last week alone', () => {
+  const { dir, chat, run } = mac();
+  const db = new DatabaseSync(join(dir, 'none.db'));
+
+  chat('one', [said(tuesday(10), 'look at the build', { cwd: '/work/widgets' })]);
+  db.exec('CREATE TABLE uses (day TEXT, what TEXT, place TEXT, times INTEGER, failed INTEGER)');
+  const use = db.prepare('INSERT INTO uses VALUES (?, ?, ?, ?, 0)');
+  const day = back => dayBefore(new Date().toISOString(), back);
+
+  use.run(day(40), 'place:devices-list', 'rail', 1);
+  use.run(day(39), 'place:devices-list', 'menu', 2);
+  use.run(day(39), 'place:devices-list', 'launcher', 1);
+  use.run(day(1), 'place:queues-topics', 'menu', 9);
+  use.run(day(1), 'tab:devices-screen', 'else', 1);
+  use.run(day(1), 'tab:file', 'words', 5);
+  db.close();
+
+  assert.match(
+    run().stdout,
+    new RegExp(
+      `places and tabs opened since ${day(40)}: devices-list on 2 days \\(4×\\), queues-topics on 1 day \\(9×\\), devices-screen beside a chat on 1 day \\(1×\\)\\.`,
+    ),
+  );
+});
+
 test('moved only when it leaves the weeks before it', () => {
   const start = new Date('2026-11-02T00:00:00').getTime();
 

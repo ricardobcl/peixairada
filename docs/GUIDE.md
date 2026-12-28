@@ -1032,9 +1032,9 @@ or *key* to find a setting wherever it is):
   panel's graph — the board then asks for them on its own, a page open or not, every 2 minutes or as often as you pick
   there), each reply's tokens from the transcripts (the cards' tokens, in + out, the panel's projects), and with them each
   chat's name and its project, so a chat still counts for its project once it has left the board. **What you open and
-  press** counts each kind of link, tab, key and button, and how many failed, where you open a chat and say yes from, and
-  once a minute how many chats ask, work and are ready, never a name, a path, a query or a word of yours; *Counts*
-  lists the last two weeks. Turned off, what a switch kept is deleted; *Forget…* deletes all of it. Never a prompt or a
+  press** counts each kind of link, tab, key and button, each plugin's place you open, and how many failed, where you
+  open a chat and say yes from, and once a minute how many chats ask, work and are ready, never a chat's name, a path, a
+  query or a word of yours; *Counts* lists the last two weeks. Turned off, what a switch kept is deleted; *Forget…* deletes all of it. Never a prompt or a
   reply.
 - **Projects** — your repo folders and their GitHub org (⌥⌘N lists every repo and clones the ones you don't have), the
   project ⌥⌘O starts a chat in, a colour per project, and the projects you hid.

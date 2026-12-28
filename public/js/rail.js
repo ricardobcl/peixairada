@@ -72,6 +72,13 @@ const railButton = ([title, paths, code, mods, place]) =>
 /** A plugin's place, `x:<plugin>:<id>` (plugins.js): on the rail apart from the board's own. */
 const railPlugin = spec => spec.id.startsWith('x:');
 
+/** A place pressed, on its button or on its row in the launcher: opened, or shut again. */
+function placePress(spec, from) {
+  if (spec.on()) return spec.shut();
+  usedPlace(spec, from);
+  spec.open();
+}
+
 /** The board's places' buttons, or the plugins' (`plugins`), each with the mark it may carry (a dot, or a count). */
 const railPlaces = (plugins = false) =>
   PLACES.filter(spec => spec.rail && railPlugin(spec) === plugins)
@@ -113,7 +120,7 @@ function railBuild() {
       viewGo({});
       homeBack();
     } // every chat: no project, filter or person, the list in sight — and, at home, the chat you left for it
-    else if (spec && !spec.rail.code) spec.on() ? spec.shut() : spec.open();
+    else if (spec && !spec.rail.code) placePress(spec, 'rail');
     else runHotkey(el.dataset.code, el.dataset.mods);
 
     drawSides();

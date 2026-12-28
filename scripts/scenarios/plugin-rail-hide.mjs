@@ -1,10 +1,11 @@
 // A plugin's place kept off the rail (2026-12-20, Settings › Plugins): each of a plugin's places has its switch there.
 // One switched off leaves the rail, stays in the launcher, and is opened by another plugin's handle; open, its button is
 // back and lit, and goes again as it shuts. Asking you, its red count is back on the rail until it stops asking. The
-// choice is this Mac's (prefs.railOff), kept over a reload; switched on again, the button is back.
+// choice is this Mac's (prefs.railOff), kept over a reload; switched on again, the button is back. With *What you open and
+// press* on, each opening is counted by the place's name and where from, and one a reload brings back is none.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpDir } from '../../lib/testserver.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 import { makeFixture } from '../fixture.mjs';
 
 const box = realpathSync(tmpDir('peix-plrail-'));
@@ -56,6 +57,14 @@ export default async function (ctx) {
   const railSwitch = place => `document.getElementById('plugRail-x:devices:${place}')`;
 
   await ctx.waitFor(button('list'), { what: "the plugin's places on the rail" });
+
+  await ctx.server.api('api/tracking', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uses: true }),
+  });
+
+  await ctx.waitFor(`!document.querySelector('#usesShow').hidden`, { what: 'the page told that it counts' });
   ctx.assert.deepEqual([await onRail('list'), await onRail('room')], [true, true], 'both on the rail at first');
 
   // Settings › Plugins: a switch a place, both on
@@ -147,6 +156,14 @@ export default async function (ctx) {
   await ctx.evaluate(`window.acmeDevices.ask(false)`);
   await ctx.waitFor(`${button('list')}.hidden`, { what: 'off the rail once it stops asking' });
 
+  // counted by its name: once from the launcher, once by another plugin
+  const counted = async () =>
+    (await ctx.server.api('api/uses')).body.uses
+      .filter(use => use.what.startsWith('place:'))
+      .map(use => [use.what, use.times]);
+
+  await waitFor(async () => (await counted())[0]?.[1] === 2, { what: 'both openings counted' });
+
   // kept over a reload, and on again from its switch
   await ctx.reload();
   await ctx.waitFor(button('list'), { what: 'the rail again' });
@@ -158,5 +175,23 @@ export default async function (ctx) {
   ctx.assert.equal(await ctx.evaluate(`${railSwitch('list')}.checked`), false, 'its switch says so');
   await ctx.evaluate(`${railSwitch('list')}.click()`);
   await ctx.waitFor(`!${button('list')}.hidden`, { what: 'back on the rail' });
+  await ctx.evaluate(`document.querySelector('#settings').close()`);
+
+  // counted from the rail too; its shutting is none, nor is a reload over it
+  await ctx.evaluate(`${button('list')}.click(), ${button('list')}.click(), ${button('room')}.click()`);
+  await ctx.waitFor(`document.querySelector('#xmain .acme-room')`, { what: 'the room, from the rail' });
+
+  await waitFor(async () => (await counted()).length === 2, { what: 'the places counted' });
+  await ctx.reload();
+  await ctx.waitFor(`document.querySelector('#xmain .acme-room')`, { what: 'the room again, brought back' });
+  await ctx.evaluate(`${button('list')}.click()`);
+  await waitFor(async () => (await counted())[0][1] === 4, { what: 'the next press counted' });
+  out.uses = await counted();
+
+  ctx.assert.deepEqual(out.uses, [
+    ['place:devices-list', 4],
+    ['place:devices-room', 1],
+  ]);
+
   return out;
 }

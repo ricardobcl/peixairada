@@ -72,6 +72,14 @@ test('off, nothing; on, the board’s own names alone; off again, deleted', asyn
       'each yes and each of the fish’s that the page has words for',
     );
 
+    // a plugin's place, from each way in, and its tab beside a chat: by its name, never by what it opened on
+    const from = ['rail', 'menu', 'launcher', 'banner', 'plugin'];
+    const place = { what: 'place:devices-list', times: 0, failed: 0 };
+
+    assert.equal((await say(from.map(way => ({ ...place, place: way })))).body.kept, from.length);
+    assert.equal((await say([{ ...place, what: 'tab:devices-screen', place: 'bar' }])).body.kept, 1);
+    assert.equal((await say([{ ...place, what: 'place:devices-list:secret', place: 'rail' }])).body.kept, 0);
+
     assert.equal(await kept(), 5);
     assert.equal(onDisk('secret'), false);
     assert.equal(onDisk('open:file'), true);

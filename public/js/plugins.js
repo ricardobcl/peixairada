@@ -906,7 +906,10 @@ function extRegister(name, hooks = {}) {
       const [owner, own] = String(id).includes(':') ? String(id).split(':', 2) : [name, String(id)];
       const spec = PLACES.find(place => place.id === `x:${owner}:${own}`);
 
-      spec?.open(extPlain('openPlace', arg));
+      const given = extPlain('openPlace', arg);
+
+      usedPlace(spec, 'plugin');
+      spec?.open(given);
       return !!spec;
     },
     closePlace: () => xp.on?.startsWith(`x:${name}:`) && placeShut(),
@@ -1373,6 +1376,7 @@ function alertOpened(hash, chat) {
     const spec = PLACES.find(candidate => candidate.id === `x:${name}:${open.place}`);
 
     if (!spec) return false;
+    usedPlace(spec, 'banner');
     spec.open(open.arg ?? undefined);
     return true;
   }

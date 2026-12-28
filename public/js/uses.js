@@ -46,6 +46,15 @@ function usedChat() {
   used(`chat:${from}`, { place: from === 'key' ? 'key' : 'else' });
 }
 
+/** What a plugin's place is counted as. */
+const placeUse = spec => `place:${spec.id.slice(2).replace(':', '-')}`;
+
+/** A plugin's place about to open, by where from (2026-12-28). One open already is no opening, and one a reload brings
+ *  back was no press: placeAgain says none. */
+function usedPlace(spec, from) {
+  if (spec?.id.startsWith('x:') && !spec.on()) used(placeUse(spec), { place: from });
+}
+
 async function usesSay() {
   clearTimeout(usesTimer);
   usesTimer = 0;
@@ -143,6 +152,7 @@ function useSay(what) {
   const [kind, name, code] = what.split(':');
 
   if (kind === 'tab') return `Tab: ${name}`;
+  if (kind === 'place') return `Place: ${PLACES.find(spec => placeUse(spec) === what)?.title || name}`; // by its name once it is gone
 
   if (kind === 'press') {
     const button = $(`#${name}`);

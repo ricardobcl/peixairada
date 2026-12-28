@@ -358,6 +358,26 @@ function printTrials(uses, today) {
   }
 }
 
+/** The plugins' places, and their tabs beside a chat, over all the days kept, the one opened on most of them first: whether
+ *  a place stays is asked of weeks, not of one. The board's own tabs have no plugin in their name. */
+function placesOpened(uses) {
+  const places = new Map();
+
+  for (const { what, day, times } of uses) {
+    if (!times || !/^(?:place:|tab:[a-z0-9]+-)/.test(what)) continue;
+    const name = what.replace(/^place:/, '').replace(/^tab:(.*)/, '$1 beside a chat');
+    const had = places.get(name) || { name, days: new Set(), times: 0 };
+
+    had.days.add(day);
+    had.times += times;
+    places.set(name, had);
+  }
+
+  return [...places.values()]
+    .map(place => ({ ...place, days: place.days.size }))
+    .sort((left, right) => right.days - left.days || right.times - left.times);
+}
+
 function printUses(uses, from) {
   const since = dayOf(from);
   const counts = new Map();
@@ -372,7 +392,7 @@ function printUses(uses, from) {
   const now = name => tenth((counts.get(`now:${name}`)?.times || 0) / samples);
 
   const rows = [...counts]
-    .filter(([what]) => !what.startsWith('now:'))
+    .filter(([what]) => !/^(?:now|place):/.test(what))
     .sort((left, right) => right[1].times - left[1].times);
 
   console.log(`\n## What you used, since ${since}\n`);
@@ -389,6 +409,16 @@ function printUses(uses, from) {
 
   if (failed.length) {
     console.log(`Failed: ${failed.map(([what, use]) => `${what} ${use.failed} of ${use.times}`).join(', ')}.`);
+  }
+
+  const opened = placesOpened(uses);
+
+  if (opened.length) {
+    const said = opened.map(({ name, days, times }) => `${name} on ${days} day${days === 1 ? '' : 's'} (${times}×)`);
+
+    console.log(
+      `Plugins' places and tabs opened since ${uses[0].day}: ${said.join(', ')}. One not named was never opened.`,
+    );
   }
 
   if (samples) {
