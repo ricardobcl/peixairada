@@ -2,10 +2,11 @@
 // nothing; its marks, legs and word after the PRs' squares and before ＋, said whole in its label; a change of what it says is
 // an attribute of the same node, so its ink runs on, and a header drawn anew keeps that node; a press opens its box under the
 // header, its right edge the mark's, inside the window, the app's page lowered under it, and Esc, a press outside, the mark
-// itself, its own `shut` and another chat close it, `close` told each time; a row in ··· opens it. The column narrowed: the
-// mark's word goes first, before Done's word, an amber one's only after ＋ and the layout, then all but one mark, and that one
-// last, its box opening under ··· then; with one PR and with three, a mark or none, the row is one line at every width a
-// column can have. And one that gives what is not a mark is no mark.
+// itself, its own `shut` and another chat close it, `close` told each time; a menu opened from it goes before it, by Esc and
+// by ⌘W; a row in ··· opens it. The column narrowed: the mark's word goes first, before Done's word, an amber one's only
+// after ＋ and the layout, then all but one mark, and that one last, its box opening under ··· then; with one PR and with
+// three, a mark or none, the row is one line at every width a column can have. And one that gives what is not a mark is no
+// mark.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -39,6 +40,7 @@ writeFileSync(
           }
         : null,
   });
+  window.acmeMenu = () => way.menu([{ t: 'A row', fn() {} }], [600, 300]);
   window.acmeWay = says => { window.acmeSays = says; way.redraw(); };
 })();\n`,
 );
@@ -251,7 +253,27 @@ export default async function (ctx) {
     'the row opens the box, and the menu shuts',
   );
 
-  await press('#shead > .pxmway');
+  // a menu opened from the box goes first, then the box: by Esc, and by ⌘W
+  const open = () => ctx.evaluate(`[...document.querySelectorAll('dialog[open]')].map(one => one.id).sort()`);
+
+  const esc = async () => {
+    for (const type of ['keyDown', 'keyUp']) {
+      await ctx.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    }
+  };
+
+  for (const [name, key] of Object.entries({
+    Esc: esc,
+    '⌘W': () => ctx.evaluate(`window.peixKey('KeyW', 'cmd'); 0`),
+  })) {
+    if (!(await isOpen())) await press('#shead > .pxmway');
+    await ctx.evaluate(`window.acmeMenu(); 0`);
+    ctx.assert.deepEqual(await open(), ['ctxm', 'headBox'], `${name}: a menu from the box`);
+    await key();
+    ctx.assert.deepEqual(await open(), ['headBox'], `${name}: the menu goes, the box stays`);
+    await key();
+    ctx.assert.deepEqual(await open(), [], `${name} again: the box`);
+  }
 
   // the column narrowed, by widening the list
   const ALL = Array.from({ length: (1000 - LEAST) / 20 + 1 }, (_, step) => 1000 - 20 * step);

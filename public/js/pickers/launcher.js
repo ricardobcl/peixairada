@@ -1130,6 +1130,11 @@ const runHotkey = (code, mods = 'altcmd') => {
 
   if (!fn || !keyLive(code, mods)) return false;
 
+  if (fn === hotClose && $('#ctxm').open) {
+    $('#ctxm').close();
+    return true;
+  } // a menu goes before what it was opened from, the two below among them
+
   if ($('#hmenu').open) {
     $('#hmenu').close();
     if (fn === hotClose) return true;
@@ -1447,7 +1452,7 @@ function hotEscape() {
     return true;
   } // a card in the hand goes back first (2026-11-02)
 
-  const dlg = /** @type {HTMLDialogElement} */ (document.querySelector('dialog[open]'));
+  const dlg = frontDialog();
 
   if (dlg) {
     dlg.close();

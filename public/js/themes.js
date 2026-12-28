@@ -548,7 +548,7 @@ document.addEventListener(
     } // a card in the hand goes back first (2026-11-02)
 
     let took = false;
-    const dlg = /** @type {HTMLDialogElement} */ (document.querySelector('dialog[open]'));
+    const dlg = frontDialog();
 
     if (dlg?.id === 'settings' && event.target === $('#sq') && $('#sq').value) {
       $('#sq').value = '';

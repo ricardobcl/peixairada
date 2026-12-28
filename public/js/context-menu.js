@@ -477,6 +477,10 @@ const ctxPlace = (row, index) =>
 const ctxEnd = (end, index) =>
   `<button type="button" class="cend" data-end="${index}" aria-pressed="${!!end.on}" aria-label="${esc(end.t)}" title="${esc(end.tip)}">${end.ic}</button>`;
 
+/** The dialog Esc or ⌘W shuts: a menu before what it was opened from, which may stand earlier in the document. */
+const frontDialog = () =>
+  /** @type {HTMLDialogElement | null} */ ($('#ctxm').open ? $('#ctxm') : document.querySelector('dialog[open]'));
+
 function ctxShow(rows, left, top, from, above = false) {
   const menu = $('#ctxm');
 

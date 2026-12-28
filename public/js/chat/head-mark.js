@@ -39,7 +39,8 @@ function headChip(given) {
     .map((mark, index) => `${index ? '<s></s>' : ''}<i class="pxm"></i>`)
     .join('')}</span><span class="pxmword" aria-hidden="true"></span>`;
 
-  el.onclick = () => (headBoxOf?.from === given.plugin ? headBoxShut() : headBoxOpen(given.plugin));
+  // by the dialog itself: one Esc has just shut is told so a moment later, and a press opens it again
+  el.onclick = () => (headBox.open && headBoxOf?.from === given.plugin ? headBoxShut() : headBoxOpen(given.plugin));
   return el;
 }
 

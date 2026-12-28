@@ -336,7 +336,7 @@ function closePlace() {
 }
 
 function hotClose() {
-  const dlg = /** @type {HTMLDialogElement} */ (document.querySelector('dialog[open]'));
+  const dlg = frontDialog();
 
   if (dlg) {
     dlg.close();
