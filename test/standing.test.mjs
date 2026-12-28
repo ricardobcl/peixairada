@@ -197,6 +197,18 @@ async function board({ minute = '1200', env = {} } = {}) {
 
   const summary = async () => (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id);
   const until = (what, holds) => waitFor(async () => (one => holds(one) && one)(await summary()), { what });
+
+  /** The same, of what GitHub says since: the chat is opened, which asks it. A PR that waits on nobody is else looked at
+   *  by the minute, but for the one look as a yes begins to stand, which a change may come too late for. */
+  const seen = (what, holds) =>
+    waitFor(
+      async () => {
+        await srv.api(`api/sessions/${chat.id}/messages`);
+        return (one => holds(one) && one)(await summary());
+      },
+      { what },
+    );
+
   const outbox = async () => (await srv.api('api/loops')).body.outbox;
 
   const says = text =>
@@ -217,7 +229,7 @@ async function board({ minute = '1200', env = {} } = {}) {
 
   await until('its claude, and GitHub', session => session.alive && session.prs[0]?.state === 'open');
 
-  return { srv, chat, gh, until, outbox, says, typed, term: body.terminal.id };
+  return { srv, chat, gh, until, seen, outbox, says, typed, term: body.terminal.id };
 }
 
 const ASKS = 'The review is ready.\n\nWant me to approve widgets#12?';
@@ -277,7 +289,7 @@ test('given beside a Yes, it answers the next one: in sight first, and as what i
 });
 
 test('what takes it back: Stop, a push to the PR, its end, a word of yours', async () => {
-  const { srv, chat, gh, until, outbox, says, typed, term } = await board({ minute: '60000' });
+  const { srv, chat, gh, until, seen, outbox, says, typed, term } = await board({ minute: '60000' });
   const give = () => srv.post('api/always', { what: 'approve', where: 'acme/widgets', hold: 5, chats: true });
 
   const next = async what => {
@@ -302,7 +314,7 @@ test('what takes it back: Stop, a push to the PR, its end, a word of yours', asy
     await give();
     await next('again');
     gh({ headRefOid: 'bbb2' });
-    await until('the head moved', session => session.foot?.ask);
+    await seen('the head moved', session => session.foot?.ask);
     assert.deepEqual(await outbox(), []);
 
     // …and over a restart, which reads the question again: yours it stays
@@ -333,7 +345,7 @@ test('what takes it back: Stop, a push to the PR, its end, a word of yours', asy
     await until('its answer', session => session.lastReplyAt > last.lastReplyAt && session.status === 'idle');
     await next('one more');
     gh({ state: 'MERGED', headRefOid: 'bbb2' });
-    await until('merged', session => session.foot?.ask);
+    await seen('merged', session => session.foot?.ask);
     assert.equal(typed().length, 1);
     assert.ok(chat.id);
   } finally {
