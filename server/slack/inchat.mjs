@@ -25,6 +25,7 @@ import { boardUrl, KEY_FILE, privateDir } from '../key.mjs';
 import { broadcast, overhear, schedulePush } from '../sse.mjs';
 import { sessions } from '../state.mjs';
 import { terms } from '../terminals/terms.mjs';
+import { cardsFor, cardsNews, cardsTold, rowsHeard } from './cards.mjs';
 import { draftsSaid } from './drafts.mjs';
 import { slackLinks } from './read.mjs';
 import { askThings, thingsFrom, thingsSaid, waitedFor } from './things.mjs';
@@ -165,6 +166,7 @@ function newsOf(term) {
     ws: link?.ws || null,
     dark: term.dark ?? null,
     things: on && term.things ? thingsSaid(term.things) : null, // null: not told of any, or not since this server began
+    cards: cardsNews(term),
     drafts: drafts.map(({ words: _words, title: _title, ...draft }) => draft),
   };
 
@@ -231,11 +233,26 @@ export function chatNews(id, seen, res) {
   return true;
 }
 
-/** The look of the page a drawer is shown in: its cards are drawn in it. */
-export function wears(term, dark) {
-  if (term.dark === dark) return;
-  term.dark = dark;
+/** The look of the page a drawer is shown in: its cards are drawn in it, by the page itself where it says so (cards.mjs). */
+export function wears(term, ws, { dark, cards }) {
+  term.dark = dark === true;
+  cardsFor(term, ws, cards === true);
   look(term);
+}
+
+/** The rows that page's own cards need. */
+export function needsRows(term, rows) {
+  rowsHeard(term, rows);
+  look(term);
+}
+
+/** What a drawer's plugin has on its cards, for the page's own. */
+export function noteCards(id, cards) {
+  const term = terms.get(id);
+
+  if (!term || term.exited !== null) return false;
+  cardsTold(term, cards);
+  return true;
 }
 
 /** What a drawer's threads name, as its plugin says it: asked about, and said in its news once known. */

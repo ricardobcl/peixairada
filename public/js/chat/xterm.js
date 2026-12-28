@@ -148,7 +148,12 @@ function ensureXterm(tm) {
   });
 
   tm.xt.onResize(() => termWrote(tm));
-  tm.xt.onRender(() => tm.kind === 'claude' && drawTermButtons(tm));
+
+  tm.xt.onRender(() => {
+    if (tm.kind !== 'claude') return;
+    drawTermButtons(tm);
+    cardsPlace(tm);
+  });
 
   // The rest is the half's, not its xterm's: once, whatever xterm a stuck one is replaced by (rebuildTerm).
   if (tm.hooked) return;
@@ -1168,7 +1173,8 @@ function openTermSocket(tm, term) {
     tm.snapped = false;
     tm.snapSaid = null;
     tm.followsLook = false; // until its save says so
-    tm.darkSaid = null;
+    tm.saidLook = null;
+    cardsDrop(tm);
     sayLook(tm);
     fitTerm(tm, true);
     const at = document.activeElement;
@@ -1216,6 +1222,7 @@ function openTermSocket(tm, term) {
 
     // `snap`: the screen that follows, its size and whether it is the one drawn
     if (message.t === 'snap') tm.snapSaid = message;
+    else if (message.t === 'cards') cardsHeard(tm, message.cards);
     else if (message.t === 'exit') termEnded(tm, message.code, message.why);
     else if (message.t === 'clear') toXt(tm, () => tm.xt.write('', () => tm.xt.clear())); // after what is already queued, or it repaints over the clear (see termhold)
   };
@@ -1248,6 +1255,7 @@ function openTermSocket(tm, term) {
 
 function detachTerm(tm) {
   dropHold(tm);
+  cardsDrop(tm);
   for (const nudge of tm.nudges || []) nudge.drop();
   tm.still?.go(); // what it held drawn, before another drawer's screen
   clearTimeout(tm.sizeTimer);

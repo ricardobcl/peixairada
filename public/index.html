@@ -77,6 +77,7 @@
 <!--#include file="css/tabs.css" -->
 <!--#include file="css/transcript.css" -->
 <!--#include file="css/slack.css" -->
+<!--#include file="css/slack-cards.css" -->
 <!--#include file="css/tab-bar.css" -->
 <!--#include file="css/blocks.css" -->
 <!--#include file="css/changes.css" -->
@@ -347,6 +348,7 @@
         <section class="sgrp"><h6 class="sgh" id="sgSlack">Threads</h6><div class="slist" role="group" aria-labelledby="sgSlack">
           <div class="srow set" data-kw="slack thread link message channel on off switch unfold"><label class="sl" for="slackOn"><b>Slack in the board</b><small>The threads your chats’ Claudes read and the messages they draft, drawn in the chat. What is there is what Claude read: the board stores none of it</small></label><input type="checkbox" class="sw" role="switch" id="slackOn"></div>
           <div class="srow set" id="slackOpenRow" data-kw="slack link open side beside pane tab app native option"><span class="sl" id="slSlackOpen"><b>A Slack link opens</b><small id="slackOpenSay"></small></span><span class="sseg" role="radiogroup" aria-labelledby="slSlackOpen" id="slackOpenPick"><button type="button" role="radio" data-open="side">Beside the chat</button><button type="button" role="radio" data-open="app">Slack’s app</button></span></div>
+          <div class="srow set" id="slackCardsRow" data-kw="slack cards draw nicer terminal thread draft edit answer real text box trial"><label class="sl" for="slackCards"><b>The board draws the cards itself</b><small id="slackCardsSay"></small></label><input type="checkbox" class="sw" role="switch" id="slackCards"></div>
           <div class="srow set" id="slackWatchRow" data-kw="slack watch new replies thread every 15 minutes news look cost"><label class="sl" for="slackWatch"><b>Watch the threads of open chats</b><small id="slackWatchSay"></small></label><input type="checkbox" class="sw" role="switch" id="slackWatch"></div>
         </div></section>
       </div>
@@ -650,6 +652,7 @@
 <!--#include file="js/chat/slack-show.js" -->
 <!--#include file="js/chat/slack-side.js" -->
 <!--#include file="js/chat/slack-draft.js" -->
+<!--#include file="js/chat/slack-cards.js" -->
 <!--#include file="js/chat/slack-last.js" -->
 <!--#include file="js/chat/lights.js" -->
 <!--#include file="js/chat/header.js" -->

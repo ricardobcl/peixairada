@@ -69,6 +69,10 @@
     animation: none;
     opacity: 0.6;
   } /* a picture on its way: dimmed, not breathing */
+  .slkcgo > i {
+    animation: none;
+    width: auto;
+  } /* a message on its way: the line lit whole */
   #sbSwim :is(.lnews, .fline > span) {
     animation: none;
   }

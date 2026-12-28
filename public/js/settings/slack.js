@@ -13,6 +13,14 @@ function slackSetDraw() {
     button.disabled = !on;
   }
 
+  $('#slackCards').checked = on && state.config.slack.cards === true;
+  $('#slackCards').disabled = !on;
+  $('#slackCardsRow').classList.toggle('off', !on);
+
+  $('#slackCardsSay').textContent = on
+    ? 'Over Claude Code’s own, in a chat that runs here: real type, and a draft you can edit in its place. On trial'
+    : 'Slack in the board is off';
+
   const watch = on && state.config.slack.watch === true;
   const last = watch && state.slackLook?.watch;
 
@@ -44,6 +52,12 @@ function slackSetDraw() {
 /** One of the pane's picks: its part of the setup over what the rest say. */
 const slackPut = (part, box) =>
   putConfig({ slack: { ...(state.config?.slack || {}), ...part } }, box).then(slackSetDraw);
+
+$('#slackCards').addEventListener('change', event => {
+  const box = /** @type {HTMLInputElement} */ (event.target);
+
+  slackPut({ cards: box.checked }, box);
+});
 
 $('#slackWatch').addEventListener('change', event => {
   const box = /** @type {HTMLInputElement} */ (event.target);

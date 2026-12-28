@@ -158,6 +158,9 @@ setup file, and how the pictures are made.
   claude it starts while Settings › Slack is on
   (Claude Code 2.1.358 or later), and writes nothing under `~/.claude`. A chat that was already running has it once it is
   resumed, one a `task` started too.
+- 🗂️ **Slack cards the board draws** — Settings › Slack › *The board draws the cards itself*, off at first and on trial:
+  the same cards over the terminal's own rows, in the board's type, scrolling with the chat. *Edit* turns a draft's words into
+  a text box in its place, and *Put Claude's back* undoes it; Esc gives the keys back to Claude. Sending is two presses still.
 - ✏️ **Slack drafts** — a Slack message the chat's Claude drafts is a box in the chat, and in its ··· and properties:
   to whom, in which thread, and the words, yours to edit and copy. Where Claude's own chat does not draw it,
   the last one has a line under the terminal for a day: a press on its words opens the box, *Send…* and *Copy* are beside them, and × puts the line away

@@ -741,6 +741,8 @@ body.tiledrag * {
      many when the remainder is short, and the bottom row (or last column) clipped by up to the padding (measured: 51
      rows × 15 px in a 762 px body). */
 .gterm .tbody {
+  position: relative; /* the cards laid over its terminal are its own, under the header and ⌘F's (slack-cards.css) */
+  isolation: isolate;
   box-sizing: content-box;
   min-height: 0;
   min-width: 0;

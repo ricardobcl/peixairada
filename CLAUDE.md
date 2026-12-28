@@ -282,10 +282,10 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **In the app the pane is a native view over the chat column. An open dialog lowers it**: `repostPane()` goes beside
   every `showModal()` (`npm run check`). `postPane` posts only what differs.
 * **A Slack link opens by `slackOpen` alone**, one Slack tab a chat. **In a drawer the board's plugin in its claude draws
-  Slack** (`lib/claude-mod`, `slack/inchat.mjs`: `term.inChat`); its Send is the board's.
-  → `slack-{side,inchat-real}.mjs`, `slack-inchat.test.mjs`
+  Slack** (`lib/claude-mod`, `slack/inchat.mjs`: `term.inChat`), or the page over it, on rows found by their cells'
+  ground (`laid.mjs`, `slack-cards.js`). → `slack-{side,inchat-real,cards-real}.mjs`
 * **A Slack draft, or a last word (`lastword.mjs`), is sent by your second press alone**
-  (`sendDraft`): its place off the server's record, one call, once (`may.once`), its end read off the tool's answer.
+  (`sendDraft`): its place off the server's record, one call (`may.once`), its end read off the tool's answer.
   → `slack-{drafts,last,line}.mjs`
 * **A catch-up's row stands on a message Slack's own answer holds** (`checkRows`), never the look's words; nothing
   Slack said is stored, the watch (`slack/watch.mjs`) keeps times alone. → `slack-{catchup,watch}.test.mjs`
@@ -410,8 +410,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU none of
   it is in the page. `TERM_GPU=1` puts a scenario's drawers on the GPU.
 * **Every test server has nothing of this Mac's** (`lib/testserver.mjs`: its own `CLAUDE_DIR` and `STATE_FILE`, a fake
-  for every CLI, fast clocks, `movedClock`, `KEY_MODE=enforce`). Use `waitFor`, `srv.post` and `tmpDir()` (a bare
-  `mkdtempSync` fails the check).
+  for every CLI, fast clocks, `movedClock`, `KEY_MODE=enforce`). Use `waitFor`, `srv.post` and `tmpDir()`.
 * **Test against the fake claude** (`scripts/fakes/fakeclaude.mjs`, `fake: true`). One on the real `~/.claude`
   names it as `claudeDir`, only reads, uses a stale chat, deletes its terminals.
 * **Claude Code stops rendering while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that

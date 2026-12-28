@@ -219,11 +219,13 @@ const LOOK_MODE = 2031;
 function sayLook(tm) {
   const dark = darkNow();
   const look = dark ? 1 : 2;
+  const says = JSON.stringify({ t: 'look', dark, cards: slackDrawsCards() });
 
   // …and the server's, for what the board itself has drawn in the chat (lib/claude-mod): Claude Code says no look to that
-  if (tm.kind === 'claude' && tm.darkSaid !== dark && tm.ws?.readyState === 1) {
-    tm.darkSaid = dark;
-    tm.ws.send(JSON.stringify({ t: 'look', dark }));
+  // and whether the page draws that itself (slack-cards.js)
+  if (tm.kind === 'claude' && tm.saidLook !== says && tm.ws?.readyState === 1) {
+    tm.saidLook = says;
+    tm.ws.send(says);
   }
 
   if (!tm.followsLook || tm.lookSaid === look || tm.ws?.readyState !== 1) return;

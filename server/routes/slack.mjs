@@ -4,7 +4,15 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { oneLink, openInSlack } from '../slack/app.mjs';
 import { catchUp, lookSaid, RANGES } from '../slack/catchup.mjs';
 import { draftWords, putAway } from '../slack/drafts.mjs';
-import { chatNews, giveFromChat, noteThings, openBeside, showInChat, shownInChat } from '../slack/inchat.mjs';
+import {
+  chatNews,
+  giveFromChat,
+  noteCards,
+  noteThings,
+  openBeside,
+  showInChat,
+  shownInChat,
+} from '../slack/inchat.mjs';
 import { dropLast, lastSaid, writeLast } from '../slack/lastword.mjs';
 import { sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
@@ -73,6 +81,15 @@ export async function slackRoutes(req, res, url, path) {
     const { term, things } = await jsonBody(req);
 
     return noteThings(String(term || ''), things)
+      ? json(res, 200, { ok: true })
+      : json(res, 404, { error: 'no drawer of the board has that name' });
+  }
+
+  // what its cards hold, for the page to draw as its own
+  if (req.method === 'POST' && path === '/api/slack/cards') {
+    const { term, cards } = await jsonBody(req);
+
+    return noteCards(String(term || ''), cards)
       ? json(res, 200, { ok: true })
       : json(res, 404, { error: 'no drawer of the board has that name' });
   }

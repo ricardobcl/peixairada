@@ -103,6 +103,7 @@ function draftsDraw() {
   const open = /** @type {HTMLDialogElement} */ ($('#slkdlg'));
 
   lastDialog();
+  slackCardsDraw();
   draftLine(state.sessions.get(state.current));
 
   for (const box of $('#log').querySelectorAll('.slkd')) draftDraw(box, state.sessions.get(state.current));

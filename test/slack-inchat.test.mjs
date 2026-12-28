@@ -251,6 +251,50 @@ test('where the PRs its threads name stand is in the news, and the look of the p
   }
 });
 
+test('the page draws the cards: it is told what they hold, the plugin the rows they need, with the switch on alone', async () => {
+  const { srv, chat } = await board({ slack: { cards: true } });
+
+  try {
+    const { id } = await drawer(srv, chat);
+    const news = async () => (await srv.api(`api/slack/chat?term=${id}&seen=`)).body.cards;
+    const cards = [{ nr: 1, kind: 'thread', id: 'one' }];
+
+    assert.equal(await news(), null, 'no page draws them yet');
+    assert.equal((await srv.post('api/slack/cards', { term: id, cards })).status, 200);
+    assert.equal((await srv.post('api/slack/cards', { term: 't0-none', cards })).status, 404);
+    await srv.post('api/slack/cards', { term: id, cards: [{ nr: 0, kind: 'thread' }, { nr: 2, kind: 'x' }, null] });
+
+    const heard = [];
+    const page = new WebSocket(srv.ws(`api/terminals/${id}/ws`));
+
+    page.addEventListener('message', ({ data }) => {
+      if (typeof data !== 'string') return;
+      const message = JSON.parse(data);
+
+      if (message.t === 'cards') heard.push(...message.cards);
+    });
+
+    await new Promise(resolve => page.addEventListener('open', resolve));
+    page.send(JSON.stringify({ t: 'look', dark: true, cards: true }));
+    await waitFor(() => heard.length, { what: 'the cards there were' });
+    assert.deepEqual(heard, cards, 'and none that is no card');
+
+    page.send(JSON.stringify({ t: 'rows', rows: { 1: 12, 9: 4 } }));
+    await waitFor(async () => (await news())?.rows[1] === 12, { what: 'the rows it needs' });
+    assert.deepEqual((await news()).rows, { 1: 12 }, 'of a card there is');
+    page.send(JSON.stringify({ t: 'rows', rows: { 1: 400 } }));
+    await waitFor(async () => !(await news()).rows[1], { what: 'one too high for its marks left to the plugin' });
+
+    await srv.post('api/slack/cards', { term: id, cards: [{ ...cards[0], id: 'two' }] });
+    await waitFor(() => heard.length === 2, { what: 'one that changed' });
+
+    page.close();
+    await waitFor(async () => (await news()) === null, { what: 'the plugin’s own again, no page left' });
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('Open in Slack and Give to Claude, pressed in the chat, are the page’s to do, for a drawer’s chat alone', async () => {
   const { srv, chat } = await board();
 
@@ -292,7 +336,7 @@ function engine({
     },
     env: { get: async () => term },
     session: { id: async () => 'chat-1', messages: async () => messages },
-    clock: { now: async () => clock.now, after: (ms, fn) => void (ms ? null : queueMicrotask(fn)) },
+    clock: { now: async () => clock.now, after: (ms, fn) => void (ms > 10 ? null : queueMicrotask(fn)) },
     tool: { list: async () => [{ name: READ }], call: async () => ({ deny: 'no such thread' }) },
     http: {
       fetch: async (where, how = /** @type {any} */ ({})) => {
@@ -447,6 +491,75 @@ test('a message is copied in plain words, or given to its Claude by the board, b
   assert.deepEqual([body.term, body.title], ['t1-a', 'a message in Slack']);
   assert.match(body.text, /^Rui Mota, #payments, .*\d\d:\d\d in Slack:\n> now `409`$/);
   assert.equal(asked.length, 0);
+});
+
+test('a card the page draws has its rows kept, marked with its number and theirs', async () => {
+  const cards = { gen: 'g1', rows: {} };
+  const news = { seen: 's1', on: true, ws: 'acme', dark: true, things: null, drafts: [], ask: null, cards };
+  let ask = 0;
+  let held = null;
+  const later = new Promise(resolve => (held = resolve));
+
+  const { $, asked } = engine({
+    term: 't1-lab',
+    answer: path => {
+      if (path.startsWith('api/slack/chat')) return !ask++ ? news : ask === 2 ? later : new Promise(() => {});
+      return { ok: true };
+    },
+  });
+
+  const hooks = await load();
+
+  $.config = { list: async () => [] };
+  await hooks['session.start']($, { isInteractive: true }, async () => ({}));
+  await waitFor(() => ask > 1, { what: 'the news heard' });
+  await draw(hooks, $, [threadCall('one', said(3))]);
+  await waitFor(() => asked.some(({ path }) => path === 'api/slack/cards'), { what: 'the card told' });
+  const [{ body }] = asked.filter(({ path }) => path === 'api/slack/cards');
+  const [card] = body.cards;
+
+  assert.deepEqual(
+    [body.term, card.nr, card.kind, card.title, card.count],
+    ['t1-lab', 1, 'thread', '#payments', '3 messages'],
+  );
+
+  assert.deepEqual(
+    card.messages.map(({ who, again, words }) => [who, again, words]),
+    [0, 1, 2].map(nr => ['Ana Prado', nr > 0, `word ${nr}`]),
+  );
+
+  cards.rows[1] = 9; // what the page needs, in the next news
+  held({ ...news, seen: 's9', cards });
+  await waitFor(() => ask > 2, { what: 'the rows heard' });
+  const drawn = await draw(hooks, $, [threadCall('one', said(3))]);
+  const grounds = [];
+
+  (function walk(node) {
+    if (!node || typeof node !== 'object') return;
+
+    if (node.kind === 'Text' && node.children[0] === ' ') {
+      grounds.push(parseInt(node.props.backgroundColor.slice(1), 16));
+    }
+
+    node.children.forEach(walk);
+  })(drawn);
+
+  const mark = color => (((color >> 16) & 7) << 6) | (((color >> 8) & 7) << 3) | (color & 7);
+  const marks = grounds.map(mark).slice(0, 18);
+
+  assert.deepEqual(
+    marks.filter((_, at) => at % 2 === 0),
+    Array(9).fill(1),
+    'its number down the first column',
+  );
+
+  assert.deepEqual(
+    marks.filter((_, at) => at % 2),
+    Array.from({ length: 9 }, (_, row) => 256 + row),
+    'the row down the next',
+  );
+
+  assert.equal(asked.filter(({ path }) => path === 'api/slack/cards').length, 1, 'told once: nothing changed');
 });
 
 test('three threads in one go are a line each; the thread read again has one card, the last', async () => {
