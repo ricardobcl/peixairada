@@ -5,14 +5,15 @@
 const PASTE_LINK =
   /^https?:\/\/(?:www\.)?(?:github\.com\/[\w.-]+\/[\w.-]+\/pull\/[1-9]|[\w-]+\.slack\.com\/archives\/)\S*$/;
 
-/** Whether a paste now is the list's: nothing that takes words has the keys, and no place or dialog is over it. */
+/** Whether a paste now is the list's: nothing that takes words has the keys, and no place, dialog or fish's box is over it. */
 function pasteOnList() {
   const at = /** @type {HTMLElement} */ (document.activeElement);
 
   return (
     !at?.matches?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])') &&
     !document.querySelector('dialog[open]') &&
-    !placeOpen()
+    !placeOpen() &&
+    !fishy.open
   );
 }
 

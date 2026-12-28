@@ -659,6 +659,7 @@
   padding: 10px 14px 4px;
 }
 #fishBox .fblog:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 #fishBox .fblog > * {

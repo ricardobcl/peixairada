@@ -281,6 +281,7 @@ const fishBack = line => !!state.config?.fish?.back && !fishy.open && fishLine(l
 
 $('#sbSwim').addEventListener('click', event => {
   if (!fishOn() || !(/** @type {Element} */ (event.target).closest('.fhit, .swimmer, .fline, .fishseg'))) return;
+  if (event.detail > 1) return; // the second press of two: it would put away what the first opened
   const { line } = fishy;
   const go = line?.go;
 

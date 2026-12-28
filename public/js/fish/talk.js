@@ -359,9 +359,11 @@ $('#fishBox form').addEventListener('submit', event => {
 });
 
 fishAsk.addEventListener('keydown', event => {
-  if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.metaKey) return;
+  if (event.key !== 'Enter' || event.isComposing) return;
+  if (event.shiftKey || event.metaKey || event.altKey || event.ctrlKey) return; // a new line, or a key of the board's
   event.preventDefault();
-  fishSay();
+  // held on, or the second of two on a row's Yes: the keys are here by then, and your words are not asked
+  if (!event.repeat && performance.now() - fbox.told > STEADY_MS) fishSay();
 });
 
 fishAsk.addEventListener('input', () => {

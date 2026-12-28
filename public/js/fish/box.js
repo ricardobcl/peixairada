@@ -48,6 +48,8 @@ const fbox = {
   least: new Map(), // key → the height it keeps, that of the one whose place it took
   waits: /** @type {any[]} */ ([]), // the reviews, as last drawn
   last: false, // what you answered was the last of all there was
+  news: '', // what its water said of itself last (fishSaysNews)
+  told: 0, // when a word last went from a row
   lasts: /** @type {any} */ (0), // the timer that takes it home then
   tall: 0, // its height, as last laid out
   room: 0, // the most it may be
@@ -653,6 +655,7 @@ function fishRowsDraw({ things, waits, talking, unfolded, held }) {
   const drawn = [says, foot, ...parts.map(part => part.html)].join('\n');
 
   if (drawn === fbox.drawn) return false;
+  fishSaysNews(fbox.last && !things.here ? first : bare && rest ? then : '');
   const box = $('#fishBox .fbwaits');
   const stays = (held || fbox.leaves) && !foot && !under.hidden; // its line gone, its place is not
 
@@ -664,6 +667,14 @@ function fishRowsDraw({ things, waits, talking, unfolded, held }) {
   setHtml(under, foot);
   under.hidden = !foot && !stays;
   return true;
+}
+
+/** What its water says by itself, said to who can't see it, once: after your word to the last one, or as another comes. */
+function fishSaysNews(news) {
+  const say = $('#fishSay');
+
+  if (news && news !== fbox.news) say.textContent = fbox.last ? `${say.textContent}. ${news}` : news;
+  fbox.news = news;
 }
 
 /** Whether a row is cut, though the talk gave way to them: down to LOG_LEAST, or all of it as it is started over. */
@@ -737,6 +748,7 @@ async function fishTell(key, words) {
   const one = { row, words, done: false, size: [btn?.offsetWidth || 44, btn?.offsetHeight || 28] };
 
   fbox.said.set(key, one);
+  fbox.told = performance.now();
   fbox.wrong.delete(key);
   if (fbox.open === key) fbox.open = '';
   fishBoxDraw();
@@ -943,10 +955,13 @@ const FISH_ACTS = {
 fishBox.addEventListener('click', event => {
   const button = /** @type {any} */ (event.target).closest('[data-fb]');
 
-  if (!button || button.disabled) return;
-  FISH_ACTS[button.dataset.fb](button.closest('.fbrow, .fbm'), button);
+  if (button) FISH_ACTS[button.dataset.fb](button.closest('.fbrow, .fbm'), button);
+  const at = document.activeElement;
+  const words = getSelection();
+
+  if (!fishy.open || (!words.isCollapsed && fishBox.contains(words.anchorNode))) return; // words of it, to copy
   // the keys stay in it, whatever was pressed or is gone
-  if (fishy.open && !fishBox.contains(document.activeElement)) fishAsk.focus({ preventScroll: true });
+  if (!fishBox.contains(at) || (!button && at.matches('.fblog'))) fishAsk.focus({ preventScroll: true });
 });
 
 setHtml($('#fishBox [data-fb="shut"]'), ICON.close);
@@ -959,14 +974,32 @@ document.addEventListener('mousedown', event => {
   if (fishOn() && at.closest?.('#fishBox [data-fb], #sbSwim, [data-fish]')) event.preventDefault();
 });
 
-/** The arrows walk what can be pressed while you write nothing, and Tab stays in the box. */
+// a letter typed with the keys on nothing, or on anything in it but its field, is the field's: never the chat's in front
+document.addEventListener(
+  'keydown',
+  event => {
+    const at = /** @type {any} */ (event.target);
+
+    if (!fishy.open || event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (at === fishAsk || (at !== document.body && (!fishBox.contains(at) || event.key === ' '))) return;
+    fishAsk.focus({ preventScroll: true });
+    event.stopPropagation(); // …and no key of the board's
+  },
+  true,
+);
+
+/** The arrows walk what can be pressed, from the field while it is empty, and Tab stays in the box. */
 fishBox.addEventListener('keydown', event => {
   const at = /** @type {any} */ (event.target);
   const way = { ArrowUp: -1, ArrowDown: 1 }[event.key];
   const tab = event.key === 'Tab';
 
-  if (event.key === 'Enter' && at.matches('.fbn')) at.click(); // a name in an answer
-  if (event.isComposing || !(tab || (way && !fishAsk.value && !at.matches('.fblog')))) return;
+  if (['Enter', ' '].includes(event.key) && at.matches('.fbn')) {
+    event.preventDefault();
+    return at.click(); // a name in an answer
+  }
+
+  if (event.isComposing || !(tab || (way && !at.matches('.fblog') && !(at === fishAsk && at.value)))) return;
 
   const all = /** @type {HTMLElement[]} */ ([
     ...fishBox.querySelectorAll('button:not(:disabled), .fbn, .fblog, textarea'),
@@ -982,9 +1015,10 @@ fishBox.addEventListener('keydown', event => {
   }
 
   const stops = all.filter(el => el.matches('.fbsays, .fbhead, .fbone, .fblink, .fbold, .fbn, .fbm .btn, textarea'));
-  const next = stops[stops.indexOf(at) + way];
+  const from = stops.includes(at) ? at : at.closest('.fbrow')?.querySelector('.fbhead'); // its button is beside the row
+  const next = from && stops[stops.indexOf(from) + way];
 
-  if (!next || !stops.includes(at)) return;
+  if (!next) return;
   event.preventDefault();
   next.focus();
 });
