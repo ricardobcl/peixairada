@@ -42,6 +42,33 @@ const info = (step, facts = {}, more = {}) => ({
   ...more,
 });
 
+test('a row: who waits on you, the longest there first, and nobody for what only you can move', () => {
+  const people = [{ login: 'mara', avatar: 'data:mara' }];
+
+  const who = (known, more = {}) => {
+    const row = deskRow(light({ avatar: 'data:joel', ...more }), known, { now: NOW });
+
+    return row.who && `${row.who.login} ${row.who.avatar}`;
+  };
+
+  assert.equal(who(null), 'joel data:joel', 'a search alone: its author');
+  assert.equal(who(info('review')), 'joel data:joel');
+  const mine = { mine: true, author: 'me' };
+
+  assert.equal(
+    who(info('reply', { ...mine, r: { changes: ['mara', 'kenji'], talk: 1, talkBy: ['tomas'] } }, { people })),
+    'mara data:mara',
+  );
+
+  assert.equal(who(info('reply', { ...mine, r: { talk: 2, talkBy: ['kenji', 'mara'] } }, { people })), 'kenji null');
+  assert.equal(who(info('reply', mine, { people, threads: { wait: 1, by: ['mara'] } })), 'mara data:mara');
+  assert.equal(who(info('reply', { ...mine, r: { pushed: 'mara' } }, { people })), 'mara data:mara');
+  assert.equal(who(info('reply', { r: { talk: 1, talkBy: ['mara'] } }, { people })), 'mara data:mara', 'on joel’s');
+  assert.equal(who(info('merge', mine)), null);
+  assert.equal(who(info('fix', { ...mine, checks: 'fail' })), null);
+  assert.equal(who(info('wait')), null, 'not your turn');
+});
+
 test('a row: whose turn it is, which of the four things there is to do, and why in plain words', () => {
   const row = (known, more) => {
     const { tab, group, why } = deskRow(light(), known, { now: NOW, ...more });

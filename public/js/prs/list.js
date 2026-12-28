@@ -1,6 +1,7 @@
 // ---- PRs, a place (2026-12-22; a list of the chats' own since 2026-12-14): every PR that waits on you -------------
 // The rows are the server's (server/prs/desk.mjs), each with whose turn it is, what there is to do and why, so a row, the
-// rail's dot and the number by Your turn never disagree. Three tabs: yours, by what to do — reply, fix, review, merge —,
+// rail's dot and the number by Your turn never disagree. Three tabs: yours, by what to do — reply, fix, review, merge —
+// or by who waits (`prefs.prsBy`),
 // someone else's, and your teams', read only while you look. What has had no news in two weeks is folded, and what you
 // put away stands in a fold till something new comes. The list is one box with the keys: ↑↓ a row, ⏎ what it asks,
 // E not now. A PR opens beside it (prs/pr.js), what you press there is prs/acts.js'.
@@ -59,8 +60,24 @@ function ppUnits(rows) {
   return gpUnits(prs).map(unit => ({ lead: unit.lead, rows: unit.prs }));
 }
 
+/** Your turn by who waits, a part each: whoever has waited longest first, and what only you can move at the end. */
+function ppPeople(units) {
+  const since = unit => unit.lead.at || unit.lead.updated;
+  const sorted = [...units].sort((left, right) => since(left).localeCompare(since(right)));
+  const logins = [...new Set(sorted.map(unit => unit.lead.who?.login || ''))];
+
+  return logins
+    .sort((left, right) => +!left - +!right) // stable: the rest stay as they waited
+    .map(login => {
+      const own = sorted.filter(unit => (unit.lead.who?.login || '') === login);
+      const { who, avatar } = own[0].lead;
+
+      return { key: `who:${login}`, name: login || 'You', who: who || { login: 'you', avatar }, units: own };
+    });
+}
+
 /** The list's parts for the tab in front: heads with their units, then the folds.
- *  @returns {{ key: string, name: string, step?: string, fold?: boolean, units: { lead: any, rows: any[] }[] }[]} */
+ *  @returns {{ key: string, name: string, step?: string, who?: { login: string, avatar: string | null }, fold?: boolean, units: { lead: any, rows: any[] }[] }[]} */
 function ppParts() {
   const rows = pp.list?.rows || [];
   const open = ppUnits(rows.filter(row => row.tab !== 'done'));
@@ -72,12 +89,14 @@ function ppParts() {
     const now = yours.filter(unit => !lead(unit).old && !lead(unit).away);
 
     return [
-      ...STEP_NEEDS.map(step => ({
-        key: step,
-        step,
-        name: STEP_SAY[step],
-        units: now.filter(unit => lead(unit).group === step),
-      })),
+      ...(prefs.prsBy === 'person'
+        ? ppPeople(now)
+        : STEP_NEEDS.map(step => ({
+            key: step,
+            step,
+            name: STEP_SAY[step],
+            units: now.filter(unit => lead(unit).group === step),
+          }))),
       byDone(
         'older',
         'No news in two weeks',
@@ -175,8 +194,31 @@ function ppRowHtml(unit) {
 
 const ppGroupHtml = part =>
   part.units.length
-    ? `<div class="ppg" role="group" aria-label="${esc(part.name)}"><div class="ppgh"${part.step ? ` data-s="${part.step}"` : ''}>${esc(part.name)}</div>${part.units.map(ppRowHtml).join('')}</div>`
+    ? `<div class="ppg" role="group" aria-label="${esc(part.name)}"><div class="ppgh${part.who ? ' who' : ''}"${part.step ? ` data-s="${part.step}"` : ''}>${part.who ? ppFace({ by: part.who.login, avatar: part.who.avatar }) : ''}${esc(part.name)}${part.who && part.units.length > 1 ? ` <span>${part.units.length}</span>` : ''}</div>${part.units.map(ppRowHtml).join('')}</div>`
     : '';
+
+const PP_BY = { step: 'By step', person: 'By person' };
+
+/** Your turn's two orders, over the list while there is something to put in order. */
+const ppOrderHtml = () =>
+  pp.tab === 'yours' && !ppFinding() && ppParts().some(part => !part.fold && part.units.length)
+    ? Object.entries(PP_BY)
+        .map(
+          ([key, name]) =>
+            `<button type="button" data-order="${key}" aria-pressed="${(prefs.prsBy === 'person') === (key === 'person')}">${name}</button>`,
+        )
+        .join('')
+    : '';
+
+/** The list in its other order: the same PR open, its row in sight. */
+function ppOrderBy(by) {
+  if (prefs.prsBy === by) return;
+  prefs.prsBy = by;
+  savePrefs();
+  used('press:prOrder');
+  ppDraw();
+  document.querySelector('#pplist .pprow.sel')?.scrollIntoView({ block: 'nearest' });
+}
 
 function ppFoldHtml(part) {
   if (!part.units.length) return '';
@@ -293,6 +335,7 @@ function ppDrawList() {
 
   setHtml($('#pptabs'), ppTabsHtml());
   setHtml($('#ppwarn'), ppWarnHtml());
+  setHtml($('#pporder'), ppOrderHtml());
   setHtml(list, ppListHtml());
   setHtml($('#ppfootl'), ppFootHtml());
   const sel = list.querySelector('.pprow.sel');

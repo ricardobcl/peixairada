@@ -350,6 +350,7 @@ $('#prs').addEventListener('click', event => {
   if (by('quick')) return ppDo(by('quick').dataset.quick);
 
   if (by('tab')) return ppTab(by('tab').dataset.tab);
+  if (by('order')) return ppOrderBy(by('order').dataset.order);
 
   if (by('fold')) {
     const key = by('fold').dataset.fold;

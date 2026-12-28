@@ -132,15 +132,41 @@ main.prs > #prs {
   min-width: 0;
 }
 .pplcol {
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   border-right: 1px solid var(--line);
 }
 #pplist {
+  grid-row: 2;
   overflow: auto;
   padding: 4px 8px 16px;
   outline: none;
 }
+#pporder {
+  grid-row: 1;
+  display: flex;
+  gap: 2px;
+  padding: 10px 10px 0;
+}
+#pporder:empty {
+  display: none;
+}
+#pporder button {
+  padding: 3px 8px;
+  border: 0;
+  background: none;
+  border-radius: var(--r-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+#pporder button:hover {
+  color: var(--ink);
+}
+#pporder button[aria-pressed='true'] {
+  background: var(--ctl);
+  color: var(--ink);
+}
 .ppfootl {
+  grid-row: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -194,6 +220,16 @@ main.prs > #prs {
   color: var(--ppc, var(--muted));
   font-size: var(--fs-sm);
   font-weight: 620;
+}
+.ppgh.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.ppgh.who > span {
+  color: var(--muted);
+  font-weight: 500;
 }
 .ppsq {
   display: grid;

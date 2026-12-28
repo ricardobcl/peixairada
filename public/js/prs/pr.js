@@ -254,7 +254,7 @@ function ppDiffPart(url, since = '', max = PP_LINES) {
 const ppFace = word =>
   word.avatar && /^(?:data:|https:\/\/avatars\.githubusercontent\.com\/)/.test(word.avatar)
     ? `<img class="ppface" src="${esc(word.avatar)}" alt="">`
-    : `<i class="ppface">${esc(word.by[0] || '?')}</i>`;
+    : `<i class="ppface" aria-hidden="true">${esc(word.by[0] || '?')}</i>`;
 
 const ppWordHtml = word =>
   `<div class="ppword"><p class="ppwho">${ppFace(word)}<b>${esc(word.me ? 'you' : word.by)}</b><span>${ppAgo(word.at)}</span></p>${ppMd(word.body)}</div>`;

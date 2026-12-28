@@ -2,6 +2,7 @@
 // which of the four things there is to do, and why in a few plain words. No clock, no GitHub, no state in here.
 //   tab    yours — it waits on you · theirs — on someone else · done — merged or closed within the day
 //   group  yours: reply · fix · review · merge, what the place sorts by; theirs: mine · others · draft
+//   who    who waits on you, a login and a face; null for a PR of yours that only you can move
 //   old    no news in two weeks: folded, and never what lights the rail
 //   away   put away till something new happens (`awayKey` says what "new" is)
 
@@ -53,6 +54,15 @@ function said(info) {
 
   if (step.k === 'merge') return facts.by.length ? `${people(facts.by)} approved it` : 'no review was asked';
   return step.why;
+}
+
+/** Who waits on you: whoever wrote, the longest there when several did, or pushed; the author, for a review. A check to
+ *  fix and a merge of your own keep nobody. */
+function whoWaits(info, mine, author) {
+  if (info?.step?.k !== 'reply') return mine ? null : author;
+  const { changes, talkBy, pushed } = info.facts?.r || {};
+
+  return changes?.[0] || talkBy?.[0] || info.threads?.by?.[0] || pushed || (mine ? null : author);
 }
 
 /** What says a PR put away has something new: its step, its head, whatever came round on it, and Claude's work on it. */
@@ -128,6 +138,14 @@ export function deskRow(
     [group, why] = work;
   }
 
+  const waiter = tab === 'yours' ? whoWaits(info, mine, author) : null;
+
+  const who = waiter && {
+    login: waiter,
+    avatar:
+      (info?.people || []).find(person => person.login === waiter)?.avatar || (waiter === author ? light.avatar : null),
+  };
+
   const key = tab === 'yours' ? awayKey(group, info, turnKey, claude) : '';
   const quiet = now - (Date.parse(updated) || 0) > OLD_MS;
 
@@ -149,6 +167,7 @@ export function deskRow(
     tab,
     group,
     why,
+    who,
     at,
     updated,
     old: quiet && !work,

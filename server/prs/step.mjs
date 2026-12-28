@@ -128,10 +128,12 @@ export function prFacts(pr, me, found = null) {
 /**
  * The review threads a second look read (pure): of those not resolved and whose code has not moved, how many wait on
  * you — the last word someone else's, on your PR any thread, on another's the ones you began — and how many you
- * answered last. `nodes`: `{ isResolved, isOutdated, first, last }`, each end a comment's author.
+ * answered last; `by`, whose words they are, the longest there first. `nodes`: `{ isResolved, isOutdated, first, last }`,
+ * each end a comment's author.
  */
 export function threadsFor(nodes, me, mine) {
   const who = end => end?.nodes?.[0]?.author?.login || null;
+  const by = new Set();
   let wait = 0;
   let answered = 0;
 
@@ -140,11 +142,14 @@ export function threadsFor(nodes, me, mine) {
     const last = who(thread.last);
 
     if (!mine && who(thread.first) !== me) continue; // another reviewer's thread: theirs and the author's
-    if (last && last !== me) wait++;
-    else if (last === me) answered++;
+
+    if (last && last !== me) {
+      wait++;
+      by.add(last);
+    } else if (last === me) answered++;
   }
 
-  return { wait, answered };
+  return { wait, answered, by: [...by] };
 }
 
 /** Where a PR's review stands, for the page (pure; 2026-11-23, more since 2026-12-14): GitHub's decision (approved ·

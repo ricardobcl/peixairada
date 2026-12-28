@@ -225,9 +225,19 @@ test('threads: the ones that wait on you', () => {
     { isResolved: false, isOutdated: false, first: by('me'), last: by('joel') },
   ];
 
-  assert.deepEqual(threadsFor(nodes, 'me', true), { wait: 2, answered: 1 }, 'on your PR, any thread');
-  assert.deepEqual(threadsFor(nodes, 'me', false), { wait: 1, answered: 0 }, 'on another’s, the ones you began');
-  assert.deepEqual(threadsFor(null, 'me', true), { wait: 0, answered: 0 });
+  assert.deepEqual(
+    threadsFor(nodes, 'me', true),
+    { wait: 2, answered: 1, by: ['mara', 'joel'] },
+    'on your PR, any thread',
+  );
+
+  assert.deepEqual(
+    threadsFor(nodes, 'me', false),
+    { wait: 1, answered: 0, by: ['joel'] },
+    'on another’s, the ones you began',
+  );
+
+  assert.deepEqual(threadsFor(null, 'me', true), { wait: 0, answered: 0, by: [] });
 
   const pr = mine({
     reviewDecision: 'APPROVED',
