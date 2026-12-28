@@ -1,7 +1,8 @@
 // ---- A Slack link opened (2026-12-24) ---------------------------------------------------------------------------------
-// Beside the chat, as a PR is: Slack's own page on a tab of the chat, signed in once as in a browser, the sign-in kept
-// (the shell calls itself what its engine is there, a Safari: Pane.swift). ⌥ opens Slack's app instead, or the other way
-// round by Settings › Slack. One Slack tab a chat: another thread opens in it, for the page is a heavy one.
+// In Slack's app: the thread itself is drawn in the chat (2026-12-28). ⌥ opens it beside the chat instead, or the other
+// way round by Settings › Slack: Slack's own page on a tab of the chat, signed in once as in a browser, the sign-in kept
+// (the shell calls itself what its engine is there, a Safari: Pane.swift). One Slack tab a chat: another thread opens in
+// it, for the page is a heavy one.
 //
 // A permalink's own page is a door to the app, so the address is Slack's client's: `/client/<team>/<conversation>/thread/…`.
 // The team's id is not in a permalink: until it is known the workspace's `/messages/` address is opened, which goes to
@@ -25,7 +26,7 @@ function slackKept(url) {
 }
 
 /** Settings › Slack's pick: a press opens Slack's app, and ⌥ the side. */
-const slackByApp = () => state.config?.slack?.open === 'app';
+const slackByApp = () => state.config?.slack?.open !== 'side';
 
 /** What a press on one of its links does, for its tooltip. */
 const slackPress = () =>
@@ -66,7 +67,9 @@ const slackAtThread = (url, link) =>
   SLACK_CLIENT.test(url) && url.includes(link.thread ? `/thread/${link.channel}-${link.thread}` : `/${link.channel}`);
 
 function slackInApp(link) {
-  return api('POST', '/api/slack/open', { url: link.url }).catch(error => note($('#shead'), error.message, true));
+  return api('POST', '/api/slack/open', { url: link.url, team: prefs.slackTeams[link.ws] }).catch(error =>
+    note($('#shead'), error.message, true),
+  );
 }
 
 /** A permalink opened where Settings › Slack says, the other place with ⌥. */

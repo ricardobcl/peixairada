@@ -241,7 +241,7 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
   }
 
   if ('slack' in config) {
-    // Slack (2026-12-24): {open: side | app, watch, cards} — where a link of it opens, whether the threads chats came
+    // Slack (2026-12-24): {open: app | side, watch, cards} — where a link of it opens, whether the threads chats came
     // from are looked at for news (slack/watch.mjs), and whether the page draws its own cards over a chat's
     // (slack/cards.mjs) — or null, off: nothing of Slack is said or opened by the board
     const slack = config.slack;
@@ -251,7 +251,7 @@ export function cleanSetup(config, strict = false, toMake = new Set()) {
       if (strict) return fail('slack: expected {open, watch, cards}, or null');
     } else {
       out.slack = {
-        open: slack.open === 'app' ? 'app' : 'side',
+        open: slack.open === 'side' ? 'side' : 'app',
         watch: slack.watch === true,
         cards: slack.cards === true,
       };

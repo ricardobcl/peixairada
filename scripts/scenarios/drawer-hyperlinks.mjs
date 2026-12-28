@@ -138,11 +138,13 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#slackOn').click()`);
   await ctx.sleep(300);
-  await click('thread', { modifiers: 1 });
+  await click('thread');
   const log = ctx.server.env.FAKE_MACOPEN_LOG;
 
   for (let tries = 0; !existsSync(log) && tries < 50; tries++) await ctx.sleep(40);
-  ctx.assert.deepEqual(JSON.parse(readFileSync(log, 'utf8').trim()), ['-a', 'Slack', THREAD], "⌥: Slack's app");
+  const [, , address] = JSON.parse(readFileSync(log, 'utf8').trim());
+
+  ctx.assert.match(address, /^slack:\/\/channel\?id=C0PAYMENTS1&message=1766500000\.000100&/, 'Slack’s app');
 
   await click('twelve');
 

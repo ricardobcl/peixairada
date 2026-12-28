@@ -64,7 +64,7 @@ export default async function (ctx) {
     });
 
   await send('api/loops/rules', { quiet: null });
-  await send('api/config', { slack: {} });
+  await send('api/config', { slack: { open: 'side' } });
   await ctx.evaluate(`window.open = url => { (window.opened ||= []).push(url); }`);
   await ctx.waitFor(`${word} === 'a Slack thread'`, { what: 'its thread on the card' });
   await ctx.settle();

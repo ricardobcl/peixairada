@@ -60,6 +60,13 @@ export default async function (ctx) {
 
   await setup(true);
   await ctx.waitFor(seen('.xund[data-key="thread"]'), { what: 'its words on the card' });
+  await ctx.evaluate(`document.querySelector('#slackOpenPick [data-open="side"]').click()`);
+
+  await ctx.waitFor(
+    `document.querySelector('#slackOpenPick [data-open="side"]').getAttribute('aria-checked') === 'true'`,
+    { what: 'its page, not its app' },
+  );
+
   await ctx.settle();
 
   ctx.assert.equal(

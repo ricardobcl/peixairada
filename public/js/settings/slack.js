@@ -1,7 +1,7 @@
 // ---- Settings › Slack (2026-12-24): the setup's `slack` — null, off, until it is switched on here -------------------
 function slackSetDraw() {
   const on = slackOn();
-  const open = on && state.config.slack.open === 'app' ? 'app' : 'side';
+  const open = on && state.config.slack.open === 'side' ? 'side' : 'app';
 
   $('#slackOn').checked = on;
   $('#slackOpenRow').classList.toggle('off', !on);

@@ -122,7 +122,7 @@ export default async function (ctx) {
     mobile: false,
   });
 
-  await config({});
+  await config({ open: 'side' });
   await ctx.waitFor(`window.peix?.sessions().some(s => s.id === '${id}')`, { what: 'the lab chat' });
   await ctx.openChat(id);
   await ctx.key('KeyC');
@@ -306,7 +306,7 @@ export default async function (ctx) {
   await config(null);
   await gone('#payments', 'the cards');
   await has('Called claude_ai_Slack', 'Claude Code’s own rows');
-  await config({});
+  await config({ open: 'side' });
   await has('#payments', 'the cards back');
   return { ok: true };
 }

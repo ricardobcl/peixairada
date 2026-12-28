@@ -60,7 +60,7 @@ export default async function (ctx) {
     );
 
   reads(thread);
-  await setup({});
+  await setup({ open: 'side' });
   await ctx.waitFor(`!!document.querySelector('#slist > .card[data-id="${chat.id}"]')`, { what: 'its card' });
   await ctx.openChat(chat.id);
   await ctx.key('KeyC');

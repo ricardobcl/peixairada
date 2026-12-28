@@ -32,7 +32,7 @@ export default async function (ctx) {
     mobile: false,
   });
 
-  await config({ cards: true });
+  await config({ open: 'side', cards: true });
   await ctx.waitFor(`window.peix?.sessions().some(s => s.id === '${id}')`, { what: 'the lab chat' });
   await ctx.openChat(id);
   await ctx.key('KeyC');
@@ -297,7 +297,7 @@ export default async function (ctx) {
   await ctx.waitFor(`document.activeElement === ${box}`, { what: 'the keys, in the box' });
   await type('on it: ');
   await until(card(thread, '[data-do="sure"]'), 'Send, once something is written');
-  await config({ cards: true, watch: false });
+  await config({ open: 'side', cards: true, watch: false });
   await put(`api/sessions/${id}/title`, { title: 'Refunds' });
   await until(`document.querySelector('#shead').innerText.includes('Refunds')`, 'the board drawn again');
   await type('the provider is on the phone');
@@ -338,7 +338,7 @@ export default async function (ctx) {
   await ctx.shot('1-laid-dark');
 
   // the switch off: Claude Code's own
-  await config({ cards: false });
+  await config({ open: 'side', cards: false });
   await until(`!document.querySelector('.slkc')`, 'no card of the page’s');
   await until(`window.peix.screen(0).some(row => row.includes('4 messages'))`, 'the plugin’s own');
   return { ok: true };

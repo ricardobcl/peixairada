@@ -160,11 +160,12 @@ export async function slackRoutes(req, res, url, path) {
   }
 
   if (req.method === 'POST' && path === '/api/slack/open') {
-    const link = oneLink(String((await jsonBody(req)).url || ''));
+    const { url, team } = await jsonBody(req);
+    const link = oneLink(String(url || ''));
 
     if (!link) return json(res, 400, { error: "that is not a Slack message's link" });
 
-    return openInSlack(link).then(
+    return openInSlack(link, String(team || '')).then(
       () => json(res, 200, { opened: true }),
       error => json(res, 502, { error: `Slack did not open it: ${error.message}` }),
     );

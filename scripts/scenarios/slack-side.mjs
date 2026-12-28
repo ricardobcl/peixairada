@@ -60,7 +60,34 @@ export default async function (ctx) {
 
   const log = ctx.server.env.FAKE_MACOPEN_LOG;
 
-  // the first time: no team's id yet
+  /** What Slack's app is asked for: the message, in its thread. */
+  const inApp = (index, team) => [
+    '-a',
+    'Slack',
+    `slack://channel?${new URLSearchParams({ ...(team && { team }), id: channel, message: stamps[index], thread_ts: stamps[index] })}`,
+  ];
+
+  const pick = async open => {
+    await ctx.evaluate(`document.querySelector('#slackOpenPick [data-open="${open}"]').click()`);
+
+    await ctx.waitFor(
+      `document.querySelector('#slackOpenPick [data-open="${open}"]').getAttribute('aria-checked') === 'true'`,
+      { what: `the pick: ${open}` },
+    );
+  };
+
+  const opened = async count => {
+    for (let tries = 0; app().length < count && tries < 50; tries++) await new Promise(done => setTimeout(done, 40));
+    return app();
+  };
+
+  // Slack's app, unless picked otherwise
+  await press(0);
+  ctx.assert.deepEqual(await opened(1), [inApp(0)]);
+  ctx.assert.deepEqual(await tabs(), []);
+
+  // beside the chat, the first time: no team's id yet
+  await pick('side');
   await press(0);
   const start = `https://acme.slack.com/messages/${channel}/p${stamps[0].replace('.', '')}`;
 
@@ -83,13 +110,11 @@ export default async function (ctx) {
   await press(1);
   ctx.assert.deepEqual(await went(), threads);
   ctx.assert.deepEqual(await tabs(), [`gh:${start}`], 'one tab');
-  ctx.assert.deepEqual(app(), []);
+  ctx.assert.equal(app().length, 1);
 
-  // ⌥: Slack's app
+  // ⌥: Slack's app, in the workspace now known
   await press(0, true);
-  await ctx.waitFor(`true`);
-  for (let tries = 0; !app().length && tries < 50; tries++) await new Promise(done => setTimeout(done, 40));
-  ctx.assert.deepEqual(app(), [['-a', 'Slack', first]]);
+  ctx.assert.deepEqual((await opened(2))[1], inApp(0, 'T0ACME0001'));
   ctx.assert.equal((await went()).length, 2);
 
   // which links stay
@@ -99,19 +124,10 @@ export default async function (ctx) {
   ctx.assert.deepEqual([await out('https://acme.slack.com/sso'), await out('https://notslack.com/')], [false, true]);
 
   // the other way round
-  await ctx.evaluate(`document.querySelector('#slackOpenPick [data-open="app"]').click()`);
-
-  await ctx.waitFor(
-    `document.querySelector('#slackOpenPick [data-open="app"]').getAttribute('aria-checked') === 'true'`,
-    {
-      what: 'the pick',
-    },
-  );
-
+  await pick('app');
   ctx.assert.equal(await out('https://acme.slack.com/sso'), true);
   await press(1);
-  for (let tries = 0; app().length < 2 && tries < 50; tries++) await new Promise(done => setTimeout(done, 40));
-  ctx.assert.deepEqual(app()[1], ['-a', 'Slack', second]);
+  ctx.assert.deepEqual((await opened(3))[2], inApp(1, 'T0ACME0001'));
   await ctx.cmd('Comma');
   await ctx.evaluate(`document.querySelector('#stSlack').click()`);
   await ctx.settle();

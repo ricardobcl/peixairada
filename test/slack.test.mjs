@@ -229,7 +229,14 @@ test('a link opened in Slack’s app: a message’s own, and nothing else', asyn
       .map(line => JSON.parse(line));
 
   const headers = { 'content-type': 'application/json' };
-  const open = url => srv.api('api/slack/open', { method: 'POST', headers, body: JSON.stringify({ url }) });
+
+  const open = (url, team) =>
+    srv.api('api/slack/open', { method: 'POST', headers, body: JSON.stringify({ url, team }) });
+
+  // its own scheme: given a permalink, the app only comes to the front
+  const address = parts => ['-a', 'Slack', `slack://channel?${new URLSearchParams(parts)}`];
+  const root = tsOf(at(0));
+  const reply = tsOf(at(4));
 
   assert.equal((await open(link)).status, 409, 'off');
   await srv.api('api/config', { method: 'PUT', headers, body: JSON.stringify({ slack: {} }) });
@@ -239,7 +246,14 @@ test('a link opened in Slack’s app: a message’s own, and nothing else', asyn
   }
 
   assert.equal((await open(link)).status, 200);
-  assert.deepEqual(opened(), [['-a', 'Slack', link]]);
+  assert.equal((await open(permalink('acme', place.id, reply, root), 'T0ACME0001')).status, 200);
+  assert.equal((await open(`https://acme.slack.com/archives/${place.id}`, 'T0&id=x')).status, 200);
+
+  assert.deepEqual(opened(), [
+    address({ id: place.id, message: root, thread_ts: root }),
+    address({ team: 'T0ACME0001', id: place.id, message: reply, thread_ts: root }),
+    address({ id: place.id }),
+  ]);
 
   writeFileSync(`${srv.env.FAKE_MACOPEN_LOG}.no`, '');
   const none = await open(link);
