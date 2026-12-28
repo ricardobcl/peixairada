@@ -197,6 +197,8 @@ export default async function (ctx) {
   await ctx.send('Network.setBlockedURLs', { urls: [] });
   await run(`document.querySelector('#pplook [data-as="pond"]').click()`);
   await until(`peix.pond().fish.length === 8`, 'the pond after all');
+  // …as big as its box, which was laid out while the module loaded
+  await until(`new Set(peix.pond().fish.map(one => Math.round(one.y / 40))).size > 2`, 'each at its own depth again');
 
   await run(`document.querySelector('#prsPond').click()`);
   assert.equal(await run(`document.querySelector('#prs').classList.contains('pond')`), false);

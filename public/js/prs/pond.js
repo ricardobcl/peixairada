@@ -124,11 +124,20 @@ function pondDraw() {
   void pondFill();
 }
 
+/** The water is as big as its box. */
+function pondSized() {
+  if (pond.size[0]) pond.water.size(...pond.size);
+}
+
 /** The module, or the list for good where it does not load. */
 async function pondLoad() {
   try {
     pond.kit ||= await import(`/lazy/pond.js${pond.tries ? `?${pond.tries}` : ''}`);
-    pond.water ||= new pond.kit.Pond();
+
+    if (!pond.water) {
+      pond.water = new pond.kit.Pond();
+      pondSized(); // its box had its size while this loaded, and nobody says it again
+    }
   } catch (error) {
     console.error('the pond', error); // the list does for it
     pond.tries++; // a module that failed is kept as failed, by its address
@@ -329,9 +338,9 @@ new ResizeObserver(([entry]) => {
   pond.size = [width, height];
   canvas.width = Math.round(width * dots);
   canvas.height = Math.round(height * dots);
-  if (!width || !pond.water) return;
   canvas.getContext('2d').setTransform(dots, 0, 0, dots, 0, 0);
-  pond.water.size(width, height);
+  if (!width || !pond.water) return;
+  pondSized();
   if (pond.raf) pondPaint(0);
   else pondShow();
 }).observe($('#pppond'));
