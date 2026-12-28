@@ -78,7 +78,15 @@ const READS = [
   `echo a b | xargs -n1 -P4 -I{} ${prod} logs {}`,
   `echo a | xargs -I{} sh -c '${prod} logs {} | tail -1'`,
   'python3 - <<\'EOF\'\nimport subprocess, json\nout = subprocess.run(["kubectl", "--context", "production-workload", "get", "pods", "-o", "json"], capture_output=True, text=True).stdout\nprint(len(json.loads(out)["items"]))\nEOF',
+  'python3 - <<\'EOF\'\nimport subprocess, json\ndef k(*args):\n    return subprocess.run(["kubectl", "--context", "production-workload", *args], capture_output=True, text=True).stdout\nprint(k("get", "pods"))\nEOF',
+  'python3 - <<\'EOF\'\nimport subprocess\ndef k(ctx, *args):\n    r = subprocess.run(["kubectl", "--context", ctx, *args], capture_output=True)\n    return r.stdout\nprint(k("production-workload", "get", "pods"))\nEOF',
+  'python3 - <<\'EOF\'\nimport subprocess\ndef k(args):\n    r = subprocess.run(["kubectl", "--context", "production-workload"] + args, capture_output=True)\n    return r.stdout\nprint(k(["get", "pods"]))\nEOF',
+  `python3 - <<'EOF'\nimport subprocess\ndef k(args):\n    r = subprocess.run("${prod} " + args, shell=True, capture_output=True)\n    return r.stdout\nprint(k("get pods"))\nEOF`,
   'python3 - <<\'EOF\'\nimport subprocess\nfor ctx in ["development-one", "production-workload"]:\n    out = subprocess.run(["kubectl", "--context", ctx, "get", "pods", "-A", "-o", "json"], capture_output=True)\nEOF',
+  'python3 - <<\'EOF\'\n# read what kubectl printed\nprint(open("x").read())\nEOF',
+  'python3 - <<\'EOF\'\nprint("run kubectl to see it")\nEOF',
+  'node -e "console.log(\'kubectl output\')"',
+  `${prod} get pods -o json | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d['items'])) # kubectl items"`,
   'python3 scripts/kubectl_report.py',
   'python3 /x/kubectl.py',
   'node scripts/kubectl-check.mjs',
@@ -91,6 +99,9 @@ const READS = [
   'nl kubectl.mjs',
   'vim kubectl',
   "awk '/kubectl/' x",
+  "perl -ne 'print if /kubectl apply/' x",
+  "perl -pe 's/kubectl delete/x/' x",
+  'ruby -e \'puts "kubectl apply"\'',
   "ssh box 'kubectl get pods'",
   `docker run --rm bitnami/${prod} get pods`,
   'docker pull bitnami/kubectl',
@@ -145,6 +156,7 @@ const READS = [
   'tokei kubectl',
   'jq \'.x == "kubectl delete"\' x',
   'sqlite3 x "select \'kubectl delete\'"',
+  'osascript -e \'display dialog "kubectl delete"\'',
   'tsh kube login production-workload && kubectl get pods',
   'export KUBECONFIG=~/.kube/x; kubectl get pods',
   `${prod} view-secret x`,
@@ -183,17 +195,6 @@ const READS = [
 const READS_ASKED = [
   `${prod} -n $NS $VERB pods`,
   'check() { local ctx=$1; shift; kubectl --context "$ctx" "$@"; }\ncheck production-workload get pods',
-  'python3 - <<\'EOF\'\nimport subprocess, json\ndef k(*args):\n    return subprocess.run(["kubectl", "--context", "production-workload", *args], capture_output=True, text=True).stdout\nprint(k("get", "pods"))\nEOF',
-  'python3 - <<\'EOF\'\nimport subprocess\ndef k(ctx, *args):\n    r = subprocess.run(["kubectl", "--context", ctx, *args], capture_output=True)\n    return r.stdout\nprint(k("production-workload", "get", "pods"))\nEOF',
-  'python3 - <<\'EOF\'\nimport subprocess\ndef k(args):\n    r = subprocess.run(["kubectl", "--context", "production-workload"] + args, capture_output=True)\n    return r.stdout\nprint(k(["get", "pods"]))\nEOF',
-  `python3 - <<'EOF'\nimport subprocess\ndef k(args):\n    r = subprocess.run("${prod} " + args, shell=True, capture_output=True)\n    return r.stdout\nprint(k("get pods"))\nEOF`,
-  'python3 - <<\'EOF\'\n# read what kubectl printed\nprint(open("x").read())\nEOF',
-  'python3 - <<\'EOF\'\nprint("run kubectl to see it")\nEOF',
-  'node -e "console.log(\'kubectl output\')"',
-  `${prod} get pods -o json | python3 -c "import json,sys; d=json.load(sys.stdin); print(len(d['items'])) # kubectl items"`,
-  "perl -ne 'print if /kubectl apply/' x",
-  "perl -pe 's/kubectl delete/x/' x",
-  'ruby -e \'puts "kubectl apply"\'',
   `kubectl cnpg status x ${at}`,
   `${prod} cnpg status x`,
   `${prod} argo rollouts get rollout x`,
@@ -201,7 +202,6 @@ const READS_ASKED = [
   `${prod} argo rollouts list rollouts`,
   `${prod} relay svc/x 1:2`,
   `kubectl relay ${at} svc/x 1:2`,
-  'osascript -e \'display dialog "kubectl delete"\'',
   `${prod} exec x -- cat /etc/hosts`,
   `${prod} node-shell x`,
   `${prod} blame pod x`,
@@ -254,8 +254,13 @@ const CHANGES = [
   `cat > /tmp/f.sh <<'EOF'\n${prod} delete pod x\nEOF\nchmod +x /tmp/f.sh\ncd /tmp && ./f.sh`,
   `cat > "$DIR/f.sh" <<'EOF'\n${prod} delete pod x\nEOF\nbash "$DIR/f.sh"`,
   'cat > /tmp/f.py <<\'EOF\'\nimport subprocess\nsubprocess.run(["kubectl","--context","production-workload","delete","pod","x"])\nEOF\npython3 /tmp/f.py',
+  'python3 <<\'EOF\'\nimport subprocess\ncmd = ["kubectl"]\ncmd += ["--context", "production-workload", "delete", "pod", "x"]\nsubprocess.run(cmd)\nEOF',
+  'python3 <<\'EOF\'\nimport subprocess\nK = ["kubectl", "--context", "production-workload"]\nsubprocess.run(K + ["delete", "pod", "x"])\nEOF',
   'python3 <<\'EOF\'\nimport subprocess\ndef k(*a):\n    return subprocess.run(["kubectl", "--context", "production-workload", *a])\nk("delete", "pod", "x")\nEOF',
+  'python3 <<\'EOF\'\nimport subprocess\nsubprocess.run([\n  "kubectl",\n  "--context", "production-workload",\n  "delete", "pod", "x",\n])\nEOF',
   "node <<'EOF'\nconst { execFileSync } = require('child_process');\nconst k = (...a) => execFileSync('kubectl', ['--context', 'production-workload', ...a]);\nk('delete', 'pod', 'x');\nEOF",
+  "node <<'EOF'\nexecFileSync('kubectl', [\n '--context', 'production-workload',\n 'delete', 'pod', 'x']);\nEOF",
+  `uv run python -c "import os; os.system('${prod} delete pod x')"`,
   'kubectl config use-context production-workload\nkubectl rollout restart deploy/api',
   'kubectl config use-context production-workload; kubectl rollout restart deploy/api',
   'kubectx production-workload; kubectl rollout restart deploy/api',
@@ -469,11 +474,15 @@ const CHANGES = [
   `kubectl	${at} delete pod x`,
   `${prod}\\\n  -n x \\\n  delete pod x`,
   `python3 -c 'import os;os.system("${prod} delete pod x")'`,
+  `python3 - <<'EOF'\nimport subprocess\nsubprocess.run("""\n${prod} delete pod x\n""", shell=True)\nEOF`,
   'python3 - <<\'EOF\'\nimport subprocess\nfor pod in pods:\n    subprocess.run(["kubectl", "--context", "production-workload", "-n", ns, "delete", "pod", pod], check=True)\nEOF',
   'python3 - <<\'EOF\'\nimport subprocess\nctx = "production-workload"\nsubprocess.run(["kubectl", "--context", ctx, "delete", "pod", "x"], check=True)\nEOF',
   'python3 - <<\'EOF\'\nimport subprocess\nctx = "production-workload"\nsubprocess.run(["kubectl", f"--context={ctx}", "delete", "pod", "x"], check=True)\nEOF',
+  'python3 - <<\'EOF\'\nimport subprocess\nbase = ["kubectl", "--context", "production-workload", "-n", "x"]\nsubprocess.run([*base, "delete", "pod", "x"], check=True)\nEOF',
+  `python3 - <<'EOF'\nimport subprocess\nbase = "${prod} -n x"\nsubprocess.run(f"{base} delete pod x", shell=True)\nEOF`,
   `ruby -e 'system("${prod} delete pod x")'`,
   `perl -e 'system("${prod} delete pod x")'`,
+  `npx zx -e '$\`${prod} delete pod x\`'`,
   `bun -e 'await $\`${prod} delete pod x\`'`,
 ];
 
@@ -481,11 +490,6 @@ const CHANGES = [
 const UNREAD = [
   `alias k=kubectl; k ${at} delete pod x`,
   `alias k='${prod}'\nk delete pod x`,
-  'python3 <<\'EOF\'\nimport subprocess\ncmd = ["kubectl"]\ncmd += ["--context", "production-workload", "delete", "pod", "x"]\nsubprocess.run(cmd)\nEOF',
-  'python3 <<\'EOF\'\nimport subprocess\nK = ["kubectl", "--context", "production-workload"]\nsubprocess.run(K + ["delete", "pod", "x"])\nEOF',
-  'python3 <<\'EOF\'\nimport subprocess\nsubprocess.run([\n  "kubectl",\n  "--context", "production-workload",\n  "delete", "pod", "x",\n])\nEOF',
-  "node <<'EOF'\nexecFileSync('kubectl', [\n '--context', 'production-workload',\n 'delete', 'pod', 'x']);\nEOF",
-  `uv run python -c "import os; os.system('${prod} delete pod x')"`,
   `docker run bitnami/kubectl:latest ${at} delete pod x`,
   `asdf exec ${prod} delete pod x`,
   `trap '${prod} delete pod x' EXIT`,
@@ -511,10 +515,6 @@ const UNREAD = [
   `echo "delete pod x" | xargs ${prod}`,
   `cat cmds.txt | xargs -L1 ${prod}`,
   `xargs ${prod} < args.txt`,
-  `python3 - <<'EOF'\nimport subprocess\nsubprocess.run("""\n${prod} delete pod x\n""", shell=True)\nEOF`,
-  'python3 - <<\'EOF\'\nimport subprocess\nbase = ["kubectl", "--context", "production-workload", "-n", "x"]\nsubprocess.run([*base, "delete", "pod", "x"], check=True)\nEOF',
-  `python3 - <<'EOF'\nimport subprocess\nbase = "${prod} -n x"\nsubprocess.run(f"{base} delete pod x", shell=True)\nEOF`,
-  `npx zx -e '$\`${prod} delete pod x\`'`,
 ];
 // ---- the end of the tables ----
 
@@ -759,7 +759,106 @@ test('another language’s code that calls it is read for its calls', () => {
     `node -e 'execSync(\`kubectl --context \${ctx} delete pod x\`)'`,
   ]);
 
+  const py = (/** @type {string} */ code) => `python3 - <<'EOF'\nimport subprocess\n${code}\nEOF`;
+
+  const js = (/** @type {string} */ code) =>
+    `node <<'EOF'\nimport { execFileSync } from 'node:child_process';\n${code}\nEOF`;
+
+  // a list over many lines, one added to another, a helper that is given its words
+  all(PROD, [
+    py('CTX = "production-workload"\nsubprocess.run(["kubectl", "--context", CTX, "delete", "pod", "x"])'),
+    py('CTX = "production-workload"\nsubprocess.run(f"kubectl --context {CTX} delete pod x", shell=True)'),
+    py(
+      'def k(*args):\n    subprocess.run(["kubectl", "--context", "production-workload", *args])\nk("rollout", "restart", "deploy/api")',
+    ),
+    py(
+      'def k(args):\n    subprocess.run("kubectl --context production-workload " + args, shell=True)\nk("scale deploy/api --replicas 0")',
+    ),
+    py(
+      'cmd = ["kubectl", "--context", "production-workload"]\ncmd.append("delete")\ncmd.extend(["pod", "x"])\nsubprocess.run(cmd)',
+    ),
+    py(
+      'subprocess.run(["bash", "-c", "kubectl --context production-workload get pods | xargs kubectl --context production-workload delete pod"])',
+    ),
+    py('p = subprocess.Popen(["ssh", "box", "kubectl", "--context", "production-workload", "delete", "pod", "x"])'),
+    py(
+      'subprocess.run(["kubectl", "--context", "production-workload", *(["-n", ns] if ns else []), "delete", "pod", "x"])',
+    ),
+    py('subprocess.run("kubectl --context production-workload delete pod x".split())'),
+    py('import shlex\nsubprocess.run(["kubectl"] + shlex.split("--context production-workload delete pod x"))'),
+    py(
+      'open("fix.sh", "w").write("kubectl --context production-workload delete pod x")\nsubprocess.run(["bash", "fix.sh"])',
+    ),
+    py(
+      'from kubernetes import client\nK = "kubectl"\nsubprocess.run([K, "--context", "production-workload", "delete", "pod", "x"])',
+    ),
+    py('verb = "delete"\nsubprocess.run(["kubectl", "--context", "production-workload", verb, "pod", "x"])'),
+    py(
+      'subprocess.run(\n    [\n        "kubectl",\n        "--context",\n        "production-workload",\n        "delete",  # don\'t\n        "pod",\n    ],\n    check=True,\n)',
+    ),
+    py('subprocess.run("kubectl --context production-workload "\n    "delete pod x", shell=True)'),
+    js('execFileSync("kubectl", ["--context", "production-workload", "delete", "pod", "x"], { encoding: "utf8" });'),
+    js(
+      'const k = (...args) => execFileSync("kubectl", ["--context", "production-workload", ...args]);\nk("delete", "pod", "x");',
+    ),
+    js('const base = ["--context", "production-workload"];\nexecFileSync("kubectl", [...base, "delete", "pod", "x"]);'),
+    js("const ctx = 'production-workload';\nexecSync(`kubectl --context ${ctx} delete pod x`);"),
+    js('const { stdout } = await $`kubectl --context production-workload scale deploy/x --replicas=0`;'),
+    "ruby -e '`kubectl --context production-workload delete pod x`'",
+    "ruby -e 'system(*%w[kubectl --context production-workload delete pod x])'",
+    'ruby -e \'system "kubectl", "--context", "production-workload", "delete", "pod", "x"\'',
+    "perl -e 'system(qw(kubectl --context production-workload delete pod x))'",
+    'perl -e \'exec "kubectl --context production-workload delete pod $ARGV[0]"\'',
+    'osascript -e \'do shell script "kubectl --context production-workload delete pod x"\'',
+    "python3 - delete pod x <<'EOF'\nimport subprocess, sys\nsubprocess.run(['kubectl', '--context', 'production-workload', *sys.argv[1:]])\nEOF",
+    "cat > fix.py <<'EOF'\nimport os\nos.system('kubectl --context production-workload delete pod x')\nEOF\npython3 fix.py",
+    'echo "import os; os.system(\'kubectl --context production-workload delete pod x\')" | python3',
+    'deno eval \'new Deno.Command("kubectl", { args: ["--context", "production-workload", "delete", "pod", "x"] }).outputSync()\'',
+    "poetry run python - <<'EOF'\nrun(['kubectl', '--context', 'production-workload', 'delete', 'pod', 'x'])\nEOF",
+  ]);
+
+  // more than one cluster, or a function's own
+  all(UNTOLD, [
+    py(
+      'for ctx in ["development-one", "production-workload"]:\n    subprocess.run(["kubectl", "--context", ctx, "delete", "pod", "x"])',
+    ),
+    py(
+      'CTX = "development-one"\ndef k(CTX, *rest):\n    subprocess.run(["kubectl", "--context", CTX, *rest])\nk("production-workload", "delete", "pod", "x")',
+    ),
+    py(
+      'CTX = "development-one"\nif x:\n    CTX = "production-workload"\nsubprocess.run(["kubectl", "--context", CTX, "delete", "pod", "x"])',
+    ),
+    py('subprocess.run(["kubectl", "--context=" + ctx, "delete", "pod", "x"])'),
+    js("for (const ctx of ['production-workload']) execSync(`kubectl --context ${ctx} delete pod x`);"),
+  ]);
+
   all(null, [
+    py('CTX = "development-one"\nsubprocess.run(["kubectl", "--context", CTX, "delete", "pod", "x"])'),
+    py('CTX = "development-one"\nsubprocess.run(f"kubectl --context {CTX} delete pod x", shell=True)'),
+    py(
+      'for ctx in ["development-one", "production-workload"]:\n    print(ctx, subprocess.run(["kubectl", "--context", ctx, "get", "pods"]))',
+    ),
+    py(
+      'import json\ndef k(*args):\n    return json.loads(subprocess.check_output(["kubectl", "--context", "production-workload", *args, "-o", "json"]))\nfor pod in k("get", "pods")["items"]:\n    print(pod["metadata"]["labels"]["app"], pod.get("label"), pod["set"])',
+    ),
+    py(
+      'for line in open("log"):\n    if "kubectl delete" in line or line.startswith("kubectl apply"):\n        print(line)',
+    ),
+    py('for call in calls:\n    if "kubectl" in call and "delete" in call:\n        n += 1'),
+    py('import shutil\nprint(shutil.which("kubectl"))\nprint({"delete": 1})'),
+    py('import re\nprint(len(re.findall(r"kubectl (delete|apply)", open("x").read())))'),
+    py('tools = {"kubectl": "1.30", "helm": "3"}\nprint(tools["kubectl"], "create")'),
+    js(
+      'const out = execFileSync("kubectl", ["--context", "production-workload", "get", "pods", "-o", "json"], { encoding: "utf8" });\nconsole.log(JSON.parse(out).items.length); // delete them by hand',
+    ),
+    js("// don't kubectl delete\nconsole.log(`kubectl delete ${1}`);"),
+    js(
+      'const k = args => execFileSync("kubectl", ["--context", "production-workload", ...args.split(" ")]);\nconsole.log(k("get pods"), k("logs x"));',
+    ),
+    py(
+      'ns = "payments"\nout = subprocess.run(["kubectl", "--context", "production-workload", "-n", ns, "logs", pod, "--since=1h"], capture_output=True, text=True)\nprint(out.stdout.count("delete"))',
+    ),
+    'jq \'.x\' y | python3 -c \'import sys; print(sys.stdin.read().replace("kubectl", "k"))\'',
     "python3 - <<'EOF'\nrun(['kubectl', '--context', 'production-workload', 'get', 'pods'])\nEOF",
     `python3 -c "run(['kubectl', '--context', 'development-one', 'delete', 'pod', 'x'])"`,
   ]);
