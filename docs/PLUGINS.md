@@ -272,7 +272,7 @@ terminal:
 }
 ```
 
-- The board has the card, its place, *Run again*, *Stop* and the words of what went wrong (a rejection's). It is in the
+- The board has the card, its place, *Run again*, *Stop*, *Put it away* and the words of what went wrong (a rejection's). It is in the
   page's memory alone, and `box` is as you left it when the button is pressed again: the button asks who answered, with
   the row picked, and another plugin's answer starts a card of its own. Eight rows at most; more is for a tab.
 - `first`, where you are not certain, is asked before anything runs; the row picked comes as `block.pick`.

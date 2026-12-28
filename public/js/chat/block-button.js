@@ -24,12 +24,12 @@ function blockPress(block, [first]) {
 
 function offerButton(block, entry, over) {
   const { offer, says } = blockPress(block, entry.list);
-  const stands = answers.has(block.id); // where is said in what stands there
+  const stands = answers.has(block.id); // where is said in what stands there, and it can be put away
   const tip = `${offer.tip || offer.label}${replyBlocks().some(one => one.id === block.id) ? ' · ⌥⌘⏎' : ''}`;
   const tab = over ? ' tabindex="-1"' : ''; // over the terminal ⌥⌘⏎ is the keyboard's way
 
   buttonsHeld.set(block.id, { block, entry });
-  return `<span class="offb${offer.tone === 'production' && !stands ? ' prod' : ''}" data-b="${esc(block.id)}"><button type="button" class="offgo"${tab} title="${esc(tip)}">${offerIcon(offer)}<span>${esc(says)}</span></button>${offerWays(entry.list).length > 1 ? `<button type="button" class="offmore"${tab} aria-haspopup="menu" title="What else can be done with it" aria-label="What else can be done with it"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6.8 3 3 3-3"/></svg></button>` : ''}</span>`;
+  return `<span class="offb${offer.tone === 'production' && !stands ? ' prod' : ''}" data-b="${esc(block.id)}"><button type="button" class="offgo"${tab} title="${esc(tip)}">${offerIcon(offer)}<span>${esc(says)}</span></button>${stands || offerWays(entry.list).length > 1 ? `<button type="button" class="offmore"${tab} aria-haspopup="menu" title="What else can be done with it" aria-label="What else can be done with it"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6.8 3 3 3-3"/></svg></button>` : ''}</span>`;
 }
 
 document.addEventListener('click', event => {
@@ -47,15 +47,19 @@ document.addEventListener('click', event => {
 
   if (ctxJustShut('offer')) return;
   const box = at.getBoundingClientRect();
+  const stands = answers.get(block.id);
 
   ctxShow(
-    offerWays(entry.list).map(offer => ({
-      t: offer.label,
-      tip: offer.tip,
-      ic: offerIcon(offer),
-      prod: offer.tone === 'production',
-      fn: () => pressOffer(offer, block, { at: $('#shead'), place }),
-    })),
+    [
+      ...offerWays(entry.list).map(offer => ({
+        t: offer.label,
+        tip: offer.tip,
+        ic: offerIcon(offer),
+        prod: offer.tone === 'production',
+        fn: () => pressOffer(offer, block, { at: $('#shead'), place }),
+      })),
+      ...(stands ? [{ hr: true }, { ...awayRow(stands), ic: ICON.close }] : []),
+    ],
     box.left,
     box.bottom + 4,
     'offer',

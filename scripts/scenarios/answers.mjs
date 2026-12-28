@@ -3,7 +3,7 @@
 // the chat; the button is Stop while it runs, Run again after, and a run again finds its box as it was left; a question
 // first, where the offer has one, and the row picked handed on; ▾ has the way that runs nothing; what went wrong is said
 // in the card; Stop and Put it away take it, and what it waited for is told; its key's list says and does what the button
-// does; run again asks who answered, whatever the block's first offer, and another plugin's answer has a card of its own;
+// does; one that failed is put away from ▾ too, and by a key; run again asks who answered, whatever the block's first offer, and another plugin's answer has a card of its own;
 // none of its words is Claude's: not a block's,
 // not ⌘F's; a selection has no place for a card and goes beside, in a tab that waits for you where you left the chat
 // meanwhile. Over the real Claude Code: answers-real.mjs.
@@ -46,7 +46,7 @@ export default async function (ctx) {
       blocks: block => block.kind === 'sql' ? {
         label: block.text.includes('field_3') ? 'Run on orders…' : 'Run on orders · dev',
         first: block.text.includes('field_3') ? [{ id: 'dev', t: 'dev' }, { id: 'staging', t: 'staging', sub: 'this chat speaks of it' }] : undefined,
-        fn: given => window.opened.push(given.text),
+        ...(!block.before.startsWith('Before') && { fn: given => window.opened.push(given.text) }),
         answer: async (box, given, at) => {
           const run = { where: at.where, had: box.textContent, pick: given.pick, chat: at.chat.id, handle: !!at.handle.note };
           window.runs.push(run);
@@ -71,7 +71,10 @@ export default async function (ctx) {
   const button = nth => `[...document.querySelectorAll('#log .offgo')][${nth}]`;
   const says = nth => ctx.evaluate(`${button(nth)}.innerText.trim()`);
 
-  await ctx.waitFor(`document.querySelectorAll('#log .offgo').length === 4`, { what: 'a button a block' });
+  const buttons = () =>
+    ctx.waitFor(`document.querySelectorAll('#log .offgo').length === 4`, { what: 'a button a block' });
+
+  await buttons();
   const ran = count => ctx.waitFor(`window.runs.length === ${count}`, { what: `run ${count}` });
 
   const words = text =>
@@ -123,7 +126,8 @@ export default async function (ctx) {
     await ctx.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   }
 
-  // a question first, on a folded one
+  // a question first, on a folded one; a message drawn again has its buttons a frame later
+  await buttons();
   await ctx.evaluate(`${button(2)}.click()`);
   await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'where, asked' });
 
@@ -148,7 +152,7 @@ export default async function (ctx) {
   await ctx.shot('3-wrong');
 
   // ▾, Put it away, Stop
-  await ctx.evaluate(`document.querySelectorAll('#log .offmore')[1].click()`);
+  await ctx.evaluate(`document.querySelectorAll('#log .offmore')[0].click()`);
   await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'what else' });
 
   await ctx.evaluate(
@@ -161,7 +165,7 @@ export default async function (ctx) {
   assert.deepEqual(await ctx.evaluate(`[...document.querySelectorAll('#ctxm button')].map(row => row.innerText)`), [
     'Copy',
     'Run again',
-    'Put it away',
+    'Put it away\n⌥⌘⇧⏎',
   ]);
 
   await ctx.evaluate(`document.querySelectorAll('#ctxm button')[2].click()`);
@@ -265,6 +269,49 @@ export default async function (ctx) {
   assert.deepEqual(await ctx.evaluate(`[window.peix.state().current, ${tab}]`), [two.id, false]);
   await ctx.openChat(one.id);
   await ctx.waitFor(tab, { what: 'its tab, back in the chat' });
+  await buttons();
   await ctx.settle();
   await ctx.shot('4-back');
+
+  // one that fails at its first run, of an offer with no second way: ▾ comes with it, to put it away
+  await ctx.evaluate(`window.peix.ext.register('beta', { blocks: () => null })`);
+  const arrow = `${button(0)}.parentElement.querySelector('.offmore')`;
+
+  const cards = count =>
+    ctx.waitFor(`document.querySelectorAll('#log .ansc').length === ${count}`, { what: `${count}` });
+
+  await ctx.waitFor(`!${arrow}`, { what: 'nothing else to do with it' });
+  await ctx.evaluate(`${button(0)}.click()`);
+  await ran(8);
+  await ctx.evaluate(`window.finish()`);
+
+  await ctx.waitFor(`${button(0)}.innerText.trim() === 'Run again' && ${arrow}`, {
+    what: '▾, with a card that failed',
+  });
+
+  await ctx.evaluate(`${arrow}.click()`);
+  await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: '▾' });
+
+  assert.deepEqual(await ctx.evaluate(`[...document.querySelectorAll('#ctxm button')].map(row => row.innerText)`), [
+    'Run on orders · dev',
+    'Put it away\n⌥⌘⇧⏎',
+  ]);
+
+  await ctx.shot('5-away');
+  await cards(2);
+  await pick(1);
+  await cards(1);
+
+  // by its key the last pressed goes first, then the one before: here of a plugin that offers nothing any more
+  await ctx.evaluate(`${button(1)}.click()`);
+  await ran(9);
+  await ctx.evaluate(`window.finish()`);
+  await cards(2);
+  await key('shiftKey: true,');
+  await cards(1);
+  assert.match(await ctx.evaluate(`document.querySelector('#log .ansc').innerText`), /yak 2/);
+  await key('shiftKey: true,');
+  await cards(0);
+  await key('shiftKey: true,');
+  await ctx.waitFor(`document.querySelector('.note')?.innerText.includes('No answer here')`, { what: 'none left' });
 }

@@ -69,6 +69,7 @@ extension AppDelegate {
       if tileArrows, e.keyCode == 123 { return ("ArrowLeft", "shift") }
       if tileArrows, e.keyCode == 124 { return ("ArrowRight", "shift") }
       if e.keyCode == 17 { return ("KeyT", "shift") }   // ⌥⌘⇧T, a zsh on a tab where the keys are
+      if !editor, e.keyCode == 36 { return ("Enter", "shift") }   // ⌥⌘⇧⏎, the answer under a query put away (2026-12-28)
     }
     if held == [.command, .option, .control], tileKeys {   // a tab out into a tile (2026-11-25): the page's CTRLALTKEYS
       if e.keyCode == 17 { return ("KeyT", "ctrlalt") }

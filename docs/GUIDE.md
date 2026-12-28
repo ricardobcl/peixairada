@@ -347,8 +347,8 @@ selection, of the wheel, of Claude's own panels and of a question, and is on tri
 
 **A plugin's button can answer in place**: it runs the read it names, and the answer stands under Claude's words, in the
 transcript and over its terminal, going where they go. The button, and ⌥⌘⏎ with it, is then *Run again*, the same read by
-who answered it, and *Stop* while it reads. The card's ··· puts it away; a reload has none, and it is Claude's only when
-you give it. In a low window it opens beside instead.
+who answered it, and *Stop* while it reads. ▾ puts it away, as do the card's ··· and ⌥⌘⇧⏎, the last one first; a reload
+has none, and it is Claude's only when you give it. In a low window it opens beside instead.
 
 GitHub and VS Code open in the chat in the Mac app; in a browser they open in a tab of their own. In the app GitHub's pages
 open on a tab of the chat and every other page in your browser, a link out of a page to another site too; Settings ›
@@ -937,7 +937,7 @@ with the question. It is answered in the chat alone, never from Space or Home.
 | ⌥⌘I · ⌥⌘⇧↑ ⌥⌘⇧↓ | pin this chat or unpin it · its card a place up or down among the pinned |
 | ⌥⌘U · ⌥⌘S | the pinned only, in your order (the list bar's pin, + Filter's *Pinned only*), and back · snooze this chat |
 | ⌥⌘C | this chat's Claude, in its drawer |
-| ⌥⌘⏎ | what you selected, or the last reply's query or command, taken where it runs, not run |
+| ⌥⌘⏎ · ⌥⌘⇧⏎ | what you selected, or the last reply's query or command, taken where it runs, not run · the answer under one, put away |
 | ⌥⌘T · ⌥⌘E · ⌥⌘G | a shell · the in-app editor (VS Code Web or vim) · the PR |
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |
 | ⌘T · ⌘W | a new tab — a shell, or from a page or a file its box · close the tab you are in (VS Code Web's editors first, as in VS Code), or the place open over the chat |

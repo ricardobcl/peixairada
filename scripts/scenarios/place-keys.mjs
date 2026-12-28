@@ -55,6 +55,7 @@ const BACK = [
   ['Digit0', 'cmd'],
   ['Enter', 'cmdshift'],
   ['ArrowDown', 'shift'],
+  ['Enter', 'shift'],
   ['ArrowRight', 'ctrlcmd'],
 ];
 

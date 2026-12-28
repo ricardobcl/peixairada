@@ -34,7 +34,7 @@ const KEPT_MS = 1500; // asked for and not there: it goes beside
  */
 
 /** @type {Map<string, Answer>} */
-const answers = new Map(); // a block's id → what stands under it
+const answers = new Map(); // a block's id → what stands under it, the last pressed last
 let answerNr = 0;
 
 const blockPres = msg => [...msg.querySelectorAll('.text pre')].filter(pre => !pre.closest('.ansc'));
@@ -233,12 +233,34 @@ function answerNew(offer, block, spot) {
 function answerGone(one) {
   one.stop.abort();
   if (answers.get(one.id) !== one) return;
+  const keyed = one.el.contains(document.activeElement);
+
   answerLift(one);
   answers.delete(one.id);
   answerSizes.unobserve(one.el.firstElementChild);
   one.el.remove();
+  if (keyed) keysBack();
   emit('offers:changed', one.id);
 }
+
+/** The last pressed of the open chat's. */
+const answerLast = () => [...answers.values()].findLast(one => one.chat === state.current);
+
+/** ⌥⌘⇧⏎: that one put away, then the one before it. */
+function hotAnswerAway() {
+  const one = answerLast();
+
+  if (one) answerGone(one);
+  else note($('#shead'), 'No answer here to put away');
+  return true;
+}
+
+/** The way to put one away, in its menu and in its button's. */
+const awayRow = one => ({
+  t: 'Put it away',
+  k: one === answerLast() ? '⌥⌘⇧⏎' : undefined,
+  fn: () => answerGone(one),
+});
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -307,7 +329,7 @@ const answerMenu = one => (rows, button) => {
     [
       ...rows,
       { t: 'Run again', fn: () => void pressOffer(one.offer, one.block, { at: one.el, place: 'words' }) },
-      { t: 'Put it away', fn: () => answerGone(one) },
+      awayRow(one),
     ],
     box.left,
     box.bottom + 4,
@@ -328,6 +350,8 @@ async function answerOffer(offer, block) {
   const stop = new AbortController();
 
   Object.assign(one, { offer, block, stop, going: true, pressed: performance.now() });
+  answers.delete(one.id);
+  answers.set(one.id, one); // the last again
   answerSay(one, '');
   emit('offers:changed', block.id);
   const tm = answerTerm();

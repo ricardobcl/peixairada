@@ -261,7 +261,7 @@ export default async function (ctx) {
   await ctx.evaluate(`window.at.menu([], document.querySelector('.laidl .ansc'))`);
 
   await ctx.evaluate(
-    `[...document.querySelectorAll('#ctxm button')].find(row => row.innerText === 'Put it away').click()`,
+    `[...document.querySelectorAll('#ctxm button')].find(row => row.innerText.startsWith('Put it away')).click()`,
   );
 
   await until(`!document.querySelector('.ansc')`, 'the card gone');
@@ -292,6 +292,33 @@ export default async function (ctx) {
     [true, true],
     'after the list, before the words under it',
   );
+
+  // put away from its button's ▾, and by its key, the keys with Claude all along
+  await ctx.evaluate(`document.querySelector('.offl .offmore').click()`);
+  await until(`document.querySelector('#ctxm').open`, '▾');
+
+  assert.equal(
+    await ctx.evaluate(`[...document.querySelectorAll('#ctxm button')].at(-1).innerText.split('\\n')[0]`),
+    'Put it away',
+  );
+
+  await ctx.shot('7-more');
+  await ctx.evaluate(`document.querySelector('#ctxm').close(); document.querySelector('#termBody textarea').focus()`);
+
+  const key = (more = '') =>
+    ctx.evaluate(
+      `document.querySelector('#termBody textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, metaKey: true, altKey: true, ${more} bubbles: true, cancelable: true }))`,
+    );
+
+  await key('shiftKey: true,');
+  await until(`!document.querySelector('.ansc')`, 'the one that failed put away');
+
+  await until(
+    `(rows => rows.findIndex(row => row.includes('After the list.')) - rows.findLastIndex(row => row.includes('2. Then tell me')) === 2)(${ROWS})`,
+    'and its rows',
+  );
+
+  assert.equal(await ctx.evaluate(`!!document.activeElement?.closest('#termBody')`), true, 'the keys in the terminal');
 
   // scrolled away while it is read: what comes back moves nothing
   await ctx.evaluate(`window.fails = false; window.holds = true; window.asked = []`);
@@ -343,11 +370,6 @@ export default async function (ctx) {
   await ctx.shot('9-back');
 
   // its key is its button: run again, and stopped while it reads
-  const key = () =>
-    ctx.evaluate(
-      `document.querySelector('#termBody textarea').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, metaKey: true, altKey: true, bubbles: true, cancelable: true }))`,
-    );
-
   await ctx.evaluate(`window.asked = []`);
   await key();
   await until(`document.querySelector('.offl .offgo')?.innerText.trim() === 'Stop'`, 'Stop');
