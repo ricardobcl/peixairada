@@ -198,14 +198,12 @@ function extHead(name, given, session) {
     old: !!given.old,
     open: (box, shut) => {
       const { handle } = exts.get(name);
-      let life = null;
 
-      extDraws(name, 'head: open', box, () => {
-        life = given.open(box, { chat: state.sessions.get(session.id) || session, handle, shut });
-        return life;
-      });
+      const drawn = extDraws(name, 'head: open', box, () =>
+        given.open(box, { chat: state.sessions.get(session.id) || session, handle, shut }),
+      );
 
-      return () => typeof life?.close === 'function' && extCall(name, 'head: close', () => life.close());
+      return () => extEnds(name, 'head: close', drawn);
     },
   };
 }
@@ -1151,6 +1149,18 @@ function extDraws(name, what, box, fn, still = () => true) {
   } catch (error) {
     failed(error);
     return null;
+  }
+}
+
+/** The end of what a plugin drew: `close` of what it gave, at once, or as soon as it answers when it was shut before. */
+async function extEnds(name, what, drawn) {
+  const isLate = typeof drawn?.then === 'function';
+  const life = isLate ? await drawn.then(undefined, () => null) : drawn; // it failed: extDraws has said so
+
+  try {
+    if (typeof life?.close === 'function') await life.close();
+  } catch (error) {
+    extSlip(name, what, error);
   }
 }
 

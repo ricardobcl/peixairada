@@ -2,8 +2,9 @@
 // nothing; its marks, legs and word after the PRs' squares and before ＋, said whole in its label; a change of what it says is
 // an attribute of the same node, so its ink runs on, and a header drawn anew keeps that node; a press opens its box under the
 // header, its right edge the mark's, inside the window, the app's page lowered under it, and Esc, a press outside, the mark
-// itself, its own `shut` and another chat close it, `close` told each time; a menu opened from it goes before it, by Esc and
-// by ⌘W; a row in ··· opens it. The column narrowed: the mark's word goes first, before Done's word, an amber one's only
+// itself, its own `shut`, another chat and its chat deleted close it, `close` told once each time, of an `open` that answers
+// later too, shut after that or before, what fails in either the plugin's slip; a menu opened from it goes before it, by Esc
+// and by ⌘W; a row in ··· opens it. The column narrowed: the mark's word goes first, before Done's word, an amber one's only
 // after ＋ and the layout, then all but one mark, and that one last, its box opening under ··· then; with one PR and with
 // three, a mark or none, the row is one line at every width a column can have. And one that gives what is not a mark is no
 // mark.
@@ -33,6 +34,7 @@ writeFileSync(
         ? {
             ...window.acmeSays,
             open: (box, { shut }) => {
+              if (window.acmeOpen) return window.acmeOpen(box, shut);
               box.innerHTML = '<h3 class="pxmsay">On its way to staging</h3><p class="pxmwhy">1 of its 3 pods runs #12.</p><div class="pxmacts"><button type="button" class="pxmbtn">Read again</button><span class="pxmend">read just now</span></div>';
               box.querySelector('button').onclick = shut;
               return { close: () => { window.acmeShut++; } };
@@ -275,6 +277,61 @@ export default async function (ctx) {
     ctx.assert.deepEqual(await open(), [], `${name} again: the box`);
   }
 
+  // an `open` that answers later is told the end as well: shut after it answered, and before; and what fails is a slip
+  await ctx.evaluate(`(() => {
+    window.slips = [];
+    const said = console.error;
+    console.error = (...args) => { window.slips.push(args.join(' ')); said(...args); };
+    window.late = { told: 0, end: () => { window.late.told++; } };
+    window.acmeOpen = async box => {
+      box.textContent = 'later';
+      await new Promise((resolve, reject) => Object.assign(window.late, { answer: resolve, fail: reject }));
+      return { close: () => window.late.end() };
+    };
+  })()`);
+
+  const later = async (...steps) => {
+    await ctx.evaluate(`Object.assign(window.late, { told: 0 }); window.slips.length = 0`);
+    await press('#shead > .pxmway');
+    for (const step of steps) await (step === 'shut' ? esc() : ctx.evaluate(`${step}; 0`));
+    await ctx.settle();
+    return ctx.evaluate(`[window.late.told, window.slips.map(slip => slip.replace(/^.*plugin — /, ''))]`);
+  };
+
+  out.later = {
+    after: await later('late.answer()', 'shut'),
+    before: await later('shut', 'late.answer()'),
+    fails: await later('shut', `late.fail(new Error('no staging'))`),
+  };
+
+  await ctx.evaluate(`window.late.end = () => { window.late.told++; throw new Error('no end'); }; 0`);
+  out.later.throws = await later('late.answer()', 'shut');
+  await ctx.evaluate(`window.late.end = async () => { window.late.told++; throw new Error('no end, later'); }; 0`);
+  out.later.throwsLater = await later('shut', 'late.answer()');
+
+  ctx.assert.deepEqual(out.later, {
+    after: [1, []],
+    before: [1, []],
+    fails: [0, ['head: open: Error: no staging']],
+    throws: [1, ['head: close: Error: no end']],
+    throwsLater: [1, ['head: close: Error: no end, later']],
+  });
+
+  // one that shuts itself as it opens is told, and a \`shut\` kept from a box that is gone closes no other
+  await ctx.evaluate(
+    `window.acmeOpen = (box, shut) => { shut(); return { close: () => { window.late.told++; } }; }; 0`,
+  );
+
+  ctx.assert.deepEqual([(await later())[0], await isOpen()], [1, false], 'it shut its own');
+  await ctx.evaluate(`window.acmeOpen = (box, shut) => { window.oldShut ||= shut; }; 0`);
+  await press('#shead > .pxmway');
+  await esc();
+  await press('#shead > .pxmway');
+  await ctx.evaluate(`window.oldShut(); 0`);
+  ctx.assert.equal(await isOpen(), true, 'an old one’s shut is not this one’s');
+  await ctx.evaluate(`window.acmeOpen = null; 0`);
+  await esc();
+
   // the column narrowed, by widening the list
   const ALL = Array.from({ length: (1000 - LEAST) / 20 + 1 }, (_, step) => 1000 - 20 * step);
 
@@ -373,6 +430,16 @@ export default async function (ctx) {
   }
 
   await ctx.shot('narrowest', { x: 0, y: 0, width: 1720, height: 60 });
+
+  // its chat deleted from the board while it is open
+  await say(ON);
+  await press('#shead > .pxmway');
+  const told = await ctx.evaluate(`window.acmeShut`);
+
+  await ctx.server.post(`api/sessions/${single.id}/remove`, {});
+  await ctx.waitFor(`!document.querySelector('#headBox').open`, { what: 'the box gone with its chat' });
+  ctx.assert.equal(await ctx.evaluate(`window.acmeShut`), told + 1, 'and told');
+  await ctx.openChat(chat.id);
 
   // what is no mark draws none, and nothing stops
   await say({ ...ON, marks: [{ mark: 'boat' }] });

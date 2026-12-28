@@ -142,9 +142,11 @@ function headBoxOpen(plugin) {
 
   headBox.replaceChildren(inside);
   headBox.setAttribute('aria-label', chip.given.label);
-  headBoxOf = { from: plugin, end: null };
-  headBoxOf.end = chip.given.open(inside, headBoxShut);
-  if (!headBoxOf) return; // it shut its own
+  const here = { from: plugin, end: null };
+
+  headBoxOf = here;
+  here.end = chip.given.open(inside, () => headBoxOf === here && headBoxShut()); // kept past its box, it shuts no other
+  if (headBoxOf !== here) return here.end(); // it shut its own as it opened, with no end to tell yet
   chip.el.setAttribute('aria-expanded', 'true');
   headBox.show();
   headBox.focus(); // the box itself, so none of its buttons wears a ring you did not ask for

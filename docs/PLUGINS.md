@@ -318,7 +318,7 @@ read by nobody. It stands after the PRs' squares, a few of the six marks on a li
 first minutes after it moved; `warn` is amber, for what is broken now and theirs; `old` fades what was read too long ago.
 
 A press opens a box under it, empty and yours, in the marks' own parts (below); Esc, a press outside, another chat or `shut()` closes it, and
-`close` of what you returned is called. A row in ··· opens it too. When the row is short the words go first, then all but one mark, and in the narrowest column that one, the row in ··· left: an amber
+`close` of what you returned is called, once; when `open` is async and the box was shut before it answered, as soon as it does. A row in ··· opens it too. When the row is short the words go first, then all but one mark, and in the narrowest column that one, the row in ··· left: an amber
 one keeps its words longest. The board keeps the marks from draw to draw, so give the same number of them and the ink runs on.
 
 ### The marks

@@ -380,7 +380,7 @@ export interface PluginHooks {
     /** read too long ago */
     old?: boolean;
     /** pressed: its box under the header, empty and the plugin's to draw (`.pxmsay`, `.pxmstops`, …), until Esc, a press
-     *  outside, another chat, or `shut()` */
+     *  outside, another chat, or `shut()`; `close` is told once, of an async one shut early as soon as it answers */
     open(box: HTMLElement, at: { chat: PageChat; handle: PluginHandle; shut(): void }): void | { close?(): void } | Promise<void | { close?(): void }>;
   } | null;
   /** a section of the open chat's properties */
