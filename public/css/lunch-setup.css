@@ -65,6 +65,10 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 @media (prefers-reduced-motion: reduce) {
+  .pxm::after,
+  :is(.pxmline, .pxmat) > s::after {
+    transition: none;
+  } /* a mark and the leg to it stand as they are now (marks.css) */
   #room :is(.rmpic.wait, .rmtp.up) {
     animation: none;
     opacity: 0.6;

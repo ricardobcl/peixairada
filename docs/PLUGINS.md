@@ -297,6 +297,31 @@ asks for one. `tip` is the tooltip, a mark's also what a screen reader says. The
 `.xmark`, each with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for
 your CSS.
 
+### The marks
+
+Six marks and the parts that go with them are the board's own CSS (`public/css/marks.css`; API 13), so a plugin's box, tab or
+strip says a thing with the shape the chat's header has for it:
+
+```html
+<div class="pxmcard">
+  <h3 class="pxmsay">On its way to staging</h3>
+  <p class="pxmwhy">1 of its 3 pods runs #12.</p>
+  <span class="pxmline" aria-hidden="true"
+    ><i class="pxm" data-m="on"></i><s data-l="gone"></s><i class="pxm" data-m="part" data-p="low"></i
+  ></span>
+</div>
+```
+
+`data-m` is `on` (there, or done), `part` (on its way: `data-p` `none`, `low` or `high`), `off` (not there), `broke` (`data-now`,
+amber, only while it is still broken and theirs), `gate` (one hands it on, the next takes it: `data-shut` while nothing passed) or
+`unknown` (nobody could look). The line after one is `gone`, `road` (the way ahead) or `guess`. Change the attributes in place and the
+ink runs on once; a node drawn anew stands still. The rest: `.pxmsay` and `.pxmwhy`, the sentence and why; `.pxmstops` with a `.pxmstop`
+each (`.pxmat`, a `b`, a `small`), a `button` only where it opens something, and `.pxmmany`, a row each of several; `.pxmprod`, violet, for the word
+production; `.pxmstrip`, bars `<i style="--v: .4">` before and `.after` a moment (`<em style="--at: .7">`), a stretch nobody read `.gap`, with
+`.pxmends` under it; `.pxmacts` with `.pxmbtn` (`.go` the one to press, `.bare`) and `.pxmend`, how old it is; `.pxmfoot`, a tab's foot;
+`.pxmunder`, one line at a page's foot. `.pxmold` on any of them fades what was read too long ago. `.pxmbase` gives a frame of yours the marks' tones: set
+`--pxm-on` to its ground when that is not the page's. Marks are `aria-hidden`: say it in words too.
+
 ### Links of its own
 
 ```js

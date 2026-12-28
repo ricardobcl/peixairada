@@ -29,6 +29,8 @@
   :is(
     .btn,
     .chip,
+    .pxmbtn,
+    .pxmway,
     .hdrift,
     .ptab,
     .hmore,
@@ -112,6 +114,10 @@
     :is(.card, .shead) .tmx .mxs,
     :is(#rpop, #mxtip) .rsq,
     #mxtip :is(.mts, .mtck),
+    .pxm,
+    .pxmline > s,
+    .pxmat > s,
+    .pxmstrip > i,
     .pop .sswatch
   ) {
     forced-color-adjust: none;
