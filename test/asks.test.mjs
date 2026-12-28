@@ -28,6 +28,9 @@ test('what a yes answers', () => {
     'Que tal fazer merge agora?',
     'If CI is green, shall I merge it?',
     'Want me to add `?draft=1` to the link?',
+    'Want me to rebase them, without merging or closing any?',
+    'Shall I push it without force-pushing or squashing?',
+    'Queres que atualize os ramos, sem fazer merge ou fechar nenhum?',
   ]) {
     assert.ok(yesable(question), question);
   }
@@ -37,6 +40,14 @@ test('what a yes answers', () => {
     'It is ready. What should I do next?',
     'Should I keep it, or drop it?',
     'Publico agora ou espero pelo CI?',
+    'Should I push it without squashing, or keep both commits?',
+    'Should I merge it without waiting or do you want to look first?',
+    'Should I merge it without waiting or ping Ana first?',
+    'Should I merge without waiting for CI or bring in the fix first?',
+    'Should I merge it without waiting or during the freeze?',
+    'Queres que faça merge sem esperar ou abrir antes um PR?',
+    'Without merging or closing any, should I rebase them or wait?',
+    'Faço push sem esperar ou espero pelo CI?',
     'Done.',
     'Want me to push it? If so, tell me which branch.',
     'Want me to merge it now? I would wait for the staging check.',

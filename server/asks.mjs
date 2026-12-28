@@ -37,6 +37,16 @@ const NO_WHICH =
 const JOINED_WHICH =
   /\s(?:(?:and|e)\s+(?:in|on|at|for|to|with|from|by|em|para|de|com|por|a)\s+(?:which|what|whom?|que|qual|quais|quem)|(?:em|para|de|com|a)\s+(?:quais|qual|que (?:branch|repo|pr|canal|pasta|ficheiro|projet?o|ambiente|versão|nome)))(?!\p{L})/iu;
 
+// "without merging or closing any", "sem fazer merge ou fechar nenhum": two things it would leave alone, and no choice
+// between them. "…or ping Ana first?" is one ("ping", "bring", "during" are no -ing of a verb), and so is "…ou abrir antes
+// um PR?": what is left alone in Portuguese is the question's end, or has a "nenhum" after it.
+const DOING = String.raw`(?:\p{L}+ly\s+)?(?!during(?!\p{L}))(?=\p{L}*[aeiouy][\p{L}-]*ing)[\p{L}-]+ing(?!\p{L})`;
+
+const LEAVES_ALONE = new RegExp(
+  String.raw`(?<!\p{L})(?:without\s+${DOING}[^,;:?]*?\sor\s+${DOING}|sem\s+\p{L}+[aei]r(?!\p{L})[^,;:?]*?\sou\s+\p{L}+[aei]r(?!\p{L})(?=\s*(?:[?.,]|$|(?:nenhum|nenhuma|nada|ninguém|qualquer)(?!\p{L}))))`,
+  'giu',
+);
+
 const OFFERS =
   /\b(?:do you want|would you like|want (?:me|us)|should (?:i|we|it|the|they)|shall (?:i|we)|can i|may i|(?:ok(?:ay)?|fine|good|ready|safe) (?:to|if|for me)|queres|quer|posso|devo)\b/i;
 
@@ -94,7 +104,7 @@ export function yesable(question, reply = '') {
   return (
     question.split(ASKED).length === 2 &&
     !wantsNaming(asked) &&
-    !/\b(?:or|ou)\b/i.test(asked) &&
+    !/\b(?:or|ou)\b/i.test(asked.replace(LEAVES_ALONE, '')) &&
     !WANTS_MORE.test(after) &&
     !offeredBefore(question, reply)
   );
