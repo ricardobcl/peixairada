@@ -30,11 +30,22 @@ function extSlip(name, what, error) {
   pageSay('plugin', `the ${name} plugin — ${what}: ${error?.message || error}`, '', error?.stack);
 }
 
+const HEAD_TALL = 48; // a place's head, near enough
 const extSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Under the chat header's middle: where a menu goes that no click placed. */
+/** What a plugin's words hang under: the chat's header, or the top of the place that has its column. */
+function extUnder() {
+  const head = $('#shead');
+
+  if (head.getClientRects().length) return head;
+  const { left, top, width } = $($('#main').classList.contains('xmain') ? '#xmain' : '#main').getBoundingClientRect();
+
+  return { getBoundingClientRect: () => new DOMRect(left + 12, top, width - 24, HEAD_TALL) };
+}
+
+/** Under its middle: where a menu goes that no click placed. */
 function extHeadAt() {
-  const rect = $('#shead').getBoundingClientRect();
+  const rect = extUnder().getBoundingClientRect();
 
   return [rect.left + rect.width / 2 - 120, rect.bottom + 4];
 }
@@ -940,7 +951,7 @@ function extRegister(name, hooks = {}) {
         above === true,
       );
     },
-    note: (text, bad = false) => note($('#shead'), String(text), bad),
+    note: (text, bad = false) => note(extUnder(), String(text), bad),
     store: extStore(name),
     startChat: options => extStartChat(name, options),
     open: id => openSession(id),

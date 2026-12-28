@@ -45,7 +45,7 @@ writeFileSync(
       },
     ],
   });
-  window.acmeDevices = { set: (more, ask) => { count = more; asks = ask; devices.redraw(); }, closed: () => closed };
+  window.acmeDevices = { set: (more, ask) => { count = more; asks = ask; devices.redraw(); }, closed: () => closed, note: words => devices.note(words, true) };
 })();\n`,
 );
 
@@ -207,6 +207,18 @@ export default async function (ctx) {
   );
 
   ctx.assert.deepEqual(out.main, { skills: false, chat: 'none', list: 'none' });
+
+  // its words hang under the top of the place: the chat's header, which they hang under else, is not on screen
+  await ctx.evaluate(`window.acmeDevices.note('Not read: the room is dark')`);
+  await ctx.settle();
+
+  out.note = await ctx.evaluate(`(() => {
+    const [said, room] = ['.note', '#xmain'].map(one => document.querySelector(one).getBoundingClientRect());
+
+    return { right: Math.round(said.left - room.left), down: Math.round(said.top - room.top) };
+  })()`);
+
+  ctx.assert.deepEqual(out.note, { right: 12, down: 54 }, 'its note, under the place’s head');
   await ctx.settle();
   await ctx.shot('main-place');
   await ctx.evaluate(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
