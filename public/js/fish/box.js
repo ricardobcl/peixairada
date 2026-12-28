@@ -53,6 +53,7 @@ const fbox = {
   fresh: new Map(), // key → when it came to its place, or asked something else there
   least: new Map(), // key → the height it keeps, that of the one whose place it took
   waits: /** @type {any[]} */ ([]), // the reviews, as last drawn
+  calm: false, // it was opened with nothing waiting, and nothing has come since: its water is deeper (water.js)
   last: false, // what you answered was the last of all there was
   news: '', // what its water said of itself last (fishSaysNews)
   told: 0, // when a word last went from a row
@@ -92,6 +93,7 @@ function fishOpen() {
   fishDraw();
   fishSpeak(); // what waits is said by the box
   fishAsk.focus({ preventScroll: true });
+  wavesUp();
   fishUp();
   repostPane();
   focusBoard(); // over a page of the app's, whose keys the launcher's closing gives back
@@ -108,6 +110,7 @@ function fishShut(keys = true) {
   fbox.old = fbox.rows = fbox.all = fbox.pr = false;
   fbox.leaves = false;
   fbox.open = fbox.drawn = '';
+  fbox.calm = false;
   fbox.keys = [];
   fbox.as = null;
   fbox.fit = ''; // how many stand in it is measured as it opens
@@ -724,9 +727,10 @@ function fishStamp(how) {
 function fishRowsDraw({ things, waits, talking, unfolded, held }) {
   const shown = fishKeep(things.rows, held);
 
-  fbox.last =
-    !(things.rows.length || things.items || waits.length || talking) &&
-    (fbox.last || [...fbox.said.values()].some(one => one.done));
+  const none = !(things.rows.length || things.items || waits.length || talking);
+  const calm = none && !things.here && !things.stuck && !fishCutOff() && (fbox.calm || !fbox.drawn);
+
+  fbox.last = none && (fbox.last || [...fbox.said.values()].some(one => one.done));
 
   const [now, second] = fishFirst(things, waits);
   const first = fbox.last && !things.here ? 'That was the last one' : now; // the one in front asks yet
@@ -765,6 +769,13 @@ function fishRowsDraw({ things, waits, talking, unfolded, held }) {
   const box = $('#fishBox .fbwaits');
 
   fbox.drawn = drawn;
+
+  if (fbox.calm !== calm) {
+    fbox.calm = calm;
+    fishBox.classList.toggle('calm', calm);
+    fishSettles();
+  }
+
   setHtml($('#fishFirst'), says);
   lgKids(box, parts);
   box.hidden = !parts.length;

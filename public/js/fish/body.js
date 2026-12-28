@@ -3,8 +3,8 @@
 // over the board. At its own place it changes where it is: beside its line it grows out of the bar's pixels, and goes back
 // into them. To go elsewhere it goes under, and comes up nose first in the water of its box; from there it swims across
 // the list to the card an answer is about. In its box it keeps to the left FISH_KEEPS px, facing the words, and settles:
-// each rest is longer than the last. Once you have been still for FISH_STILL_MS it lies down on its water's bed, shuts its
-// eyes, and is drawn no more. It is drawn only while it is up, half the frames when it only hovers, and its WebGL context
+// each rest is longer than the last. With nothing waiting it has more water (water.js), and goes about in it. Once you
+// have been still for FISH_STILL_MS it lies down on its water's bed, shuts its eyes, and is drawn no more. It is drawn only while it is up, half the frames when it only hovers, and its WebGL context
 // goes back KEEP_FISH_MS after its box shut. Where there is no WebGL 2 the pixel fish does the same; under reduced motion
 // it stands still in its water.
 const FISH_LEN = 68; // its body, px, and the canvas round it…
@@ -582,10 +582,22 @@ const fishBreath = kind => {
   });
 };
 
-/** How long it keeps its place: longer each time. */
-const fishRest = () => Math.min(60, 6 * 2 ** live.moves) * some(0.8, 1.2);
-/** A place in its water, its nose short of the words and its tail short of the edge. */
-const fishPlaces = () => [FISH_KEEPS - 32 + some(-7, 7), some(-1, 4)];
+/** How long it keeps its place: longer each time, but where it goes about. */
+const fishRest = () => (fbox.calm ? some(3, 6) : Math.min(60, 6 * 2 ** live.moves) * some(0.8, 1.2));
+
+/** A place in its water, its nose short of the words and its tail short of the edge; the calm water, anywhere under them. */
+const fishPlaces = () =>
+  fbox.calm ? [some(60, live.strip.width - 60), some(14, 42)] : [FISH_KEEPS - 32 + some(-7, 7), some(-1, 4)];
+
+/** Its water got deeper, or is the strip over the rows again: a place in that. */
+function fishSettles() {
+  if (live.mode !== 'talk') return;
+  live.fish.faceTo = fbox.calm ? null : 1;
+  live.moves = 0;
+  live.next.roam = fishRest();
+  live.spot = fishPlaces();
+  fishFollows();
+}
 
 /** …on the page now: asleep, down on the bed. */
 function fishSpot() {
@@ -612,6 +624,7 @@ function fishRoams(dt) {
   live.moves++;
   next.roam = fishRest();
   live.spot = fishPlaces();
+  if (fbox.calm) fish.go(...fishSpot(), { hurry: 0.05 }); // turning the way it goes
   fishBreath('bubble');
 }
 
@@ -708,7 +721,6 @@ function fishPaint() {
     caustics: smooth(0.5, 1, wake),
     above: mode === 'talk' ? Math.max(0, strip.top - 9 - top) : 0, // its back may show over its water's edge
     below: mode === 'swim' ? 0 : Math.max(0, top + FISH_H - strip.top - strip.height),
-    bed: mode === 'talk' ? strip.left - left : null, // the bed's dots (fish-box.css: .fbtop::after), in front of it
     ...{ dark: colors.dark, ink: colors.ink, ink2: colors.ink2, water: colors.water },
   });
 

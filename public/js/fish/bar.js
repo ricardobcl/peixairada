@@ -60,6 +60,7 @@ function fishDraw() {
   if (fishOn() && !hit && lane.firstChild) {
     hit = html2el('<button type="button" class="fhit" aria-haspopup="dialog"></button>');
     hit.addEventListener('pointerenter', pat); // the fish answers the pointer, wherever on its lane
+    hit.addEventListener('pointerenter', () => wavesHour()); // …and its box's sea is there by your press
     lane.append(hit);
   } else if (!fishOn()) hit?.remove();
 

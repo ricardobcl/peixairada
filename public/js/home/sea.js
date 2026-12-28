@@ -313,11 +313,13 @@ function seaPaint(seconds, now) {
   sea.frames = (sea.frames || 0) + 1;
 }
 
+const seaKey = ({ name, phase }) => (name === 'night' ? `night ${phase.toFixed(2)}` : name);
+
 /** The hour's scene (2026-12-15), picked only as home comes up, never under your eyes: a home drawn anew, or the page
  *  shown again (seaBack). Whether it changed. `at` is the harness's clock. */
 function seaHour(at = Date.now()) {
   const { name, phase } = seaWhen(at);
-  const key = name === 'night' ? `night ${phase.toFixed(2)}` : name;
+  const key = seaKey({ name, phase });
 
   sea.cv?.setAttribute('aria-label', `${SEA_SAYS[name]}: a boat for each chat at work, a buoy for each question`);
   if (sea.s && sea.key === key) return false;

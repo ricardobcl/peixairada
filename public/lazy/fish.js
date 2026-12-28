@@ -511,22 +511,12 @@ in vec2 at;
 uniform sampler2D fish;
 uniform vec2 canvas;
 uniform float block, pix, time, dim, deep;
-uniform vec3 water, bed; // where its water's bed begins, from the canvas's lower left, and how wide a dot is (0: none)
+uniform vec3 water;
 out vec4 colour;
-
-/** The rows of dots its water ends in stand in front of it: fewer the higher, none over the fifth. */
-bool bedded(vec2 spot) {
-  if (bed.z == 0.) return false;
-  vec2 dots = floor((spot - bed.xy) / bed.z);
-  float row = dots.y, column = mod(dots.x, 8.);
-  return row < 1. || row == 1. && mod(column, 2.) == 0. || row == 2. && mod(column, 2.) == 1.
-    || row == 3. && mod(column, 4.) == 1. || row == 5. && column == 3.;
-}
 
 void main() {
   vec2 from = at * canvas;
   colour = vec4(0.);
-  if (bedded(from)) return;
   from.x += deep * 3.2 * sin(from.y * .09 + time * 4.);
   if (block > 1.05) {
     vec2 middle = (floor(from / block) + .5) * block;
@@ -717,8 +707,7 @@ export class Renderer {
    * While it wakes: `block`, how wide its blocks are, px (0: none), and `pix`, how much of the bar's colours they have
    * (1: only those). Under something: `deep`, how much of it is (0…1), and `dim`, how far that takes it to the water.
    * `ink`, `ink2` and `water` are the bar's fish, its stripes and what is behind it, each #rrggbb. `caustics` (0…1):
-   * the ripples' light on it. `above` and `below`: so many px at the canvas's top and foot are left empty; `bed`: where
-   * the bed of its water begins, px off the canvas's left, whose dots stand in front of it over what is left empty.
+   * the ripples' light on it. `above` and `below`: so many px at the canvas's top and foot are left empty.
    */
   draw(
     fish,
@@ -733,7 +722,6 @@ export class Renderer {
       caustics = 1,
       above = 0,
       below = 0,
-      bed = null,
       ink = '#b4532d',
       ink2 = '#6c321b',
       water = '#f1f0ec',
@@ -788,7 +776,6 @@ export class Renderer {
     this.use(this.last, {
       ...{ pix, deep, dim, time, block: block * this.dpr, canvas: [width, height] },
       water: inks.water,
-      bed: bed === null ? [0, 0, 0] : [bed * this.dpr, below * this.dpr, 2 * this.dpr],
     });
 
     // the canvas is empty at each frame's start, so what the scissors keep out stays so

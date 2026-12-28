@@ -1,0 +1,163 @@
+// The water in the fish's box and what goes on in it (2026-12-28, public/js/fish/water.js), drawn by WebGL, in software here.
+// What this checks: it is Home's sea at the hour the box opened, and not another hour under your eyes; it moves while you are
+// there, and is drawn no more once nobody is, till you stir; opened with nothing waiting it is deeper, the fish goes about in
+// it, under the words, and it is the strip again as a chat asks; under reduced motion it is one picture.
+import { appendFileSync } from 'node:fs';
+import { makeFixture, replyLines } from '../fixture.mjs';
+import { tmpDir } from '../../lib/testserver.mjs';
+
+const ago = minutes => new Date(Date.now() - minutes * 60_000);
+
+export const meta = {
+  fixture: 'auto',
+  fake: true,
+  gl: true,
+  realMotion: true,
+  size: [1440, 900],
+  env: { REGISTRY_POLL_MS: '500' },
+};
+
+export default async function (ctx) {
+  const { assert } = ctx;
+  const run = js => ctx.evaluate(js);
+  const read = js => run(`JSON.stringify(${js})`).then(JSON.parse);
+  const text = selector => run(`document.querySelector(${JSON.stringify(selector)})?.textContent ?? null`);
+  const waves = () => read('peix.waves()');
+  const press = () => run(`document.querySelector('.fhit').click()`);
+
+  const box = selector =>
+    read(
+      `(box => ({ left: box.left, right: box.right, top: box.top, bottom: box.bottom }))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect())`,
+    );
+
+  /** Where the fish is: its canvas's middle. */
+  const fish = async () => {
+    const at = await box('.fishcv');
+
+    return { x: (at.left + at.right) / 2, y: (at.top + at.bottom) / 2 };
+  };
+
+  const up = `document.querySelector('.fishcv')?.style.display === 'block'`;
+  const cwd = tmpDir('peix-acme-');
+
+  const [front, alpha] = makeFixture(
+    ctx.fixture.dir,
+    ['Front', 'Alpha'].map((title, at) => ({
+      cwd,
+      title,
+      prompt: title.toLowerCase(),
+      reply: title === 'Front' ? 'Done.' : 'It is in.\n\nWant me to push it?',
+      at: ago(10 + 2 * at),
+    })),
+  ).chats;
+
+  for (const chat of ctx.fixture.chats) await ctx.server.post(`api/sessions/${chat.id}/done`, { done: true });
+
+  await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ fish: {} }),
+  });
+
+  await ctx.waitFor(`peix.session('${alpha.id}')?.foot?.ask && document.querySelector('.fhit')`, {
+    what: 'who asks',
+    timeout: 20_000,
+  });
+
+  await ctx.openChat(front.id);
+
+  // ---- the strip over the rows: the sea now, moving, and no other hour's while you look
+  await press();
+  await ctx.waitFor(up, { what: 'the fish up' });
+  assert.equal(await text('#fishFirst b'), '1 chat asks you');
+  assert.equal(await run(`peix.waves().scene.startsWith(peix.seaWhen(Date.now()).name)`), true);
+
+  const drawn = () =>
+    read(
+      `(canvas => { const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height); let dots = 0; for (let at = 3; at < data.length; at += 4) if (data[at]) dots++; const water = document.querySelector('#fishBox .fbtop'), own = canvas.getBoundingClientRect(); return { some: dots > data.length / 40, over: own.width >= water.clientWidth && own.height >= water.clientHeight, tall: water.offsetHeight }; })(document.querySelector('#fishBox .fbsea'))`,
+    );
+
+  assert.deepEqual(await drawn(), { some: true, over: true, tall: 58 });
+  const { frames, scene, calm } = await waves();
+
+  assert.equal(calm, false);
+  await ctx.waitFor(`peix.waves().frames > ${frames} + 2`, { what: 'it moves' });
+  await ctx.shot('strip');
+
+  await run(`(({ now }) => { window.realNow = now; Date.now = () => now() + 12 * 3_600_000; })(Date)`);
+  await run(`document.dispatchEvent(new PointerEvent('pointermove', { clientX: 700, clientY: 300, bubbles: true }))`);
+  await ctx.sleep(400);
+  assert.equal((await waves()).scene, scene, 'not under your eyes');
+  await run(`Date.now = window.realNow`);
+
+  // ---- nobody there: drawn no more, till you stir
+  await run(`document.hasFocus = () => false`);
+  await ctx.waitFor(`peix.waves().resting`, { what: 'it rests', timeout: 15_000 });
+  const rests = (await waves()).frames;
+
+  await ctx.sleep(500);
+  assert.equal((await waves()).frames, rests);
+
+  await run(
+    `delete document.hasFocus; document.dispatchEvent(new PointerEvent('pointermove', { clientX: 700, clientY: 300, bubbles: true }))`,
+  );
+
+  await ctx.waitFor(`peix.waves().frames > ${rests} + 2`, { what: 'it moves again' });
+  await press();
+  const shut = (await waves()).frames;
+
+  await ctx.sleep(400);
+  assert.equal((await waves()).frames, shut, 'none with the box shut');
+
+  // ---- opened with nothing waiting: more of it, and the fish goes about in that, under the words
+  await ctx.server.post(`api/sessions/${alpha.id}/done`, { done: true });
+  await ctx.waitFor(`!document.querySelector('.fishcv') || !(${up})`, { what: 'the fish away' });
+  await ctx.waitFor(`peix.session('${alpha.id}').done`);
+  await press();
+  await ctx.waitFor(up, { what: 'the fish up' });
+  assert.match(await text('#fishFirst'), /^Nothing waits on you/);
+  assert.equal((await waves()).calm, true);
+  assert.deepEqual(await drawn(), { some: true, over: true, tall: 132 });
+  await ctx.sleep(1500);
+  const places = [];
+
+  for (let look = 0; look < 14; look++) {
+    const [water, words, at] = [await box('#fishBox .fbtop'), await box('#fishFirst'), await fish()];
+
+    places.push(at.x);
+    assert.ok(at.x > water.left + 20 && at.x < water.right - 20, `in its water: ${at.x}, ${JSON.stringify(water)}`);
+    assert.ok(at.y > words.bottom + 4 && at.y < water.bottom, `under the words: ${at.y}, ${words.bottom}`);
+    await ctx.sleep(500);
+  }
+
+  assert.ok(Math.max(...places) - Math.min(...places) > 24, `it goes about: ${places.map(Math.round)}`);
+  await ctx.shot('calm');
+
+  // …and a chat asks: the strip, and the fish at its place in it
+  await ctx.server.post(`api/sessions/${alpha.id}/done`, { done: false });
+
+  appendFileSync(
+    alpha.file,
+    `${replyLines({ id: alpha.id, cwd, text: 'The tests pass.\n\nShall I merge it?', at: new Date() })
+      .map(line => JSON.stringify(line))
+      .join('\n')}\n`,
+  );
+
+  await ctx.waitFor(`document.querySelector('#fishBox .fbrow')`, { what: 'the row', timeout: 20_000 });
+  assert.deepEqual([(await waves()).calm, (await drawn()).tall], [false, 58]);
+  await ctx.sleep(1800);
+  const [strip, there] = [await box('#fishBox .fbtop'), await fish()];
+
+  assert.ok(there.x > strip.left + 30 && there.x < strip.left + 84, `at its place: ${there.x - strip.left}`);
+  assert.ok(there.y > strip.top - 9 && there.y < strip.bottom + 9);
+  await press();
+
+  // ---- reduced motion: one picture
+  await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await press();
+  const still = (await waves()).frames;
+
+  await ctx.sleep(500);
+  assert.equal((await waves()).frames, still);
+  assert.equal((await drawn()).some, true);
+}

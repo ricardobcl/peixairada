@@ -1,8 +1,8 @@
 // The bar's fish alive (public/lazy/fish.js). Its body is numbers alone, so it is swum here by the clock's own steps: it
 // gets where it is told, it never loses a number on the way, and it comes to rest; it turns round for what is behind it
 // alone; asleep its eyes are shut and it hardly stirs. Its picture is drawn once in headless Chrome, from the board's page
-// under its policy: the shaders compile, a fish is on the canvas with the water's bed in front of it, and its context is
-// given back.
+// under its policy: the shaders compile, a fish is on the canvas, cut off where its water ends, and its context is given
+// back.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -140,8 +140,9 @@ test(
         fish.step(1 / 60);
         renderer.draw(fish);
         const said = { size: [canvas.width, canvas.height], body: pixel(200, 140), corner: pixel(2, 2), error: renderer.gl.getError(), lost: renderer.lost };
-        renderer.draw(fish, { bed: 0, below: 60 }); // the water ends 60 px over the canvas's foot, at its middle: the bed is in front
-        const bed = { row: [200, 201].map(across => pixel(across, 121)[3]), above: pixel(200, 145)[3] };
+        for (const [wide, tall] of [[100, 70], [200, 140]]) renderer.size(wide, tall, 2); // empty, as at a frame's start
+        renderer.draw(fish, { below: 60 }); // the water ends 60 px over the canvas's foot, short of its middle
+        const ends = { under: pixel(200, 118)[3], over: pixel(200, 145)[3] };
         renderer.free();
         renderer.draw(fish);
         renderer.size(100, 70, 2);
@@ -152,14 +153,14 @@ test(
         const taken = new Renderer(document.createElement('canvas'));
         taken.gl.getExtension('WEBGL_lose_context').loseContext();
         await new Promise(resolve => setTimeout(resolve, 200));
-        return { ...said, bed, freed: renderer.lost && renderer.gl.isContextLost(), why, taken: taken.lost };
+        return { ...said, ends, freed: renderer.lost && renderer.gl.isContextLost(), why, taken: taken.lost };
       })()`);
 
       assert.deepEqual(seen.size, [400, 280]);
       assert.equal(seen.body[3], 255, 'the fish is in the middle');
       assert.ok(seen.body[0] > seen.body[2] + 40, `and it is orange: ${seen.body}`);
       assert.deepEqual(seen.corner, [0, 0, 0, 0], 'over nothing');
-      assert.deepEqual(seen.bed, { row: [0, 0], above: 255 }, 'behind the dots of the bed, and whole over them');
+      assert.deepEqual(seen.ends, { under: 0, over: 255 }, 'nothing of it under its water, and all of it over that');
       assert.equal(seen.error, 0);
       assert.equal(seen.lost, false);
       assert.equal(seen.freed, true, 'free() gives the context back');

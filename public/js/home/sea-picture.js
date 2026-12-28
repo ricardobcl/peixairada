@@ -526,14 +526,17 @@ const makeSea = (() => {
     const SKG = new Float32Array(HZ * WIDTH);
     const SKB = new Float32Array(HZ * WIDTH);
 
-    const frame = seconds => {
+    /** The cells at a moment: all of them, or rows `from` to `to`, `wide` columns of them. Of the sky over those rows only
+     *  what their water mostly mirrors is drawn, and the rest of that taken from its first row. */
+    const frame = (seconds, from = 0, to = HEIGHT, wide = WIDTH) => {
       const dUp = seconds * 0.9;
       const dLo = seconds * 1.7;
+      const skyFrom = Math.max(0, Math.min(from, Math.floor(HZ - 9 - (to - HZ) * 0.85)));
 
-      for (let row = 0; row < HZ; row++) {
+      for (let row = skyFrom; row < HZ; row++) {
         const posY = row + 0.5;
 
-        for (let column = 0; column < WIDTH; column++) {
+        for (let column = 0; column < wide; column++) {
           const index = row * WIDTH + column;
           const skyIndex = index * 3;
 
@@ -687,7 +690,7 @@ const makeSea = (() => {
       const { seaGain, seaBase, seaDepth, soft: softLight, glint: glintBase, glintHot, glintWhite } = look;
       const { crestFar, crestNear, column: columnLight, foam: foamLight, reflGain, reflAdd } = look;
 
-      for (let row = HZ; row < HEIGHT; row++) {
+      for (let row = HZ; row < to; row++) {
         const posY = row + 0.5;
         // the sea: each cell is a facet of water that mirrors whatever part
         // of the sky its tilt points it at
@@ -706,7 +709,7 @@ const makeSea = (() => {
         const fade = smooth(HEIGHT + 6, HEIGHT - 4, posY);
         const veil = look.mist ? look.mist * Math.exp(-dz / look.mistReach) : 0;
 
-        for (let column = 0; column < WIDTH; column++) {
+        for (let column = 0; column < wide; column++) {
           const index = row * WIDTH + column;
 
           if (land[index]) {
@@ -737,10 +740,10 @@ const makeSea = (() => {
 
           let ry = Math.round(HZ - 1 - dz * 0.85 - 70 * sz);
 
-          ry = ry < 0 ? 0 : ry > HZ - 1 ? HZ - 1 : ry;
+          ry = ry < skyFrom ? skyFrom : ry > HZ - 1 ? HZ - 1 : ry;
           let rx = Math.round(column - 60 * sxl);
 
-          rx = rx < 0 ? 0 : rx > WIDTH - 1 ? WIDTH - 1 : rx;
+          rx = rx < 0 ? 0 : rx > wide - 1 ? wide - 1 : rx;
           const mirrorIndex = ry * WIDTH + rx;
           // broken into long horizontal ripples, each giving back a little more
           // or less of the sky

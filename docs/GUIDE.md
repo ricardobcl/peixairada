@@ -583,9 +583,9 @@ it: whatever you type goes to its field. Esc, its × or a press anywhere else pu
 were, and what you were writing stays, over a reload too.
 
 - **What waits, without asking**: a sentence in its water, and under it up to three other chats, the newest first, then
-  your reviews in one row; *2 more chats* unfolds the rest. Two are for chats that ask you, each question whole
-  and in bold, the chat's name small over it, and one for a PR of yours that is stuck, if any is. A press on a row shows what it said before the question. While you talk the
-  rows fold into the sentence; a press on that brings them back.
+  your reviews in one row; *2 more chats* unfolds the rest. Two are for chats that ask you, each question whole and in
+  bold, the chat's name small over it, and one for a PR of yours that is stuck, if any is. A press on a row shows what
+  it said before the question. While you talk the rows fold into the sentence; a press on that brings them back.
 - **One word for each**: *Yes*, *Address it*, *Fix it*… is typed into that chat, one word for all its stuck PRs; *Open*
   is for a question a yes can't answer, such as which of two, or two questions at once, and for one that a background
   task of the chat's own has had it say more under: that may have changed the answer, and the row shows it. Your
@@ -598,6 +598,8 @@ were, and what you were writing stays, over a reload too.
 - **Not now**, on a row while you point at it, puts that chat off until it asks something else, or until the page is
   loaded again. It is Home's *Not now*: put off in one, it is put off in both. The line at the box's foot brings them back.
 - **The last one answered, it goes home**, unless you are writing to it. The bar's fish opens it again.
+- **Its water is Home's sea**, in the light of the hour. Open the box with nothing waiting on you and there is more of
+  it, with the fish going about in all of it.
 - **Ask it about the board**: who waits on you, what a chat is at, where a setting is, which key does something, how much
   of the plan is gone. The chats and PRs it names are a press away; if it is about a chat whose card is in sight, the
   fish swims there and the card lights up.

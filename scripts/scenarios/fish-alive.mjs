@@ -199,6 +199,7 @@ export default async function (ctx) {
   await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await run(`document.querySelector('.fhit').click()`);
   await ctx.waitFor(`document.querySelector('.fishcv').style.display === 'block'`, { what: 'it stands there' });
+  await ctx.sleep(200); // drawn once more as its box is laid out
   assert.equal(await drawn(500), 0);
   const still = await at();
 

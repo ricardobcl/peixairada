@@ -198,7 +198,7 @@
 <span class="vh" role="status" id="agSay"></span><span class="vh" role="status" id="prioSay"></span>
 <footer id="sbar"><div id="sbLeft"></div><div id="sbPeople" role="group" aria-label="The people on the PRs of the chats in view" hidden></div><div id="sbSwim" role="group" aria-label="The fish’s lane"></div><div id="sbRight"></div><div id="sbPanel"></div></footer>
 <section id="fishBox" role="dialog" aria-label="The fish" aria-describedby="fishFirst" hidden>
-  <div class="fbtop"><div class="fbfirst" id="fishFirst"></div><button type="button" class="btn quiet" id="fishOver" data-fb="over" hidden></button><button type="button" class="btn quiet" data-fb="shut" aria-label="Close" title="Close · esc">×</button></div>
+  <div class="fbtop"><canvas class="fbsea" aria-hidden="true"></canvas><div class="fbfirst" id="fishFirst"></div><button type="button" class="btn quiet" id="fishOver" data-fb="over" hidden></button><button type="button" class="btn quiet" data-fb="shut" aria-label="Close" title="Close · esc">×</button></div>
   <div class="fbwaits" role="list" aria-label="What waits on you" hidden></div>
   <div class="fbfoot" hidden></div>
   <div class="fblog" role="log" aria-label="Your talk with the fish" tabindex="0" hidden></div>
@@ -768,6 +768,7 @@
 <!--#include file="js/rail.js" -->
 <!--#include file="js/fish/body.js" -->
 <!--#include file="js/fish/box.js" -->
+<!--#include file="js/fish/water.js" -->
 <!--#include file="js/fish/talk.js" -->
 <!--#include file="js/tabs-reload.js" -->
 <!--#include file="js/plugin/kept.js" -->

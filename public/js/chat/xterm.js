@@ -742,6 +742,15 @@ window.peix = {
     scene: sea.key, // its hour's (2026-12-15): dawn, day, dusk, or night and the moon's age
   }), // home's sea (2026-10-12)
   seaAt: at => (seaBack(at), sea.key), // home's sea at another moment, as the page coming back would take it
+  // the sea in the fish's box (2026-12-28), as it is or at another moment
+  waves(at) {
+    if (at) {
+      wavesHour(at);
+      wavesPaint();
+    }
+
+    return { scene: waves.key, frames: waves.frames, resting: waves.rested, calm: fbox.calm };
+  },
   seaWhen: (at, lat, lon) => seaWhen(at, lat == null ? undefined : { lat, lon }), // the scene then, there or here
   tip: () => ({ on: !!tip.el?.matches(':popover-open'), text: tip.text, side: tip.side, ...tipParts(tip.text) }), // a control's name under the pointer (2026-12-12)
   tipParts, // a title in its parts, for the harness
