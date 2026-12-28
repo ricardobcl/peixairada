@@ -63,6 +63,7 @@ function lgField(name, value) {
 
   if (kind === 'always') return alwaysField(name, value);
   if (kind === 'sit') return sitField(id, value);
+  if (kind === 'pr') return sitPrField(name.slice('pr:'.length), value);
 
   if (kind === 'another') {
     if (value !== undefined) lp.another = value;

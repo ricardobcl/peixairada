@@ -101,6 +101,7 @@ async function ppRead(url, now = false) {
   }
 
   if (url === pp.sel) ppDraw();
+  sitDraw(); // it may be in the sitting (home/sitting-prs.js)
 }
 
 /** A look over another you had in front of you: a merge at its second press is asked anew when GitHub would not have it
@@ -259,8 +260,9 @@ const ppFace = word =>
 const ppWordHtml = word =>
   `<div class="ppword"><p class="ppwho">${ppFace(word)}<b>${esc(word.me ? 'you' : word.by)}</b><span>${ppAgo(word.at)}</span></p>${ppMd(word.body)}</div>`;
 
-/** A conversation: where it is, the code, its words, and a box for yours while it waits on you. */
-function ppTalkHtml(row, talk) {
+/** A conversation: where it is, the code, its words, and a box for yours while it waits on you, named `within` where it
+ *  stands outside the place. */
+function ppTalkHtml(row, talk, within = '') {
   const field = `answer:${talk.id}`;
   const to = talk.words.findLast(word => !word.me)?.by || row.author;
   const busy = pp.busy.get(row.url) === field;
@@ -268,7 +270,7 @@ function ppTalkHtml(row, talk) {
   const words = older ? talk.words.slice(-2) : talk.words;
 
   const box = talk.waits
-    ? `<div class="ppans"><textarea data-f="${esc(field)}" rows="1" placeholder="${esc(`Answer ${to}`)}" aria-label="${esc(`Your answer to ${to}`)}"${busy ? ' disabled' : ''}></textarea>${ppBtn('answer', busy ? 'Sending…' : 'Send', { arg: talk.id, off: busy, title: `Posts it on ${ppShort(row)}${talk.to ? `, under ${to}’s comment` : ''} · ⌘⏎` })}</div>`
+    ? `<div class="ppans"><textarea data-f="${esc(`${within}${field}`)}" rows="1" placeholder="${esc(`Answer ${to}`)}" aria-label="${esc(`Your answer to ${to}`)}"${busy ? ' disabled' : ''}></textarea>${ppBtn('answer', busy ? 'Sending…' : 'Send', { arg: talk.id, off: busy, title: `Posts it on ${ppShort(row)}${talk.to ? `, under ${to}’s comment` : ''} · ⌘⏎` })}</div>`
     : '';
 
   return `<article class="ppcard" data-talk="${esc(talk.id)}">${talk.path ? `<header><code>${esc(`${talk.path}${talk.line ? `:${talk.line}` : ''}`)}</code></header>` : ''}${ppCodeHtml(talk.code, talk.path)}${older ? `<button type="button" class="pptxt" data-pp="older" data-arg="${esc(talk.id)}">${ppMany(talk.words.length - 2, 'earlier word')}</button>` : ''}${words.map(ppWordHtml).join('')}${box}</article>`;

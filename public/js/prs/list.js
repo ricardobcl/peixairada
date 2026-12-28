@@ -412,6 +412,8 @@ async function ppLoad(read = '') {
   pp.asking = false;
   ppSettle();
   ppDraw();
+  homeSoon();
+  sitDraw();
 
   if (pp.again) {
     pp.again = false;
@@ -486,7 +488,12 @@ function deskNews(desk) {
 
   state.desk = desk;
   drawSides();
-  if (!pp.on) return;
+
+  if (!pp.on) {
+    homeSoon();
+    if (sitOn()) sitRows();
+    return;
+  }
 
   if (desk.v !== pp.list?.v || desk.reading !== was?.reading || desk.error !== was?.error || desk.at !== was?.at) {
     void ppLoad();

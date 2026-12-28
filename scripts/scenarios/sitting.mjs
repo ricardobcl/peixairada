@@ -45,6 +45,8 @@ export default async function (ctx) {
   const now = Date.now();
   const { cwd } = ctx.fixture.chats[0];
 
+  desk.write(prs => delete prs['acme/widgets#61']); // it wants a reply: sitting-prs.mjs
+
   desk.plan([
     {
       match: `^Review ${prUrl(LOOPED)}`,

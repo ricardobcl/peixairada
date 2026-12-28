@@ -532,6 +532,9 @@ place. Each is there to the letter, with its answers numbered.
   words, typed into the chat; when the chat went on since, nothing is typed.
 - **Two PRs or more with nothing left to say** are approved in one press, the button naming them. One whose checks fail,
   or a draft, is not among them.
+- **Then the PRs that want a reply**, from Home: each with the comments that wait on you and a box under each. ⏎ goes to
+  the first box, ⌘⏎ sends it, and after the last the next PR comes. *Not now* puts one away until something new comes, as
+  in PRs. Opened from elsewhere, the sitting ends with the questions.
 - *Not now* leaves a chat's question till it asks another, or the page is loaded again.
 
 The row over the chat list opens it on that loop's question; the status bar's list of who asks and ⌥⌘L open it too.

@@ -290,6 +290,9 @@ function drawHome() {
 
   const deskRows = sitDeskRows(); // what Claude has ready in the PRs place (2026-12-24)
   const count = wanted.size + loopRows.length + deskRows.length;
+  const prs = sitPrs().length; // the PRs that want a reply, offered after what asks (2026-12-28)
+
+  sitRows();
 
   const mergeRows = ready.length
     ? [
@@ -354,8 +357,8 @@ function drawHome() {
     el.querySelector('.hbrief'),
     [
       homeOut(all),
-      `<div class="hhead" role="heading" aria-level="2">${count ? `${several(count, 'thing')} ${count === 1 ? 'wants' : 'want'} you` : 'All caught up'}</div>`,
-      sitOffer(),
+      `<div class="hhead" role="heading" aria-level="2">${count ? `${several(count, 'thing')} ${count === 1 ? 'wants' : 'want'} you` : prs ? 'Your chats are all caught up' : 'All caught up'}</div>`,
+      sitOffer('', prs),
       `<p class="hsays">${homeSays(by, atWork, ready)}</p>`,
     ].filter(Boolean),
   );
@@ -389,7 +392,7 @@ $('#log').addEventListener('click', async event => {
   const go = event.target.closest('#home [data-go]')?.dataset.go;
 
   if (go === 'tour') tourStart();
-  else if (go === 'sit') sitOpen();
+  else if (go === 'sit') sitOpen('', { prs: true });
   else if (go === 'out') {
     home.out = null;
     drawHome();

@@ -9,6 +9,7 @@
 //   · A reply's is answered in words, typed into the chat (`/api/sessions/:id/say`), refused when it went on since.
 //   · A loop's and the PRs place's are goals.js's: the same markup, drafts and calls.
 //   · Two PRs or more with nothing left to say are approved in one press, each by its own call.
+//   · Home's goes on to the PRs that want a reply (sitting-prs.js).
 // A question that comes up by itself takes no number for a moment: a key pressed twice answered it unread.
 // Not now leaves a question for this page's life, or till it is another one; a loop's or a PR's is left with the board.
 const SIT_END_MS = 1500; // how long the last line stands before you are back
@@ -28,6 +29,8 @@ const sit = {
   minis: new Map(),
   read: { id: '', lines: [], ask: null }, // the drawer's screen of the chat in front
   sent: null, // an answer pressed in it, till its screen says what came of it: { one, key, ask, says, at }
+  prs: false, // opened from Home: the PRs that want a reply after what asks (sitting-prs.js)
+  looked: '', // the PR in front, by its key and mark, read off GitHub already
   fresh: false, // the one in front came up by itself, its answers not drawn yet…
   freshAt: 0, // …and when they were
   timer: 0,
@@ -44,6 +47,9 @@ const sitReady = item =>
   !item.ask.points.length &&
   !item.ask.body &&
   item.fine !== false;
+
+/** Whether a question is still in the line: not on its way, nor left. */
+const sitWaits = one => !sit.going.has(one.key) && sit.left.get(one.key) !== one.mark;
 
 /** Everything that asks you, the longest wait first. `mark` tells one question of a thing from its next. */
 function sitAll() {
@@ -78,12 +84,13 @@ function sitAll() {
       ready: sitReady(one.item),
     }));
 
-  return [...chats, ...items]
-    .filter(one => !sit.going.has(one.key) && sit.left.get(one.key) !== one.mark)
-    .sort((left, right) => left.since - right.since);
+  return [...chats, ...items].filter(sitWaits).sort((left, right) => left.since - right.since);
 }
 
-const sitNow = (all = sitAll()) => all.find(one => one.key === sit.at) || null;
+/** What this sitting goes through, in order. */
+const sitLine = () => [...sitAll(), ...(sit.prs ? sitPrs() : [])];
+
+const sitNow = (all = sitLine()) => all.find(one => one.key === sit.at) || null;
 
 // ---- a chat's question ---------------------------------------------------------------------------------------------------
 const sitBtn = (act, words, { main = false, off = false } = {}) =>
@@ -238,6 +245,7 @@ function sitQuestionHtml(one) {
     return `<section class="sitone">${asking(one.session) ? sitDialogHtml(one) : sitWordsHtml(one)}${oops}</section>`;
   }
 
+  if (one.pr) return `<section class="sitone">${sitPrHtml(one)}${oops}</section>`;
   const { item } = one;
 
   return `<section class="sitone lgi" data-loop="${esc(one.loop)}" data-item="${esc(item.id)}">${item.said ? `<p class="sitn">${ticks(esc(item.said))}</p>` : ''}${lgAskHtml(item)}</section>`;
@@ -246,11 +254,12 @@ function sitQuestionHtml(one) {
 /** Its head: how many, whose, since when, and the way to it; and an answer to another that did not go. */
 function sitHeadHtml(one, all) {
   const over = sit.done.length + sit.going.size;
+  const prs = all.filter(each => each.pr).length;
   const back = all.filter(each => each !== one && sit.wrong.has(each.key));
 
   const failed = !back.length
     ? ''
-    : `<span class="lgerr" role="status">${back.length === 1 ? `Your answer to ${esc(back[0].item?.title || back[0].session.title)} did not go` : `${back.length} answers did not go`}</span>`;
+    : `<span class="lgerr" role="status">${back.length === 1 ? `Your answer to ${esc(back[0].item?.title || back[0].session?.title || back[0].from)} did not go` : `${back.length} answers did not go`}</span>`;
 
   const dots = Array.from(
     { length: over + all.length },
@@ -259,9 +268,11 @@ function sitHeadHtml(one, all) {
 
   const where = one.session
     ? `<button type="button" class="sitw" data-sit="open" title="Open the chat">${esc(one.from)}</button>`
-    : `<button type="button" class="sitw" data-sit="go" title="${one.item.desk ? 'Open it in PRs' : 'Open its loop'}">${esc([one.from, one.item.title].join(' · '))}</button>${one.item.sub ? `<span>${esc(one.item.sub)}</span>` : ''}`;
+    : one.pr
+      ? `<button type="button" class="sitw" data-sit="go" title="Open it in PRs">${esc(one.from)}</button><span>${ticks(esc(one.pr.title))}</span>`
+      : `<button type="button" class="sitw" data-sit="go" title="${one.item.desk ? 'Open it in PRs' : 'Open its loop'}">${esc([one.from, one.item.title].join(' · '))}</button>${one.item.sub ? `<span>${esc(one.item.sub)}</span>` : ''}`;
 
-  return `<header class="sith"><div class="sitd" aria-hidden="true">${dots}</div><h2 id="sitT">${sitMany(all.length, 'asks', 'ask')} you</h2><p>${where}<span>waits <time data-at="${esc(new Date(one.since).toISOString())}"></time></span>${failed}</p></header>`;
+  return `<header class="sith"><div class="sitd" aria-hidden="true">${dots}</div><h2 id="sitT">${one.pr ? sitMany(prs, 'PR wants a reply', 'PRs want a reply') : `${sitMany(all.length - prs, 'asks', 'ask')} you${prs ? `, then ${sitMany(prs, 'PR', 'PRs')}` : ''}`}</h2><p>${where}<span>waits <time data-at="${esc(new Date(one.since).toISOString())}"></time></span>${failed}</p></header>`;
 }
 
 function sitFootHtml(one, all) {
@@ -273,7 +284,7 @@ function sitFootHtml(one, all) {
       ? `<button type="button" class="btn" data-sit="ready" title="Approves each on GitHub, as you">Approve the ${ready.length} that are ready</button><span class="sitr">${ready.map(each => esc(each.item.title)).join(', ')}</span>`
       : '';
 
-  return `<footer class="sitf">${both}<span class="sitk">${last ? `<span role="status">${esc(`${last.from}: ${last.said}`)}</span>` : ''}<span><kbd>J</kbd> <kbd>K</kbd> move</span></span></footer>`;
+  return `<footer class="sitf">${both}<span class="sitk">${last ? `<span role="status">${esc(`${last.from}: ${last.said}`)}</span>` : ''}<span>${one.pr ? '<kbd>⏎</kbd> write ' : ''}<kbd>J</kbd> <kbd>K</kbd> move</span></span></footer>`;
 }
 
 const sitEndHtml = () =>
@@ -284,7 +295,7 @@ const sitEndHtml = () =>
 /** As things stand: called on every news of the board while it is up. */
 function sitDraw() {
   if (!sitOn()) return;
-  const all = sitAll();
+  const all = sitLine();
   const box = $('#sitBody');
 
   if (!all.length) {
@@ -309,6 +320,11 @@ function sitDraw() {
   sit.mark = one.mark;
   if (one.session && !asking(one.session)) void sitReply(one.session);
 
+  if (one.pr && sit.looked !== `${one.key}|${one.mark}`) {
+    sit.looked = `${one.key}|${one.mark}`;
+    sitLook(one, all);
+  }
+
   lgKids(box, [
     { key: 'head', html: sitHeadHtml(one, all) },
     { key: `q:${one.key}`, html: sitQuestionHtml(one) },
@@ -331,12 +347,15 @@ const sitDid = (one, said) => sit.done.push({ key: one.key, from: one.item?.titl
 /** To the next question from one: the one after it in the line, round to the first. `way`, by J (1) or K (-1); else it is
  *  answered or left, and the next one comes up by itself. */
 function sitNext(one, way = 0) {
-  const all = sitAll();
+  const all = sitLine();
   const keys = all.map(each => each.key);
   const at = keys.indexOf(one.key);
+  const later = each => !!each.pr === !!one.pr && each.since >= one.since;
 
   const after =
-    at >= 0 ? all[(at + (way || 1) + all.length) % all.length] : all.find(each => each.since >= one.since) || all[0];
+    at >= 0
+      ? all[(at + (way || 1) + all.length) % all.length]
+      : all.find(later) || (!one.pr && all.find(each => each.pr)) || all[0];
 
   sit.at = after?.key || '';
   sit.mark = after?.mark || '';
@@ -355,7 +374,7 @@ function sitWriting() {
 
   return (
     (box.contains(document.activeElement) && document.activeElement.matches('input, textarea')) ||
-    [.../** @type {NodeListOf<HTMLInputElement>} */ (box.querySelectorAll('.lgsay input'))].some(say =>
+    [.../** @type {NodeListOf<HTMLInputElement>} */ (box.querySelectorAll('.lgsay input, .ppans textarea'))].some(say =>
       say.value.trim(),
     )
   );
@@ -457,12 +476,15 @@ function sitKey(one, key) {
 }
 
 // ---- the dialog ---------------------------------------------------------------------------------------------------------------
-/** The sitting, from the longest wait, or from one question, or a loop's first. */
-function sitOpen(from = '') {
+/** The sitting, from the longest wait, or from one question, or a loop's first; `prs`, the PRs after them. */
+function sitOpen(from = '', { prs = false } = {}) {
   const dlg = /** @type {HTMLDialogElement} */ ($('#sit'));
-  const all = sitAll();
 
   if (dlg.open) return;
+  sit.prs = prs;
+  sit.looked = '';
+  const all = sitLine();
+
   sit.done = [];
   sit.wrong.clear();
   sit.fresh = false;
@@ -510,6 +532,7 @@ $('#sit').addEventListener('click', event => {
 
   if (target === $('#sit')) return sitShut(); // the ground round it
   if (!button || !one) return;
+  if (one.pr && sitPrPress(one, button)) return;
   if (button.dataset.k) return sitKey(one, Number(button.dataset.k));
   if (button.dataset.choice) return void sitChoose(one, button);
   const act = button.dataset.sit;
@@ -529,6 +552,7 @@ $('#sit').addEventListener('click', event => {
 
   if (act === 'go') {
     sitShut();
+    if (one.pr) return ppGo(one.pr.url);
     return one.item.desk ? ppGo(one.item.desk) : lgGo(one.loop, one.item.id);
   }
 
@@ -573,6 +597,7 @@ $('#sit').addEventListener('submit', event => {
 $('#sit').addEventListener('keydown', event => {
   const target = /** @type {HTMLElement} */ (event.target);
 
+  if (sitNow()?.pr && sitPrKey(sitNow(), event)) return;
   if (event.metaKey || event.ctrlKey || event.altKey || target.matches('input, textarea, select')) return;
   const one = sitNow();
   const way = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }[event.key];
@@ -597,11 +622,14 @@ const sitDeskRows = () =>
       `<button type="button" class="hitem" data-sit-at="item:${esc(item.id)}" data-k="desk" title="${esc(`${item.title} — answer it here`)}"><i class="hlg" aria-hidden="true">${ICON.pr}</i><span class="ht"><b>${esc(item.title)}</b>${esc(item.sub || '')}</span><time data-at="${esc(item.at)}"></time><span class="hw">${esc(item.ask.q)}</span></button>`,
   );
 
-/** How many ask you, as Home and Loops offer the sitting. */
-function sitOffer(cls = '') {
+/** How many ask you, as Home and Loops offer the sitting; Home's with its `prs` that want a reply. */
+function sitOffer(cls = '', prs = 0) {
   const count = sitAll().length;
+  const asks = count === 1 ? 'Answer the one that asks you' : `Answer the ${count} that ask you`;
+  const then = prs === 1 ? ', then a PR' : `, then ${prs} PRs`;
+  const alone = prs === 1 ? 'Answer the PR that wants a reply' : `Answer the ${prs} PRs that want a reply`;
 
-  return count
-    ? `<button type="button" class="btn sitgo${cls}" data-go="sit" title="Each to the letter, one at a time: 1 to 9 answer">${count === 1 ? 'Answer the one that asks you' : `Answer the ${count} that ask you`}</button>`
+  return count || prs
+    ? `<button type="button" class="btn sitgo${cls}" data-go="sit" title="Each to the letter, one at a time: 1 to 9 answer">${count ? `${asks}${prs ? then : ''}` : alone}</button>`
     : '';
 }

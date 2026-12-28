@@ -38,6 +38,7 @@ main.prs > #prs {
 #prs button:disabled {
   cursor: default;
 }
+#sit .pptxt,
 #prs :is(.pptxt, .ppfold, .ppref, .ppfootl button, .ppseg button, .pptabs button, .ppviews button, .ppstack button) {
   border: 0;
   background: none;
@@ -90,6 +91,7 @@ main.prs > #prs {
   color: var(--accent);
   font-weight: 650;
 }
+#sit .ppcard textarea,
 #prs :is(input, textarea) {
   border: 0;
   border-radius: var(--r-3);
@@ -98,6 +100,7 @@ main.prs > #prs {
   font: inherit;
   font-size: var(--fs-md);
 }
+#sit .ppcard textarea::placeholder,
 #prs :is(input, textarea)::placeholder {
   color: var(--muted);
 }
@@ -806,6 +809,7 @@ main.prs > #chat .hprops {
   gap: 8px;
   margin-top: 11px;
 }
+#sit .ppcard textarea,
 #prs :is(.ppans, .ppcard) textarea {
   flex: 1;
   width: 100%;
@@ -818,11 +822,14 @@ main.prs > #chat .hprops {
   resize: none;
   field-sizing: content;
 }
-#prs .ppcard textarea:focus-visible {
+:is(#prs, #sit) .ppcard textarea:focus-visible {
   outline-offset: 0;
 }
 .pprest > .ppcard {
   margin-top: 8px;
+}
+#sit .ppcard {
+  margin-top: 12px;
 }
 #prs .pprest .ppfold,
 #prs .ppfix .ppfold {
@@ -886,6 +893,7 @@ main.prs > #chat .hprops {
 .ppfile .ppnone {
   margin: 4px 0;
 }
+#sit .ppcode,
 #prs :is(.ppcode, .pplog) {
   overflow: auto hidden;
   padding: 7px 0;
