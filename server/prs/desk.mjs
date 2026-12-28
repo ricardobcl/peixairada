@@ -129,6 +129,7 @@ function lookDue(light, now) {
 
   if (!known) return !light.draft; // a draft: what the search says of it will do
   if (known.missing || !known.facts) return true; // queuePr knows when one GitHub would not show may be asked again
+  if (known.facts.bot === undefined) return true; // looked at before a look said it: a bot's would count as a person's
   if ((known.updated || '') < light.updated || (!light.draft && known.facts.checks !== light.checks)) return true;
 
   const near =

@@ -56,7 +56,7 @@ test('who has waited: reviews asked of you two working hours ago, the longest fi
   const asked = { 1: at(5, 11), 2: at(5, 10), 3: at(5, 13), 4: null, 5: at(5, 10, 30) };
   const askedAt = url => (when => (when ? new Date(when).toISOString() : ''))(asked[url.split('/').at(-1)]);
 
-  for (const other of [6, 7, 8, 9]) asked[other] = at(5, 10);
+  for (const other of [6, 7, 8, 9, 10, 11]) asked[other] = at(5, 10);
 
   const rows = [
     row(1),
@@ -68,6 +68,8 @@ test('who has waited: reviews asked of you two working hours ago, the longest fi
     row(7, { claude: { state: 'work' } }),
     row(8, { group: 'reply', mine: true }),
     row(9, { author: 'renovate', bot: true }),
+    row(10, { group: 'reply', state: 'draft' }),
+    row(11, { group: 'reply', checks: 'fail' }),
   ];
 
   const waits = waitedOn(rows, askedAt, at(5, 14));
@@ -75,7 +77,7 @@ test('who has waited: reviews asked of you two working hours ago, the longest fi
   assert.deepEqual(
     waits.map(one => one.number),
     [2, 5, 1],
-    'one whose author wrote to you since too; not your own, nor a bot’s',
+    'one whose author wrote to you since too; not your own, a bot’s, a draft, nor one whose checks fail',
   );
 
   assert.equal(waits[0].name, 'widgets#2');

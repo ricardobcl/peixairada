@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { startTestServer, waitFor } from '../lib/testserver.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 import { deskRow, OLD_MS, waits } from '../server/prs/rows.mjs';
@@ -341,12 +343,26 @@ test('GitHub read in few calls, kept over a failure and a restart; what you put 
     const asks = board.asked().length;
 
     await srv.stop();
-    srv = await startTestServer({ env: board.env, dir: srv.dir });
+    srv = await startTestServer({ env: board.env, dir: srv.dir, keep: true });
     const again = await desk();
 
     assert.equal(again.rows.length, first.rows.length);
     assert.equal((await row('acme/widgets#72')).away, true);
     assert.equal(board.asked().length, asks, 'nothing asked of GitHub for it');
+
+    // …but for one kept from before a look said whether a bot opened it: looked at once more, though nothing of it moved
+    await srv.stop();
+    const kept = new DatabaseSync(join(srv.dir, 'db', 'board.db'));
+
+    kept.exec("UPDATE desk_prs SET info = json_remove(info, '$.facts.bot') WHERE url LIKE '%/bravo/pull/18'");
+    kept.close();
+
+    board.write(prs => {
+      prs['acme/bravo#18'].author = 'renovate[bot]';
+    });
+
+    srv = await startTestServer({ env: board.env, dir: srv.dir });
+    assert.equal((await row('acme/bravo#18')).bot, false);
 
     board.write(prs => {
       Object.assign(prs['acme/widgets#72'], { headRefOid: board.oid('72b'), updatedAt: board.iso(0) });
@@ -354,6 +370,7 @@ test('GitHub read in few calls, kept over a failure and a restart; what you put 
 
     await desk('?read=now');
     await waitFor(async () => !(await row('acme/widgets#72')).away, { what: 'back, with its new commit' });
+    await waitFor(async () => (await row('acme/bravo#18')).bot, { what: 'known for a bot’s' });
     await srv.post('api/prs/away', { url });
     assert.equal((await srv.post('api/prs/back', { url })).body.back, true);
     assert.equal((await row('acme/widgets#72')).away, false);

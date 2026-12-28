@@ -46,8 +46,11 @@ export function inHours(at = Date.now()) {
 }
 
 /** Someone else's PR whose review is still yours to give: one whose author also wrote since your last word is a `reply`
- *  in the PRs place, and its review no less asked. A bot is nobody who waits. */
-const reviewAsked = row => (row.group === 'review' || (row.group === 'reply' && !row.mine)) && !row.bot;
+ *  in the PRs place, and its review no less asked, but for a draft or one whose checks fail (a `review` like that is its
+ *  author's there already). A bot is nobody who waits. */
+const reviewAsked = row =>
+  !row.bot &&
+  (row.group === 'review' || (row.group === 'reply' && !row.mine && row.state !== 'draft' && row.checks !== 'fail'));
 
 /** The reviews that have waited, the longest first. `askedAt(url)`: when it was asked of you, '' for not asked. */
 export function waitedOn(rows, askedAt, now = Date.now(), least = WAITED_MS) {

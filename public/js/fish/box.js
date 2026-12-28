@@ -223,13 +223,14 @@ function fishPrRow(session) {
 }
 
 /** All there is but the chat in front, whose foot has its own: what asks first, then the PRs, each the newest first;
- *  `here`, that the one in front asks too; `items`, what asks and is no chat's. */
+ *  `here`, that the one in front asks too; `items`, what asks and is no chat's, nor among the reviews. */
 function fishThings() {
   const front = placeOpen() ? null : state.current;
   const all = sitAll();
   const newest = (left, right) => right.since - left.since;
   const asks = all.filter(one => one.session && one.session.id !== front);
   const asked = new Set(all.map(one => one.session?.id));
+  const reviews = new Set(fishWaits().map(one => one.url)); // one Claude has read asks on Home too: here it is counted once
 
   const prs = [...state.sessions.values()]
     .filter(session => session.id !== front && !asked.has(session.id))
@@ -239,7 +240,7 @@ function fishThings() {
   return {
     rows: [...asks.sort(newest).map(fishAskRow), ...prs.sort(newest)],
     here: all.some(one => one.session?.id === front),
-    items: all.filter(one => !one.session).length,
+    items: all.filter(one => !one.session && !reviews.has(one.item.desk)).length,
   };
 }
 
