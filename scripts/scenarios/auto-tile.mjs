@@ -371,7 +371,15 @@ export default async function (ctx) {
   });
 
   await ctx.cmd('KeyT');
-  await ctx.waitFor(`window.peix.state().strips[1].length === 3`, { what: 'another, as a tab' });
+
+  // its tab is there at the press, under a key of its own till the shell has come
+  await ctx.waitFor(
+    `(keys => keys.length === 3 && !keys.some(key => key.startsWith('wait:')))(window.peix.state().strips[1])`,
+    {
+      what: 'another, as a tab',
+    },
+  );
+
   ctx.assert.equal(await tiles(ctx), null, 'still two halves');
   await ctx.shot('off');
 
