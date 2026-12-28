@@ -4,8 +4,9 @@
 // yours moves on, the newest first, each with its question and that word on its one button, and one row for the reviews;
 // the rest is a press away on Home. A press on a row unfolds it there. Under those is your one lasting talk with it
 // (talk.js): while you talk the rows fold into the sentence, and a talk of before is a line at the foot.
-//   · What asks is Home's own test (sitAll). Rows keep their places while it is up: one that comes goes after them, and
-//     as they move no press counts for a moment, so a second one never answers another chat.
+//   · What asks is Home's own test (sitAll). A press reaches the row you aimed at: rows keep their places while it is up,
+//     the next chat takes the place of one that went, and anything else that comes waits till your pointer leaves the box
+//     (fishHeld). What still moves, or stands where another did, takes no press for a moment.
 //   · A word goes by /api/sessions/:id/say, for the reply its row showed; why it did not go is said in the row.
 //   · Its foot stands: a change of its height eases, its water and the fish riding on its top.
 // Esc, its × or a press elsewhere puts it away and gives the keys back to what had them, and so does a key that takes
@@ -32,9 +33,13 @@ const fbox = {
   pr: false, // a PR's row was in it since it opened
   said: new Map(), // key → { row, words, done }: a word of yours, on its way or just gone
   went: new Map(), // chat → the reply your word went for: it is on it, till it says something new
-  wrong: new Map(), // key → { mark, why }: a word that did not go
+  wrong: new Map(), // key → { mark, why, again }: a word that did not go, and whether it may be pressed again
   drawn: '', // what is drawn of the rows, the sentence and the foot
+  as: /** @type {string[] | null} */ (null), // what stood where, as last drawn; null, nothing yet
   moved: 0, // when the rows last did
+  fresh: new Map(), // key → when it came to its place, or asked something else there
+  least: new Map(), // key → the height it keeps, that of the one whose place it took
+  waits: /** @type {any[]} */ ([]), // the reviews, as last drawn
   tall: 0, // its height, as last laid out
   most: ROWS_MAX, // rows of chats there is room for
   ease: /** @type {Animation | null} */ (null),
@@ -53,7 +58,7 @@ function fishOpen() {
   fishy.from = at === document.body ? null : at?.closest('.fline') ? document.querySelector('.fhit') : at;
   fishLineOff();
   fishy.open = true;
-  fbox.old = !!fishy.unread; // an answer that came with it shut is what you open it for, however old
+  fbox.old = ['answered', 'failed'].includes(fishy.unread); // what came with it shut is what you open it for, however old
   fishy.unread = '';
   fishBox.hidden = false;
   void fishTalkLoad();
@@ -79,6 +84,9 @@ function fishShut(keys = true) {
   fbox.keys = [];
   fbox.as = null;
   for (const [key, one] of fbox.said) if (one.done) fbox.said.delete(key);
+  fbox.wrong.clear(); // why a word did not go was so then
+  fbox.fresh.clear();
+  fbox.least.clear();
   fbox.ease?.cancel();
   fbox.tall = 0;
   fishBox.hidden = true;
@@ -127,16 +135,32 @@ new ResizeObserver(() => {
   fbox.tall = fishBox.offsetHeight;
 }).observe(fishBox);
 
+/** Where each row stands on the screen. */
+const fishTops = () =>
+  new Map([...$('#fishBox .fbwaits').children].map(row => [row.dataset.key, row.getBoundingClientRect().top]));
+
+/** A row that stands elsewhere than it did (`tops`) takes no press for a moment: you aimed at what was there. */
+function fishMoved(tops) {
+  for (const [key, top] of fishTops()) {
+    if (Math.abs(top - (tops.get(key) ?? top)) > 1) fbox.fresh.set(key, performance.now());
+  }
+}
+
 /** A change to what is in it, answering whether there was one: from the height it has to the one it takes, its foot
  *  still. As it opens it is as tall as it is at once. */
 function fishEases(change) {
   const was = fbox.tall;
+  const tops = fishTops();
 
-  if (!change() || !was) return;
+  if (!change()) return;
+  fishMoved(tops); // the box as tall as before, or as it may be, they move in it all the same
+  if (!was) return;
   fbox.ease?.cancel(); // its own height, not the one it was on its way to
   const now = fishBox.offsetHeight;
 
-  if (now === was || REDUCED.matches) return;
+  if (now === was) return;
+  fbox.moved = performance.now(); // its foot stands: what is in it does not
+  if (REDUCED.matches) return;
   fishBox.classList.add('eases');
 
   const ease = fishBox.animate([{ height: `${was}px` }, { height: `${now}px` }], {
@@ -339,7 +363,8 @@ function fishRowHtml(row) {
   const said = fbox.said.get(key);
   const no = fbox.wrong.get(key);
   const wrong = no?.mark === row.mark ? no.why : '';
-  const word = !wrong && row.word;
+  const word = (!wrong || no.again) && row.word;
+  const least = fbox.least.get(key);
   const open = fbox.open === key && !said;
 
   const says = said
@@ -357,7 +382,7 @@ function fishRowHtml(row) {
         )
       : fishBtn('chat', 'Open', '', ` aria-label="${esc(`Open: ${name}`)}"`);
 
-  return `<div class="fbrow${open ? ' open' : ''}${said ? ' said' : ''}" role="listitem" data-key="${esc(key)}" data-id="${esc(row.id)}"><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}" title="${esc(row.tip)}"${said ? ' disabled' : ''}><span class="fbt"><b>${row.title}</b>${said ? '' : `<time data-at="${esc(new Date(row.since).toISOString())}"></time>`}</span>${says}</button>${btn}${open ? fishMoreHtml(row, word && word.words) : ''}</div>`;
+  return `<div class="fbrow${open ? ' open' : ''}${said ? ' said' : ''}" role="listitem" data-key="${esc(key)}" data-id="${esc(row.id)}"${least ? ` style="min-height:${least}px"` : ''}><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}" title="${esc(row.tip)}"${said ? ' disabled' : ''}><span class="fbt"><b>${row.title}</b>${said ? '' : `<time data-at="${esc(new Date(row.since).toISOString())}"></time>`}</span>${says}</button>${btn}${open ? fishMoreHtml(row, word && word.words) : ''}</div>`;
 }
 
 /** One that waits for your review: a press opens it. */
@@ -395,15 +420,29 @@ function fishWaitParts(waits, alone) {
   ];
 }
 
-/** The rows there are to draw, those drawn before in the places they had. What stands under the pointer is no longer what
- *  you aimed at once a row came, went, was unfolded (`unfolded`: all of them) or asks something else: `moved`, till when no
- *  press on them counts (STEADY_MS). */
-function fishKeep(rows, unfolded) {
+const fishRowAt = key =>
+  /** @type {HTMLElement | undefined} */ ([...$('#fishBox .fbwaits').children].find(row => row.dataset.key === key));
+
+/** Your pointer is on it, on its way to something: nothing is added that would move that. `how`: what you have it show,
+ *  another when you have just pressed it so, and then all of it is drawn anew. */
+const fishHeld = how => fbox.as?.[0] === how && fishBox.matches(':hover');
+
+/** The rows there are to draw, those drawn before in the places they had; the place of one that went is the next one's. */
+function fishKeep(rows, held) {
   const by = new Map(rows.map(row => [row.key, row]));
 
   for (const [key, one] of fbox.said) by.set(key, one.row);
-  const had = fbox.keys.filter(key => by.has(key));
-  const keys = [...had, ...[...by.keys()].filter(key => !had.includes(key))];
+  const next = [...by.keys()].filter(key => !fbox.keys.includes(key));
+
+  const keys = fbox.keys.flatMap(key => {
+    if (by.has(key)) return key;
+    const [come] = next;
+
+    if (come && held) fbox.least.set(come, fishRowAt(key)?.offsetHeight);
+    return next.splice(0, 1);
+  });
+
+  if (!held || !(keys.length || fbox.waits.length)) keys.push(...next);
 
   while (keys.length > fbox.most) {
     const pr = keys.findLastIndex(key => !by.get(key).asks); // a chat that asks goes before a PR
@@ -411,22 +450,44 @@ function fishKeep(rows, unfolded) {
     keys.splice(pr < 0 ? fbox.most : pr, 1);
   }
 
-  const as = [unfolded, fbox.open, ...keys.map(key => `${key} ${by.get(key).mark}`)].join('\n');
-
-  if (fbox.as !== null && as !== fbox.as) fbox.moved = performance.now();
-  Object.assign(fbox, { keys, by, as });
+  Object.assign(fbox, { keys, by });
   return keys.map(key => by.get(key));
+}
+
+/** A row that came, or asks something else, is not what you aimed at: no press on it counts for a moment (STEADY_MS). One
+ *  that moved is said by what moved it (fishEases, fishLeaves). */
+function fishStamp(how) {
+  const as = [how, ...fbox.keys.map(key => `${key} ${fbox.by.get(key).mark}`)];
+  const now = performance.now();
+
+  if (fbox.as && how !== fbox.as[0]) fbox.moved = now;
+  else if (fbox.as) {
+    for (const [at, key] of fbox.keys.entries()) if (!fbox.as.includes(as[at + 1])) fbox.fresh.set(key, now);
+  }
+
+  fbox.as = as;
 }
 
 function fishBoxDraw() {
   const talking = fishTalking();
   const things = fishThings();
-  const waits = fishWaits();
   const unfolded = !talking || fbox.rows;
-  const shown = fishKeep(things.rows, unfolded);
-  const [first, then] = fishFirst(things, waits);
+  const how = `${unfolded} ${fbox.open}`;
+  const held = fishHeld(how);
+  const now = fishWaits();
+  const waits = held && !now.length !== !fbox.waits.length ? fbox.waits : now; // their row neither comes nor goes
+
+  if (!held) fbox.least.clear();
+  const shown = fishKeep(things.rows, held);
+
+  fbox.waits = waits;
+  fishStamp(how);
+  const [first, second] = fishFirst(things, waits);
   const rest = things.rows.filter(row => !fbox.keys.includes(row.key)).length + things.items;
   const some = shown.length > 0 || waits.length > 0;
+  const under = $('#fishBox .fbfoot');
+  const bare = held && under.hidden; // a line there would move all that is over it
+  const then = bare && rest ? `${rest} more came just now` : second;
 
   const parts = unfolded
     ? [...shown.map(row => ({ key: row.key, html: fishRowHtml(row) })), ...fishWaitParts(waits, !shown.length)]
@@ -440,8 +501,8 @@ function fishBoxDraw() {
         : `<b>${esc(first)}</b><span>${esc(then)}</span>`;
 
   const foot = [
-    unfolded && rest ? fishLink('home', shown.length ? `${rest} more on Home` : 'Open Home') : '',
-    !talking && ftalk.said.length ? fishLink('old', `Our talk, ${esc(fishAgo(ftalk.said.at(-1).at))}`) : '',
+    unfolded && rest && !bare ? fishLink('home', shown.length ? `${rest} more on Home` : 'Open Home') : '',
+    !talking && ftalk.said.length && !bare ? fishLink('old', `Our talk, ${esc(fishAgo(ftalk.said.at(-1).at))}`) : '',
   ].join('');
 
   const drawn = [says, foot, ...parts.map(part => part.html)].join('\n');
@@ -457,8 +518,11 @@ function fishBoxDraw() {
       setHtml($('#fishFirst'), says);
       lgKids(box, parts);
       box.hidden = !parts.length;
-      setHtml($('#fishBox .fbfoot'), foot);
-      $('#fishBox .fbfoot').hidden = !foot;
+      const stays = held && !foot && !under.hidden; // its line gone, its place is not
+
+      under.style.minHeight = stays ? `${under.offsetHeight}px` : '';
+      setHtml(under, foot);
+      under.hidden = !foot && !stays;
     }
 
     return [fresh, fishTalkDraw(down)].some(Boolean);
@@ -475,11 +539,14 @@ function fishBoxDraw() {
 /** The board moved: the box says what is so now. */
 hear('board:drawn', () => fishy.open && fishBoxDraw());
 
+fishBox.addEventListener('pointerleave', () => fishy.open && fishBoxDraw()); // …and what waited for that comes
+
 /** Your word into a row's chat, for the reply the row showed. */
 async function fishTell(key, words) {
   const row = fbox.by.get(key);
 
-  if (!row || fbox.said.has(key) || performance.now() - fbox.moved < STEADY_MS) return;
+  if (!row || fbox.said.has(key)) return;
+  if (performance.now() - Math.max(fbox.moved, fbox.fresh.get(key) || 0) < STEADY_MS) return;
   const one = { row, words, done: false };
 
   fbox.said.set(key, one);
@@ -499,8 +566,10 @@ async function fishTell(key, words) {
     renderBoardSoon();
   } catch (error) {
     fbox.said.delete(key);
-    fbox.wrong.set(key, { mark: row.mark, why: sentence(error.message) });
+    // no answer from the server says nothing of the chat: the word stays, to be pressed again
+    fbox.wrong.set(key, { mark: row.mark, why: sentence(error.message), again: !error.status });
     $('#fishSay').textContent = `${row.name}: ${error.message}`;
+    if (!fishy.open) fishUnread('unsent');
   }
 
   if (!fishy.open) return void fbox.said.delete(key);

@@ -3,7 +3,7 @@
 // type nor over a dialog, and counted on the bar, not in red. Its box over the list's foot (its rows, 2026-12-27), at the
 // list's narrowest, as it comes and wide, and in a short window: three other chats that ask, the newest first, a button each and one solid at
 // most, one row for the reviews, the rest on Home; a row unfolded by a press on it; a yes and a word for a PR gone into
-// their chats and counted, the row going with a word and the next taking its place; what the server refuses said in the
+// their chats and counted, the row going with a word and the next taking its place (where presses go: fish-press.mjs); what the server refuses said in the
 // row; a change of its height eased, its foot still; and small, with one sentence, when nothing waits. Esc, a press
 // elsewhere, its × and the launcher's row for it, the keys back where they were, also where a press takes them from
 // everything (WebKit), a draft kept. The talk: the rows folded into its sentence, a question answered, what it names a
@@ -285,7 +285,7 @@ export default async function (ctx) {
   assert.ok(back.off <= 1.5, `its foot still, its water on its top: ${back.off} px off`);
   assert.equal((await rows())[0].open, false, 'pressed again, folded');
 
-  // ---- Yes: into the chat, said in the row, which goes; the next one takes its place, after those that were there
+  // ---- Yes: into the chat, said in the row, which goes; the next one takes its very place
   const told = chat =>
     readFileSync(chat.file, 'utf8')
       .split('\n')
@@ -311,10 +311,10 @@ export default async function (ctx) {
 
   assert.deepEqual(
     (await rows()).map(row => row.title),
-    ['Index the ledger', 'Approve the retry budget', 'Move webhooks', '2 reviews wait'],
+    ['Move webhooks', 'Index the ledger', 'Approve the retry budget', '2 reviews wait'],
   );
 
-  assert.deepEqual((await rows())[2].btns, ['Open'], 'a question a yes does not answer');
+  assert.deepEqual((await rows())[0].btns, ['Open'], 'a question a yes does not answer');
 
   const used = what => ctx.server.api('api/uses').then(({ body }) => body.uses.find(use => use.what === what)?.times);
 
@@ -345,7 +345,7 @@ export default async function (ctx) {
   await press(`#fishBox ${second} [data-fb="say"]`);
   await ctx.waitFor(`document.querySelector('#fishBox ${second} .no')`, { what: 'the refusal' });
   assert.equal(await text(`#fishBox ${second} .no`), 'The chat went on since: read it first');
-  assert.deepEqual((await rows())[0].btns, ['Open']);
+  assert.deepEqual((await rows())[1].btns, ['Open']);
   assert.equal(told(index), 'index the ledger', 'nothing went');
   await ctx.settle();
   await ctx.shot('refused');

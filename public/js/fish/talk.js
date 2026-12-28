@@ -89,11 +89,16 @@ function fishTalkNews(was, now) {
   else if (was?.asking && !now.asking) fishUnread(now.failed ? 'failed' : 'answered');
 }
 
-/** What came of your question with the box shut: said by the bar till you open it. */
+/** What came of your question, or of your word to a chat, with the box shut: said by the bar till you open it. */
 function fishUnread(how) {
   fishy.unread = how;
   fishDraw();
-  if (fishMay()) fishLine(how === 'failed' ? '<b>It could not answer you</b>' : '<b>It has answered you</b>');
+
+  if (fishMay()) {
+    fishLine(
+      `<b>${{ answered: 'It has answered you', failed: 'It could not answer you', unsent: 'Your word did not go' }[how]}</b>`,
+    );
+  }
 }
 
 /** Its newest answer, as it comes: what it is about is shown on the list. */

@@ -166,9 +166,10 @@ function lgKids(el, parts, field = lgField) {
 function lgButtonAt(button) {
   const said = [...button.attributes].filter(one => one.name.startsWith('data-'));
   const item = button.closest('.lgi')?.dataset.item;
+  const row = button.closest('.fbrow')?.dataset.key; // the fish's: the next chat's Yes is not this one
 
   return `${
-    item ? `.lgi[data-item="${CSS.escape(item)}"] ` : ''
+    item ? `.lgi[data-item="${CSS.escape(item)}"] ` : row ? `.fbrow[data-key="${CSS.escape(row)}"] ` : ''
   }button${said.map(one => `[${one.name}="${CSS.escape(one.value)}"]`).join('')}`;
 }
 

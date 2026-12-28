@@ -1,0 +1,184 @@
+// What a press in the fish's box reaches (2026-12-28), on the made-up GitHub of scripts/pr-desk.mjs. What this checks:
+// with the pointer on it, a row that comes waits till it leaves, and is said meanwhile, so that a press goes to the chat
+// it was aimed at; the next chat takes the place of one that went, the others where they were; ⏎ on a Yes, twice, is one
+// chat told; a word that did not go says why, may be said again once the box was shut, at once where no server answered,
+// and with the box shut by then the bar says it.
+import { readFileSync } from 'node:fs';
+import { makeFixture } from '../fixture.mjs';
+import { deskBoard } from '../pr-desk.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
+
+const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300', REGISTRY_POLL_MS: '500' } });
+const ago = minutes => new Date(Date.now() - minutes * 60_000);
+
+// GitHub asks no review of you yet, before the server first looks
+const reviews = desk.read();
+
+desk.write(prs => {
+  for (const key of Object.keys(prs)) if (prs[key].author?.login !== 'me') delete prs[key];
+});
+
+export const meta = { ...desk.meta, fixture: 'auto', fake: true, size: [1440, 900] };
+
+export default async function (ctx) {
+  const { assert } = ctx;
+  const run = js => ctx.evaluate(js);
+  const read = js => run(`JSON.stringify(${js})`).then(JSON.parse);
+  const mouse = (type, at) => ctx.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+  const away = () => ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 200 });
+
+  const middle = selector =>
+    read(
+      `(box => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 }))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect())`,
+    );
+
+  const pressAt = async at => {
+    await mouse('mousePressed', at);
+    await mouse('mouseReleased', at);
+  };
+
+  const enter = async () => {
+    for (const type of ['keyDown', 'keyUp']) {
+      await ctx.send('Input.dispatchKeyEvent', {
+        type,
+        key: 'Enter',
+        code: 'Enter',
+        windowsVirtualKeyCode: 13,
+        ...(type === 'keyDown' && { text: '\r' }),
+      });
+    }
+  };
+
+  const titles = () => read(`[...document.querySelectorAll('#fishBox .fbrow b')].map(one => one.textContent)`);
+
+  const tops = () =>
+    read(`[...document.querySelectorAll('#fishBox .fbrow')].map(row => Math.round(row.getBoundingClientRect().top))`);
+
+  const text = selector => run(`document.querySelector(${JSON.stringify(selector)})?.textContent ?? null`);
+  const yesOf = chat => `#fishBox .fbrow[data-key="chat:${chat.id}"] .btn`;
+
+  const told = chat =>
+    readFileSync(chat.file, 'utf8')
+      .split('\n')
+      .filter(line => line.includes('"type":"user"'))
+      .map(line => JSON.parse(line).message.content)
+      .map(words => (typeof words === 'string' ? words : words.map(block => block.text).join('')))
+      .slice(1);
+
+  const cwd = tmpDir('peix-acme-');
+
+  const chats = makeFixture(
+    ctx.fixture.dir,
+    ['Front', 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((title, at) => ({
+      cwd,
+      title,
+      prompt: title.toLowerCase(),
+      reply: `It is in.\n\nWant me to go on with ${title}?`,
+      at: ago(1 + 2 * at),
+    })),
+  ).chats;
+
+  const [front, alpha, bravo, charlie, delta, echo] = chats;
+
+  for (const chat of ctx.fixture.chats) await ctx.server.post(`api/sessions/${chat.id}/done`, { done: true });
+
+  await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ fish: { prs: true, back: true } }),
+  });
+
+  await ctx.waitFor(
+    `${JSON.stringify(chats.map(chat => chat.id))}.every(id => peix.session(id)?.foot?.ask) && document.querySelector('.fhit')`,
+    { what: 'who asks', timeout: 20_000 },
+  );
+
+  for (const chat of [charlie, delta, echo]) await ctx.server.post(`api/sessions/${chat.id}/done`, { done: true });
+  await ctx.openChat(front.id);
+  await ctx.waitFor(`peix.session('${charlie.id}').done`, { what: 'three put away' });
+  await pressAt(await middle('.fhit'));
+  await ctx.settle();
+  assert.deepEqual(await titles(), ['Alpha', 'Bravo']);
+
+  // ---- on its way to a Yes: a chat that comes, and the reviews, wait till the pointer has gone
+  await ctx.sleep(400);
+  const aimed = await middle(yesOf(alpha));
+  const stood = await tops();
+
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...aimed });
+  await ctx.server.post(`api/sessions/${charlie.id}/done`, { done: false });
+  desk.write(prs => Object.assign(prs, reviews));
+
+  await ctx.waitFor(`document.querySelector('#sbSwim .fishseg')?.textContent.includes('2')`, {
+    what: 'the reviews',
+    timeout: 20_000,
+  });
+
+  await ctx.waitFor(`/1 more came just now/.test(document.querySelector('#fishFirst').textContent)`, { what: 'said' });
+  assert.deepEqual([await titles(), await tops()], [['Alpha', 'Bravo'], stood], 'nothing moved');
+  await ctx.shot('held');
+
+  // …and the press goes where it was aimed; the one that waited takes the place, and only that one is new
+  await pressAt(aimed);
+  await waitFor(() => told(alpha)[0] === 'yes', { what: 'the yes in Alpha', timeout: 20_000 });
+  await ctx.waitFor(`!document.querySelector('#fishBox [data-key="chat:${alpha.id}"]')`, { what: 'its row gone' });
+  await ctx.settle();
+  assert.deepEqual([await titles(), await tops()], [['Charlie', 'Bravo'], stood], 'the next in its place');
+  assert.deepEqual([told(bravo), told(charlie)], [[], []]);
+  await away();
+
+  await ctx.waitFor(`document.querySelector('#fishBox [data-key="reviews"]')`, {
+    what: 'the reviews, the pointer gone',
+  });
+
+  assert.deepEqual(await titles(), ['Charlie', 'Bravo', '2 reviews wait']);
+
+  // ---- ⏎ on a Yes, and again at once: one chat
+  await ctx.settle();
+  await ctx.sleep(400);
+  await run(`document.querySelector('${yesOf(charlie)}').focus()`);
+  await enter();
+  await enter();
+  await waitFor(() => told(charlie)[0] === 'yes', { what: 'the yes in Charlie', timeout: 20_000 });
+  await ctx.sleep(600);
+  assert.deepEqual([told(charlie), told(bravo)], [['yes'], []]);
+
+  // ---- the server away for a moment: why, and the word still there
+  const fails = how =>
+    run(
+      `(real => { window.fetch = (url, more) => { if (!String(url).endsWith('/say')) return real(url, more); window.fetch = real; ${how} }; })(window.fetch)`,
+    );
+
+  await fails(`return Promise.reject(new TypeError('Failed to fetch'));`);
+  await run(`document.querySelector('${yesOf(bravo)}').click()`);
+  await ctx.waitFor(`document.querySelector('#fishBox .fbq.no')`, { what: 'why it did not go' });
+  assert.equal(await text(yesOf(bravo)), 'Yes', 'to be pressed again');
+
+  // …a chat that refuses: only Open, till the box is opened again
+  const refused = `Promise.resolve(new Response(JSON.stringify({ error: 'not sent: a draft of yours is in it' }), { status: 409, headers: { 'content-type': 'application/json' } }))`;
+
+  await ctx.sleep(400);
+  await fails(`return ${refused};`);
+  await run(`document.querySelector('${yesOf(bravo)}').click()`);
+  await ctx.waitFor(`document.querySelector('${yesOf(bravo)}').textContent === 'Open'`, { what: 'the refusal' });
+  assert.equal(await text('#fishBox .fbq.no'), 'Not sent: a draft of yours is in it');
+  await run(`document.querySelector('.fhit').click()`);
+  await run(`document.querySelector('.fhit').click()`);
+  assert.equal(await text(yesOf(bravo)), 'Yes', 'the box opened again');
+
+  // …refused with the box shut by then: the bar says it, and the row why
+  await ctx.sleep(400);
+  await fails(`return new Promise(done => setTimeout(done, 700)).then(() => ${refused});`);
+  await run(`document.querySelector('${yesOf(bravo)}').click()`);
+  await run(`document.querySelector('.fhit').click()`);
+
+  await ctx.waitFor(`/your word did not go/.test(document.querySelector('#sbSwim').textContent)`, {
+    what: 'the bar saying so',
+  });
+
+  await run(`document.querySelector('.fhit').click()`);
+  assert.equal(await text('#fishBox .fbq.no'), 'Not sent: a draft of yours is in it');
+  assert.equal(await run(`/did not go/.test(document.querySelector('#sbSwim').textContent)`), false, 'read');
+
+  return { ok: true };
+}
