@@ -162,16 +162,20 @@ export default async function (ctx) {
   );
 
   // …see-through where it would lie over words, and itself by a card's empty end
-  const covers = await run(`(() => {
+  const covers = `(() => {
     const at = document.querySelector('.fishcv').getBoundingClientRect(), row = document.querySelector('.card.fishlit');
     const [x, y] = [at.left + at.width / 2, at.top + at.height / 2], range = document.createRange();
     return [...document.querySelectorAll('#slist *')].some(el => [...el.childNodes].some(node => node.nodeType === 3 && node.data.trim() && (range.selectNodeContents(node), [...range.getClientRects()].some(rect => { const own = el.getBoundingClientRect(); return Math.min(rect.right, own.right) > x - 20 && Math.max(rect.left, own.left) < x + 20 && rect.bottom > y - 12 && rect.top < y + 12; }))));
-  })()`);
+  })()`;
 
+  // both in one look, and for as long as it takes to settle there: where few frames are drawn it is still on its way
   await ctx.sleep(500);
-  const mixes = await run(`document.querySelector('.fishcv').style.mixBlendMode`);
 
-  assert.equal(mixes === 'normal', !covers, `under the words it lies over alone: ${mixes}, ${covers}`);
+  // …and there still: at home it is itself again, over nothing
+  await ctx.waitFor(`${by} && (document.querySelector('.fishcv').style.mixBlendMode === 'normal') === !${covers}`, {
+    what: 'it under the words it lies over alone',
+  });
+
   await ctx.shot('card');
 
   await ctx.waitFor(

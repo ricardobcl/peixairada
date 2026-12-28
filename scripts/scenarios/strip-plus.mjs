@@ -55,6 +55,7 @@ export default async function (ctx) {
 
   // the keys in claude's pane, the + of the zsh's pressed: its list, headed for this pane, each kind with its key
   await ctx.cmd('Digit1');
+  await ctx.settle(); // the strips where they stay: the list is put under the + as it stands at the press
   await ctx.evaluate(`document.querySelector('#ptabsB .pnew').click()`);
   await ctx.waitFor(`document.querySelector('#ctxm').open`, { what: 'its list' });
   await ctx.settle();
