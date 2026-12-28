@@ -2,9 +2,10 @@
 // chats asking than there are places, one place is the newest stuck PR's, and once its chat is told, the next one's; the
 // word on it says what stands, somebody's push and what they wrote there one thing; a chat that has something running, a
 // wake-up or keeps going has none. And one told: its chat answered and the PR where it was, it is not offered the same
-// again but said so, over a reload too, after the others, till the PR moves.
+// again but said so, over a reload too, after the others, till the PR moves. A chat with three stuck is one row and
+// three PRs, and one word mends them all; in front of you itself, it is what else waits.
 import { spawn } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { makeFixture, prLinkLine, toolLines } from '../fixture.mjs';
 import { deskBoard, prUrl } from '../pr-desk.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -55,7 +56,7 @@ async function check(ctx, pid) {
   desk.write(prs => {
     for (const key of Object.keys(prs)) if (prs[key].author?.login !== 'me') delete prs[key];
 
-    for (const [at, number] of [300, 301].entries()) {
+    for (const [at, number] of [300, 301, 302, 303, 304].entries()) {
       prs[`acme/alpha#${number}`] = {
         ...structuredClone(lead),
         title: `Stuck ${number}`,
@@ -212,7 +213,7 @@ async function check(ctx, pid) {
   ]);
 
   await click(`#fishBox [data-key="pr:${newer.id}"] .fbhead`);
-  assert.equal(await text(`#fishBox [data-key="pr:${newer.id}"] .fbmore`), 'Still checks failing');
+  assert.equal(await text(`#fishBox [data-key="pr:${newer.id}"] .fbmore`), 'Where it stands: checks failing');
   await ctx.settle();
   await ctx.shot('told');
 
@@ -243,6 +244,55 @@ async function check(ctx, pid) {
     what: 'its word again',
     timeout: 25_000,
   });
+
+  // ---- three stuck in one chat: one row, one word for them all, and nothing left of them after it
+  const [many] = makeFixture(ctx.fixture.dir, [
+    {
+      cwd,
+      title: 'Many',
+      prompt: 'many',
+      reply: 'They are up.',
+      at: ago(12),
+      lines: id => [302, 303, 304].map(at => prLinkLine({ id, url: prUrl(`acme/alpha#${at}`), at: ago(300) })),
+    },
+  ]).chats;
+
+  await ctx.server.post(`api/sessions/${newer.id}/done`, { done: true });
+
+  await ctx.waitFor(
+    `peix.session('${newer.id}').done && peix.session('${many.id}')?.prs?.filter(pr => pr.step?.k === 'fix').length === 3`,
+    { what: 'its three PRs read', timeout: 25_000 },
+  );
+
+  await ctx.waitFor(`document.querySelector('#fishFirst').textContent.startsWith('3 PRs')`, { what: 'the three' });
+  assert.equal(await text('#fishFirst'), '3 PRs need youa word to their chat may do');
+  assert.equal((await rows()).length, 1);
+  assert.match((await rows())[0][1], /^alpha#30[234]: checks failing, and 2 more of its PRs$/);
+  assert.equal((await rows())[0][2], 'Fix them');
+  await ctx.settle();
+  await ctx.shot('three');
+
+  await click('.fhit');
+  await ctx.openChat(many.id);
+  await click('.fhit');
+  await ctx.settle();
+  assert.match(await text('#fishFirst'), /^Nothing else waits on you/, 'its own PRs, in front');
+  await click('.fhit');
+  await ctx.openChat(front.id);
+  await run(`(later => { Date.now = () => later() - 11 * 60_000; })(Date.now)`); // its true time again
+  await click('.fhit');
+  await ctx.sleep(500);
+  await click(`#fishBox [data-key="pr:${many.id}"] .btn`);
+
+  await ctx.waitFor(`document.querySelector('#fishBox').hidden`, {
+    what: 'it gone home, that being the last one',
+    timeout: 25_000,
+  });
+
+  assert.match(
+    readFileSync(many.file, 'utf8'),
+    /The checks fail on alpha#30\d, alpha#30\d and alpha#30\d: see why, and fix them"/,
+  );
 
   return { ok: true };
 }

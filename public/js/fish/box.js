@@ -192,23 +192,44 @@ function fishEases(change) {
 }
 
 // ---- what waits ------------------------------------------------------------------------------------------------------------
-/** What your word would do for a PR of yours, and what goes into its chat for it. */
-function fishMends(pr) {
-  const why = stepWhy(pr);
+const listed = names => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
 
-  const [, wrote, by] = why.match(/^(?:\d+ comments? from ([^·]+) · )?([^·]+) pushed$/) || [];
+/** What your word would do for the PRs of yours a chat has stuck, by the first of them, and what goes into it: one word
+ *  for them all. */
+function fishMends(prs) {
+  const [fails, reviewed, others] = [[], [], []];
+  let label = '';
 
-  // somebody pushed to a PR of yours, and all else there is of it is theirs: no review of it
-  if (stepK(pr) === 'reply' && by && (!wrote || wrote === by)) {
-    return {
-      label: 'Look at it',
-      words: `Look at what ${by} pushed to ${pr.label}${wrote ? ', and wrote there' : ''}`,
-    };
+  for (const pr of prs) {
+    const why = stepWhy(pr);
+    const [, wrote, by] = why.match(/^(?:\d+ comments? from ([^·]+) · )?([^·]+) pushed$/) || [];
+
+    // somebody pushed to a PR of yours, and all else there is of it is theirs: no review of it
+    if (stepK(pr) === 'reply' && by && (!wrote || wrote === by)) {
+      others.push(`Look at what ${by} pushed to ${pr.label}${wrote ? ', and wrote there' : ''}`);
+      label ||= 'Look at';
+    } else if (stepK(pr) === 'reply') {
+      reviewed.push(pr.label);
+      label ||= 'Address';
+    } else if (/failing/.test(why)) {
+      fails.push(pr.label);
+      label ||= 'Fix';
+    } else {
+      others.push(`Rebase ${pr.label}: it ${why.startsWith('behind') ? `is ${why}` : why}`);
+      label ||= 'Rebase';
+    }
   }
 
-  if (stepK(pr) === 'reply') return { label: 'Address it', words: `Address the review on ${pr.label}` };
-  if (/failing/.test(why)) return { label: 'Fix it', words: `The checks fail on ${pr.label}: see why, and fix it` };
-  return { label: 'Rebase it', words: `Rebase ${pr.label}: it ${why.startsWith('behind') ? `is ${why}` : why}` };
+  return {
+    label: `${label} ${prs.length > 1 ? 'them' : 'it'}`,
+    words: [
+      fails.length ? `The checks fail on ${listed(fails)}: see why, and fix ${fails.length > 1 ? 'them' : 'it'}` : '',
+      reviewed.length ? `Address the review${reviewed.length > 1 ? 's' : ''} on ${listed(reviewed)}` : '',
+      ...others,
+    ]
+      .filter(Boolean)
+      .join('. '),
+  };
 }
 
 const fishTip = session => [projSaid(session), session.title].filter(Boolean).join(' · ');
@@ -246,22 +267,20 @@ function fishTolds() {
 
 const fishStep = pr => `${stepAt(pr)} ${stepWhy(pr)}`;
 
-/** The PR's chat has your word for the step it is at: not offered again till it moves, over a reload too. */
-function fishToldOf({ url, step }) {
-  const { [url]: _was, ...rest } = fishTolds();
+/** The PRs' chat has your word for the step each is at: not offered again till it moves, over a reload too. */
+function fishToldOf(prs) {
+  const urls = new Set(prs.map(([url]) => url));
+  const rest = Object.entries(fishTolds()).filter(([url]) => !urls.has(url));
 
   try {
-    localStorage.setItem(
-      FISH_TOLD,
-      JSON.stringify(Object.fromEntries([...Object.entries(rest), [url, step]].slice(-TOLD_MAX))),
-    );
+    localStorage.setItem(FISH_TOLD, JSON.stringify(Object.fromEntries([...rest, ...prs].slice(-TOLD_MAX))));
   } catch {
     /* no store: its word is offered again */
   }
 }
 
-/** A chat at rest whose own PR it could mend, no loop at it. `told`: it had your word for that from here, has answered,
- *  and the PR is where it was. */
+/** A chat at rest whose own PRs it could mend, no loop at them. `told`: it had your word for them all from here, has
+ *  answered, and each is where it was. */
 function fishPrRow(session, tolds) {
   const { id, lastReplyAt: at, lastUserAt } = session;
 
@@ -275,34 +294,41 @@ function fishPrRow(session, tolds) {
     one => one.turn?.mine && ['reply', 'fix'].includes(stepK(one)) && stepWhy(one) && !loopHas(one.url),
   );
 
-  const pr = stuck.find(one => tolds[one.url] !== fishStep(one)) || stuck[0];
-  const told = !!pr && tolds[pr.url] === fishStep(pr);
+  if (!stuck.length) return null;
+  const open = stuck.filter(one => tolds[one.url] !== fishStep(one));
+  const told = !open.length;
+  const prs = told ? stuck : open;
+  const [pr] = prs;
+  const more = prs.length > 1 ? ` and ${prs.length - 1} more` : '';
 
-  return pr
-    ? {
-        key: `pr:${id}`,
-        told,
-        url: pr.url,
-        step: fishStep(pr),
-        mark: at,
-        since: Date.parse(stepAt(pr) || at),
-        id,
-        at,
-        title: `${chatIcon(session)}${ticks(esc(session.title))}`,
-        name: session.title,
-        tip: fishTip(session),
-        says: `${pr.label}: ${told ? 'its chat answered you, and nothing moved since' : stepWhy(pr)}`,
-        answers: told ? `Still ${stepWhy(pr)}` : '',
-        word: told || (session.alive && !spDrawer(session)) ? null : fishMends(pr), // elsewhere it is no board's to type into
-      }
-    : null;
+  return {
+    key: `pr:${id}`,
+    told,
+    prs: prs.map(one => [one.url, fishStep(one)]),
+    mark: at,
+    since: Date.parse(stepAt(pr) || at),
+    id,
+    at,
+    title: `${chatIcon(session)}${ticks(esc(session.title))}`,
+    name: session.title,
+    tip: fishTip(session),
+    says: told
+      ? `${pr.label}${more}: its chat answered you, and nothing moved since`
+      : `${pr.label}: ${stepWhy(pr)}${more && `,${more} of its PRs`}`,
+    answers: !told
+      ? ''
+      : more
+        ? prs.map(one => `${one.label}: ${stepWhy(one)}`).join('\n')
+        : `Where it stands: ${stepWhy(pr)}`,
+    word: told || (session.alive && !spDrawer(session)) ? null : fishMends(prs), // elsewhere it is no board's to type into
+  };
 }
 
 /** All there is but the chat in front, whose foot has its own: what asks first, then the PRs, those told last, each the
- *  newest first;
- *  `here`, that the one in front asks too; `items`, what asks and is no chat's, nor among the reviews. */
+ *  newest first; `here`, that the one in front asks too, and `stuck`, that a PR of its is; `items`, what asks and is no
+ *  chat's, nor among the reviews. */
 function fishThings() {
-  const front = placeOpen() ? null : state.current;
+  const front = placeHides() ? null : state.current;
   const all = sitAll();
   const newest = (left, right) => right.since - left.since;
   const asks = all.filter(one => one.session && one.session.id !== front);
@@ -322,20 +348,32 @@ function fishThings() {
       ...prs.sort((left, right) => Number(left.told) - Number(right.told) || newest(left, right)),
     ],
     here: all.some(one => one.session?.id === front),
+    stuck: state.sessions.has(front) && !!fishPrRow(state.sessions.get(front), tolds),
     items: all.filter(one => !one.session && !reviews.has(one.item.desk)).length,
   };
 }
 
+/** Why your word did not go to the chat as it stands, if it did not: { why, again }. */
+const fishNo = row => {
+  const no = fbox.wrong.get(row.key);
+
+  return no?.mark === row.mark ? no : null;
+};
+
+/** The word on its button: none once that was refused, but where it may go yet. */
+const fishWordOf = row => (fishNo(row)?.again === false ? null : row.word);
+
 const sinceLow = at => sinceSaid(at).replace('Yesterday', 'yesterday');
 
 /** The sentence in its water: the one thing that is so now, and a few words more. */
-function fishFirst({ rows, here, items }, waits) {
+function fishFirst({ rows, here, stuck, items }, waits) {
   const asks = rows.filter(row => row.asks);
-  const yes = asks.filter(row => row.word).length;
+  const yes = asks.filter(fishWordOf).length;
   const chat = here ? 'other chat' : 'chat'; // the one in front asks too, and its foot says so
-  const told = rows.filter(row => row.told).length;
-  const prs = rows.length - asks.length - told;
-  const stuck = `${several(prs, 'PR')} need${prs > 1 ? '' : 's'} you`;
+  const [open, had] = [false, true].map(told => rows.filter(row => row.told === told));
+  const [prs, told] = [open, had].map(list => list.flatMap(row => row.prs).length);
+  const need = `${several(prs, 'PR')} need${prs > 1 ? '' : 's'} you`;
+  const chats = (count, list) => `${count > 1 ? 'their' : 'its'} chat${list.length > 1 ? 's' : ''}`;
 
   if (asks.length) {
     const each = asks.length === 1 ? 'and' : asks.length === 2 ? 'both' : 'all';
@@ -345,33 +383,33 @@ function fishFirst({ rows, here, items }, waits) {
       `${several(asks.length, chat)} ask${one} you`,
       `${
         !yes
-          ? `${each} want${one} more than a yes`
+          ? `to be answered in ${one ? 'its chat' : 'their chats'}`
           : yes === asks.length
             ? `${each} only need${one} a yes`
             : `${yes} only need${yes === 1 ? 's' : ''} a yes`
-      }${prs ? ` · ${stuck}` : ''}`,
+      }${prs ? ` · ${need}` : ''}`,
     ];
   }
 
-  if (prs) return [stuck, 'a word to its chat may do'];
+  if (prs) return [need, `a word to ${chats(prs, open)} may do`];
 
   if (told) {
     return [
       `${several(told, 'PR')} still need${told > 1 ? '' : 's'} you`,
-      `${told > 1 ? 'their chats' : 'its chat'} answered, and nothing moved`,
+      `${chats(told, had)} answered, and nothing moved`,
     ];
   }
 
   if (waits.length === 1) return [`${waits[0].author} waits for your review`, `since ${sinceLow(waits[0].since)}`];
   if (waits.length) return [`${waits.length} reviews wait on you`, `the first since ${sinceLow(waits[0].since)}`];
-  if (items) return [`${several(items, 'thing')} wait${items > 1 ? '' : 's'} on Home`, 'and no chat asks you'];
+  if (items) return [`${several(items, 'thing')} wait${items > 1 ? '' : 's'} on Home`, `and no ${chat} asks you`];
 
   const work = [...state.sessions.values()].filter(
-    session => visible(session) && !session.done && session.status === 'working',
+    session => visible(session) && !session.done && !asleep(session) && session.status === 'working',
   ).length;
 
   return [
-    here ? 'Nothing else waits on you' : 'Nothing waits on you',
+    here || stuck ? 'Nothing else waits on you' : 'Nothing waits on you',
     work ? `${several(work, 'chat')} at work` : 'no chat is at work',
   ];
 }
@@ -458,9 +496,8 @@ function fishMoreHtml(row, words) {
 function fishRowHtml(row) {
   const { key, name } = row;
   const said = fbox.said.get(key);
-  const no = fbox.wrong.get(key);
-  const wrong = no?.mark === row.mark ? no.why : '';
-  const word = (!wrong || no.again) && row.word;
+  const wrong = fishNo(row)?.why;
+  const word = fishWordOf(row);
   const least = fbox.least.get(key);
   const open = fbox.open === key && !said;
 
@@ -538,7 +575,7 @@ function fishKeep(rows, held) {
   const asks = all.filter(key => by.get(key).asks);
   const told = all.filter(key => by.get(key).told);
   const prs = all.filter(key => !asks.includes(key) && !told.includes(key));
-  const refused = all.filter(key => fbox.wrong.has(key) && fbox.wrong.get(key).mark === by.get(key).mark);
+  const refused = all.filter(key => fishNo(by.get(key)));
 
   // who has a place, the first first
   const order = new Set([
@@ -654,7 +691,7 @@ function fishBoxDraw() {
   fishEases(() => {
     const down = log.scrollHeight - log.scrollTop - log.clientHeight < 40; // read before the rows take of its height
     const fits = unfolded && !held && !fbox.all && !fbox.open; // else what is there stays, and scrolls
-    const says = things.rows.map(row => `${row.says} ${fbox.wrong.get(row.key)?.why || ''}`).join('\n');
+    const says = things.rows.map(row => `${row.says} ${fishNo(row)?.why || ''}`).join('\n');
     const fit = `${fbox.room} ${fishBox.style.width} ${waits.length > 0} ${talking} ${says}`;
     const other = fits && fit !== fbox.fit;
 
@@ -712,7 +749,7 @@ async function fishTell(key, words) {
     // it asks no more, before the board says so itself; a yes to a question is counted as the server hears of it
     if (row.asks) sit.left.set(key, row.mark);
     else {
-      fishToldOf(row);
+      fishToldOf(row.prs);
       used('fish:mend', { place: 'else' });
     }
 
