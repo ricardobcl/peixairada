@@ -29,6 +29,7 @@ const fbox = {
   open: '', // the row unfolded
   rows: false, // the rows, shown though you talk
   old: false, // the talk of before, unfolded
+  pr: false, // a PR's row was in it since it opened
   said: new Map(), // key → { row, words, done }: a word of yours, on its way or just gone
   went: new Map(), // chat → the reply your word went for: it is on it, till it says something new
   wrong: new Map(), // key → { mark, why }: a word that did not go
@@ -73,7 +74,7 @@ function fishShut(keys = true) {
   const had = at === document.body || fishBox.contains(at); // on nothing they were its own: WebKit gives a pressed button none
 
   fishy.open = false;
-  fbox.old = fbox.rows = false;
+  fbox.old = fbox.rows = fbox.pr = false;
   fbox.open = fbox.drawn = '';
   fbox.keys = [];
   fbox.as = null;
@@ -463,6 +464,11 @@ function fishBoxDraw() {
     return [fresh, fishTalkDraw(down)].some(Boolean);
   });
 
+  if (!fbox.pr && unfolded && shown.some(row => !row.asks && row.word)) {
+    fbox.pr = true;
+    used('fish:pr', { place: 'else' }); // what the presses on its word are held against
+  }
+
   fillAges(box);
 }
 
@@ -488,7 +494,7 @@ async function fishTell(key, words) {
     fbox.went.set(row.id, row.at);
     // it asks no more, before the board says so itself; a yes to a question is counted as the server hears of it
     if (row.asks) sit.left.set(key, row.mark);
-    else used('yes:fish', { place: 'else' });
+    else used('fish:mend', { place: 'else' });
     $('#fishSay').textContent = `You said “${words}” to ${row.name}`;
     renderBoardSoon();
   } catch (error) {

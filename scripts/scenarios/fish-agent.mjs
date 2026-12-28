@@ -316,10 +316,9 @@ export default async function (ctx) {
 
   assert.deepEqual((await rows())[2].btns, ['Open'], 'a question a yes does not answer');
 
-  const used = () =>
-    ctx.server.api('api/uses').then(({ body }) => body.uses.find(use => use.what === 'yes:fish')?.times);
+  const used = what => ctx.server.api('api/uses').then(({ body }) => body.uses.find(use => use.what === what)?.times);
 
-  await waitFor(async () => (await used()) === 1, { what: 'it counted', timeout: 10_000 });
+  await waitFor(async () => (await used('yes:fish')) === 1, { what: 'it counted', timeout: 10_000 });
 
   // …one the server refuses: why, in the row, and the chat a press away
   const second = await rowOf('Index the ledger');
@@ -392,7 +391,8 @@ export default async function (ctx) {
   });
 
   await ctx.waitFor(`!document.querySelector('#fishBox .fbrow')`, { what: 'the row gone', timeout: 10_000 });
-  await waitFor(async () => (await used()) === 2, { what: 'it counted', timeout: 15_000 });
+  await waitFor(async () => (await used('fish:mend')) === 1, { what: 'it counted', timeout: 15_000 });
+  assert.deepEqual([await used('fish:pr'), await used('yes:fish')], [1, 1], 'once an opening, and no yes');
 
   // ---- the keys come back to what had them; a draft stays
   await type('Escape');
