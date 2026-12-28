@@ -81,6 +81,9 @@ function stateOf(chat, now) {
   else said.push('no word yet');
 
   if (chat.lastReplyAt && chat.seenAt && chat.lastReplyAt > chat.seenAt) said.push('not read yet');
+  if (chat.tasks?.length) said.push(`${several(chat.tasks.length, 'thing')} of its still running in the background`);
+  if (chat.keep?.on) said.push('keeps going by itself');
+  else if (chat.wake) said.push('wakes by itself later');
   if (chat.muted) said.push('muted by the user');
   if (chat.snooze) said.push('snoozed');
   return said.join(', ');
@@ -226,7 +229,7 @@ export function boardWords(board, now = Date.now()) {
 
   const words = [
     `Now: ${clock}`,
-    `On the user now: ${several(board.chats.filter(asks).length, 'chat')} asking something, ${several(board.rows.filter(waits).length, 'PR')} waiting.`,
+    `On the user now: ${several(board.chats.filter(chat => placeOf(chat) < 2).length, 'chat')} asking something, ${several(board.rows.filter(waits).length, 'PR')} waiting.`,
     part(
       `CHATS, ${inOrder.length} not done, those that ask first, then those at work, then the newest:`,
       chats,
@@ -274,20 +277,24 @@ const plain = words => typable(words).trim();
 export const isCommand = words => /^[!/]/.test(words);
 
 /** What an answer names, the first NAMES of it: each thing by the words it has between its quotes there, a press from it
- *  on the page. A folder is nowhere to go. */
-function namesIn(text, things) {
+ *  on the page. A folder is nowhere to go. A name that several have is the one the answer shows; two of a kind and none
+ *  shown, it is nobody's: a press would open either. */
+function namesIn(text, things, shown) {
   const by = new Map();
+  const namesOf = thing => (thing && thing.kind !== 'folder' ? [thing.title, thing.name].filter(Boolean) : []);
 
   for (const thing of [...things.values()].reverse()) {
-    if (thing.kind === 'folder') continue;
-    if (thing.title) by.set(thing.title, thing);
-    by.set(thing.name, thing);
+    for (const name of new Set(namesOf(thing))) {
+      by.set(name, by.get(name)?.kind === thing.kind ? { ...thing, twice: true } : thing);
+    }
   }
+
+  for (const name of namesOf(shown)) by.set(name, shown);
 
   const said = new Set([...text.matchAll(/“([^”]+)”/g)].map(match => match[1]));
 
   return [...said]
-    .filter(name => by.has(name))
+    .filter(name => by.has(name) && !by.get(name).twice)
     .slice(0, NAMES)
     .map(name => ({ name, kind: by.get(name).kind, id: by.get(name).id }));
 }
@@ -311,7 +318,7 @@ export function answerOf(answer, things) {
         ? { chat: to.id, name: to.name, where: to.where, at: to.at, asked: to.asked, words }
         : { cwd: to?.kind === 'folder' ? to.id : null, name: to?.kind === 'folder' ? to.name : '', words };
 
-  const names = namesIn(text, things);
+  const names = namesIn(text, things, shown);
 
   return {
     text: text + cut,

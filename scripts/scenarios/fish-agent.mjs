@@ -737,6 +737,25 @@ export default async function (ctx) {
   await run(`document.querySelector('#settings').close()`);
   await press('.fhit');
 
+  // …and a pane with no such row, from its top
+  const jira = given.findIndex(row => row.name === 'Settings › Jira');
+
+  answers({ 'Where is Jira set?': { say: 'In its own.', show: `s${jira + 1}` } });
+  await ask('Where is Jira set?');
+  await answered('In its own.');
+  await act('go', last);
+
+  assert.equal(
+    await run(
+      `document.querySelector('#settings').open && document.querySelector('#sbody .spane:not([hidden]) .sph').textContent`,
+    ),
+    'Jira',
+  );
+
+  assert.equal(await run(`document.querySelector('#sbody').scrollTop`), 0);
+  await run(`document.querySelector('#settings').close()`);
+  await press('.fhit');
+
   // ---- a question stopped: its words are back in the box
   answers({}, { hold: 'Hold on' });
   await ask('Hold on');

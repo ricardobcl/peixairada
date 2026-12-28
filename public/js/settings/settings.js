@@ -119,7 +119,7 @@ $('#settings .stabs').addEventListener('click', event => {
 function settingsAt(tab, sel) {
   settingsOpen(true);
   settingsTab(tab);
-  const row = $(sel)?.closest('.srow') || $(sel); // given a switch, the row it is in
+  const row = sel && ($(sel)?.closest('.srow') || $(sel)); // given a switch, the row it is in; given none, the pane
 
   if (!row) return;
   row.scrollIntoView({ block: 'center' });

@@ -1026,7 +1026,9 @@ function fishGo(kind, id) {
   if (kind === 'chat') openSession(id, { locate: true }).then(focusTerm);
   else if (kind === 'pr') ppGo(id);
   else if (kind === 'setting') {
-    settingsAt(document.getElementById(id)?.closest('.spane')?.dataset.tab, `#${CSS.escape(id)}`);
+    const at = document.getElementById(id);
+
+    settingsAt(at?.closest('.spane')?.dataset.tab, at?.matches('.spane') ? '' : `#${CSS.escape(id)}`);
   } else place?.open();
 }
 
@@ -1044,8 +1046,13 @@ const FISH_ACTS = {
     fishBoxDraw();
   },
   old() {
+    const log = $('#fishBox .fblog');
+    const under = log.scrollHeight - log.scrollTop;
+    const up = under > log.clientHeight + 1; // scrolled up to it: what you read stays, the last of the older over it
+
     fbox.old = true;
     fishBoxDraw();
+    if (up) log.scrollTop = log.scrollHeight - under - 60;
   },
   all() {
     fbox.all = !fbox.all;

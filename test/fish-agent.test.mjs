@@ -165,7 +165,13 @@ test('who waits on you is told as the board counts it: nothing muted, put away, 
 
   const { text } = boardWords(
     board({
-      chats: [chat('one', { ...asks, muted: true }), chat('two', asks), chat('three', { prs: [put] })],
+      chats: [
+        chat('one', { ...asks, muted: true }),
+        chat('two', asks),
+        chat('three', { prs: [put], tasks: [{ id: 'build' }] }),
+        chat('four', { closing: 'Shall I?' }),
+        chat('five', { closing: 'Shall I?', snooze: { until: '' } }),
+      ],
       rows: [
         row(1, { tab: 'theirs' }),
         row(2, { away: true }),
@@ -177,7 +183,13 @@ test('who waits on you is told as the board counts it: nothing muted, put away, 
     at(5, 10),
   );
 
-  assert.match(text, /On the user now: 1 chat asking something, 1 PR waiting\./);
+  assert.match(
+    text,
+    /On the user now: 2 chats asking something, 1 PR waiting\./,
+    'a reply that ends on a question too',
+  );
+
+  assert.match(text, /“Chat three”.*1 thing of its still running in the background/);
   assert.match(text, /“Chat one”.*muted by the user/);
   assert.doesNotMatch(text, /“Chat two”.*muted/);
   assert.match(text, /“Chat three”.*PRs: widgets#2$/m, 'no word there that it waits');
@@ -300,6 +312,23 @@ test('an answer points only at what it was given, and its words are plain', () =
     text: say,
     names: [{ name: 'Chat one', kind: 'chat', id: 'one' }],
   });
+
+  // a name that several have: the one it shows; two of a kind and none shown, a press would open either
+  const same = boardWords(
+    board({
+      chats: [chat('one', { title: 'Bump the deps' }), chat('two', { title: 'Bump the deps' }), chat('three')],
+      rows: [row(61, { title: 'Chat three' })],
+    }),
+  ).things;
+
+  const idOf = (kind, id) => [...same].find(([, thing]) => thing.kind === kind && thing.id === id)[0];
+  const named = (words, show) => answerOf({ say: `“${words}” is ready.`, show }, same).names?.map(one => one.id);
+
+  assert.deepEqual(named('Bump the deps', idOf('chat', 'two')), ['two']);
+  assert.deepEqual(named('Bump the deps', idOf('chat', 'one')), ['one']);
+  assert.equal(named('Bump the deps'), undefined);
+  assert.deepEqual(named('Chat three'), ['three'], 'a chat before a PR of its title');
+  assert.deepEqual(named('Chat three', idOf('pr', row(61).url)), [row(61).url]);
 
   const many = boardWords(board({ chats: ['one', 'two', 'three', 'four'].map(id => chat(id)) })).things;
   const all = [...many.values()].map(thing => `“${thing.name}”`).join(', ');

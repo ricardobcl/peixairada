@@ -120,15 +120,16 @@ const FISH_KEYS = /[⌃⌥⇧⌘]+(?:[A-Z0-9,.⏎←→↑↓]|Space)?/g;
 function fishWords({ text, names = [] }) {
   const by = new Map(names.map(one => [esc(one.name), one]));
 
-  return ticks(esc(text))
-    .replace(/“([^”]+)”/g, (whole, name) => {
-      const one = by.get(name);
+  // the names first: a title may hold a code of its own
+  const named = esc(text).replace(/“([^”]+)”/g, (whole, name) => {
+    const one = by.get(name);
 
-      return one
-        ? `<span role="button" tabindex="0" class="fbn" data-fb="go" data-kind="${esc(one.kind)}" data-id="${esc(one.id)}">${name}</span>`
-        : whole;
-    })
-    .replace(FISH_KEYS, keys => `<kbd>${keys}</kbd>`);
+    return one
+      ? `<span role="button" tabindex="0" class="fbn" data-fb="go" data-kind="${esc(one.kind)}" data-id="${esc(one.id)}">${name}</span>`
+      : whole;
+  });
+
+  return ticks(named).replace(FISH_KEYS, keys => `<kbd>${keys}</kbd>`);
 }
 
 /** The one thing an answer is about, by the name it has on the board. */
@@ -193,7 +194,7 @@ function fishProposeHtml({ id, propose }) {
     ? `Send ${no?.now ? 'anyway ' : ''}to “${chat}”`
     : `Start it${propose.name ? ` in ${esc(propose.name)}` : ''}`;
 
-  const open = (propose.end ? propose.end !== 'dropped' : no?.now)
+  const open = (propose.end ? propose.end !== 'dropped' : no && propose.chat)
     ? `<button type="button" class="btn" data-fb="chat" data-id="${esc(propose.chat)}">Open it</button>`
     : '';
 
@@ -262,7 +263,15 @@ const fishPage = () => ({
       id,
       name: `${row.closest('.spane').querySelector('.sph').textContent} › ${row.dataset.named || row.querySelector('b').textContent}`,
       say: row.querySelector('small')?.textContent.slice(0, 90) || '',
-    })),
+    }))
+    .concat(
+      // …and each pane whole: Projects, Jira, Chat and Plugins have no such row
+      [...document.querySelectorAll('#sbody .spane')].map(pane => ({
+        id: pane.id,
+        name: `Settings › ${pane.querySelector('.sph').textContent}`,
+        say: '',
+      })),
+    ),
   keys: KEYS.map(([keys, , words]) => ({ keys, say: html2el(`<i>${words}</i>`).textContent.slice(0, 70) })),
   places: FISH_PLACES.map(({ id, name }) => ({ id, name })),
 });
@@ -337,6 +346,7 @@ async function fishPropose(id, drop, button) {
 
   ftalk.sending = '';
   if (fishy.open) fishBoxDraw();
+  else if (ftalk.no.has(id)) fishUnread('unsent');
 }
 
 function fishGrow() {
