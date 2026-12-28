@@ -169,6 +169,15 @@ export interface PluginPlace {
   asks?(): boolean;
   /** whether the rail shows it */
   shown?(): boolean;
+  /** the place whose button this one stands under (API 13), `<plugin>:<id>`: while that one is on the rail, this has no
+   *  button of its own unless pinned, and is a row of that button's menu. That one gone or off the rail, it has its button
+   *  as before; so has one under a place that itself stands under another. One that `asks` has its red button always */
+  under?: string;
+  /** a few words for its row in that menu (API 13): `5 rows read`, `nothing of yours`. Plain, 40 characters at most, from
+   *  what it knows already: it is asked again on every draw while the menu is up. None, and its count is there */
+  says?(): string;
+  /** its place among the rows of that menu (API 13), the least first; those with none after, as the plugins load */
+  order?: number;
 }
 
 export interface PluginTabLife {

@@ -128,6 +128,7 @@ const claimOf = href => {
 //   {id, area, on(), shut(), open?() (a rail button with no key, and after a reload), rail?: {tip, icon, code?, mods?}, shown?(),
 //    mark?() → {n, asks, tip} | null, back?() → true when it stepped back within itself (Esc),
 //    bar?() → {title, count, key?} (the list's bar names it), find?: how ⌘F searches it (find/find.js),
+//    under?: the place whose button it stands under, order? among those there, says?(): its words in that menu (rail-menu.js),
 //    beside?: one of area `main` that leaves the chat list in sight beside it (Loops),
 //    pages?: the web pages it shows itself, one of area `main` (Loops, PRs): {panes() → the ones up, each over its box,
 //      kept() → the keys never let go of, keys() → the one that has the keys, shut() → true when ⌘W closed one,
@@ -387,6 +388,7 @@ const prefs = {
   autoTile: false,
   edgeDrops: true, // a tab held at a pane's edge splits it there (2026-12-14; Settings › Terminal)
   railOff: [], // the plugins' places kept off the rail, by id, `x:<plugin>:<id>` (2026-12-20; Settings › Plugins)
+  railPins: [], // …and the ones that stand under another's button, put on the rail all the same, the last pinned last (rail-menu.js)
   cardsOff: [], // the plugins that say nothing on cards, by name (2026-12-22; Settings › Plugins)
   mornings: 9,
   usageView: {}, // a usage graph's view per window kind (2026-12-02): { span: 'far' | 'whole', fit: true | false }
@@ -413,6 +415,7 @@ for (const key of prefsGone) delete prefs[key];
 if (!Array.isArray(prefs.lanesShut)) prefs.lanesShut = ['done', 'idle', 'snoozed'];
 if (!Array.isArray(prefs.cardPartsOff)) prefs.cardPartsOff = [];
 if (!Array.isArray(prefs.railOff)) prefs.railOff = [];
+if (!Array.isArray(prefs.railPins)) prefs.railPins = [];
 if (!Array.isArray(prefs.cardsOff)) prefs.cardsOff = [];
 if (typeof prefs.listFilter !== 'string') prefs.listFilter = null; // a key is held against FILTERS when read (listFilter, 2026-12-12)
 

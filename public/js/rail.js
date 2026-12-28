@@ -109,6 +109,8 @@ function railBuild() {
     if (!el) return;
     const spec = PLACES.find(entry => entry.rail && entry.id === el.dataset.place);
 
+    if (spec && railPlugin(spec) && railUnder(spec).length) return railMenu(el, spec); // the place open stays till a row is pressed
+
     // another place, Chats or a saved view leaves the open one (Space's is its own switch, below)
     if (el.dataset.view || (el.dataset.place && !spec?.on())) placeShut('space');
 
@@ -174,7 +176,7 @@ function railLink(wants = [...state.sessions.values()].filter(wantsWhy).length) 
 
 /** A button's mark, or none: a dot, a count, red while it asks (`asks`), in the unread colour for new replies (`fresh`);
  *  what it counts is said in the button's name. */
-function railMark(el, mark, tip) {
+function railMark(el, mark, tip, under = 0) {
   const dot = /** @type {HTMLElement} */ (el.querySelector('.rdot'));
   const said = mark?.n ? String(mark.n > 99 ? '99+' : mark.n) : '';
 
@@ -183,8 +185,10 @@ function railMark(el, mark, tip) {
   dot.classList.toggle('n', !!said);
   dot.classList.toggle('asks', !!mark?.asks);
   dot.classList.toggle('fresh', !!mark?.fresh);
-  el.title = mark?.tip || tip;
-  if (el.getAttribute('aria-label') !== (mark?.tip || tip)) el.setAttribute('aria-label', mark?.tip || tip);
+  const name = `${mark?.tip || tip}${under ? ` · and ${under} more place${under === 1 ? '' : 's'}` : ''}`;
+
+  el.title = name;
+  if (el.getAttribute('aria-label') !== name) el.setAttribute('aria-label', name);
 }
 
 /** Chats' count (2026-12-21): the chats with a new reply, in every project, whatever narrows the list — the ones whose
@@ -214,30 +218,49 @@ function drawRail() {
           ? 'chats'
           : 'home';
 
-  for (const el of document.querySelectorAll('#rail [data-place]')) {
-    el.classList.toggle('on', el.dataset.place === place);
-  }
-
   railLink();
   railMark(document.querySelector('#rail [data-place="chats"]'), railNew(), RAIL[0][0]);
 
   // a place there only now and then (`shown`), and its mark: PRs' dot while one waits on you, Loops' when a run waits on
   // you or a loop asks, a plugin's count. A plugin's place kept off the rail
   // (Settings › Plugins, prefs.railOff) is on it while it is open, and while it asks you: its red count is a question,
-  // and a question is never hidden. The plugins' group, hairlines and all, goes while none of theirs is on the rail
+  // and a question is never hidden. One that stands under another's button (rail-menu.js) is there pinned or asking alone;
+  // open, the button over it is lit. The plugins' group, hairlines and all, goes while none of theirs is on the rail
   let plugins = 0;
+  let lit = place;
+
+  railOrder();
 
   for (const spec of PLACES) {
     const el = /** @type {HTMLElement} */ (document.querySelector(`#rail [data-place="${CSS.escape(spec.id)}"]`));
 
     if (!el) continue;
     const mark = spec.mark ? spec.mark() : null;
-    const off = prefs.railOff.includes(spec.id) && !mark?.asks;
+    const over = railOver(spec);
+    const off = !railOn(spec) && !mark?.asks;
+    const under = railPlugin(spec) ? railUnder(spec) : [];
+    const up = $('#ctxm').open && $('#ctxm')._from === railFrom(spec);
 
-    el.hidden = !spec.on() && (off || (!!spec.shown && !spec.shown()));
+    el.hidden = (off || (!!spec.shown && !spec.shown())) && (!!over || !spec.on());
     if (railPlugin(spec) && !el.hidden) plugins++;
-    if (spec.mark) railMark(el, mark, spec.rail.tip);
+    if (el.hidden && place === spec.id && over) lit = over.id;
+    if (spec.mark) railMark(el, mark, spec.rail.tip, under.length);
+
+    const said = under.length ? String(up) : null; // its menu up, or not; null for a button with none
+
+    if (el.getAttribute('aria-expanded') !== said) {
+      if (said) el.setAttribute('aria-expanded', said);
+      else el.removeAttribute('aria-expanded');
+      if (said) el.setAttribute('aria-haspopup', 'menu');
+      else el.removeAttribute('aria-haspopup');
+    }
   }
+
+  for (const el of document.querySelectorAll('#rail [data-place]')) {
+    el.classList.toggle('on', el.dataset.place === lit);
+  }
+
+  railMenuFresh();
 
   document.getElementById('rplugs').hidden = !plugins;
 

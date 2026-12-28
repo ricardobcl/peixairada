@@ -994,6 +994,7 @@ window.peix.ext = Object.freeze({ register: extRegister, api: EXT_API });
 // (pageIn), then is its `back`'s to step back within it (true when it did, API 8), then shuts it.
 const xp = { on: null, keys: null }; // the plugin's place open, its id; the page of its own with the keys
 const EXT_PLACE = /^[a-z][a-z0-9-]{0,31}$/;
+const EXT_UNDER = /^[a-z][a-z0-9-]{0,31}:[a-z][a-z0-9-]{0,31}$/; // a place's `under`
 const EXT_SHAPES = new Set(['path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon', 'g']);
 
 const EXT_SHAPE_ATTRS = new Set([
@@ -1172,6 +1173,21 @@ function extPlaces(name, ext) {
       bar: area === 'list' ? () => ({ title, count: extCount() }) : null,
       rail: { tip: `${title} — the ${name} plugin’s`, icon: extIcon(given.icon) },
     };
+
+    // under another's button (API 13, rail-menu.js), and what it says there
+    if (EXT_UNDER.test(String(given.under))) {
+      spec.under = `x:${given.under}`;
+      spec.order = Number.isFinite(given.order) ? given.order : Number.MAX_SAFE_INTEGER;
+    }
+
+    if (typeof given.says === 'function') {
+      spec.says = () =>
+        String(extCall(name, `${given.id}: says`, () => given.says()) ?? '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 40)
+          .trimEnd();
+    }
 
     if (!spec.shown) delete spec.shown;
     if (!spec.bar) delete spec.bar;
@@ -1712,13 +1728,35 @@ function plugNowHtml() {
   return rows.length ? `<section class="sgrp"><div class="slist">${rows.join('')}</div></section>` : '';
 }
 
+/** What a place's switch says of it off: where it is still to be found. */
+function plugRailSay(spec) {
+  const over = railOver(spec);
+
+  if (over) return `Off, it is in ${over.title}’s menu and in ⌥⌘L, and on the rail while it asks you`;
+
+  return PLACES.some(one => one.under === spec.id)
+    ? 'Off, it is still in ⌥⌘L, and the places in its menu have buttons of their own'
+    : 'Off, it is still in ⌥⌘L, and on the rail while it is open or asks you';
+}
+
+/** Every such switch as the rail stands, where it is: one place's button moves another's (rail-menu.js). */
+function plugRails() {
+  for (const box of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-xact="rail"]'))) {
+    const spec = PLACES.find(one => one.id === box.dataset.xplace);
+
+    if (!spec) continue;
+    box.checked = railOn(spec);
+    box.closest('.xplace').querySelector('small').textContent = plugRailSay(spec);
+  }
+}
+
 /** A plugin's places, each with its switch for the rail (prefs.railOff, 2026-12-20): twelve plugins' buttons crowd it.
  *  One kept off is still in the launcher and opened by a plugin, and on the rail while it is open or asks you. */
 const plugPlaceRows = plugin =>
   PLACES.filter(spec => spec.id.startsWith(`x:${plugin.name}:`))
     .map(
       spec =>
-        `<div class="srow set xplace" data-kw="rail place ${esc(plugin.name)} ${esc(spec.title)}"><label class="sl" for="plugRail-${esc(spec.id)}"><b>${railIcon(spec.rail.icon)}${esc(spec.title)} on the rail</b><small>Off, it is still in ⌥⌘L, and on the rail while it is open or asks you</small></label><input type="checkbox" class="sw" role="switch" id="plugRail-${esc(spec.id)}" data-xact="rail" data-xplace="${esc(spec.id)}"${prefs.railOff.includes(spec.id) ? '' : ' checked'}></div>`,
+        `<div class="srow set xplace" data-kw="rail place ${esc(plugin.name)} ${esc(spec.title)}"><label class="sl" for="plugRail-${esc(spec.id)}"><b>${railIcon(spec.rail.icon)}${esc(spec.title)} on the rail</b><small>${esc(plugRailSay(spec))}</small></label><input type="checkbox" class="sw" role="switch" id="plugRail-${esc(spec.id)}" data-xact="rail" data-xplace="${esc(spec.id)}"${railOn(spec) ? ' checked' : ''}></div>`,
     )
     .join('');
 
@@ -1916,6 +1954,7 @@ function plugDraw() {
   $('#plugBad').hidden = !down.length;
   plugPut($('#plugBad .xplugs'), down);
   plugPut($('#plugList'), plug.entries.map(plugEntry));
+  plugRails();
 
   const kept = new Set(
     plug.entries.flatMap(entry => [entry.id, ...entry.plugins.map(plugin => `${entry.id}\0${plugin.dir}`)]),
@@ -2062,9 +2101,10 @@ function plugSwitch(event) {
   else if (box.dataset.xact === 'rail') {
     const place = box.dataset.xplace;
 
-    prefs.railOff = plugKeep(prefs.railOff, place, box.checked);
-    savePrefs();
-    drawSides();
+    railPut(
+      PLACES.find(spec => spec.id === place),
+      box.checked,
+    );
   } else if (box.dataset.xact === 'cards') {
     const { name } = /** @type {HTMLElement} */ (box.closest('.xplug')).dataset;
 

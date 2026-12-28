@@ -446,11 +446,13 @@ document.addEventListener('contextmenu', event => {
 // and data-from for its look): a row with `on` is a choice, ticked when on; `mark` and `n` a mark before it and a
 // count after. `sub` a second line — where a PR's branch is, why a row is `off` (disabled) — 2026-10-13. `ic` a glyph
 // before it and `k` its key at the right (2026-12-14, the header's ＋ and layout lists); `head` a quiet head over the
-// rows after it, `info` a line of words.
+// rows after it, `info` a line of words. `says` a few words in a column of their own after its name, and `end` a button at
+// the row's end, pressed with the menu left up (2026-12-28, the rail's: rail-menu.js).
 const ctxRow = (row, index) => {
   if (row.hr) return '<hr>';
   if (row.head) return `<div class="chd" role="presentation">${esc(row.head)}</div>`;
   if (row.info) return `<p class="cinfo">${esc(row.info)}</p>`;
+  if (row.says != null) return ctxPlace(row, index);
 
   const cls = [
     row.warn && 'warn',
@@ -469,6 +471,12 @@ const ctxRow = (row, index) => {
   return `<button type="button" data-i="${index}"${cls ? ` class="${cls}"` : ''}${row.off ? ' disabled' : ''}${'on' in row ? ` role="${row.check ? 'menuitemcheckbox' : 'menuitemradio'}" aria-checked="${!!row.on}"` : ''}${row.tip ? ` title="${esc(row.tip)}"` : ''}>${row.mark ? `<i class="cmk ${row.mark}"></i>` : ''}${row.ic ? `<span class="cgl">${row.ic}</span>` : ''}${row.sub ? `<span class="ct">${words}</span>` : row.ic || row.k ? `<span class="cx">${words}</span>` : words}${row.n != null ? `<span class="cn">${esc(String(row.n))}</span>` : ''}${row.k ? `<span class="ckk">${esc(row.k)}</span>` : ''}${row.sub ? `<span class="csub">${esc(row.sub)}</span>` : ''}</button>`;
 };
 
+const ctxPlace = (row, index) =>
+  `<div class="crow${row.lead ? ' lead' : ''}"><button type="button" data-i="${index}"${row.here ? ' aria-current="page"' : ''}${row.tip ? ` title="${esc(row.tip)}"` : ''}><span class="cgl">${row.ic}</span><b class="cx">${esc(row.t)}</b><span class="csay${row.asks ? ' asks' : ''}">${esc(row.says)}</span></button>${row.end ? ctxEnd(row.end, index) : ''}</div>`;
+
+const ctxEnd = (end, index) =>
+  `<button type="button" class="cend" data-end="${index}" aria-pressed="${!!end.on}" aria-label="${esc(end.t)}" title="${esc(end.tip)}">${end.ic}</button>`;
+
 function ctxShow(rows, left, top, from, above = false) {
   const menu = $('#ctxm');
 
@@ -482,6 +490,11 @@ function ctxShow(rows, left, top, from, above = false) {
   menu.classList.toggle(
     'wide',
     rows.some(row => row.sub),
+  );
+
+  menu.classList.toggle(
+    'places',
+    rows.some(row => row.says != null),
   );
 
   menu._rows = rows;
@@ -502,6 +515,17 @@ function ctxShow(rows, left, top, from, above = false) {
 }
 
 $('#ctxm').addEventListener('click', event => {
+  const end = event.target.closest('button[data-end]');
+
+  if (end) {
+    const row = $('#ctxm')._rows[+end.dataset.end];
+
+    row.end = row.end.fn();
+    end.setAttribute('aria-pressed', String(!!row.end.on));
+    end.title = row.end.tip;
+    return;
+  }
+
   const button = event.target.closest('button[data-i]');
 
   if (!button) return;
@@ -528,11 +552,22 @@ $('#ctxm').addEventListener('keydown', event => {
     return;
   }
 
+  const line = document.activeElement?.closest('.crow');
+
+  // to the button at its row's end, and back
+  if (line && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+    const to = /** @type {HTMLElement} */ (line.querySelector(event.key === 'ArrowRight' ? '.cend' : '[data-i]'));
+
+    event.preventDefault();
+    to?.focus();
+    return;
+  }
+
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   event.preventDefault();
 
-  const bs = [...$('#ctxm').querySelectorAll('button')];
-  const index = bs.indexOf(document.activeElement);
+  const bs = [...$('#ctxm').querySelectorAll('button:not(.cend)')];
+  const index = bs.indexOf(line?.querySelector('[data-i]') || document.activeElement);
 
   bs[(index + (event.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length]?.focus();
 });

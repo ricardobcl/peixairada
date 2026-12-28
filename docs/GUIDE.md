@@ -704,7 +704,8 @@ PRs is one wait: one look, told which moved.
   reply you have not seen, muted ones aside), PRs (⌥⌘Y: every
   one on GitHub that waits on you, a dot while one does), Skills (⌥⌘A), the chats that keep going (⌥⌘Z, a dot when
   a loop waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); your plugins' places,
-  a group of their own between hairlines in its middle (it scrolls when the window is short); the switches for Space
+  a group of their own between hairlines in its middle (it scrolls when the window is short), some under another's button, which then opens a
+  menu: that place first, so ⏎ opens it, each other with a few words of what it knows and a pin that puts its own button on the rail (↑ ↓ by row, → to the pin); the switches for Space
   (⌥⌘X, experimental: a flask marks it) and the chat list (⌥⌘B); at its foot the launcher (⌥⌘L) and the settings (⌘,).
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
   narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'
@@ -882,7 +883,7 @@ see.
 A folder can be **watched while you build it**: each file you save starts it again and reloads the board. A plugin whose
 server part crashes, or is slow to start, is started again by itself, three times in ten minutes at most, then it is off
 until you press **Start again**; the board goes on without it. A place switched off the rail is still in ⌥⌘L, and its
-button comes back while it is open or asks you something.
+button comes back while it is open or asks you something. One in another's menu has its switch off till you pin it.
 
 The list is the setup file's `plugins`, and each one's settings are its `x.<name>` there. Writing a plugin:
 [PLUGINS.md](PLUGINS.md).

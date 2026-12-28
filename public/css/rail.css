@@ -192,3 +192,77 @@ main.space > #rail {
   font-weight: 590;
   letter-spacing: 0.02em;
 }
+/* a button with more places under it is lit while their menu is up */
+#rail button[aria-expanded='true'] {
+  background: var(--g-fill-hi);
+  color: var(--ink);
+}
+/* that menu (rail-menu.js): each place's glyph, its name, a few words of its own, and its pin; the place whose button it
+     is leads, over a hairline */
+#ctxm.places {
+  width: max-content;
+  min-width: min(372px, calc(100vw - 16px));
+  max-width: min(460px, calc(100vw - 16px));
+}
+#ctxm .crow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#ctxm .crow > [data-i] {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 16px clamp(88px, var(--names), 150px) minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: center;
+  width: auto;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 9px 0 10px;
+}
+#ctxm .crow .cgl svg {
+  width: 16px;
+  height: 16px;
+}
+#ctxm .crow .cx {
+  font-weight: 550;
+}
+#ctxm .csay {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ctxm .csay.asks {
+  color: var(--needs);
+}
+#ctxm .crow.lead :is(.cgl, .csay:not(.asks)) {
+  color: var(--ink);
+}
+#ctxm .crow > [aria-current] {
+  background: var(--g-fill);
+}
+#ctxm .crow > .cend {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--muted);
+}
+#ctxm .cend svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ctxm .cend[aria-pressed='true'] {
+  color: var(--accent);
+}
+#ctxm .cend[aria-pressed='true'] svg {
+  fill: color-mix(in srgb, currentColor 35%, transparent);
+}

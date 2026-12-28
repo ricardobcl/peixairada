@@ -258,6 +258,14 @@ button, red only while `asks` says something asks you; a count that is not a pos
 is none, and draws no figure. *Settings › Plugins* has a switch a place for its button: one kept off the rail is still
 in the launcher and opened by `openPlace`, and its button is back while it is open or `asks`.
 
+`under: 'envs:list'` (API 13) stands a place under another's button, another plugin's too: the rail has one button for
+them, and a press on it opens a menu, that place first, then each under it with its `says()` — a few plain words, 40
+characters at most, from what it knows already — and a pin that puts its own button on the rail. `order` is its row, the
+least first. The button's count is its own place's and nobody else's: what is under it that has to be seen `asks`, which
+puts its red button on the rail, or is counted by the one on top (`handle.ask`). While the one on top is not on the
+board, or is kept off the rail, each has its button as if it had no `under`; one deep, so a place that stands under
+another holds none.
+
 In the app's window the three lights stand over a `main` place's top left corner. Your head makes room for them with
 `padding-left: calc(16px + var(--lights-room, 0px))`: nothing in a browser, in full screen, or on a board older than the
 variable. The lights' middle is 20 px under the place's top, and what is empty of the top row drags the window.
