@@ -29,6 +29,14 @@ import { forgotten, indexing, prHomes, sessions, snoozed } from '../state.mjs';
 export const TIES = ['mentioned', 'named', 'works', 'owns']; // the weakest first
 
 const strength = tie => TIES.indexOf(tie);
+
+/** The PRs that are a chat's own work (2026-12-28): it opened or worked on them, and nobody else did open them — a
+ *  review, or a colleague's branch checked out, makes a tie as strong. */
+export const ownWork = prs =>
+  prs.filter(
+    pr => (pr.tie === 'owns' || pr.tie === 'works') && !pr.people?.some(person => person.did.includes('opened it')),
+  );
+
 const kept = new Map(); // `${chat}\n${url}` → { tie, at, ref, linked, named }: the ties seen, as the database keeps them
 const keyOf = (id, url) => `${id}\n${url}`;
 

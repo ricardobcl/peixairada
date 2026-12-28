@@ -9,7 +9,7 @@ import { forkTitle, linksShown } from './links.mjs';
 import { lookOf } from './looks.mjs';
 import { runOfChat } from './loops/store.mjs';
 import { peerInOf, peerQueueOf } from './peers.mjs';
-import { pluginSummary } from './plugins.mjs';
+import { outSummary, pluginSummary } from './plugins.mjs';
 import { prTitle, shownPr } from './prs/refs.mjs';
 import { expandHome } from './setup.mjs';
 import { answersSaid } from './slack/answers.mjs';
@@ -433,6 +433,7 @@ export function summary(session, ti = null) {
         }
       : {}),
     ...(said => said && { x: said })(pluginSummary(session)), // what the plugins say of it, `{<name>: …}` (2026-11-27)
+    ...(said => said && { prOut: said })(outSummary(session)), // …and of where its PRs are out, `{url: words}` (2026-12-28)
   };
 }
 

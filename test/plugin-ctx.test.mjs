@@ -1,12 +1,13 @@
 // What a plugin's server part is handed beyond its words and routes (API 4, lib/pluginhost.mjs): a folder of its own in
 // the board's state folder, made the first time it is read, this user's alone; the chats, briefly — nothing of a
 // transcript but its title —, asked for and followed, a change told without a page open, one taken back before it went
-// out never told (2026-12-26); its part of the setup, told as it changes (API 6, ctx.onConfig).
+// out never told (2026-12-26); its part of the setup, told as it changes (API 6, ctx.onConfig); which of a chat's PRs are
+// its own work, and where they are out as a plugin says it (API 13, `own` and ctx.out).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { makeFixture } from '../scripts/fixture.mjs';
+import { makeFixture, prLinkLine, replyLines, toolLines } from '../scripts/fixture.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const SERVER = `import { writeFileSync } from 'node:fs';
@@ -88,6 +89,7 @@ test('plugins: the chats for its server part, briefly, asked for and followed', 
       'id',
       'lastActivity',
       'muted',
+      'own',
       'project',
       'prs',
       'snoozed',
@@ -220,6 +222,133 @@ test('plugins: ctx.tell sets a chat’s x.<name> at any time (API 5)', { timeout
     await srv.stop();
   }
 });
+
+test(
+  'plugins: which PRs are a chat’s own work, and ctx.out says where they are out (API 13)',
+  { timeout: 30_000 },
+  async () => {
+    const plugs = realpathSync(tmpDir('peix-plugs-'));
+    const folder = join(plugs, 'acme-out');
+
+    mkdirSync(folder, { recursive: true, mode: 0o755 });
+    writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'acme-out', api: 13, server: 'server.mjs' }));
+
+    writeFileSync(
+      join(folder, 'server.mjs'),
+      `export function start(ctx) {
+  ctx.route(async ({ path, body }) => {
+    if (path === '/chats') return { body: await ctx.chats() };
+    try {
+      ctx.out(body.chat, body.said);
+      return { body: { told: true } };
+    } catch (error) {
+      return { status: 400, body: { error: error.message } };
+    }
+  });
+}
+`,
+    );
+
+    const dir = realpathSync(tmpDir('peix-'));
+    const claudeDir = tmpDir('peix-plugfix-');
+    const cwd = realpathSync(tmpDir('peix-plugcwd-'));
+    const pull = (repo, number) => `https://github.com/acme/${repo}/pull/${number}`;
+    const [merged, draft, theirs, listed] = [pull('api', 12), pull('web', 7), pull('api', 13), pull('api', 14)];
+    const at = new Date(Date.now() - 3600_000);
+
+    const {
+      chats: [chat],
+    } = makeFixture(claudeDir, [
+      {
+        cwd,
+        prompt: `the fee, then review ${theirs}`,
+        reply: `On it. ${listed} is alike.`,
+        at,
+        lines: id => [
+          prLinkLine({ id, url: merged, at }),
+          prLinkLine({ id, url: draft, at }),
+          ...toolLines({
+            id,
+            cwd,
+            name: 'Bash',
+            input: { command: `gh pr review ${theirs} --approve` },
+            result: 'Approved',
+            at,
+          }),
+          ...replyLines({ id, cwd, text: 'Approved it.', at }),
+        ],
+      },
+    ]);
+
+    const prs = join(dir, 'prs.json');
+    const mergedAt = '2026-12-20T10:00:00Z';
+
+    writeFileSync(
+      prs,
+      JSON.stringify({
+        'acme/api#12': {
+          state: 'MERGED',
+          title: 'The fee',
+          author: { login: 'me' },
+          marks: {
+            nodes: [
+              { __typename: 'MergedEvent', createdAt: mergedAt, url: `${merged}#event-1`, actor: { login: 'me' } },
+            ],
+          },
+        },
+        'acme/web#7': { state: 'OPEN', title: 'The fee, drawn', isDraft: true, author: { login: 'me' } },
+        'acme/api#13': { state: 'OPEN', title: 'Another', author: { login: 'ana' }, createdAt: '2026-12-19T10:00:00Z' },
+        'acme/api#14': { state: 'OPEN', title: 'Alike', author: { login: 'me' } },
+      }),
+    );
+
+    writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugs] }));
+
+    const srv = await startTestServer({
+      dir,
+      claudeDir,
+      env: { FAKEGH_PRS: prs },
+    });
+
+    try {
+      const own = await waitFor(
+        async () => {
+          const brief = (await srv.api('api/x/acme-out/chats')).body.find(entry => entry.id === chat.id);
+
+          return brief?.prs.length === 4 && brief.own.length === 2 && brief.own.every(pr => pr.state) && brief.own;
+        },
+        { what: 'its own two, as GitHub knows them' },
+      );
+
+      assert.deepEqual(
+        own.toSorted((one, two) => one.url.localeCompare(two.url)),
+        [
+          { url: merged, repo: 'acme/api', state: 'merged', mergedAt },
+          { url: draft, repo: 'acme/web', state: 'open', mergedAt: null },
+        ],
+      );
+
+      const outOf = async () =>
+        (await srv.api('api/sessions')).body.sessions.find(entry => entry.id === chat.id)?.prOut ?? null;
+
+      const say = said => srv.post('api/x/acme-out/out', { chat: chat.id, said });
+
+      assert.equal(await outOf(), null);
+      assert.equal((await say([{ url: merged, words: 'merged · not on staging' }])).status, 200);
+
+      await waitFor(async () => (await outOf())?.[merged] === 'merged · not on staging', {
+        what: 'said after its name',
+      });
+
+      assert.match((await say([{ url: merged, words: 'x'.repeat(41) }])).body.error, /40 characters/);
+      assert.match((await say('on staging')).body.error, /a list/);
+      await say(null);
+      await waitFor(async () => !(await outOf()), { what: 'null: nothing' });
+    } finally {
+      await srv.stop();
+    }
+  },
+);
 
 test(
   'plugins: the setup told to its server part as it changes, ctx.onConfig (API 6)',

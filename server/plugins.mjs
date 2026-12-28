@@ -36,6 +36,8 @@ import { boardConfig, expandHome, setup, tildePath } from './setup.mjs';
 import { loginEnv } from './shell-env.mjs';
 import { broadcast, overhear, schedulePush } from './sse.mjs';
 import { held } from './stalls.mjs';
+import { mergedAtOf } from './prs/ledger.mjs';
+import { ownWork } from './prs/ties.mjs';
 import { mutedChats, notificationsOn, pluginAuto, pluginNews, sessions, snoozed } from './state.mjs';
 import { launchersFor, launcherWhy } from './terminals/launchers.mjs';
 import { typeTerm } from './terminals/socket.mjs';
@@ -236,6 +238,7 @@ const plainPlugin = (dir, entry) => ({
   words: [], // …those it has not been sent
   busy: false, // …and a batch is out
   said: new Map(), // a chat → what its summary carries of it
+  outs: new Map(), // a chat → where its PRs are out, as this plugin says it: {url: words} (ctx.out, API 13)
   asks: new Map(), // a request → what waits for its answer
   streams: new Set(), // what a page has open on its own socket (server/plugin-socket.mjs): a live screen, a log's tail
   setup: null, // its settings and the roots, as last told
@@ -376,9 +379,10 @@ function stopPlugin(plugin, why = 'turned off') {
   plugin.retryAt = null;
   for (const ask of plugin.asks.values()) ask.settle({ error: why });
   endReader(plugin);
-  const chats = [...plugin.said.keys()];
+  const chats = new Set([...plugin.said.keys(), ...plugin.outs.keys()]);
 
   plugin.said.clear();
+  plugin.outs.clear();
   for (const id of chats) if (sessions.has(id)) schedulePush(sessions.get(id));
   if (plugin.socket) rmSync(plugin.socket, { force: true });
   plugin.socket = null;
@@ -985,6 +989,13 @@ const briefOf = (plugin, said) => ({
   snoozed: !!said.snooze,
   lastActivity: said.lastActivity || null,
   prs: (said.prs || []).map(pr => pr.url).filter(url => typeof url === 'string'),
+  // …and of those, its own work (2026-12-28, API 13): the repo as GitHub names it, how each stands, when it was merged
+  own: ownWork(said.prs || []).map(({ url, state }) => ({
+    url,
+    repo: /^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\//.exec(url)?.[1] ?? '',
+    state: state === 'draft' ? 'open' : (state ?? null),
+    mergedAt: state === 'merged' ? mergedAtOf(url) : null,
+  })),
   tickets: (said.tickets || []).map(ticket => ticket.key).filter(Boolean),
   x: said.x?.[plugin.name] ?? null,
 });
@@ -1106,6 +1117,12 @@ function fromHost(plugin, message) {
       }
 
       return;
+
+    case 'out': // where a chat's PRs are out (ctx.out, API 13): for the board to say after a PR's name
+      if (typeof message.id !== 'string' || !sessions.has(message.id)) return;
+      if (message.said) plugin.outs.set(message.id, message.said);
+      else plugin.outs.delete(message.id);
+      return schedulePush(sessions.get(message.id));
 
     case 'answer': {
       const ask = plugin.asks.get(message.n);
@@ -1340,6 +1357,19 @@ export function pluginSummary(session) {
     const value = plugin.said.get(session.id);
 
     if (value !== undefined) (out ||= {})[plugin.name] = value;
+  }
+
+  return out;
+}
+
+/** Where a chat's PRs are out, as the plugins say, `{url: words}`, or null: of two that say it of one PR, the first. */
+export function outSummary(session) {
+  let out = null;
+
+  for (const plugin of plugins) {
+    const said = plugin.outs.get(session.id);
+
+    if (said) out = { ...said, ...out };
   }
 
   return out;

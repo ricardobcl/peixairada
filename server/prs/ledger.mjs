@@ -147,6 +147,9 @@ const logOf = url => (prLogs[url] ||= { ev: [], r: [], v: 0 });
 
 export const loggedOf = url => prLogs[url]?.v || 0;
 
+/** When a PR was merged, as GitHub's own event says; null for one that is not, or whose event nobody read. */
+export const mergedAtOf = url => prLogs[url]?.ev.findLast(event => event.k === 'merged')?.a ?? null;
+
 /** A ledger changed: its count (`v`, each chat's `pr.logged`) moves, so the page knows to ask for it again. */
 export const bumpLog = url => {
   const log = logOf(url);

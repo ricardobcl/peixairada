@@ -1,4 +1,4 @@
-// The plugin API, 12 (2026-12-24): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
+// The plugin API, 13 (2026-12-28): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
 // and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
 // here is a change there, and moves PLUGIN_API (lib/plugin-range.mjs). docs/PLUGINS.md says the rest; examples/plugin
 // uses all of it.
@@ -7,8 +7,8 @@
 export interface PluginManifest {
   /** a-z, 0-9 and -, 32 at most: its routes, its settings (`x.<name>`), its tabs' keys */
   name: string;
-  /** the least plugin API it needs: a board loads what asks for 3 up to its own, 12 */
-  api: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+  /** the least plugin API it needs: a board loads what asks for 3 up to its own, 13 */
+  api: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
   version?: string;
   description?: string;
   /** an ES module whose `start(ctx)` runs in a process of its own */
@@ -34,6 +34,17 @@ export interface PluginChatRef {
   cwd: string | null;
 }
 
+/** A PR that is a chat's own work, as `ChatBrief.own` gives it. */
+export interface ChatPr {
+  url: string;
+  /** `owner/name` */
+  repo: string;
+  /** a draft is open; null while GitHub has not been asked */
+  state: 'open' | 'merged' | 'closed' | null;
+  /** GitHub's time; null for one that is not merged, or when nobody read it */
+  mergedAt: string | null;
+}
+
 /** A chat as a server part is told it: nothing of its transcript but its title. */
 export interface ChatBrief {
   id: string;
@@ -51,6 +62,9 @@ export interface ChatBrief {
   lastActivity: string | null;
   /** its PRs' URLs */
   prs: string[];
+  /** of those, the ones that are its own work (API 13): it opened or worked on them, and nobody else opened them. The repos
+   *  they touch are the `repo`s here. A sweep over many people's repos has many: weigh it before you call them theirs */
+  own: ChatPr[];
   /** its Jira tickets' keys */
   tickets: string[];
   /** what this plugin's `summarize` said of it */
@@ -94,6 +108,9 @@ export interface PluginContext {
   /** a chat's `x.<name>` set now (API 5): small, plain JSON, null for nothing; a chat not on the board is ignored. The
    *  later of this and `summarize` wins */
   tell(chatId: string, value: unknown): void;
+  /** where a chat's PRs are out (API 13), said after a PR's name in its Slack cards: `words` as 'merged · not on sandbox',
+   *  40 characters at most; null for nothing. Kept until said again, or the plugin ends; a chat not on the board is ignored */
+  out(chatId: string, said: { url: string; words: string }[] | null): void;
   /** `fn` every `ms`, a second at least; a stop back */
   every(ms: number, fn: () => unknown): () => void;
   /** an event to every page, heard by the handle's `on(event)` */

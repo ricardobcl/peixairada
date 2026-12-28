@@ -59,6 +59,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `route(fn)` | its JSON calls, `/api/x/<name>/…`: `fn({method, path, query, body})` → `{status?, body}`, nothing for none of its own; 75 s to answer |
 | `onText(fn)`, `summarize(fn)` | every word of yours and Claude's, `fn(bag, text, {ts, by})`, `bag` its own per chat; what a chat's summary carries as `x.<name>`, small and plain |
 | `tell(chat, value)` | a chat's `x.<name>` set now, from a poll or a socket, not only from its words: small and plain, null for nothing; the later of it and `summarize` wins. Every plugin's page reads it on the chat (`chat.x.<name>`) |
+| `out(chat, said)` | where its PRs are out, `[{url, words}]`, `words` as `merged · not on sandbox`, 40 characters at most: the board says it after a PR's name in the chat's Slack cards (API 13). Null for nothing; kept until said again, or the plugin ends |
 | `every(ms, fn)` | `fn` every `ms`, a second at least |
 | `broadcast(event, data)` | an event to every page (`handle.on`) |
 | `socketPath` | where it may serve HTTP of its own (below) |
@@ -72,8 +73,9 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `log(...)` | the board's log, under its name: the same line once an hour at most, with how often it came; each as it comes from a folder you `watch` |
 
 A chat, briefly, is `{id, cwd, project, branch, title, status, asking, alive, done, muted, snoozed, lastActivity, prs,
-tickets, x}` — `prs` their URLs, `tickets` their keys, `x` what its own `summarize` said of it — and nothing of the
-transcript but its title. Both answer at once: asked while the board boots — from `start`, which the boot waits for —
+own, tickets, x}` — `prs` their URLs, `tickets` their keys, `x` what its own `summarize` said of it — and nothing of the
+transcript but its title. `own` (API 13) is the PRs that are the chat's own work, `{url, repo, state, mergedAt}` each: it opened
+or worked on them, and nobody else opened them. Both answer at once: asked while the board boots — from `start`, which the boot waits for —
 they hold what it has read so far, and `onChats` tells the rest as they are read. Followed, a change is told within
 half a second.
 
