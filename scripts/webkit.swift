@@ -29,6 +29,7 @@ let tools = """
   const ask = what => window.webkit.messageHandlers.wk.postMessage(what);
   const layers = () => ask('layers'), footprint = () => ask('footprint'), muted = () => ask('muted'), say = line => ask('say:' + line);
   const burst = (ms, rect, dir = '') => ask('burst:' + JSON.stringify({ ms, rect, dir })), resize = (w, h) => ask('resize:' + w + 'x' + h);
+  const wheel = (x, y, dy) => ask('wheel:' + [x, y, dy].join(','));
   """
 let ready = """
   if (document.visibilityState === 'hidden') throw new Error('the page is hidden (the screen locked, or asleep?): WebKit runs no frames then');
@@ -91,6 +92,15 @@ final class Asks: NSObject, WKScriptMessageHandlerWithReply {
       let p = what.dropFirst(7).split(separator: "x").compactMap { Double($0) }
       guard p.count == 2 else { return replyHandler(nil, "resize: <w>x<h>") }
       win.setContentSize(NSSize(width: p[0], height: p[1])); wv.frame = win.contentView!.bounds
+      return replyHandler(true, nil)
+    }
+    // a turn of the wheel at a point of the page, given to the web view alone: with no window of its own an event's place
+    // is the screen's, so the page's point is written there (2026-12-28)
+    if what.hasPrefix("wheel:") {
+      let p = what.dropFirst(6).split(separator: ",").compactMap { Double($0) }
+      guard p.count == 3, let turn = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(-p[2]), wheel2: 0, wheel3: 0) else { return replyHandler(nil, "wheel: x,y,dy") }
+      turn.location = CGPoint(x: p[0], y: (NSScreen.screens.first?.frame.height ?? 0) - (wv.bounds.height - p[1]))
+      if let event = NSEvent(cgEvent: turn) { wv.scrollWheel(with: event) }
       return replyHandler(true, nil)
     }
     if what.hasPrefix("burst:") {

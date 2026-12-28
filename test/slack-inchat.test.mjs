@@ -537,7 +537,7 @@ test('a card the page draws has its rows kept, marked with its number and theirs
   (function walk(node) {
     if (!node || typeof node !== 'object') return;
 
-    if (node.kind === 'Text' && node.children[0] === ' ') {
+    if (node.kind === 'Box' && node.props.width !== 92 && node.props.backgroundColor) {
       grounds.push(parseInt(node.props.backgroundColor.slice(1), 16));
     }
 
@@ -545,21 +545,37 @@ test('a card the page draws has its rows kept, marked with its number and theirs
   })(drawn);
 
   const mark = color => (((color >> 16) & 7) << 6) | (((color >> 8) & 7) << 3) | (color & 7);
-  const marks = grounds.map(mark).slice(0, 18);
 
   assert.deepEqual(
-    marks.filter((_, at) => at % 2 === 0),
-    Array(9).fill(1),
-    'its number down the first column',
+    grounds.map(mark),
+    [1, ...Array.from({ length: 9 }, (_, row) => 256 + row)],
+    'its number down the first column, the row down the next',
   );
 
-  assert.deepEqual(
-    marks.filter((_, at) => at % 2),
-    Array.from({ length: 9 }, (_, row) => 256 + row),
-    'the row down the next',
-  );
+  assert.equal(textOf(drawn).trim(), '', 'and nothing under the page’s own');
 
   assert.equal(asked.filter(({ path }) => path === 'api/slack/cards').length, 1, 'told once: nothing changed');
+});
+
+test('a card is built once, however many steps of a scroll ask for it, and anew when something changes', async () => {
+  const hooks = await load();
+  const { $ } = engine();
+  const calls = [threadCall('one', said(9))];
+  const at = first => draw(hooks, $, calls, { onScreen: { first, last: first + 40, of: 90 } });
+  const cardIn = tree => tree.children.find(node => node !== own);
+  const first = cardIn(await at(0));
+
+  assert.equal(cardIn(await at(1)), first, 'a step further, the same');
+
+  buttons(first)
+    .find(button => /more messages/.test(textOf(button)))
+    .props.onPress();
+
+  const whole = cardIn(await at(1));
+
+  assert.notEqual(whole, first, 'unfolded, another');
+  assert.match(textOf(whole), /word 4/);
+  assert.equal(cardIn(await at(2)), whole);
 });
 
 test('three threads in one go are a line each; the thread read again has one card, the last', async () => {
