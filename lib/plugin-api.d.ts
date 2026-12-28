@@ -323,6 +323,22 @@ export interface PluginAnswerAt {
   menu(rows: { t: string; fn(): void }[], button: HTMLElement): void;
 }
 
+/** One of the six marks (docs/PLUGINS.md, The marks) and the line after it. */
+export interface PluginMark {
+  /** there or done; on its way; not there; broke; handed on; nobody could look */
+  mark: 'on' | 'part' | 'off' | 'broke' | 'gate' | 'unknown';
+  /** how far a `part` is: none unless said */
+  level?: 'none' | 'low' | 'high';
+  /** a `broke` that is broken still, and theirs to mend: amber */
+  now?: boolean;
+  /** a `gate` nothing has passed yet */
+  shut?: boolean;
+  /** the one that stays when there is room for one: what broke, else the furthest it is, unless said */
+  lead?: boolean;
+  /** the line to the next mark: walked, the way ahead (unless said), or a guess */
+  leg?: 'gone' | 'road' | 'guess';
+}
+
 export interface PluginHooks {
   /** a chat's menus: `card`, its right-click; `launcher`, ⌥⌘L's actions; `head`, the chat header's ··· */
   rows?(chat: PageChat, where: 'card' | 'launcher' | 'head'): (PluginRow | { hr: true })[];
@@ -350,6 +366,23 @@ export interface PluginHooks {
   /** what it can do with a block of the newest reply, or with a selection (API 12): one offer, null for none, or a promise
    *  of either. Asked once a block, and again once the chat's `x` or its branch changed */
   blocks?(block: PluginBlock, chat: PageChat): PluginOffer | null | Promise<PluginOffer | null>;
+  /** a mark in the open chat's header (API 13), after its PRs: where its work is. Null while there is no news, which is most
+   *  of the time. Asked on each draw, so it only reads; `handle.redraw()` asks again */
+  head?(chat: PageChat): {
+    /** six at most */
+    marks: PluginMark[];
+    /** 'on production': 24 characters */
+    words: string;
+    /** the whole of it in a sentence, for a screen reader and the tooltip */
+    label: string;
+    /** `news` for the first minutes after it moved; `warn` for what is broken now, and theirs */
+    tone?: 'warn' | 'news' | null;
+    /** read too long ago */
+    old?: boolean;
+    /** pressed: its box under the header, empty and the plugin's to draw (`.pxmsay`, `.pxmstops`, …), until Esc, a press
+     *  outside, another chat, or `shut()` */
+    open(box: HTMLElement, at: { chat: PageChat; handle: PluginHandle; shut(): void }): void | { close?(): void } | Promise<void | { close?(): void }>;
+  } | null;
   /** a section of the open chat's properties */
   props?(chat: PageChat): { title?: string; items: { t: string; sub?: string; tip?: string; href?: string; fn?(): unknown }[] } | null;
   /** segments on the status bar: never red */

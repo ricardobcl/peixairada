@@ -221,7 +221,7 @@ function renderHead(session) {
     : `<button class="hgit${prsOpen ? ' on' : ''}" id="prToggle" aria-controls="prlist" aria-expanded="${prsOpen}" aria-label="${said}: ${prsOpen ? 'fold the list' : 'list them'}" title="${said} in this chat: click to ${prsOpen ? 'fold the list' : 'list them — in the properties, by what each needs'}${prs.length ? ' · ⌥⌘G opens a PR' : ''}">${ICON.pr}${rn(`hgit:${session.id}`, things)}</button>`;
 
   const headHtml = `<h2${session.agent ? ' class="ag"' : ''} title="${esc(titleTip(session) || (projSaid(session) ? `${session.project} / ${session.title}` : session.title))}">${projSaid(session) ? `<span class="repo${scopedOn(session) ? ' on' : ''}" title="${scopedOn(session) ? 'Every project again (ALL)' : "Show this folder's chats — click again for every project"}">${projIcon(session.project)}${esc(session.project)}${REPO_FUN}</span>` : ''}<span class="sep">${lookSq(session)}</span><span class="t" title="Double-click to rename${session.boardTitle ? ' (renamed here)' : ''}">${ticks(esc(session.title))}</span>${agentTag(session)}</h2>
-      ${driftChip(session)}${diffChip(session)}${headMove(session)}${headMatrix(session)}${hprs}${taskChip(session)}
+      ${driftChip(session)}${diffChip(session)}${headMove(session)}${headMatrix(session)}${hprs}<i id="headAt" hidden></i>${taskChip(session)}
       ${session.cwd && loud ? `${termBtn('btn icon')}<span class="lbl">${termWord}</span></button>` : ''}${plusCtl(session)}${layCtl(session)}${doneCtl(session)}
       <button class="hmore" id="moreBtn" aria-haspopup="dialog" aria-expanded="false" title="${esc(`This chat’s menu: open its Claude or its folder in ${editor().name}; mark it done, pin, snooze or mute it; branch it or make a skill from it`)}" aria-label="This chat’s menu">${ICON.more}</button>${propsCtl()}${prefs.space ? '<button type="button" class="hspx" id="spClose" aria-label="Close the chat — Claude keeps running" title="Close the chat — Claude keeps running (⌘W)"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>' : ''}
       <div class="details"${prefs.headDetails ? '' : ' hidden'}>
@@ -240,6 +240,8 @@ function renderHead(session) {
     fadeSoon();
     tvHint(session);
   }
+
+  const headMoved = headMarksDraw(session); // the plugins' marks, before ＋: nodes of their own, kept over a draw
 
   fillAges($('#shead'));
   $('#shead').dataset.lay = headLay(session); // the layout its controls show (applySplit)
@@ -299,14 +301,14 @@ function renderHead(session) {
         ? `<div class="hmi info" title="VS Code's chat — its extension ${session.alive ? 'runs' : 'ran'} the Claude behind it; ${session.alive ? 'the Claude here row takes it over' : 'continue it here or there'}">${ICON.vscode}<span>VS Code's chat</span><span></span></div>`
         : '',
     ]),
-    group(
-      'Plugins',
-      headRows.map((row, index) =>
+    group('Plugins', [
+      ...headMarkRows(),
+      ...headRows.map((row, index) =>
         row.hr
           ? ''
           : `<button class="hmi${row.caution ? ' caution' : ''}" id="xRow${index}" data-xrow="${index}"${row.off ? ' disabled' : ''} title="${esc(row.sub || row.t)}">${row.ic || '<span></span>'}<span class="lbl">${esc(row.t)}</span><span class="k"></span></button>`,
       ),
-    ), // a plugin's rows (2026-12-19, the chat:rows slot's `head`)
+    ]), // the marks' (2026-12-28), then a plugin's rows (2026-12-19, the chat:rows slot's `head`)
     group('Make', [
       session.file
         ? `<button class="hmi" id="branchBtn" title="A copy of this chat in a drawer of its own — claude --resume --fork-session; this one goes on as it is">${ICON.branch}<span class="lbl">Branch from here</span><span class="k"></span></button>`
@@ -437,7 +439,7 @@ function renderHead(session) {
       $('#moreBtn').classList.add('on');
       $('#moreBtn').setAttribute('aria-expanded', 'true');
     }
-  } // the menu's state is not the markup's: opening it redrew the whole header
+  } else if (headMoved) fitHeadPrs(); // the menu's state is not the markup's: opening it redrew the whole header
 
   renderResume(session);
   renderFoot(session);
@@ -485,6 +487,13 @@ function renderHead(session) {
     /** @type {HTMLElement} */ (row).onclick = () => {
       menu.close();
       headRows[+(/** @type {HTMLElement} */ (row).dataset.xrow)]?.fn();
+    };
+  }
+
+  for (const row of menu.querySelectorAll('[data-mark]')) {
+    /** @type {HTMLElement} */ (row).onclick = () => {
+      menu.close();
+      headBoxOpen(/** @type {HTMLElement} */ (row).dataset.mark);
     };
   }
 

@@ -110,6 +110,7 @@ const USE_WORDS = {
   'open:ticket': 'A ticket opened',
   'open:commit': 'A commit opened',
   'open:slack': 'A Slack link opened',
+  'press:headMark': 'The mark in a chat’s header opened',
   'press:slackCard': 'A press on a Slack card the board draws',
   'open:mail': 'A mail link opened',
   'open:other': 'Another link opened',

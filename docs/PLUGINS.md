@@ -202,6 +202,7 @@ promise it returns, says so in its box.
 | `under(chat)` | what a card says of it: words, or `{text, tip, href, key, wrong}`, `href` a link a press opens (below, *On a card*) |
 | `mark(chat)` | a glyph in a card's top row: `{icon, tip, href, key}` (below, *On a card*; API 10) |
 | `blocks(block, chat)` | what it can do with a block of Claude's newest reply: `{label, tip, tone, icon, fn(block)}`, or `answer` to say what it found under it (below, *A block of a reply*; API 12, 13) |
+| `head(chat)` | a mark in the open chat's header: where its work is (below, *In the chat's header*; API 13) |
 | `props(chat)` | a section of the open chat's properties: `{title, items: [{t, sub, tip, href, fn}]}` |
 | `bar()` | segments on the status bar's right: `[{text, tip, tone, key, keep, fn}]`, `tone` `warn` (amber) or `ok`. Never red: red is a chat asking. They give way first when the bar is narrow, but for a `warn`'s and a `keep: true`'s, which go last, after the board's own, one at a time from the right; `keep` has no colour of its own. Each is a `.xseg` with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for your CSS to style. A press is `fn({at, rect})`: the segment's `rect`, and `at` for `handle.menu(rows, at)`, a menu above it |
 | `current(chat, handle)` | the open chat changed: it as the page has it, or `null` when none is open, before its transcript comes — so a bar segment or a place need not look on every draw; draw by `handle.redraw()`. Not called at register: read `handle.current()` then |
@@ -298,6 +299,27 @@ Both are part of the card's markup, so nothing in them ticks; they are asked aga
 asks for one. `tip` is the tooltip, a mark's also what a screen reader says. The words are a `.xund` and a mark an
 `.xmark`, each with `data-plugin="<name>"`, and `data-key="<key>"` when it gives a `key` (named as a tab kind is), for
 your CSS.
+
+### In the chat's header
+
+```js
+head: chat =>
+  news(chat) && {
+    marks: [{ mark: 'on', leg: 'gone' }, { mark: 'gate', leg: 'gone' }, { mark: 'part', level: 'low' }, { mark: 'off' }],
+    words: '1 of 3 on staging',
+    label: '#12: merged, 1 of 3 on staging, not on production',
+    tone: 'news',
+    open: (box, { handle, shut }) => draw(box),
+  },
+```
+
+`head` (API 13) is for one thing: where this chat's work is, while that is news. Null the rest of the time: a mark that is always there is
+read by nobody. It stands after the PRs' squares, a few of the six marks on a line and 24 characters. `news` is full ink, for the
+first minutes after it moved; `warn` is amber, for what is broken now and theirs; `old` fades what was read too long ago.
+
+A press opens a box under it, empty and yours, in the marks' own parts (below); Esc, a press outside, another chat or `shut()` closes it, and
+`close` of what you returned is called. A row in ··· opens it too. When the row is short the words go first, and at last all but one mark: an amber
+one keeps its words longest. The board keeps the marks from draw to draw, so give the same number of them and the ink runs on.
 
 ### The marks
 

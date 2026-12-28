@@ -71,12 +71,14 @@ function emit(name, ...args) {
 //                                  (its right-click), `launcher` (the open chat's actions), `head` (the header's ···)
 //   chat:links (text)              links in a run of the transcript's text, {start, end, href, title?}: http(s) alone;
 //                                  one over the whole of a board link wins it (chatLinks)
+//   chat:head (chat)               marks in the open chat's header, where its work is (chat/head-mark.js): {plugin, marks,
+//                                  words, label, tone?: 'warn' | 'news', old, open(box, shut)}
 //   chat:props (chat)              sections of the open chat's properties, {title, items: [{t, sub?, href?, fn?}]}
 //   bar ()                         segments on the status bar's right, {text, tip?, tone?: 'warn' | 'ok', fn?}: never
 //                                  red, which is a chat asking; the first to give way when the bar is narrow
 //   chat:blocks (block, chat)      what can be done with a block of a reply, or a selection (chat/blocks.js): {label, tip?,
 //                                  tone?: 'production', icon?, fn(block)} or a promise of one; the first is its button's
-const SLOT_NAMES = ['chat:rows', 'chat:links', 'chat:props', 'chat:blocks', 'bar'];
+const SLOT_NAMES = ['chat:rows', 'chat:links', 'chat:head', 'chat:props', 'chat:blocks', 'bar'];
 
 const SLOTS = new Map(SLOT_NAMES.map(name => [name, []]));
 

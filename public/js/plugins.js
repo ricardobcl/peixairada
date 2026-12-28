@@ -8,6 +8,7 @@
 //   settings(box, handle)    its section of Settings › Plugins, drawn into `box` (or its markup, returned)
 //   current(chat, handle)    the open chat changed: it, or null when none is (API 5); not called at register
 //   blocks(block, chat)      what it can do with a block of a reply, or a selection (API 12, below)
+//   head(chat)               a mark in the open chat's header, and the box under it (API 13, below)
 // The handle: api(method, sub, body) — its own routes, /api/x/<name>/… —, on(event, fn) — its server part's events —,
 // menu(rows, at), note(text, bad), store (its corner of localStorage), startChat({cwd, task, prompt, send}), open(id),
 // chat(id), chats(), current(), relink() — the transcript drawn again, its links as they are now —, config(), esc,
@@ -153,6 +154,52 @@ function openClaimed(href, session) {
 
   return true;
 }
+
+// a mark in the open chat's header (API 13): `head(chat)` → {marks, words, label, tone?, old?, open(box, at)}, null while
+// there is no news. The board draws the marks (chat/head-mark.js) and holds the box; what stands in it is the plugin's.
+const HEAD_MARKS = new Set(['on', 'part', 'off', 'broke', 'gate', 'unknown']);
+const HEAD_LEGS = new Set(['gone', 'road', 'guess']);
+const HEAD_MOST = 6;
+const HEAD_WORDS = 24;
+
+function extHead(name, given, session) {
+  const marks = (Array.isArray(given.marks) ? given.marks : []).slice(0, HEAD_MOST);
+  const words = extText(given.words, HEAD_WORDS).trim();
+
+  if (!marks.length || !marks.every(mark => HEAD_MARKS.has(mark?.mark)) || !words || typeof given.open !== 'function') {
+    extSlip(name, 'head', new Error('head gives {marks, words, label, open}, each mark one of the six'));
+    return [];
+  }
+
+  return {
+    plugin: name,
+    marks: marks.map(({ mark, level, now, shut, lead, leg }) => ({
+      mark,
+      level: MARK_PART.includes(level) ? level : null,
+      now: !!now,
+      shut: !!shut,
+      lead: !!lead,
+      leg: HEAD_LEGS.has(leg) ? leg : null,
+    })),
+    words,
+    label: extText(given.label || words, 300),
+    tone: given.tone === 'warn' || given.tone === 'news' ? given.tone : null,
+    old: !!given.old,
+    open: (box, shut) => {
+      const { handle } = exts.get(name);
+      let life = null;
+
+      extDraws(name, 'head: open', box, () => {
+        life = given.open(box, { chat: state.sessions.get(session.id) || session, handle, shut });
+        return life;
+      });
+
+      return () => typeof life?.close === 'function' && extCall(name, 'head: close', () => life.close());
+    },
+  };
+}
+
+slot('chat:head', session => extEach('head', session).flatMap(([name, given]) => extHead(name, given, session)));
 
 // a section of the open chat's properties: `props(chat)` → {title?, items: [{t, sub?, href?, tip?, fn?}]} or the items
 slot('chat:props', session =>

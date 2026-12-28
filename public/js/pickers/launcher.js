@@ -1135,6 +1135,11 @@ const runHotkey = (code, mods = 'altcmd') => {
     if (fn === hotClose) return true;
   } // the header's menu is a dialog, but not one that should swallow a key — ⌘W's aside, which closes it alone, as any dialog
 
+  if (headBox.open) {
+    headBox.close();
+    if (fn === hotClose) return true;
+  } // …nor is the box under the header's mark (2026-12-28)
+
   if ($('#room').open) {
     $('#room').close();
     if (fn === hotClose) return true;

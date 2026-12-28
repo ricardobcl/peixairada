@@ -211,6 +211,11 @@
   padding: 0;
 }
 
+/* The narrowest column: the title's least is 170 px, less the one mark left and its gap */
+.shead.htight h2 {
+  flex-basis: 135px;
+}
+
 /* A frame: the header's box, what stands under a block, a tab's picture. */
 .pxmcard {
   --pxm-on: var(--bg);
@@ -239,6 +244,13 @@
     0 12px 30px rgb(0 0 0 / 0.2),
     0 2px 6px rgb(0 0 0 / 0.08);
 }
+
+dialog.pxmbox,
+dialog.pxmbox:not([open]) {
+  outline: none;
+  transform: none;
+  transition: none;
+} /* there at once, and gone at once: it hangs from a mark; with nothing in it to press it has the keys itself, and no ring */
 
 /* The sentence: every one of these surfaces begins with it, true alone. */
 .pxmsay {

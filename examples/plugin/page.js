@@ -1,8 +1,8 @@
 // The example plugin's page part (docs/PLUGINS.md): run in the board's page after its own, it registers its hooks and
 // gets its handle back. A place on the rail, in the list's column, and one over both columns with a row of choices, an
 // editor and a tree; what it offers other plugins; a tab kind, its box showing the clock its server
-// part streams; a row on a card's right-click; what a card says of the TODOs it names, wrong past three of them, and its
-// mark, a link of its own scheme; what it does with a JSON block of a reply; a section of Settings › Plugins.
+// part streams; a row on a card's right-click; what a card says of the TODOs it names, wrong past three of them, its
+// mark, one in the chat's header with a box under it, a link of its own scheme; what it does with a JSON block of a reply; a section of Settings › Plugins.
 (() => {
   const ext = window.peix?.ext;
 
@@ -179,6 +179,24 @@
         : null,
 
     mark: ({ x }) => (x?.example?.todos ? { icon: ICON, tip: 'The chats that name a TODO', href: 'example:' } : null),
+
+    // a mark in the open chat's header, while it names a TODO, and the box under it
+    head: ({ x }) =>
+      x?.example?.todos
+        ? {
+            marks: [{ mark: 'on', leg: 'gone' }, { mark: 'part' }],
+            words: 'TODOs to do',
+            label: `It names ${x.example.todos}, and nobody says they are done`,
+            open: (box, { chat, shut }) => {
+              box.innerHTML = `<h3 class="pxmsay">${chat.x.example.todos} to do</h3><p class="pxmwhy">This chat named them.</p><div class="pxmacts"><button type="button" class="pxmbtn">All chats that do</button></div>`;
+
+              box.querySelector('button').onclick = () => {
+                shut();
+                example.openPlace('hello');
+              };
+            },
+          }
+        : null,
 
     // a button on a block of Claude's newest reply: here one of JSON, said whether it parses
     blocks: block =>

@@ -278,14 +278,18 @@ const HEAD_ROWS = 3;
 // reason, where the properties beside the chat say it; then Done's word; then ＋ and the layout, which become rows of ···
 // (.hctlfold) — no control ever vanishes; then, as before, the squares stack and the move's line, the changes' count
 // and the branch's move fold away. Where the properties do not say it, the reason is cut only once the controls gave
-// their room.
+// their room. A plugin's mark (2026-12-28, head-mark.js) gives its word before them all, an amber one's after the
+// controls, and all but one of its marks before any news folds away.
 function fitHeadPrs() {
   // no PRs, the row still folds (2026-10-13): the changes' count and the branch's move have no matrix to give way first
   const head = $('#shead');
   const matrix = head.querySelector(':scope > .tmx');
 
   for (const el of head.querySelectorAll(':scope > .hfold')) el.classList.remove('hfold'); // what the last fit put away
-  head.classList.remove('hnowhy', 'hnoword', 'hctlfold');
+  const chips = /** @type {HTMLElement[]} */ ([...head.querySelectorAll(':scope > .pxmway')]);
+
+  for (const chip of chips) delete chip.dataset.fit;
+  head.classList.remove('hnowhy', 'hnoword', 'hctlfold', 'htight');
   if (!head.querySelector(':scope > #moreBtn')) return $('#hmenu').classList.remove('ctlfold'); // home: nothing to fit
 
   // Every width in one layout, then the arithmetic (2026-09-27)
@@ -327,6 +331,17 @@ function fitHeadPrs() {
   const doneSave = done
     ? done.getBoundingClientRect().width + (parseFloat(getComputedStyle(done.parentElement).columnGap) || 0)
     : 0;
+
+  // a plugin's mark: its word and the gap before it, then all but the one mark that stays, a square as tall as the chip
+  const marks = chips.map(chip => {
+    const { width, height } = chip.getBoundingClientRect();
+
+    const word =
+      chip.querySelector('.pxmword').getBoundingClientRect().width +
+      (parseFloat(getComputedStyle(chip).columnGap) || 0);
+
+    return { chip, word, rest: width - word - height, amber: 'needs' in chip.dataset, fit: 0, saved: 0 };
+  });
 
   const ctls = [...head.querySelectorAll(':scope > :is(#plusBtn, #layoutBtn)')];
   const why = mv?.querySelector('.hwhy');
@@ -388,12 +403,29 @@ function fitHeadPrs() {
   // Short of room for the squares in three rows beside the rest at its least, the controls give way: Done's word, then
   // ＋ and the layout (rows of ··· meanwhile) — and only then, as before, the news (`off`)
   const short = () => room < inRows;
+
+  /** Each mark `which` picks a step narrower, while the row is short. */
+  const narrower = (fit, which) => {
+    for (const mark of marks) {
+      if (!which(mark) || !short()) continue;
+      const saves = fit === 1 ? mark.word : mark.rest;
+
+      mark.fit = fit;
+      mark.saved += saves;
+      room += saves;
+    }
+  };
+
+  narrower(1, mark => !mark.amber);
   const noWord = !!done && short();
 
   if (noWord) room += doneSave;
   const ctlFold = ctls.length > 0 && short();
 
   if (ctlFold) room += ctls.reduce((total, el) => total + el.getBoundingClientRect().width + gap, 0);
+  narrower(1, mark => mark.amber);
+  narrower(2, () => true);
+  const tight = marks.length > 0 && short(); // still too much for the narrowest column: the title gives the last mark its room
   const off = [];
 
   for (const el of [mv, head.querySelector('#diffBtn'), dr]) {
@@ -432,7 +464,8 @@ function fitHeadPrs() {
 
     const fixed =
       shown.filter(el => !growers.includes(el)).reduce((total, el) => total + el.getBoundingClientRect().width, 0) -
-      (noWord ? doneSave : 0);
+      (noWord ? doneSave : 0) -
+      marks.reduce((total, mark) => total + mark.saved, 0);
 
     const free =
       head.clientWidth -
@@ -448,11 +481,14 @@ function fitHeadPrs() {
 
   // …then every write
   for (const el of off) el.classList.add('hfold');
+  for (const { chip, fit } of marks) if (fit) chip.dataset.fit = String(fit);
   for (const [el, width] of mins) el.style.setProperty('--hmin', `${Math.ceil(width)}px`);
   head.classList.toggle('hnowhy', noWhy);
   head.classList.toggle('hnoword', noWord);
   head.classList.toggle('hctlfold', ctlFold);
+  head.classList.toggle('htight', tight);
   $('#hmenu').classList.toggle('ctlfold', ctlFold); // ＋ and the layout, rows of ··· meanwhile
+  headBoxPlace();
   if (!matrix) return;
   matrix.dataset.rows = rows;
   matrix.style.setProperty('--cols', cols);
