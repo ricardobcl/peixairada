@@ -429,12 +429,6 @@
   position: relative;
   z-index: 1;
 }
-#fishBox .fbrow > .btn {
-  background: var(--panel);
-}
-#fishBox .fbrow > .btn:hover {
-  background: var(--ctl-hi);
-}
 #fishBox .fbt {
   display: flex;
   align-items: baseline;
@@ -658,6 +652,9 @@
   gap: 6px;
 }
 /* the talk: your words in a fill, the fish's on the ground */
+#fishBox .fbwaits:not([hidden]) ~ .fblog {
+  border-top: 1px solid var(--g-edge); /* two that scroll, one over the other */
+}
 #fishBox .fblog {
   flex: 0 99 auto; /* the rows unfolded over it, it is what gives way */
   display: flex;
@@ -780,7 +777,7 @@
   min-width: 0;
   box-sizing: border-box;
   min-height: 32px;
-  max-height: 110px;
+  max-height: 100px; /* whole lines of it (talk.js: fishGrow) */
   margin: 0;
   padding: 6px 11px;
   border: 1px solid transparent;

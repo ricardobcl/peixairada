@@ -50,6 +50,13 @@ main.notch.lhide > #chat {
   --ctl: color-mix(in srgb, var(--ink) 7%, transparent);
   --ctl-hi: color-mix(in srgb, var(--ink) 13%, transparent);
 }
+:root[data-theme='light'][data-frame='dark'] #fishBox {
+  --ctl: color-mix(in srgb, var(--ink) 7%, transparent);
+  --ctl-hi: color-mix(in srgb, var(--ink) 13%, transparent);
+  --g-fill: color-mix(in srgb, var(--ink) 5%, transparent);
+  --g-fill-hi: color-mix(in srgb, var(--ink) 9%, transparent);
+  --g-edge: color-mix(in srgb, var(--ink) 9%, transparent);
+} /* the fish's box over that list: its fills by its own ink, which :root's were not made of */
 :root[data-theme='light'][data-frame='dark'] #sbar {
   color: var(--muted);
 } /* the status bar's words muted, as on the board's own frame */

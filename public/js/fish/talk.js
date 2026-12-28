@@ -341,7 +341,7 @@ async function fishPropose(id, drop, button) {
 
 function fishGrow() {
   fishAsk.style.height = 'auto';
-  fishAsk.style.height = `${Math.min(110, fishAsk.scrollHeight + 2)}px`;
+  fishAsk.style.height = `${Math.min(100, fishAsk.scrollHeight + 2)}px`;
 }
 
 const fishSay = () => {

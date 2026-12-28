@@ -156,6 +156,9 @@
 .sedge.on {
   opacity: 1;
 }
+#sessions.fished .sedge.down {
+  visibility: hidden; /* the fish's box is over it, but for its lip */
+}
 :is(.sedge, .lognew, .pedge) button {
   pointer-events: auto;
   font: inherit;

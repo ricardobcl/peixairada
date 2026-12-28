@@ -214,6 +214,22 @@ export default async function (ctx) {
     'and the one in front, at its foot',
   );
 
+  // ---- the list away: over the chat, clear of the row that says what it asks
+  const list = () => run(`document.querySelector('#rail [data-rail="list"]').click()`);
+
+  await list();
+  await ctx.settle();
+
+  assert.ok(
+    await run(
+      `document.querySelector('#waitline').offsetHeight > 0 && document.querySelector('#fishBox').getBoundingClientRect().bottom <= document.querySelector('#waitline').getBoundingClientRect().top`,
+    ),
+    'what the chat in front asks is not under it',
+  );
+
+  await list();
+  await ctx.settle();
+
   assert.deepEqual(await rows(), [
     { title: 'Retry a failed export', says: 'Want me to push it?', btns: ['Yes'], open: false },
     { title: 'Index the ledger', says: LONG, btns: ['Yes'], open: false },

@@ -83,6 +83,8 @@ function fishOpen() {
   void fishTalkLoad();
   fishWordsBack();
   fishPlace();
+  fishGrow(); // words put back in it while it was shut have a height now
+  $('#sessions').classList.add('fished');
   fishDraw();
   fishSpeak(); // what waits is said by the box
   fishAsk.focus({ preventScroll: true });
@@ -114,6 +116,7 @@ function fishShut(keys = true) {
   fbox.last = false;
   fbox.tall = 0;
   fishBox.hidden = true;
+  $('#sessions').classList.remove('fished');
   fishDown();
   fishDraw();
   repostPane();
@@ -129,13 +132,15 @@ function fishShut(keys = true) {
   fishy.from = null;
 }
 
-/** Where it stands: over the list's foot; with the list away, beside the rail, where the app's own pages go down for it. */
+/** Where it stands: over the list's foot; with the list away, over the chat's, by the rail and clear of the row that says
+ *  what that chat asks. The app's own pages go down for it there. */
 function fishPlace() {
   if (!fishy.open) return;
   const list = $('#sessions').getBoundingClientRect();
-  const foot = innerHeight - $('#sbar').getBoundingClientRect().top;
   const over = list.width === 0;
-  const left = over ? $('#rail').getBoundingClientRect().right : list.left;
+  const asks = $('#waitline').getBoundingClientRect();
+  const foot = innerHeight - (over && asks.height ? asks : $('#sbar').getBoundingClientRect()).top;
+  const left = over ? $('#rail').getBoundingClientRect().right + FISH_EDGE : list.left;
   const tall = Math.max(280, (over ? innerHeight - foot : list.height) / 2);
   const wide = Math.min(460, Math.max(284, (over ? 388 : list.width) - 2 * FISH_EDGE));
   const other = Math.round(tall) !== fbox.room || `${Math.round(wide)}px` !== fishBox.style.width;
@@ -155,8 +160,7 @@ function fishPlace() {
   if (fishBox.contains(document.activeElement)) focusBoard(); // …without its keys
 }
 
-new ResizeObserver(fishPlace).observe($('#sessions'));
-new ResizeObserver(fishPlace).observe($('#sbar'));
+for (const part of ['#sessions', '#sbar', '#waitline']) new ResizeObserver(fishPlace).observe($(part));
 
 new ResizeObserver(() => {
   const now = fishBox.offsetHeight;
