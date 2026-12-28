@@ -38,7 +38,18 @@ import { standingsSaid } from '../standing.mjs';
 import { cleanOver, goalSaid, goalTick, stillAsks, templates } from './goals/engine.mjs';
 import { deskAsks, deskLoops } from './goals/desk.mjs';
 import { handTick } from './goals/handover.mjs';
-import { addRun, allRuns, hiddenRun, loadStore, markOf, patchRun, runsOf, saveStore, store } from './store.mjs';
+import {
+  addRun,
+  allRuns,
+  dropRun,
+  hiddenRun,
+  loadStore,
+  markOf,
+  patchRun,
+  runsOf,
+  saveStore,
+  store,
+} from './store.mjs';
 import { staleSweep } from './sweep.mjs';
 import { runClaude, runCommand } from './work.mjs';
 
@@ -157,8 +168,9 @@ export function holdOf(loop, now, rules = loopRules()) {
 
 export const newRunId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-/** A run of `loop` started now, for `why` (clock, late, event, hand, try). */
-export function startRun(loop, why) {
+/** A run of `loop` started now, for `why` (clock, late, event, hand, try). `from` is what its clock counted from: a run
+ *  its chat takes no words of (a draft of yours in it) is owed still, and tried again at the next tick. */
+export function startRun(loop, why, from = null) {
   const run = addRun({
     id: newRunId(),
     loop: why === 'try' ? TRY : loop.id,
@@ -175,7 +187,7 @@ export function startRun(loop, why) {
 
   work(loop, run)
     .then(
-      result => land(loop, run, result),
+      result => (result.later && from != null ? owe(loop, run, from, result.later) : land(loop, run, result)),
       error => land(loop, run, { ok: false, found: false, error: error.message }),
     )
     .finally(() => {
@@ -187,9 +199,15 @@ export function startRun(loop, why) {
   return run;
 }
 
+function owe(loop, run, from, said) {
+  dropRun(run);
+  Object.assign(markOf(loop.id), { dueFrom: from, holding: { why: 'chat', said } });
+  saveStore();
+}
+
 /** The run's own work. A result says whether it went well: one that does not is filed as failed (land).
  *  @returns {Promise<{ ok: boolean, found: boolean, said?: string, error?: string, report?: string, brief?: object,
- *    items?: object[], diff?: object, out?: boolean, chat?: string }>} */
+ *    items?: object[], diff?: object, out?: boolean, chat?: string, later?: string }>} */
 function work(loop, run) {
   const chatty = loop.land === 'chat' && run.loop !== TRY; // tried, it is only shown
 
@@ -427,9 +445,11 @@ export function loopsTick(now = Date.now()) {
 
     if (loop.cwd && folderBusy.has(loop.cwd)) continue; // its folder's run first
 
+    const from = mark.dueFrom;
+
     mark.dueFrom = now;
     mark.holding = null;
-    startRun(loop, now - due > LATE_MS ? 'late' : 'clock');
+    startRun(loop, now - due > LATE_MS ? 'late' : 'clock', from);
     changed = true;
   }
 

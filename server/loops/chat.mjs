@@ -9,7 +9,7 @@ import { keepLoop } from '../keep/keeps.mjs';
 import { placeholder } from '../links.mjs';
 import { forgotten, isRemoved, saveState, sessions, titles } from '../state.mjs';
 import { homeOf, statusOf } from '../sessions.mjs';
-import { cannotSay, sayTo } from '../terminals/say.mjs';
+import { cannotSay, drawerOf, sayTo } from '../terminals/say.mjs';
 import { spawnTerm } from '../terminals/spawn.mjs';
 import { wakeText } from '../wakes-kept.mjs';
 import { markOf, saveStore } from './store.mjs';
@@ -30,7 +30,8 @@ export function chatHold(loop) {
   return statusOf(chat) === 'working' ? { why: 'chat', said: 'its chat is still at work' } : null;
 }
 
-/** Said in the loop's chat: `{ chat }`, or why not. @returns {Promise<{ chat?: string, error?: string | null }>} */
+/** Said in the loop's chat: `{ chat }`, or why not; `later` for a chat that takes no words now and has none of these.
+ *  @returns {Promise<{ chat?: string, error?: string | null, later?: boolean }>} */
 async function sayInChat(loop, words) {
   const mark = markOf(loop.id);
   const chat = chatOf(loop);
@@ -39,11 +40,13 @@ async function sayInChat(loop, words) {
   if (chat) {
     const no = cannotSay(chat);
 
-    if (no) return { error: no };
+    if (no) return { error: no, later: true };
+    const runs = !!drawerOf(chat); // else it is resumed with them, and one that cannot be is a run that failed
+
     keepLoop(chat, loop);
     const { error } = await sayTo(chat, text);
 
-    return error ? { error } : { chat: chat.id };
+    return error ? { error, later: runs && !error.includes('not sent') } : { chat: chat.id };
   }
 
   const cwd = loop.cwd || SCRATCH_DIR;
@@ -68,11 +71,11 @@ async function sayInChat(loop, words) {
 
 /** One such run: the board's words into the chat, which answers there. */
 export async function runInChat(loop, words) {
-  const { chat, error } = await sayInChat(loop, words);
+  const { chat, error, later } = await sayInChat(loop, words);
 
   return chat
     ? { ok: true, found: true, said: 'Said in its chat', chat }
-    : { ok: false, found: false, error: `not said in its chat: ${error}` };
+    : { ok: false, found: false, error: `not said in its chat: ${error}`, ...(later && { later: error }) };
 }
 
 const listed = (head, rows) => (rows.length ? `${head}:\n${rows.map(row => `- ${row}`).join('\n')}` : '');

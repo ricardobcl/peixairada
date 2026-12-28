@@ -162,6 +162,13 @@ export function patchRun(run, patch) {
   return run;
 }
 
+/** A run that never was: its loop's chat took no words. */
+export function dropRun(run) {
+  store.runs[run.loop] = runsOf(run.loop).filter(one => one !== run);
+  byId.delete(run.id);
+  saveStore();
+}
+
 /** A loop gone from the setup: its runs and marks with it. */
 export function forgetLoop(loopId) {
   for (const run of store.runs[loopId] || []) {

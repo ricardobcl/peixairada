@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+
+import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const tmp = tmpDir('peix-loops-');
 
@@ -765,9 +766,68 @@ test('a loop that is a chat: each run is its next message, one chat begun once; 
     await waitFor(async () => (await chats())[0].status === 'idle', { what: 'its answer' });
 
     await srv.post(`api/sessions/${chat.id}/done`, { done: true }); // read, and ticked: its next time brings it back
-    await srv.post('api/loops/my-week/run', {});
+    // …once its claude, ended by that, is gone: words for one that is going are refused
+    await waitFor(async () => (await srv.terminals()).every(one => one.exited !== null), { what: 'its claude ended' });
+    const next = (await srv.post('api/loops/my-week/run', {})).body.run;
+
+    const told = await waitFor(
+      async () => (one => one.end && one)((await srv.api(`api/loops/runs/${next.id}`)).body.run),
+      { what: 'the next one over' },
+    );
+
+    assert.equal(told.ok, true, told.error);
     await waitFor(async () => (await typed(chat.id)).length === 2, { what: 'the next one, in the same chat' });
     assert.equal((await chats()).length, 1);
+    await waitFor(async () => (await chats())[0].status === 'idle', { what: 'its second answer' });
+
+    await srv.api('api/loops/rules', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ quiet: null, usageLine: null }),
+    });
+
+    // due by its clock, with a draft of yours in the chat: owed till that is gone, and no run that failed
+    const term = (await srv.terminals()).find(one => one.exited === null);
+    const ws = new WebSocket(srv.ws(`api/terminals/${term.id}/ws`));
+
+    await new Promise(open => ws.addEventListener('open', open, { once: true }));
+    ws.send(JSON.stringify({ t: 'in', d: 'half a thought' }));
+    await sleep(600);
+    ws.close();
+    const file = join(srv.dir, 'loops.json');
+
+    await waitFor(() => JSON.parse(readFileSync(file, 'utf8')).marks['my-week']?.chat, {
+      what: 'its chat written down',
+    });
+
+    await srv.restart(() => {
+      const kept = JSON.parse(readFileSync(file, 'utf8'));
+
+      kept.marks['my-week'].dueFrom = Date.now() - 8 * 24 * 60 * 60_000;
+      writeFileSync(file, JSON.stringify(kept));
+    });
+
+    const mine = async () => (await loops()).find(loop => loop.id === 'my-week');
+    const runs = async () => (await srv.api('api/loops/my-week/runs')).body.runs;
+
+    await waitFor(async () => /draft of yours/.test((await mine()).holding?.said), { what: 'held by the draft' });
+    await sleep(900);
+    assert.equal((await typed(chat.id)).length, 2);
+
+    assert.deepEqual(
+      (await runs()).filter(one => one.end && !one.ok),
+      [],
+    );
+
+    const again = new WebSocket(srv.ws(`api/terminals/${term.id}/ws`));
+
+    await new Promise(open => again.addEventListener('open', open, { once: true }));
+    again.send(JSON.stringify({ t: 'in', d: '\x7f'.repeat('half a thought'.length) }));
+    await waitFor(async () => (await typed(chat.id)).length === 3, { what: 'said once the draft is gone' });
+    again.close();
+    await sleep(900);
+    assert.equal((await typed(chat.id)).length, 3, 'once');
+    assert.deepEqual([(await mine()).holding, (await runs()).length], [null, 3]);
 
     await srv.post(`api/sessions/${chat.id}/keep`, { on: false });
     assert.equal((await loops()).find(loop => loop.id === 'my-week').on, false);

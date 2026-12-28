@@ -492,7 +492,7 @@ while the Mac sat idle: one more notification).
 **A clock can be a chat that comes back.** Morning catch, and any loop where a Claude reads, can say it *in a chat of its
 own*: each run is the next message of that one chat, so Monday's answer stands above last Monday's and you answer it
 there. It [keeps going](#a-chat-that-keeps-going) by its clock: its foot says when next, and Stop switches the loop off. Ticked done, it is back at its
-next time; while it asks you something or is at work, the next one waits. Deleted or done for good, a new one is begun. A morning
+next time; while it asks you something, is at work, or holds a draft of yours, the next one waits. Deleted or done for good, a new one is begun. A morning
 with nothing to say types nothing.
 
 **＋**, then **Edit by hand** writes one as a sentence of menus: *When it is a weekday, 09:00, in widgets, a claude
