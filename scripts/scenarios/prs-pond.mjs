@@ -113,7 +113,8 @@ export default async function (ctx) {
 
   // ---- what is said of one
   await point('pointermove', 'acme/widgets#73');
-  await until(`!document.querySelector('#pppondtip').hidden`, 'what it is');
+  // the press before it left the big one's words there
+  await until(`/widgets#73/.test(document.querySelector('#pppondtip:not([hidden])')?.textContent)`, 'what it is');
   const tip = await run(`[...document.querySelector('#pppondtip').children].map(one => one.textContent).join(' | ')`);
 
   assert.equal(

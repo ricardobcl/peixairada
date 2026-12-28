@@ -41,7 +41,7 @@ async function check(ctx, pid) {
     ).then(JSON.parse);
 
   const cwd = tmpDir('peix-acme-');
-  const asks = title => ({ title, reply: `It is in.\n\nWant me to push ${title}?`, at: ago(30) });
+  const asks = (title, minutes) => ({ title, reply: `It is in.\n\nWant me to push ${title}?`, at: ago(minutes) });
 
   const stuck = (title, key, minutes) => ({
     title,
@@ -69,9 +69,9 @@ async function check(ctx, pid) {
     ctx.fixture.dir,
     [
       { title: 'Front', reply: 'Done.', at: ago(1) },
-      asks('Alpha'),
-      asks('Bravo'),
-      asks('Charlie'),
+      asks('Alpha', 30),
+      asks('Bravo', 31),
+      asks('Charlie', 32),
       stuck('Newer', 'acme/alpha#300', 4000),
       stuck('Older', 'acme/alpha#301', 4001),
       { ...stuck('Busy', 'acme/alpha#40', 25), live: { pid, startedAt: Date.now() - 3_600_000 } },
