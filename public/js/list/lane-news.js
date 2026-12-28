@@ -247,7 +247,8 @@ function cameBack() {
     outUi.due = false;
     const line = outLine(since);
 
-    if (line && !(fishOn() && fishBack(line))) laneNews(line.html, line);
+    if (!line || (fishOn() && !state.config?.fish?.back)) return; // its switch is off: nobody says it
+    if (!(fishOn() && fishBack(line))) laneNews(line.html, line);
   }, 400); // the stream's news of the moment first
 }
 

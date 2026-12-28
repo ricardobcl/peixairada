@@ -606,7 +606,8 @@ were, and what you were writing stays, over a reload too.
 - **It says who waits for your review**, by name and once each, after two working hours and only within them (Monday to
   Friday, 09:30 to 18:30): one line in the bar, never while you type. A review asked for again counts; a bot's PR is
   nobody waiting. Its switch in Settings ends it.
-- **Back after ten minutes away**, the line about the chat that asked you is the fish's own. This has a switch too.
+- **Back after ten minutes away**, the line about the chat that asked you is the fish's own. This has a switch too: off,
+  no line comes.
 - **What it has for you stands beside it**, at the left end of its lane: *2 reviews* till they are posted, *it answered
   you* till you read it, a dot, a cross and a star while it thinks. With nothing for you it swims.
 - When there is nothing to say it is the bar's pixel fish again. Awake it is drawn on the GPU; with nobody there

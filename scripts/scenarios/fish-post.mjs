@@ -4,8 +4,8 @@
 // the window on a full bar at the app's least width too, never red, and said by the button over the lane; reviews are named
 // in its line, out of your working hours none is; its line opens where it stands, one fish at a time, and its short word is
 // back when it ends; while it thinks it has the app icon's dot, cross and star beside it; pressed, it dives, and the box
-// shut, it is back at its post; on coming back its line names the chat that asks, and a press goes there, counted apart, the box
-// left shut; and under reduced motion the same poses, still, the three of its breath all there.
+// shut, it is back at its post; on coming back its line names the chat that asks, its switch off nothing does, and a press goes there, counted
+// apart, the box left shut; and under reduced motion the same poses, still, the three of its breath all there.
 import { spawn } from 'node:child_process';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { makeFixture, replyLines, toolLines } from '../fixture.mjs';
@@ -191,6 +191,20 @@ export default async function (ctx) {
     );
 
     await ctx.waitFor(`window.peix.session('${plain.id}').closing`, { what: 'its question', timeout: 15_000 });
+
+    // …its switch off, nobody says it: not the lane either
+    assert.equal(await set({ prs: true, back: false }), 200);
+
+    await ctx.waitFor(`document.querySelector('#fishOn').checked && !document.querySelector('#fishBack').checked`, {
+      what: 'the switch off',
+    });
+
+    await run(`window.peixFront(true)`);
+    await ctx.sleep(900);
+    assert.equal(await run(`document.querySelector('.fline, .lnews')?.textContent ?? null`), null, 'off is off');
+    assert.equal(await set({ prs: true, back: true }), 200);
+    await ctx.waitFor(`document.querySelector('#fishBack').checked`, { what: 'the switch on' });
+    await run(`window.peixFront(false, Date.now() - 30 * 60_000)`);
     await run(`window.peixFront(true)`);
     await ctx.waitFor(`document.querySelector('.fline .outq')`, { what: 'the line on coming back' });
 

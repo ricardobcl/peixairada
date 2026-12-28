@@ -276,8 +276,8 @@ function fishLineOff() {
   renderBar(); // its short word again, or off for a swim
 }
 
-/** Back after ten minutes away: the lane's line said by the fish. False: the lane says it. */
-const fishBack = line => !!state.config?.fish?.back && !fishy.open && fishLine(line.html, line);
+/** Back after ten minutes away: the lane's line said by the fish. False, its box up: the lane says it. */
+const fishBack = line => !fishy.open && fishLine(line.html, line);
 
 $('#sbSwim').addEventListener('click', event => {
   if (!fishOn() || !(/** @type {Element} */ (event.target).closest('.fhit, .swimmer, .fline, .fishseg'))) return;
