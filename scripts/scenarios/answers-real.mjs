@@ -1,7 +1,8 @@
 // A press that answers under its block, over the real Claude Code's terminal (2026-12-28; chat/answers.js): the card
 // stands on rows the board's plugin keeps in that very message, where the block ends, as high as it needs. It goes where
 // they go: a longer answer, a second question of yours, a scroll, a resize. The same query in an older reply keeps
-// nothing. Where there is no room for one it goes beside. TERM_GPU=1 draws the terminal on the GPU. No Claude Code here, or
+// nothing. Scrolled away while it is read, the terminal stays where you left it; and in another chat by then you stay
+// there, the card there when you are back. Where there is no room for one it goes beside. TERM_GPU=1 draws the terminal on the GPU. No Claude Code here, or
 // one too old, and it says so and passes.
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -25,6 +26,7 @@ const live = [
 const lab = realLab({ api: await labApi(live) });
 const fit = !!lab.bin && basename(lab.bin).localeCompare('2.1.358', 'en', { numeric: true }) >= 0;
 const id = randomUUID();
+const other = randomUUID();
 const at = minutes => new Date(Date.now() - 3_600_000 + minutes * 60_000);
 
 if (fit) {
@@ -40,7 +42,7 @@ if (fit) {
       id,
       cwd: lab.proj,
       prompt: 'and why?',
-      reply: 'The provider said no twice.\n\n'.repeat(3),
+      reply: 'The provider said no twice.\n\n'.repeat(60),
       at: at(5),
     }),
   ];
@@ -53,10 +55,15 @@ if (fit) {
     parent = line.uuid;
   }
 
-  writeFileSync(
-    join(lab.cfg, 'projects', lab.proj.replace(/[^a-zA-Z0-9]/g, '-'), `${id}.jsonl`),
-    `${lines.map(line => JSON.stringify(line)).join('\n')}\n`,
-  );
+  const folder = join(lab.cfg, 'projects', lab.proj.replace(/[^a-zA-Z0-9]/g, '-'));
+  const another = chatLines({ id: other, cwd: lab.proj, prompt: 'else', reply: 'Another chat.', at: at(2) });
+
+  for (const [chat, said] of /** @type {[string, object[]][]} */ ([
+    [id, lines],
+    [other, another],
+  ])) {
+    writeFileSync(join(folder, `${chat}.jsonl`), `${said.map(line => JSON.stringify(line)).join('\n')}\n`);
+  }
 }
 
 export const meta = { server: true, env: lab.env };
@@ -93,7 +100,7 @@ export default async function (ctx) {
           window.at = at;
           if (at.where === 'beside') return;
           box.innerHTML = '<div style="padding:.5em .9em">reading</div>';
-          await new Promise(done => setTimeout(done, 300));
+          await new Promise(done => (window.holds ? (window.finish = done) : setTimeout(done, 300)));
           if (window.fails) throw new Error('the database said no');
           box.innerHTML = '<div style="padding:.5em .9em"><b>orders · dev</b> ' + window.many + ' rows</div>' +
             Array.from({ length: window.many }, (_, row) => '<div style="padding:.3em .9em;border-top:1px solid var(--line)">row ' + row + '</div>').join('');
@@ -286,8 +293,57 @@ export default async function (ctx) {
     'after the list, before the words under it',
   );
 
+  // scrolled away while it is read: what comes back moves nothing
+  await ctx.evaluate(`window.fails = false; window.holds = true; window.asked = []`);
+  await press();
+  await until(`window.asked.length === 1`, 'the read');
+  await until(`${lit}.length === 1`, 'its card');
+
+  const wheel = async (turns, deltaY) => {
+    for (let turn = 0; turn < turns; turn++) {
+      await ctx.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...middle, deltaX: 0, deltaY });
+      await ctx.sleep(50);
+    }
+
+    await ctx.sleep(800);
+  };
+
+  await wheel(25, -120);
+  assert.equal(await ctx.evaluate(`${lit}.length`), 0, 'the card out of sight');
+  const reading = await ctx.evaluate(ROWS);
+
+  await ctx.evaluate(`window.finish()`);
+  await ctx.sleep(2500);
+  await ctx.shot('8-scrolled-away');
+  assert.deepEqual(await ctx.evaluate(ROWS), reading, 'the terminal where it was left');
+  await wheel(40, 120);
+  await whole(8);
+
+  // off to another chat as it is pressed: you stay there, and the card is there when you are back
+  await ctx.evaluate(`window.asked = []; window.at.beside()`);
+  await until(`document.querySelectorAll('.offl .offb').length === 1`, 'the button as it was');
+  await ctx.sleep(600);
+
+  await ctx.evaluate(
+    `document.querySelector('.offl .offgo').click(); document.querySelector('#slist > .card[data-id="${other}"]').click()`,
+  );
+
+  await until(`window.asked.length === 1`, 'read all the same');
+  await ctx.evaluate(`window.finish()`);
+  await ctx.sleep(2500);
+
+  assert.deepEqual(
+    await ctx.evaluate(`[window.peix.state().current, window.asked, document.querySelectorAll('.ansc').length]`),
+    [other, ['terminal'], 0],
+    'in the other chat still',
+  );
+
+  await ctx.openChat(id);
+  await whole(8);
+  await ctx.shot('9-back');
+
   // a low window has no room for one: beside, and no card
-  await ctx.evaluate(`window.fails = false; window.asked = []; window.at.beside()`);
+  await ctx.evaluate(`window.holds = false; window.asked = []; window.at.beside()`);
   await screen(1500, 380);
   await ctx.sleep(1500);
   await until(`document.querySelectorAll('.offl .offb').length === 1`, 'its button, in a low window');

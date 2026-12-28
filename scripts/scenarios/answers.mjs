@@ -3,7 +3,8 @@
 // the chat; the button is Stop while it runs, Run again after, and a run again finds its box as it was left; a question
 // first, where the offer has one, and the row picked handed on; ▾ has the way that runs nothing; what went wrong is said
 // in the card; Stop and Put it away take it, and what it waited for is told; none of its words is Claude's: not a block's,
-// not ⌘F's; a selection has no place for a card and goes beside. Over the real Claude Code: answers-real.mjs.
+// not ⌘F's; a selection has no place for a card and goes beside, in a tab that waits for you where you left the chat
+// meanwhile. Over the real Claude Code: answers-real.mjs.
 import { chatLines, makeFixture } from '../fixture.mjs';
 
 const QUERY = `select id, state
@@ -37,7 +38,8 @@ export default async function (ctx) {
   await ctx.evaluate(`(() => {
     window.runs = [];
     window.opened = [];
-    window.peix.ext.register('acme', {
+    const acme = window.peix.ext.register('acme', {
+      tabs: [{ kind: 'query', title: 'Query', mount: box => { box.textContent = 'a query tab'; } }],
       blocks: block => block.kind === 'sql' ? {
         label: block.text.includes('field_3') ? 'Run on orders…' : 'Run on orders · dev',
         first: block.text.includes('field_3') ? [{ id: 'dev', t: 'dev' }, { id: 'staging', t: 'staging', sub: 'this chat speaks of it' }] : undefined,
@@ -47,7 +49,10 @@ export default async function (ctx) {
           window.runs.push(run);
           window.before = given.before;
           at.signal.addEventListener('abort', () => (run.stopped = true));
-          if (at.where === 'beside') return;
+          if (at.where === 'beside') {
+            await new Promise(done => (window.finish = done));
+            return acme.openTab(at.chat.id, 'query');
+          }
           window.at = at;
           box.innerHTML = '<div style="padding:.6em .9em">reading</div>';
           await new Promise(done => (window.finish = done));
@@ -175,4 +180,16 @@ export default async function (ctx) {
 
   await ran(5);
   assert.deepEqual(await ctx.evaluate(`[window.runs[4].where, !!document.querySelector('.ansc')]`), ['beside', false]);
+
+  // in another chat by the time it opens its tab: you stay there, and the tab comes once you are back
+  await ctx.openChat(two.id);
+  await ctx.evaluate(`window.finish()`);
+  await ctx.sleep(800);
+  const tab = `[...document.querySelectorAll('.ptab')].some(tab => tab.innerText.includes('Query'))`;
+
+  assert.deepEqual(await ctx.evaluate(`[window.peix.state().current, ${tab}]`), [two.id, false]);
+  await ctx.openChat(one.id);
+  await ctx.waitFor(tab, { what: 'its tab, back in the chat' });
+  await ctx.settle();
+  await ctx.shot('4-back');
 }

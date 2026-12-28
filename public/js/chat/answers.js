@@ -28,6 +28,7 @@ const KEPT_MS = 1500; // asked for and not there: it goes beside
  * @property {HTMLElement} box the offer's to draw in
  * @property {AbortController} stop
  * @property {boolean} going
+ * @property {number} pressed when
  * @property {number} shown till when it is brought into sight as it grows: a press is new
  * @property {LaidBox | null} laid
  */
@@ -126,8 +127,8 @@ function answerLift(one) {
   underSay(tm);
 }
 
-/** A card in the transcript, after its block. */
-function answerPlace(one) {
+/** A card in the transcript, after its block: as it is `pressed`, both in sight. */
+function answerPlace(one, pressed = false) {
   const log = $('#log');
 
   const pre = [...log.querySelectorAll(`.msg.assistant[data-ts="${CSS.escape(one.spot.ts)}"]`)]
@@ -139,7 +140,7 @@ function answerPlace(one) {
   if (!box || box.nextElementSibling === one.el) return;
   one.el.removeAttribute('style'); // what a terminal's cells made of it
   box.after(one.el);
-  if (one.going) box.scrollIntoView({ block: 'nearest' }); // `scroll-margin`: its button stands on its edge
+  if (pressed) box.scrollIntoView({ block: 'nearest' }); // `scroll-margin`: its button stands on its edge
   answerSeen(one);
 }
 
@@ -219,7 +220,7 @@ function answerNew(offer, block, spot) {
   const one = {
     ...{ id: block.id, chat: state.current, offer, block, spot },
     ...{ nr: answerNr, key: `answer ${answerNr}`, el, box: el.querySelector('.ansbox') },
-    ...{ stop: new AbortController(), going: false, shown: 0, laid: null },
+    ...{ stop: new AbortController(), going: false, pressed: 0, shown: 0, laid: null },
   };
 
   answers.set(block.id, one);
@@ -250,10 +251,22 @@ function wheelIn(tm, deltaY) {
   screen.dispatchEvent(new WheelEvent('wheel', { deltaY, ...at, bubbles: true, cancelable: true }));
 }
 
-/** A card whose rows came below the edge brought into sight, as far as its block stays there. */
+let wheeledAt = 0; // you turned the wheel over a terminal: from then on it stands where you left it
+
+document.addEventListener(
+  'wheel',
+  event => {
+    if (event.isTrusted && /** @type {Element} */ (event.target).closest?.('.tbody')) wheeledAt = performance.now(); // wheelIn's is not
+  },
+  { capture: true, passive: true },
+);
+
+const answerRows = (tm, one) => laidRows(tm).get(`${one.laid.ground} ${one.nr}`);
+
+/** A card whose rows came below the edge brought into sight, as far as its block stays there; never after you scrolled. */
 async function intoSight(tm, one) {
-  for (let turn = 0, last = null; turn < 20 && answerLaid(one) === tm; turn++) {
-    const at = laidRows(tm).get(`${one.laid.ground} ${one.nr}`);
+  for (let turn = 0, last = null; turn < 20 && answerLaid(one) === tm && wheeledAt < one.pressed; turn++) {
+    const at = answerRows(tm, one);
 
     if (at && (at.to >= one.laid.rows - 1 || at.top < 4 || at.top === last)) return;
     last = at?.top ?? null;
@@ -262,14 +275,14 @@ async function intoSight(tm, one) {
   }
 }
 
-/** The card's rows there, or not in time. */
+/** The card's rows there, or not in time. In another chat by now it goes on: they are asked for again as you come back. */
 async function answerKept(tm, one) {
   if (answerLaid(one) === tm && one.laid.shown) return true;
   if (!canKeep(tm) || !tm.spots?.some(spot => spot.id === one.id)) return false;
   if (answerLaid(one) !== tm) answerLay(tm, one);
 
   for (const from = performance.now(); performance.now() - from < KEPT_MS;) {
-    if (one.laid?.shown) return true;
+    if (one.laid?.shown || state.current !== one.chat) return true;
     await pause(30);
     if (one.stop.signal.aborted) return false;
     if (performance.now() - from > KEPT_MS / 3) await intoSight(tm, one);
@@ -311,7 +324,7 @@ async function answerOffer(offer, block) {
   const one = had || answerNew(offer, block, spot);
   const stop = new AbortController();
 
-  Object.assign(one, { offer, block, stop, going: true });
+  Object.assign(one, { offer, block, stop, going: true, pressed: performance.now() });
   answerSay(one, '');
   emit('offers:changed', block.id);
   const tm = answerTerm();
@@ -319,7 +332,7 @@ async function answerOffer(offer, block) {
 
   if (spot && tm) where = (await answerKept(tm, one)) ? 'terminal' : 'beside';
   if (stop.signal.aborted) return;
-  if (where === 'words') answerPlace(one);
+  if (where === 'words') answerPlace(one, true);
   if (where === 'beside') answerGone(one);
 
   const at = {
@@ -331,7 +344,8 @@ async function answerOffer(offer, block) {
 
   try {
     await offer.answer(one.box, block, at);
-    if (where === 'terminal' && !stop.signal.aborted) await pause(150).then(() => intoSight(tm, one)); // its rows, all of them by then
+    if (where === 'terminal') await pause(150); // its rows, all of them by then
+    if (!stop.signal.aborted && answerLaid(one) === tm && tm && answerRows(tm, one)) await intoSight(tm, one); // scrolled away, it stays away
   } catch (error) {
     if (where === 'beside') throw error;
     if (!stop.signal.aborted) answerSay(one, error?.message || String(error));

@@ -215,6 +215,23 @@ const offerWays = list =>
       : [offer],
   );
 
+const offersOut = new Set(); // those pressed and not done: {plugin, chat}
+const chatWaits = new Set(); // {chat, back}
+
+/** For a tab a plugin opens in a chat its offer was pressed in, and which you have left since: till you are back in it, so
+ *  that nothing pulls you there. Null when there is nothing to wait for. */
+function offerWaits(plugin, chat) {
+  if (state.current === chat || ![...offersOut].some(out => out.plugin === plugin && out.chat === chat)) return null;
+  return new Promise(back => chatWaits.add({ chat, back }));
+}
+
+hear('chat:current', id => {
+  for (const one of [...chatWaits].filter(({ chat }) => chat === id)) {
+    chatWaits.delete(one);
+    one.back();
+  }
+});
+
 /** An offer pressed, on a block, from wherever it was: its failure said where the press was. One that is not certain asks
  *  first, and the row picked is handed on as `block.pick`. */
 async function pressOffer(offer, block, { at = $('#shead'), place = usePlace() } = {}) {
@@ -230,6 +247,9 @@ async function pressOffer(offer, block, { at = $('#shead'), place = usePlace() }
   }
 
   const what = `offer:${block.kind}`;
+  const out = { plugin: offer.plugin, chat: state.current };
+
+  offersOut.add(out);
 
   try {
     await (offer.answer ? answerOffer(offer, block) : offer.fn(block));
@@ -237,5 +257,7 @@ async function pressOffer(offer, block, { at = $('#shead'), place = usePlace() }
   } catch (error) {
     used(what, { failed: true, place });
     note(at, `${offer.label}: ${error?.message || error}`, true);
+  } finally {
+    offersOut.delete(out);
   }
 }

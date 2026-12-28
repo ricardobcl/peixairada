@@ -277,6 +277,8 @@ terminal:
 - `first`, where you are not certain, is asked before anything runs; the row picked comes as `block.pick`.
 - `at.where` is `words`, `terminal`, or `beside`: no room for a card, so open a tab. `at.beside()` puts the card away once
   a tab has what it shows; `at.menu(rows, button)` is the menu of its ···; `at.signal` says when nobody waits any more.
+- In another chat by the time an offer calls `openTab`, you are not pulled back: the tab opens once you are back there, and
+  `openTab` answers then.
 - `fn` beside an `answer` is the second way, *Open it, not run*, under ▾.
 - To give what it shows to Claude, `giveToChat(chat.id, { text, seen: [[cell, value], …] })`: with every value whole on
   screen there is no sheet. Put rows in a fence that says `rows`, and ⇧⌘F keeps none of them.

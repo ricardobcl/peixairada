@@ -863,6 +863,9 @@ function extOpenTab(name, id, kind, arg) {
     return Promise.reject(new Error(`openTab: the ${owner} plugin has no tab ${own}`));
   }
 
+  const waits = offerWaits(name, id);
+
+  if (waits) return waits.then(() => extOpenTab(name, id, kind, arg));
   const key = xKey(owner, own, arg);
 
   openXTab(session, key);
