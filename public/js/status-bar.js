@@ -1092,7 +1092,7 @@ function barSlots() {
 // and on a resize.
 // A plugin's segments go first (2026-12-19), when there are any — but for those it keeps (`keep`, and every `tone:
 // 'warn'`, 2026-12-20), which go last, after the board's own meters and faces: an environment down is worth more than
-// a figure.
+// a figure. These go one at a time, the last on the bar first (`data-gone`, 2026-12-28): all six went for a few pixels.
 const BAR_FIT = ['plugins', 'lane', 'words', 'figures', 'tags', 'faces', 'kept'];
 
 function fitBar(force = false) {
@@ -1119,6 +1119,7 @@ function fitBar(force = false) {
   if (!force && key === fitBar.key) return;
   fitBar.key = key;
   if (sbar.dataset.fit) delete sbar.dataset.fit;
+  for (const seg of sbar.querySelectorAll('.xseg[data-gone]')) seg.removeAttribute('data-gone');
 
   const shown = el => el.getClientRects().length > 0;
   const width = el => (shown(el) ? el.getBoundingClientRect().width : 0);
@@ -1140,7 +1141,7 @@ function fitBar(force = false) {
 
   const saves = {
     plugins: room('#sbRight .xseg:not(.kept)', gap),
-    kept: room('#sbRight .xseg.kept', gap),
+    kept: 0, // one at a time, below
     lane: lane.dataset.is === 'post' ? 0 : laneLeast, // at its post the fish keeps the room for it and its word
     words: room('#sbLeft .wd, #sbRight .wd', gap) + room('#sbSwim .wd', el => px(el, 'marginLeft')) + faces - mark,
     figures: room('#sbRight .m:not(.cm) > b', gap) + room('#sbRight .m.cm', el => px(el, 'marginLeft')),
@@ -1148,20 +1149,30 @@ function fitBar(force = false) {
     faces: mark,
   };
 
+  const kept = [...sbar.querySelectorAll('#sbRight .xseg.kept')].map(el => ({ el, takes: width(el) + gap(el) }));
   const steps = [];
+  const gone = [];
   let short = over;
 
   for (const step of BAR_FIT) {
     if (short <= 0.5) break;
-    if ((step === 'plugins' || step === 'warns') && !saves[step]) continue; // none on the bar
+    if (step === 'plugins' && !saves.plugins) continue; // none on the bar
     steps.push(step);
     short -= saves[step];
+
+    while (step === 'kept' && kept.length && short > 0.5) {
+      const { el, takes } = kept.pop();
+
+      gone.push(el);
+      short -= takes;
+    }
   }
 
   const folded = `${Math.ceil(mark)}px`;
 
   if (people.style.getPropertyValue('--sbfold') !== folded) people.style.setProperty('--sbfold', folded); // its own: none below it restyled
   if (steps.length) sbar.dataset.fit = steps.join(' ');
+  for (const el of gone) el.dataset.gone = '';
 }
 
 new ResizeObserver(() => fitBar(true)).observe($('#sbar')); // a new width: the window's, the app's minimum 760 px

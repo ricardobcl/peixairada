@@ -271,7 +271,7 @@ export interface PluginHooks {
   bar?(): {
     text: string;
     tip?: string;
-    /** amber or green; a `warn` gives way last on a narrow bar, after the board's own parts */
+    /** amber or green; a `warn` gives way last on a narrow bar, after the board's own parts, one at a time from the right */
     tone?: 'warn' | 'ok';
     /** its `data-key`, beside `data-plugin`, for the plugin's CSS: named as a tab kind is (lower case, digits, `-`) */
     key?: string;
