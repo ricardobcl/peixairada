@@ -92,7 +92,7 @@ const TASKFILES = [
   'Taskfile.dist.yaml',
 ];
 
-const launcherCache = new Map(); // cwd → { mtime, launchers } — or { mtime, asking }, the run under way
+const launcherCache = new Map(); // cwd → { mtime, launchers, places } — or { mtime, asking }, the run under way
 const untrustedSaid = new Set(); // the folders whose Taskfile was left unasked, logged once each
 
 export const TASK_NAME = /^\w[\w:.-]*$/; // a word's character first (2026-11-27): `task -x` is an option
@@ -144,11 +144,10 @@ export function launchersFor(cwd) {
 
   const asking = execFileP(bin, ['--list', '--json'], { cwd, env: termEnv(), timeout: 15_000, maxBuffer: 4e6 }).then(
     ({ stdout }) => {
-      const launchers = (JSON.parse(stdout).tasks || [])
-        .filter(task => /\bclaude\b/i.test(task.desc || ''))
-        .map(task => ({ name: task.name, desc: task.desc || '' }));
+      const tasks = (JSON.parse(stdout).tasks || []).filter(task => /\bclaude\b/i.test(task.desc || ''));
+      const launchers = tasks.map(task => ({ name: task.name, desc: task.desc || '' }));
 
-      launcherCache.set(cwd, { mtime, launchers });
+      launcherCache.set(cwd, { mtime, launchers, places: new Map(tasks.map(task => [task.name, task.location])) });
       return launchers;
     },
     error => {
@@ -176,4 +175,113 @@ export async function launcherWhy(cwd, task) {
       ? 'its Taskfile not asked: Claude Code has not trusted the folder'
       : `its Taskfile has ${launchers.map(launcher => launcher.name).join(', ') || 'none'}`
   }`;
+}
+
+// ---- what a launcher hands on to its claude (2026-12-28) ---------------------------------------------------------------
+// The board gives each claude it starts two flags of its own, its gate and its plugin (spawn.mjs). A launcher's claude can
+// have them after `--`, where the Taskfile's own command takes `{{.CLI_ARGS}}`: read here off the file, never by running
+// it (`task --dry` runs its `sh:` variables). go-task quotes each word itself, so the place must stand bare: within quotes
+// they would come as one word, a prompt. What is read wrong is found out all the same: the plugin's first ask never comes
+// (inchat.mjs). **Flags alone, never a chat's words**: go-task fills in `{{…}}` in whatever it is given.
+const ARGS_HERE = /^\{\{-?\s*\.CLI_ARGS\s*(?:\|\s*default\b[^}]*)?-?\}\}(?=\s|$)/;
+const RUNS_CLAUDE = /(?:^|[\s/])claude(?=\s)(?!.*\s--\s)/s; // past a `--` of its own they would be words, not flags
+
+const depthOf = line => line.length - line.trimStart().length;
+const isText = line => !!line.trim() && !line.trim().startsWith('#');
+
+/** Whether a shell line gives its claude the launcher's own words, each a word of its own. */
+export function givesOn(command) {
+  const line = command.replace(/\\\n/g, ' ');
+  let quote = '';
+  let from = 0; // where the command it is in begins
+
+  for (let at = 0; at < line.length; at++) {
+    const char = line[at];
+
+    if (quote) {
+      if (char === '\\' && quote === '"') at++;
+      else if (char === quote) quote = '';
+    } else if (char === '\\') at++;
+    else if (char === '"' || char === "'") quote = char;
+    else if (/[;&|\n]/.test(char)) from = at + 1;
+    else if (char === '{' && /^\s?$/.test(line[at - 1] ?? '') && ARGS_HERE.test(line.slice(at))) {
+      const whole = line.slice(from).split(/[;&|\n]/)[0]; // its own `--settings` and the gate's: one of the two is lost
+
+      if (RUNS_CLAUDE.test(line.slice(from, at)) && !/\s--settings\b/.test(whole)) return true;
+    }
+  }
+
+  return false;
+}
+
+/** A YAML scalar as the text it is: its quotes off, a block's `|` gone. */
+function scalar(text) {
+  const plain = text.replace(/^[|>][-+\d]*[ \t]*\n/, '').trim();
+
+  if (/^'[\s\S]*'$/.test(plain)) return plain.slice(1, -1).replaceAll("''", "'");
+  return /^"[\s\S]*"$/.test(plain) ? plain.slice(1, -1).replace(/\\(["\\])/g, '$1') : plain;
+}
+
+/** What a task's block runs, in order: its commands' words, or the name of another task. */
+function commandsOf(lines, at) {
+  const deep = depthOf(lines[at]);
+  const after = lines.findIndex((line, index) => index > at && isText(line) && depthOf(line) <= deep);
+  const block = lines.slice(at + 1, after < 0 ? undefined : after);
+  const start = block.findIndex(line => /^\s*cmds?:/.test(line));
+  const short = lines[at].slice(lines[at].indexOf(':') + 1).trim(); // `name: a command`, the whole of a task
+
+  if (short && !short.startsWith('#')) return [{ runs: scalar(short) }];
+  if (start < 0) return [];
+  const keyDeep = depthOf(block[start]);
+
+  const till = block.findIndex(
+    (line, index) =>
+      index > start && isText(line) && (depthOf(line) < keyDeep || (depthOf(line) === keyDeep && !/^\s*-/.test(line))),
+  );
+
+  const own = block.slice(start, till < 0 ? undefined : till).filter(line => !/^\s*#/.test(line));
+
+  return own
+    .join('\n')
+    .replace(/^\s*cmds?:[ \t]*/, '')
+    .split(/^\s*-\s+/m)
+    .map(item => item.replace(/^cmd:[ \t]*/, ''))
+    .filter(item => item.trim())
+    .map(item => {
+      const other = /^task:[ \t]*["']?([\w:.-]+)["']?[ \t]*$/m.exec(item);
+
+      return other ? { task: other[1] } : { runs: scalar(item) };
+    });
+}
+
+/** Whether the task on line `at` of a Taskfile hands its words on to a claude, itself or by another task of that file. */
+export function takesArgs(text, at, hops = 3) {
+  const lines = text.split('\n');
+
+  if (!lines[at]?.includes(':')) return false;
+
+  return commandsOf(lines, at).some(({ runs, task }) => {
+    if (!task) return givesOn(runs);
+    const key = new RegExp(`^\\s{${depthOf(lines[at])}}["']?${task.replace(/[.]/g, '\\.')}["']?:`);
+    const there = hops > 0 ? lines.findIndex(line => key.test(line)) : -1;
+
+    return there >= 0 && takesArgs(text, there, hops - 1);
+  });
+}
+
+/** Whether what follows `--` reaches the claude of this launcher, as its Taskfile reads now. */
+export async function launcherTakes(cwd, task) {
+  await launchersFor(cwd); // its place in the file
+  const place = launcherCache.get(cwd)?.places?.get(task);
+  const file = place?.taskfile || taskfileOf(cwd);
+
+  try {
+    const text = readFileSync(file, 'utf8');
+    const named = text.split('\n').findIndex(line => line.replace(/["']/g, '').trimStart().startsWith(`${task}:`));
+
+    return takesArgs(text, place?.line ? place.line - 1 : named);
+  } catch (error) {
+    console.error(`[peixairada] task ${task}: its Taskfile was not read for what it hands on: ${error.message}`);
+    return false;
+  }
 }

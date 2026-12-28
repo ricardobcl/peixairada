@@ -4,7 +4,7 @@
 import './env.mjs';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { askBoard } from '../lib/claude-mod/hooks/board.mjs';
@@ -58,10 +58,10 @@ async function drawer(srv, chat) {
 const terminalOf = async (srv, chat) =>
   (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id)?.terminal;
 
-test('only a claude new enough for it, with Slack on, is given the plugin', { timeout: 30_000 }, async () => {
+test('only a claude new enough for it is given the plugin, with Slack off too', { timeout: 30_000 }, async () => {
   for (const { given, setup } of [
     { given: false, setup: { version: '2.1.357' } },
-    { given: false, setup: { slack: null } },
+    { given: true, setup: { slack: null } },
     { given: true, setup: { version: '2.2.0' } },
   ]) {
     const { srv, chat } = await board(setup);
@@ -408,6 +408,16 @@ const own = { kind: 'own', props: {}, children: ['Called claude_ai_Slack'] };
 
 const draw = (hooks, $, calls, props = {}) =>
   hooks.ToolGroup($, { props: { calls, isCallsOnly: true, ...props } }, async () => own);
+
+test('what is handed `$` in another file is a function declaration, or Claude Code loads none of the plugin', () => {
+  const hooks = new URL('../lib/claude-mod/hooks/', import.meta.url);
+
+  for (const name of readdirSync(hooks).filter(file => file.endsWith('.mjs'))) {
+    const code = readFileSync(new URL(name, hooks), 'utf8');
+
+    assert.deepEqual(code.match(/^export const \w+ = (?:async )?\(?\$[^\n]*/gm), null, name);
+  }
+});
 
 test('the board gets the key once it proved it has it, and nobody else does', async () => {
   const wrong = engine({ proves: 'cd'.repeat(32) });

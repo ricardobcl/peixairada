@@ -109,6 +109,7 @@ export function termSummary(term) {
         connected: !!(term.sock && !term.sock.destroyed),
         lastSnapshotChars: term.lastSnap,
         inChat: !!term.inChat, // its claude draws Slack in the chat (slack/inchat.mjs)
+        ungated: !!term.task && !term.gate, // a launcher that starts claude without the board's gate (launcherTakes)
       }
     : null;
 }

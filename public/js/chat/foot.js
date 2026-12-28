@@ -1,7 +1,8 @@
 // ---- the open chat's foot (2026-12-24, server/foot.mjs) ------------------------------------------------------------------
 // One row under the chat, over the resume bar, and one thing in it at a time: its reply cut off, and when it goes on; the
 // standing yes about to answer its last one; the question that ended on, with Yes, the longer yes you usually give (`more`), Always… and Not now; for a heavy
-// chat, what makes it lighter; else what it keeps at (keeps.js, a second line of its own), or on whom it waits (waitline.js). An answer is typed into the chat as you would type
+// chat, what makes it lighter; else what it keeps at (keeps.js, a second line of its own), on whom it waits (waitline.js),
+// or that a launcher started its Claude without the board's gate. An answer is typed into the chat as you would type
 // it, for the reply you read alone. Not now leaves it for this page's life, a question in the sitting too.
 //   · The row stands through the turn an answer begins, saying what you said, so the drawer over it is resized when a
 //     question first comes and not at every answer.
@@ -10,6 +11,7 @@ const foot = {
   going: null, // an answer on its way: { id, at, words }, and `till` for a /compact, which may leave no word of yours
   wrong: new Map(), // chat → why its answer did not go
   light: new Map(), // chat → the tokens it held as you put its offer aside
+  bare: new Set(), // the drawers without the board's gate you were told of
 };
 
 const COMPACT_MS = 5 * 60_000; // a compaction that takes longer did not happen
@@ -80,6 +82,10 @@ function footCutHtml(session, { why, waits, goes }) {
   return `<span class="t" role="status"><b>${goes ? `Goes on <span class="outgo" data-goes="${esc(goes)}" data-own></span>` : 'Cut off'}</b> <span${wrong ? ' class="no"' : ''}>${wrong ? esc(wrong) : `${what}${waits && !goes ? `: ${once}` : ''}`}</span></span>${footBtn('go', waits ? 'Go on now' : 'Go on', { main: !waits, tip: 'Types “continue” into the chat' })}${footBtn('cut', 'Not now')}`;
 }
 
+/** A launcher that starts claude its own way (server/terminals/launchers.mjs): what the board holds elsewhere runs here. */
+const footBareHtml = ({ task }) =>
+  `<span class="t" role="status"><b>The board’s gate is not in this chat</b> <span title="${esc(`Its Taskfile does not hand on what the board gives: {{.CLI_ARGS}} after claude, in task ${task}, would`)}">${esc(`task ${task} starts Claude without it`)}</span></span>${footBtn('bare', 'OK')}`;
+
 /** A standing yes on its way: to what, and in how long. */
 const footYesHtml = (session, yes) =>
   `<span class="t" role="status"><b>Yes goes <span class="outgo" data-goes="${esc(yes.goes)}"></span></b> <span title="${esc(session.closing)}">${ticks(esc(session.closing))}</span></span>${outBtns(yes.id)}`;
@@ -122,6 +128,7 @@ function renderFoot(session) {
     html = keepRowHtml(session.keep);
   } else if (keepOffShown(session)) html = keepOffHtml();
   else if (session?.wait) html = waitHtml(session.wait);
+  else if (session?.terminal?.ungated && !foot.bare.has(session.terminal.id)) html = footBareHtml(session.terminal);
 
   if (keeps) html += keepUnderHtml(session, session.keep, !bare); // it goes on meanwhile (keeps.js)
 
@@ -239,6 +246,11 @@ $('#waitline').addEventListener('click', event => {
   if (act === 'light') {
     foot.light.set(session.id, session.foot?.heavy?.tokens || 0);
     foot.wrong.delete(session.id);
+    return renderFoot(session);
+  }
+
+  if (act === 'bare') {
+    foot.bare.add(session.terminal?.id);
     return renderFoot(session);
   }
 

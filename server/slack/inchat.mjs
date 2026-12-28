@@ -1,8 +1,10 @@
 // Slack in the chat itself (2026-12-27). A drawer's terminal covers the board's transcript, and only Claude Code draws in
-// it: so the claude of a drawer started with Slack on is given a plugin (lib/claude-mod, `--plugin-dir`), which draws the
-// threads it read and the messages it drafted in its own chat. The plugin runs from a copy beside the state file, for
+// it: so the claude of each drawer is given a plugin (lib/claude-mod, `--plugin-dir`), which draws the threads it read and
+// the messages it drafted in its own chat, with Slack on. The plugin runs from a copy beside the state file, for
 // Claude Code writes its types into the folder it loads, and follows it as it changes: a chat that runs has a new version
 // at the server's next start. Nothing goes under ~/.claude, and a claude not of the board's has none of it.
+// With Slack off it draws nothing, and is given all the same (2026-12-28): its first ask is how the board knows that a
+// launcher handed its flags on, the gate among them (proveMod).
 //
 // Two ways, one wire: the plugin asks for its chat's news and is held until there is some (`chatNews`: what became of its
 // drafts, a press on a Slack link in its terminal), and it asks for a send as the page does. An ask that stands is how the
@@ -36,6 +38,7 @@ const LAID = join(dirname(STATE_FILE), 'claude-mod');
 const OLDEST = [2, 1, 358]; // the Claude Code it was made on: an older one may know no such plugin
 const HOLD_MS = 5 * 60_000; // an ask with nothing to hear is answered all the same
 const GONE_MS = 40_000; // with no ask that long the plugin is not there: it was not loaded, or its claude is stuck
+const PROOF_MS = Number(process.env.MOD_PROOF_MS || GONE_MS); // …and a launcher's that never asked was handed nothing
 const GIVE_MAX = 20_000; // characters, as the page's own sheet
 const THING_MS = 700; // between two looks at whether GitHub or Jira has answered
 const THING_LOOKS = 40;
@@ -56,13 +59,14 @@ function put(file, text) {
   renameSync(`${file}.new`, file);
 }
 
-/** The copy as this server's code has it, and the board's address beside it. Its folder. */
+/** The copy as this server's code has it, and beside it the board's address and whether Slack is on, for a chat that has
+ *  not heard of it yet. Its folder. */
 export function layMod() {
   privateDir(LAID);
   const dir = join(LAID, 'peixairada');
   const scripts = readdirSync(join(SOURCE, 'hooks')).filter(name => name.endsWith('.mjs'));
 
-  put(join(LAID, 'board.json'), JSON.stringify({ url: boardUrl(), keyFile: KEY_FILE }));
+  put(join(LAID, 'board.json'), JSON.stringify({ url: boardUrl(), keyFile: KEY_FILE, slack: slackOn() }));
 
   for (const file of [...scripts.map(name => `hooks/${name}`), ...FILES]) {
     put(join(dir, file), readFileSync(join(SOURCE, file), 'utf8'));
@@ -111,14 +115,15 @@ const newEnough = version => {
   return at === -1 || (at >= 0 && version[at] > OLDEST[at]);
 };
 
-/** What a claude the board starts is given for it: nothing with Slack off, or one too old for it. */
+/** What a claude the board starts is given for it: nothing for one too old for it. `bin` is claude's own, never the
+ *  launcher's that starts it. */
 export async function modArgs(bin) {
-  if (!slackOn() || !newEnough(await versionOf(bin))) return [];
+  if (!bin || !newEnough(await versionOf(bin))) return [];
 
   try {
     return ['--plugin-dir', layMod()];
   } catch (error) {
-    console.error(`[peixairada] Slack is not drawn in the chat: ${error.message}`); // the chat starts without it
+    console.error(`[peixairada] the board's plugin is not in the chat: ${error.message}`); // the chat starts without it
     return [];
   }
 }
@@ -130,7 +135,7 @@ export function refreshMod() {
   try {
     layMod();
   } catch (error) {
-    console.error(`[peixairada] Slack in the chat stays as it was: ${error.message}`); // the last copy runs on
+    console.error(`[peixairada] the board's plugin stays as it was: ${error.message}`); // the last copy runs on
   }
 }
 
@@ -151,6 +156,25 @@ function setInChat(term, on) {
 export const expectMod = term => {
   if (term.mod && term.exited === null) setInChat(term, true);
 };
+
+/** A launcher's claude is up: its plugin asks at once, if the flags reached it. One that never does has neither the
+ *  plugin nor the gate that went with it, whatever the Taskfile seemed to say. */
+export function proveMod(term) {
+  if (!term.task || !term.mod || term.modHeard) return;
+  clearTimeout(term.proof);
+
+  term.proof = setTimeout(() => {
+    if (term.modHeard || term.exited !== null) return;
+    Object.assign(term, { mod: false, gate: false });
+    setInChat(term, false);
+    console.error(`[peixairada] terminal ${term.id}: task ${term.task} did not hand the board's gate on to its claude`);
+    const session = sessions.get(term.sessionId);
+
+    if (session) schedulePush(session);
+  }, PROOF_MS);
+
+  term.proof.unref();
+}
 
 // ---- the news ----
 
@@ -203,6 +227,8 @@ export function chatNews(id, seen, res) {
 
   if (!term || term.exited !== null) return false;
 
+  if (term.task && !term.mod) Object.assign(term, { mod: true, gate: true }); // late, on a Mac under load: it is there
+
   // an ask of before, its plugin loaded anew since: that one is to ask no more, or the two would answer each other
   const before = waiting.get(id);
 
@@ -214,6 +240,7 @@ export function chatNews(id, seen, res) {
   }
 
   overhear.add(heard); // the first ask of all
+  term.modHeard = true;
 
   const ask = { res, seen, timer: setTimeout(() => answer(term, newsOf(term)), HOLD_MS) };
 

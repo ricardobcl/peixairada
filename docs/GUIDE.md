@@ -957,7 +957,7 @@ the *Claude Code-credentials* keychain item (your plan usage — *Always Allow*)
 | [GitHub CLI](https://cli.github.com), signed in | PRs — their state, CI, who's on them and whose move — and cloning repos | `brew install gh && gh auth login` |
 | VS Code | ⌥⌘E (VS Code Web beside the chat) and file links | [code.visualstudio.com](https://code.visualstudio.com) |
 | [Zed](https://zed.dev) | file links in Zed instead (Settings › General) | none: picking it installs it |
-| [Task](https://taskfile.dev) | new chats in folders whose Taskfile starts Claude (folders Claude Code trusts) | `brew install go-task` |
+| [Task](https://taskfile.dev) | new chats in folders whose Taskfile starts Claude (folders Claude Code trusts), with all a chat of the board has where its command takes `{{.CLI_ARGS}}`; a chat without says so under it | `brew install go-task` |
 
 **Updating**: the board follows **releases** (Settings › Updates & access › Follow): the status bar says *0.2 is out*, Settings
 shows what it brings, and What's new shows the notes once you have it (⌥⌘L › Release notes, again). *Every commit*

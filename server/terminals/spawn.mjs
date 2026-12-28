@@ -30,8 +30,9 @@ import { privateDir } from '../key.mjs';
 import { ptyHelper } from '../pty.mjs';
 import { pidAlive } from '../registry.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
-import { expectMod, modArgs } from '../slack/inchat.mjs';
+import { expectMod, modArgs, proveMod } from '../slack/inchat.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
+import { launcherTakes } from './launchers.mjs';
 import { envs, indexing, saveState, sessions } from '../state.mjs';
 import { connectHolder, endedByHello, holderSend } from './holder.mjs';
 import {
@@ -456,14 +457,15 @@ async function startTerm({
 
   const said = args.map(arg => (arg === '' ? "''" : arg)).join(' '); // the log's: the prompt is yours, and not the log's to keep
 
-  // the board's own claude alone: a session attached to runs elsewhere, and a launcher starts its claude its own way
-  const gate = !editor && !task && !shell && !attach;
+  // every claude the board starts, a launcher's too where its Taskfile hands them on (2026-12-28); a session attached to
+  // runs elsewhere. The board's plugin (slack/inchat.mjs), and the hook that asks or refuses for you (keep/gate.mjs)
+  const starts = !editor && !shell && !attach && (!task || (await launcherTakes(cwd, task)));
+  const mod = starts ? await modArgs(task ? claudeBin() : bin) : [];
+  const flags = starts ? [...mod, ...gateArgs()] : [];
+  const gate = starts && !(task && flags.some(flag => flag.includes('{{'))); // go-task would fill it in
 
-  // Slack in the chat itself (2026-12-27): the plugin its claude draws it with; the line under the drawer is the others'
-  const mod = gate ? await modArgs(bin) : [];
-
-  args.push(...mod);
-  if (gate) args.push(...gateArgs()); // a chat that keeps going is refused what is yours to do (2026-12-27), by a hook
+  // a launcher gets the flags alone, never `prompt` or any other word of a chat: go-task fills in `{{…}}` in them
+  if (gate) args.push(...(task ? ['--'] : []), ...flags);
 
   // the words alone (2026-11-06): a handoff quotes Claude's replies and PR titles, and a control character in them is
   // nobody's to send — a carriage return, an escape — so only tabs and newlines stay
@@ -508,7 +510,7 @@ async function startTerm({
     ...(fork && { fork }),
     ...(attach && { attach, claudePid }),
     ...(disclaim && { disclaim }),
-    ...(mod.length && { mod: true }),
+    ...(gate && mod.length && { mod: true }),
     ...(gate && { gate }),
     startedAt: new Date().toISOString(),
   };
@@ -693,6 +695,7 @@ async function adoptHolder(file, tries = 0) {
 
     terms.set(id, term);
     expectMod(term);
+    if (term.claudePid) proveMod(term);
     noteEnv(term.sessionId, term.task); // a launcher's drawer from before the record existed, or from before a restart
 
     if (term.exited !== null) {
@@ -796,6 +799,8 @@ export function linkTermToRegistry(pid, session, ppids = null, regPids = new Set
   for (const term of terms.values()) {
     if (term.shell) continue;
     const below = untied(term, regPids) && descends(pid, term.pid, ppids);
+
+    if (below && !term.claudePid) proveMod(term); // a launcher's claude is up, whatever it waited for before
 
     if (below && term.sessionId === session.id) {
       term.claudePid = pid;
