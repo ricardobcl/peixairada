@@ -1,8 +1,8 @@
 // kubectl that changes production asks first (2026-12-28), on the real Claude Code in a drawer: the gate the board gives it
 // (lib/keepgate, server/keep/kube.mjs) puts up Claude Code's own question over the exact command, over a rule of yours that
-// allows it; a yes runs it once, a no runs nothing; a free cluster and a read go on; in a turn the board began, and in
-// `claude -p`, it is a no Claude reads. A lab of its own (lib/reallab.mjs), its API and its kubectl made up. No Claude Code
-// here, or one too old, and it says so and passes.
+// allows it; a yes runs it once, a no runs nothing; a free cluster and a read go on; a sub-agent's asks as well; in a turn
+// the board began, and in `claude -p`, it is a no Claude reads. A lab of its own (lib/reallab.mjs), its API and its kubectl
+// made up. No Claude Code here, or one too old, and it says so and passes.
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -21,8 +21,14 @@ const RUNS = {
   read: `./kubectl ${PROD} get pods`,
 };
 
-const api = await fakeApi(said => {
+const api = await fakeApi((said, { agent }) => {
   const run = /^run (\w+)/m.exec(said)?.[1];
+
+  if (!agent && /^ask an agent/m.test(said)) {
+    const input = { description: 'Scale it', prompt: 'run scale', subagent_type: 'general-purpose' };
+
+    return [{ type: 'tool_use', name: 'Agent', input }];
+  }
 
   return run ? [{ type: 'tool_use', name: 'Bash', input: { command: RUNS[run], description: 'Run it' } }] : null;
 });
@@ -112,12 +118,23 @@ export default async function (ctx) {
   await waitFor(() => ran().length === 3, { what: 'a read run unasked' });
   await ready();
 
+  // a sub-agent's: asked the same
+  await ctx.type('ask an agent');
+  await has('This changes production. Run it?', 'a sub-agent’s asks too');
+  await has('scale deploy/api');
+  await ctx.settle();
+  await ctx.shot('2-agent');
+  assert.equal(ran().length, 3, 'nothing before the yes');
+  await ctx.type('');
+  await waitFor(() => ran().length === 4, { what: 'its command run' });
+  await ready();
+
   // a turn the board began: a no Claude reads
   await ctx.type(lookText('run scale', 'widgets#12: ana pushed').replace(/\n+/g, ' '));
   await ctx.sleep(500); // its ⏎ came with a long text: a line of a paste
   await ctx.type('');
   await heard('nobody is here to ask', 'the no, as Claude reads it');
-  assert.equal(ran().length, 3);
+  assert.equal(ran().length, 4);
 
   // `claude -p` with the same gate
   const { args } = ctx.server.holders().find(holder => holder.sessionId === id);
@@ -126,6 +143,6 @@ export default async function (ctx) {
 
   await promisify(execFile)(lab.env.CLAUDE_BIN, ['-p', 'run scale', ...gate], { cwd: lab.proj, timeout: 30_000 });
   assert.match(api.heard.slice(from).join('\n'), /nobody is here to ask/);
-  assert.equal(ran().length, 3);
+  assert.equal(ran().length, 4);
   return { ran: ran() };
 }
