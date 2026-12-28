@@ -697,7 +697,7 @@ function fishRowsDraw({ things, waits, talking, unfolded, held }) {
   const under = $('#fishBox .fbfoot');
   const bare = held && under.hidden; // a line there would move all that is over it
   const then = bare && rest ? `${rest} more came just now` : second;
-  const more = fbox.all && shown.length > fbox.most ? 'Fewer' : rest ? `${rest} more` : '';
+  const more = fbox.all && shown.length > fbox.most ? 'Fewer' : rest ? several(rest, 'more chat') : '';
 
   const parts = unfolded
     ? [...shown.map(row => ({ key: row.key, html: fishRowHtml(row) })), ...fishWaitParts(waits, !shown.length)]

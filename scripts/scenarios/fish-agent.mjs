@@ -237,7 +237,7 @@ export default async function (ctx) {
     { title: '2 reviews wait', says: 'priya, joel', btns: ['Review'], open: false },
   ]);
 
-  assert.equal(await text('#fishBox .fbfoot'), '2 more');
+  assert.equal(await text('#fishBox .fbfoot'), '2 more chats');
 
   // …at the list's narrowest, as it comes and wide: inside the list, its words clear of the fish, nothing cut at a side,
   // and every question whole
@@ -280,7 +280,7 @@ export default async function (ctx) {
 
   await ctx.waitFor(`document.querySelectorAll('#fishBox .fbrow').length === 3`, { what: 'two chats and the reviews' });
   await ctx.settle();
-  assert.equal(await text('#fishBox .fbfoot'), '3 more');
+  assert.equal(await text('#fishBox .fbfoot'), '3 more chats');
   assert.equal((await rows())[1].title, AMOUNTS, 'one of the two is the PR’s');
 
   assert.equal(
@@ -381,7 +381,7 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('all');
   await act('all');
-  assert.equal(await text('#fishBox .fbfoot'), '1 more');
+  assert.equal(await text('#fishBox .fbfoot'), '1 more chat', 'under the reviews, and no review');
 
   const used = what => ctx.server.api('api/uses').then(({ body }) => body.uses.find(use => use.what === what)?.times);
 
