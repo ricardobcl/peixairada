@@ -107,6 +107,10 @@ export default async function (ctx) {
   );
 
   await ctx.fill('#pickq', 'gamma');
+
+  // the folders known from before stand there first, and the org comes with the server's answer
+  await ctx.waitFor(`document.querySelector('#picklist .pkrow.clone')`, { what: 'a row to clone it' });
+
   out.clone = await ctx.evaluate(`[...document.querySelectorAll('#picklist .pkrow.clone .n')].map(n => n.textContent)`);
 
   ctx.assert.deepEqual(
