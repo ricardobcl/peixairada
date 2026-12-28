@@ -35,6 +35,7 @@ const LAID = join(dirname(STATE_FILE), 'claude-mod');
 const OLDEST = [2, 1, 358]; // the Claude Code it was made on: an older one may know no such plugin
 const HOLD_MS = 5 * 60_000; // an ask with nothing to hear is answered all the same
 const GONE_MS = 40_000; // with no ask that long the plugin is not there: it was not loaded, or its claude is stuck
+const GIVE_MAX = 20_000; // characters, as the page's own sheet
 const THING_MS = 700; // between two looks at whether GitHub or Jira has answered
 const THING_LOOKS = 40;
 const SHOWN_MS = 1500; // what a press waits for the chat to say it shows the thread
@@ -302,6 +303,16 @@ export function shownInChat(id, shown) {
 
   done?.(shown);
   return !!done;
+}
+
+/** A message of a thread, given to the chat's Claude from its card: the page shows the words whole, and types them unsent
+ *  at your press (chat/give.js). */
+export function giveFromChat(id, title, text) {
+  const chat = terms.get(id)?.sessionId;
+
+  if (!chat || !text.trim()) return false;
+  broadcast('slackGive', { chat, title: title.slice(0, 80), text: text.slice(0, GIVE_MAX) });
+  return true;
 }
 
 /** …and its Open in Slack: the page the press was made in opens it, as any Slack link. */

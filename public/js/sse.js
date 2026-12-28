@@ -510,6 +510,7 @@ async function connect() {
 
   es.addEventListener('share', event => shareNews(JSON.parse(event.data))); // a page Claude looks at by itself (2026-12-24)
   es.addEventListener('slack', event => slackNews(JSON.parse(event.data))); // Home's catch-up (2026-12-24)
+  es.addEventListener('slackGive', event => slackGive(JSON.parse(event.data))); // Give to Claude, there too (2026-12-28)
   es.addEventListener('slackOpen', event => slackAsk(JSON.parse(event.data))); // Open in Slack, in a chat (2026-12-27)
 
   es.addEventListener('lunch', event => {

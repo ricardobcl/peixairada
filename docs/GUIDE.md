@@ -148,7 +148,8 @@ setup file, and how the pictures are made.
   terminal: each person with their initials in a colour of their own, when, and the words as Slack sets them — bold,
   lists, code, emoji, a mention of you marked —, with the files and reactions under them. A PR or a ticket in them says
   where it stands: approved, checks failing, merged. A long thread is folded to its
-  first message and its last two, and says who the others are from until you press *more messages*. A message Claude
+  first message and its last two, and says who the others are from until you press *more messages*. The pointer on a message
+  shows *Copy*, *Give to Claude*, which has its words in the box to type them into this chat, and *Open*. A message Claude
   drafts is a card too: *Copy*, and *Send*, which names the place and sends at a second press; once sent it is one line,
   with a link to it. A click on a Slack link shows its
   thread under your message, and another puts it away; one Claude has not read is asked of Slack by that chat's own

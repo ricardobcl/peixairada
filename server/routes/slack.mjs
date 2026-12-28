@@ -4,7 +4,7 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { oneLink, openInSlack } from '../slack/app.mjs';
 import { catchUp, lookSaid, RANGES } from '../slack/catchup.mjs';
 import { draftWords, putAway } from '../slack/drafts.mjs';
-import { chatNews, noteThings, openBeside, showInChat, shownInChat } from '../slack/inchat.mjs';
+import { chatNews, giveFromChat, noteThings, openBeside, showInChat, shownInChat } from '../slack/inchat.mjs';
 import { dropLast, lastSaid, writeLast } from '../slack/lastword.mjs';
 import { sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
@@ -84,6 +84,15 @@ export async function slackRoutes(req, res, url, path) {
     return openBeside(String(body.term || ''), String(body.url || ''))
       ? json(res, 200, { ok: true })
       : json(res, 400, { error: 'not a Slack link of a chat in a drawer' });
+  }
+
+  // Give to Claude, pressed on a message of a thread's card
+  if (req.method === 'POST' && path === '/api/slack/give') {
+    const { term, title, text } = await jsonBody(req);
+
+    return giveFromChat(String(term || ''), String(title || ''), String(text || ''))
+      ? json(res, 200, { ok: true })
+      : json(res, 400, { error: 'no words, or no chat in a drawer' });
   }
 
   if (req.method === 'POST' && path === '/api/slack/away') {

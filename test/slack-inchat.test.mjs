@@ -251,7 +251,7 @@ test('where the PRs its threads name stand is in the news, and the look of the p
   }
 });
 
-test('Open in Slack, pressed in the chat, is the page’s to do: a Slack link of a drawer’s chat alone', async () => {
+test('Open in Slack and Give to Claude, pressed in the chat, are the page’s to do, for a drawer’s chat alone', async () => {
   const { srv, chat } = await board();
 
   try {
@@ -260,6 +260,10 @@ test('Open in Slack, pressed in the chat, is the page’s to do: a Slack link of
     assert.equal((await srv.post('api/slack/beside', { term: id, url })).status, 200);
     assert.equal((await srv.post('api/slack/beside', { term: id, url: 'https://acme.example/x' })).status, 400);
     assert.equal((await srv.post('api/slack/beside', { term: 't0-none', url })).status, 400);
+
+    assert.equal((await srv.post('api/slack/give', { term: id, title: 'a message', text: 'and now?' })).status, 200);
+    assert.equal((await srv.post('api/slack/give', { term: id, text: ' ' })).status, 400);
+    assert.equal((await srv.post('api/slack/give', { term: 't0-none', text: 'and now?' })).status, 400);
   } finally {
     await srv.stop();
   }
@@ -269,8 +273,13 @@ test('Open in Slack, pressed in the chat, is the page’s to do: a Slack link of
 
 const KEY = 'ab'.repeat(32);
 
-/** What a plugin is handed, `answer()` the board's; and what it asked. */
-function engine({ answer = () => ({}), proves = KEY, messages = [], term = '' } = {}) {
+/** What a plugin is handed, `answer(path)` the board's; and what it asked. */
+function engine({
+  answer = /** @type {(path: string) => any} */ (() => ({})),
+  proves = KEY,
+  messages = [],
+  term = '',
+} = {}) {
   const asked = [];
   const toasts = [];
   const clock = { now: 1_000_000 };
@@ -297,7 +306,7 @@ function engine({ answer = () => ({}), proves = KEY, messages = [], term = '' } 
         }
 
         asked.push({ path, method, key: headers['x-peix-key'], body: body && JSON.parse(body) });
-        const said = await answer();
+        const said = await answer(path);
 
         return { ok: !said.status, status: said.status || 200, headers: {}, text: JSON.stringify(said) };
       },
@@ -306,7 +315,7 @@ function engine({ answer = () => ({}), proves = KEY, messages = [], term = '' } 
       resolve: () => ({ Box: 'Box', Text: 'Text', Button: 'Button', Client: 'Client' }),
       invalidate: () => {},
       toast: text => toasts.push(text),
-      copy: async () => ({ isCopied: true }),
+      copy: /** @type {(what: any) => Promise<{isCopied: boolean}>} */ (async () => ({ isCopied: true })),
     },
   };
 
@@ -397,6 +406,47 @@ test('a thread is a card in the place of its call, folded when long; another cal
   assert.equal(await draw(hooks, $, calls, { isExpanded: true }), own, 'ctrl+o shows Claude Code’s own');
   assert.equal(await draw(hooks, $, [call('c', READ, {}, 'thread_not_found')]), own, 'an error’s words are no thread');
   assert.equal(await draw(hooks, $, [{ ...threadCall('d', said(2)), isRunning: true }]), own);
+});
+
+test('a message is copied in plain words, or given to its Claude by the board, by who wrote it and where', async () => {
+  const hooks = await load();
+  const { $, asked } = engine();
+  const calls = [threadCall('a', [...said(1), { who: 'Rui Mota', at: at(5), text: '*now* `409`' }])];
+  const copied = [];
+
+  $.ui.copy = async ({ text }) => (copied.push(text), { isCopied: true });
+
+  const press = async (label, at) =>
+    buttons(await draw(hooks, $, calls))
+      .filter(button => textOf(button).trim() === label)
+      .at(at)
+      .props.onPress();
+
+  await press('Copy', 1);
+  assert.deepEqual(copied, ['now `409`']);
+  assert.match(textOf(await draw(hooks, $, calls)), / Copied /);
+
+  // with no board there is nobody to give it to
+  assert.doesNotMatch(textOf(await draw(hooks, $, calls)), /Give to Claude/);
+  const other = await load();
+  const board = engine({ term: 't1-a', answer: path => (path.startsWith('api/slack/chat') ? { status: 404 } : {}) });
+
+  board.$.config = { list: async () => [] };
+  await other['session.start'](board.$, { isInteractive: true }, async () => ({}));
+
+  await waitFor(async () => /Give to Claude/.test(textOf(await draw(other, board.$, calls))));
+
+  await buttons(await draw(other, board.$, calls))
+    .filter(button => textOf(button).trim() === 'Give to Claude')
+    .at(1)
+    .props.onPress();
+
+  const { path, body } = board.asked.findLast(ask => ask.path === 'api/slack/give');
+
+  assert.equal(path, 'api/slack/give');
+  assert.deepEqual([body.term, body.title], ['t1-a', 'a message in Slack']);
+  assert.match(body.text, /^Rui Mota, #payments, .*\d\d:\d\d in Slack:\n> now `409`$/);
+  assert.equal(asked.length, 0);
 });
 
 test('three threads in one go are a line each; the thread read again has one card, the last', async () => {

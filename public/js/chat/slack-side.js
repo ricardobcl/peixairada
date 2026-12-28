@@ -146,6 +146,12 @@ function slackAsk({ chat, url }) {
   if (link && chat === state.current && document.hasFocus()) slackOpen(link, state.sessions.get(chat), slackByApp());
 }
 
+/** Give to Claude, pressed on a message there: the sheet every other thing beside a chat goes by. */
+function slackGive({ chat, title, text }) {
+  if (chat !== state.current || !document.hasFocus()) return;
+  giveToChat(chat, { title, text }).catch(error => note(`Not given to Claude: ${error.message}`));
+}
+
 /** Where a tab's page is now: the first time a workspace's client opens, its team's id is learnt, and the thread asked
  *  for opened by it. */
 function slackAt(key, url) {

@@ -156,15 +156,44 @@ export default async function (ctx) {
   const gone = (text, what) =>
     ctx.waitFor(`!${ROWS}.some(row => row.includes(${JSON.stringify(text)}))`, { what, timeout: 8000 });
 
-  /** A press of the mouse on words in the terminal; ⌥ held or not. */
-  const press = async (text, { alt = false } = {}) => {
+  /** The pointer on words in the terminal. */
+  const point = async text => {
+    const spot = await ctx.evaluate(`(() => {
+      const rows = ${ROWS};
+      const at = rows.findIndex(row => row.includes(${JSON.stringify(text)}));
+      const screen = document.querySelector('#termBody .xterm-screen').getBoundingClientRect();
+      const { cols, rows: high } = window.peix.grid(0);
+      return { x: screen.left + (rows[at].indexOf(${JSON.stringify(text)}) + 2.5) * screen.width / cols, y: screen.top + (at + 0.5) * screen.height / high };
+    })()`);
+
+    for (const dx of [-9, 0]) {
+      await ctx.send('Input.dispatchMouseEvent', {
+        type: 'mouseMoved',
+        x: spot.x + dx,
+        y: spot.y,
+        button: 'none',
+        buttons: 0,
+      });
+
+      await ctx.sleep(60);
+    }
+  };
+
+  /** A press of the mouse on words in the terminal; ⌥ held or not. `on`: words the pointer is on first; `skip`: columns
+   *  into the text, where a shorter one stands elsewhere too. */
+  const press = async (text, { alt = false, on = '', skip = 0 } = {}) => {
+    if (on) {
+      await point(on);
+      await has(text);
+    }
+
     const find = () =>
       ctx.evaluate(`(() => {
         const rows = ${ROWS};
         const at = rows.findIndex(row => row.includes(${JSON.stringify(text)}));
         const screen = document.querySelector('#termBody .xterm-screen').getBoundingClientRect();
         const { cols, rows: high } = window.peix.grid(0);
-        return at < 0 ? null : { x: screen.left + (rows[at].indexOf(${JSON.stringify(text)}) + 2.5) * screen.width / cols, y: screen.top + (at + 0.5) * screen.height / high };
+        return at < 0 ? null : { x: screen.left + (rows[at].indexOf(${JSON.stringify(text)}) + ${skip + 2.5}) * screen.width / cols, y: screen.top + (at + 0.5) * screen.height / high };
       })()`);
 
     // the screen still: a card that opened moves what is under it, and may have the drawer under the header
@@ -309,12 +338,38 @@ export default async function (ctx) {
 
   assert.deepEqual(await ctx.evaluate(`window.__opened`), [linkOf(tsOf(unread[0].at)), linkOf(tsOf(short[0].at))]);
 
+  // the pointer on a message: what can be done with it, there alone
+  assert.doesNotMatch(await screen(), /Give to Claude/);
+  await point('ok, the customer asks again today');
+  await has('Give to Claude', 'what a message offers');
+  assert.equal((await screen()).match(/Give to Claude/g).length, 1, 'on the one under the pointer');
+  await ctx.shot('4-message');
+  await press('Claude   Open', { on: 'ok, the customer asks again today', skip: 8 });
+  await ctx.waitFor(`window.__opened.length === 3`, { what: 'the message opened in Slack' });
+
+  assert.equal(
+    await ctx.evaluate(`window.__opened[2]`),
+    `${linkOf(tsOf(short[3].at))}?thread_ts=${tsOf(short[0].at)}&cid=${place.id}`,
+  );
+
+  await press('Give to Claude', { on: 'ok, the customer asks again today' });
+  await ctx.waitFor(`document.querySelector('#give').open`, { what: 'the board’s sheet' });
+
+  assert.match(
+    await ctx.evaluate(`document.querySelector('#giveText').value`),
+    /^Noor Haddad, #payments, \d\d:\d\d in Slack:\n> ok, the customer asks again today\nhttps:\/\/acme\.slack\.com\//,
+  );
+
+  await ctx.shot('5-give');
+  await ctx.evaluate(`document.querySelector('#give').close()`);
+  await ctx.waitFor(`!document.querySelector('#give').open`);
+
   // Send… asks once more; Enter, typed for the prompt, is no yes
   const sends = () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).length : 0);
 
   await press(' Send  ');
   await has('Send to #payments now', 'the second press asked for, by where it goes');
-  await ctx.shot('4-sure');
+  await ctx.shot('6-sure');
   await ctx.type('');
   await ctx.sleep(1000);
   assert.equal(sends(), 0, 'Enter sends nothing');
@@ -359,9 +414,9 @@ export default async function (ctx) {
   await ctx.sleep(700);
   await press('Send to #payments now');
   await has('on its way to #payments', 'that it goes');
-  await ctx.shot('5-going');
+  await ctx.shot('7-going');
   await has('✓ Sent to #payments · ', 'that it went', 15_000);
-  await ctx.shot('6-sent');
+  await ctx.shot('8-sent');
   assert.equal(sends(), 2);
   assert.doesNotMatch(await screen(), / Send {2}| Copy /, 'nothing left to press but its link');
 
