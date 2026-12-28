@@ -261,7 +261,8 @@ export default async function (ctx) {
   );
 
   ctx.assert.ok(
-    out.about.text.includes(`version ${version}`) && out.about.text.includes('writes nothing there'),
+    out.about.text.includes(`version ${version}`) &&
+      out.about.text.includes('writes there only the skills and agents you edit'),
     `…saying the version and what the board touches: ${out.about.text}`,
   );
 

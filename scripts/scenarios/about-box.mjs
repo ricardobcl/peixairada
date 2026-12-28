@@ -51,7 +51,13 @@ export default async function (ctx) {
   ctx.assert.equal(out.box.pills[1], 'connected', 'and the link');
   ctx.assert.equal(out.box.counts.live, out.board.live, `the live chats counted: ${JSON.stringify(out.box.counts)}`);
   ctx.assert.deepEqual(out.box.facts, ['code', 'server', 'reads', 'setup', 'state']);
-  ctx.assert.match(out.box.reads, /writes nothing there/, 'what it reads, and that it writes nothing there');
+
+  ctx.assert.match(
+    out.box.reads,
+    /writes there only the skills and agents you edit/,
+    'what it reads, and all it writes there',
+  );
+
   ctx.assert.deepEqual(out.box.rows, ['Release notes', 'Something wrong?'], 'and its rows');
   ctx.assert.ok(out.box.moving >= 10, `its sea moves while it is in front: ${out.box.moving}`);
 
