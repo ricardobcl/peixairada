@@ -567,6 +567,7 @@ export default async function (ctx) {
   assert.equal(await run(`document.querySelector('#fishBox .fbwaits').hidden`), true);
   await press('#fishFirst .fbsays');
   assert.equal(await run(`document.querySelectorAll('#fishBox .fbone').length`), 2);
+  await ctx.settle();
   await press('#fishFirst .fbsays');
   assert.equal(await run(`document.querySelectorAll('#fishBox .fbone').length`), 0);
   await ctx.settle();

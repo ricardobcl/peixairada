@@ -590,14 +590,14 @@ were, and what you were writing stays, over a reload too.
   is for a question a yes can't answer, such as which of two, or two questions at once, and for one that a background
   task of the chat's own has had it say more under: that may have changed the answer, and the row shows it. Your
   word swims to the fish, and goes to the chat when the fish eats it, about a second and a half later; until then *Undo*
-  takes it back. Shut the box and it goes at once. If the chat has gone on since, or its Claude won't start, nothing is
-  said and the row says why. While the pointer is on the box nothing moves under it: a row you answered says *Sent* and
+  takes it back. Shut the box, or load the page again, and it goes at once. If the chat has gone on since, or its Claude
+  won't start, nothing is said and the row says why. While the pointer is on the box nothing moves under it: a row you answered says *Sent* and
   keeps its place, and what comes waits; when the pointer leaves, the next ones come up. A PR whose chat you told, and
   which is where it was, is not offered again: *Open* it to see what its chat answered. With the board's server away, it
   says that your words go when it is back.
 - **Not now**, on a row while you point at it, puts that chat off until it asks something else, or until the page is
   loaded again. It is Home's *Not now*: put off in one, it is put off in both. The line at the box's foot brings them back.
-- **The last one answered, it goes home**, unless you are writing to it. The bar's fish opens it again. Put away, the box
+- **The last one answered or put off, it goes home**, unless you are writing to it. The bar's fish opens it again. Put away, the box
   is gone at once and the keys are back; only the fish takes its time, and leaps from its water into the bar.
 - **Its water is Home's sea**, in the light of the hour. Open the box with nothing waiting on you and there is more of
   it, with the fish going about in all of it. Press the water and a crumb sinks: the fish goes after it.

@@ -182,6 +182,7 @@ export default async function (ctx) {
   await words('');
   await ctx.waitFor(`peix.session('${bravo.id}').done`, { what: 'Bravo put away' });
   await press('.fhit');
+  await ctx.settle();
   await ctx.sleep(500);
   await press(`${row(charlie)} .btn`);
 

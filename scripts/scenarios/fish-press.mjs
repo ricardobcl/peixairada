@@ -141,8 +141,7 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.sleep(400);
   await run(`document.querySelector('${yesOf(charlie)}').focus()`);
-  await enter();
-  await enter();
+  await Promise.all([enter(), enter()]);
   await waitFor(() => told(charlie)[0] === 'yes', { what: 'the yes in Charlie', timeout: 20_000 });
   await ctx.sleep(600);
   assert.deepEqual([told(charlie), told(bravo)], [['yes'], []]);
@@ -164,7 +163,7 @@ export default async function (ctx) {
   await ctx.sleep(400);
   await fails(`return ${refused};`);
   await run(`document.querySelector('${yesOf(bravo)}').click()`);
-  await ctx.waitFor(`document.querySelector('${yesOf(bravo)}').textContent === 'Open'`, { what: 'the refusal' });
+  await ctx.waitFor(`document.querySelector('${yesOf(bravo)}')?.textContent === 'Open'`, { what: 'the refusal' });
   assert.equal(await text('#fishBox .fbq.no'), 'Not sent: a draft of yours is in it');
   await run(`document.querySelector('.fhit').click()`);
   await run(`document.querySelector('.fhit').click()`);

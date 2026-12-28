@@ -128,7 +128,8 @@ export default async function (ctx) {
     await ctx.settle();
   }
 
-  assert.equal(await shut(), true, 'nothing else there: it went home');
+  assert.match(await text('#fishFirst'), /^That was the last one/);
+  await ctx.waitFor(`document.querySelector('#fishBox').hidden`, { what: 'home', timeout: 5000 });
   await press('.fhit');
   await ctx.settle();
   assert.match(await text('#fishFirst'), /^Nothing waits on you/);

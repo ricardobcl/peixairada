@@ -215,6 +215,7 @@ function fishStir() {
 /** Its line is up: it grows out of the bar's own pixels beside it, where they are, and stands whole over the bar. */
 async function fishRise(el) {
   if (!(await fishWanted(() => el.isConnected && !fishy.open))) return;
+  if (live.mode === 'leap') fishStops(); // still in the air from its box
   const lane = el.getBoundingClientRect();
   const own = el.querySelector('svg').getBoundingClientRect();
   const middle = own.left + own.width / 2;

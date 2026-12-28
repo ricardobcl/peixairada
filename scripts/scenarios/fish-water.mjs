@@ -1,8 +1,9 @@
 // The water in the fish's box and what goes on in it (2026-12-28, public/js/fish/water.js), drawn by WebGL, in software here.
 // What this checks: it is Home's sea at the hour the box opened, and not another hour under your eyes; it moves while you are
 // there, and is drawn no more once nobody is, till you stir; opened with nothing waiting it is deeper, the fish goes about in
-// it, under the words, and it is the strip again as a chat asks; a press on the water drops a crumb, and the fish comes for it; under reduced motion it is one picture. Shut, the box is
-// gone and the keys are back at once, and the fish leaps home, over where its water was and into the bar, where it swims on.
+// it, under the words, and it is the strip again as a chat asks, or opened again once one does; a press on the water drops a
+// crumb, and the fish comes for it; under reduced motion it is one picture. Shut, the box is gone and the keys are back at
+// once, and the fish leaps home, over where its water was and into the bar, where it swims on.
 // On New Year's Eve stars go up from it the first time its box opens, and leave nothing behind; never as motion is reduced.
 import { appendFileSync } from 'node:fs';
 import { makeFixture, replyLines } from '../fixture.mjs';
@@ -212,6 +213,19 @@ export default async function (ctx) {
 
   assert.ok(there.x > strip.left + 30 && there.x < strip.left + 84, `at its place: ${there.x - strip.left}`);
   assert.ok(there.y > strip.top - 9 && there.y < strip.bottom + 9);
+  await press();
+
+  // …and shut with nothing waiting, a chat asking since: the strip as it opens
+  await ctx.server.post(`api/sessions/${alpha.id}/done`, { done: true });
+  await ctx.waitFor(`peix.session('${alpha.id}').done`);
+  await press();
+  await ctx.waitFor(`peix.waves().calm`, { what: 'the deep water' });
+  await press();
+  await ctx.server.post(`api/sessions/${alpha.id}/done`, { done: false });
+  await ctx.waitFor(`!peix.session('${alpha.id}').done`);
+  await press();
+  await ctx.waitFor(`document.querySelector('#fishBox .fbrow')`, { what: 'the row' });
+  assert.deepEqual([(await waves()).calm, (await drawn()).tall], [false, 58]);
   await press();
 
   // ---- 31 December: three stars, once

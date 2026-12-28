@@ -8,7 +8,7 @@
 //     the next chat takes the place of one that went, and anything else that comes waits till your pointer leaves the box
 //     (fishHeld). What still moves, or stands where another did, takes no press for a moment.
 //   · A word swims to the fish first (EAT_MS), Undo in its button's place meanwhile, and goes as it is eaten, or as the box
-//     shuts: by /api/sessions/:id/say, for the reply its row showed; why it did not go is said in the row. One that went
+//     or the page goes: by /api/sessions/:id/say, for the reply its row showed; why it did not go is said in the row. One that went
 //     says Sent there, and keeps its place while your pointer is on the box (fishLetsGo).
 //   · Not now puts a chat off till it asks something else, here and on Home alike (sitPutOff); the foot brings it back.
 //   · Its foot stands: a change of its height eases, its water and the fish riding on its top.
@@ -45,7 +45,7 @@ const fbox = {
   spans: new Set(), // the rows easing theirs (fishSpan)
   moves: new Map(), // …each of those, and the box's own, on its way: → what was stamped since then moves by it
   went: new Map(), // chat → the reply your word went for: it is on it, till it says something new
-  wrong: new Map(), // key → { mark, why, again }: a word that did not go, and whether it may be pressed again
+  wrong: new Map(), // key → { row, why, again }: a word that did not go, and whether it may be pressed again
   drawn: '', // what is drawn of the rows, the sentence and the foot
   as: /** @type {string[] | null} */ (null), // what stood where, as last drawn; null, nothing yet
   moved: 0, // when the rows last did
@@ -111,6 +111,7 @@ function fishShut(keys = true) {
   fbox.leaves = false;
   fbox.open = fbox.drawn = '';
   fbox.calm = false;
+  fishBox.classList.remove('calm');
   fbox.keys = [];
   fbox.as = null;
   fbox.fit = ''; // how many stand in it is measured as it opens
@@ -418,8 +419,8 @@ function fishThings() {
   const all = every.filter(sitWaits);
   const newest = (left, right) => right.since - left.since;
   const asks = all.filter(one => one.session && one.session.id !== front);
-  const asked = new Set(every.map(one => one.session?.id));
   const isOff = one => sit.off.get(one.key) === one.mark;
+  const asked = new Set(every.filter(one => sitWaits(one) || isOff(one)).map(one => one.session?.id));
   const reviews = new Set(fishWaits().map(one => one.url)); // one Claude has read asks on Home too: here it is counted once
 
   const tolds = fishTolds();
@@ -443,11 +444,12 @@ function fishThings() {
   };
 }
 
-/** Why your word did not go to the chat as it stands, if it did not: { why, again }. */
+/** Why your word did not go to the chat, if it did not: { why, again }. */
 const fishNo = row => {
   const no = fbox.wrong.get(row.key);
 
-  return no?.mark === row.mark ? no : null;
+  if (!no || no.row.mark === row.mark) return no || null;
+  return { why: `Your ${row.asks ? 'answer' : 'word'} did not go: it went on to this`, again: true };
 };
 
 /** The word on its button: none once that was refused, but where it may go yet. */
@@ -675,6 +677,13 @@ function fishKeep(rows, held) {
     else by.set(key, one.row);
   }
 
+  // it waits for no word by now: that yours did not go is said all the same, but of a chat you are done with
+  for (const [key, { row }] of fbox.wrong) {
+    const session = state.sessions.get(row.id);
+
+    if (!by.has(key) && session && visible(session) && !session.done) by.set(key, { ...row, word: null });
+  }
+
   const most = fbox.all ? Infinity : fbox.most;
   const still = held && fbox.keys.length + fbox.waits.length > 0;
   const had = fbox.keys.filter(key => by.has(key));
@@ -727,7 +736,7 @@ function fishStamp(how) {
 function fishRowsDraw({ things, waits, talking, unfolded, held }) {
   const shown = fishKeep(things.rows, held);
 
-  const none = !(things.rows.length || things.items || waits.length || talking);
+  const none = !(things.rows.length || things.items || waits.length || talking || shown.some(fishNo));
   const calm = none && !things.here && !things.stuck && !fishCutOff() && (fbox.calm || !fbox.drawn);
 
   fbox.last = none && (fbox.last || [...fbox.said.values()].some(one => one.done));
@@ -804,6 +813,8 @@ function fishCuts(talking) {
 }
 
 function fishBoxDraw() {
+  const at = /** @type {HTMLElement} */ (document.activeElement);
+  const had = fishBox.contains(at) && { key: at.closest('.fbrow')?.dataset.key, act: at.dataset.fb };
   const talking = fishTalking();
   const things = fishThings();
   const unfolded = !talking || fbox.rows;
@@ -847,6 +858,14 @@ function fishBoxDraw() {
   }
 
   fillAges($('#fishBox .fbwaits'));
+
+  // what had the keys was drawn anew, or is gone
+  if (had && !fishBox.contains(document.activeElement)) {
+    const same = had.key && had.act && fishRowAt(had.key)?.querySelector(`[data-fb="${had.act}"]`);
+
+    /** @type {HTMLElement} */ (same || fishAsk).focus({ preventScroll: true });
+  }
+
   void fishEndRead();
 }
 
@@ -879,6 +898,7 @@ function fishTell(key, words) {
   fbox.fresh.set(key, fbox.told); // the second press of two takes nothing back
   fbox.wrong.delete(key);
   if (fbox.open === key) fbox.open = '';
+  $('#fishSay').textContent = `“${words}” is on its way to ${row.name}`;
   fishBoxDraw();
 }
 
@@ -927,7 +947,7 @@ async function fishSends(key) {
   } catch (error) {
     fbox.said.delete(key);
     // no answer from the server says nothing of the chat: the word stays, to be pressed again
-    fbox.wrong.set(key, { mark: row.mark, why: sentence(error.message), again: !error.status });
+    fbox.wrong.set(key, { row, why: sentence(error.message), again: !error.status });
     $('#fishSay').textContent = `${row.name}: ${error.message}`;
     if (!fishy.open) fishUnread('unsent');
   }
@@ -939,6 +959,27 @@ async function fishSends(key) {
   fishLight(row.id, 1300); // the chat it went to, on the list
   setTimeout(fishLetsGo, SAID_MS);
 }
+
+/** The page goes: so does each word still on its way, by an ask that outlives it. */
+function fishSendsAll() {
+  for (const [key, { row, words, timer }] of fbox.said) {
+    if (!timer) continue;
+    clearTimeout(timer);
+    fbox.said.delete(key);
+    if (!row.asks) fishToldOf(row.prs);
+
+    fetch(`/api/sessions/${row.id}/say`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { ...keyHeaders(), 'content-type': 'application/json' },
+      body: JSON.stringify({ text: words, at: row.at, by: 'fish' }),
+    }).catch(error => console.error('fish yes', error)); // no page to say so in
+  }
+}
+
+// Chrome drops the stream before `pagehide`, and the key goes to no server doubted (key.js); the app's WebKit tells a page
+// of its own reload by `pagehide` alone
+for (const left of ['beforeunload', 'pagehide']) addEventListener(left, fishSendsAll);
 
 /** The rows your words went from go, one after another, once your pointer is off the box or no other in it waits for a
  *  word: where a row stands is where you press. Whether any goes. */
@@ -959,19 +1000,18 @@ function fishLetsGo() {
   return now.length > 0;
 }
 
-/** Not now: its row goes till its chat asks something else, and with the last of all there was the box does. */
+/** Not now: its row goes till its chat asks something else, and with the last of all there was the box does (fishLasts). */
 function fishLater(key) {
   const row = fbox.by.get(key);
 
-  if (!row || fbox.said.has(key) || !fishStands(key)) return;
+  if (!row || fbox.said.has(key) || !fishStands(key) || sit.off.get(key) === row.mark) return;
   sitPutOff(key, row.mark);
+  fbox.wrong.delete(key);
+  fbox.last = true; // …if nothing else is there, as it is drawn
   used('fish:later', { place: 'else' });
   $('#fishSay').textContent = `${row.name}: not now`;
   if (fbox.open === key) fbox.open = '';
-  const { rows, items } = fishThings();
-
-  if (rows.length || items || fbox.waits.length || fbox.said.size || fishTalking() || fishAsk.value) fishLeaves(key);
-  else fishShut();
+  fishLeaves(key);
   homeSoon();
 }
 
@@ -1011,6 +1051,7 @@ function fishLeaves(key) {
     fishBoxDraw();
     fbox.tall = fishBox.offsetHeight;
     if (!fbox.keys.length) fishLasts();
+    else setTimeout(fishLetsGo, SAID_MS); // those left may all be told
   };
 
   /** All stands: the room a line at its foot had goes too. */
@@ -1205,8 +1246,18 @@ const FISH_ACTS = {
 
 fishBox.addEventListener('click', event => {
   const button = /** @type {any} */ (event.target).closest('[data-fb]');
+  const key = button?.closest('.fbrow')?.dataset.key;
+  const other = { say: 'undo', undo: 'say' }[button?.dataset.fb];
 
   if (button) FISH_ACTS[button.dataset.fb](button.closest('.fbrow, .fbm'), button);
+
+  // pressed by a key: what comes in its place has the keys
+  if (other && !event.detail) {
+    /** @type {HTMLElement | null} */ (fishRowAt(key)?.querySelector(`.fbend [data-fb="${other}"]`))?.focus({
+      preventScroll: true,
+    });
+  }
+
   const at = document.activeElement;
   const words = getSelection();
 
@@ -1246,8 +1297,11 @@ fishBox.addEventListener('keydown', event => {
   const at = /** @type {any} */ (event.target);
   const way = { ArrowUp: -1, ArrowDown: 1 }[event.key];
   const tab = event.key === 'Tab';
+  const presses = ['Enter', ' '].includes(event.key) && at !== fishAsk;
 
-  if (['Enter', ' '].includes(event.key) && at.matches('.fbn')) {
+  if (presses && event.repeat) return event.preventDefault(); // held, it is one press
+
+  if (presses && at.matches('.fbn')) {
     event.preventDefault();
     return at.click(); // a name in an answer
   }
