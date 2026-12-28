@@ -98,6 +98,40 @@ test('the question a reply ends on', () => {
   assert.equal(closingAsk(`${'It is long. '.repeat(50)}Shall I push it?`), 'Shall I push it?');
 });
 
+test('…with words after it: an offer alone, and all of them with it', () => {
+  const offer = 'Want me to push it? The server needs no restart.';
+
+  assert.equal(closingAsk(`All green.\n\n${offer}`), offer);
+  assert.equal(closingAsk(`Both are fixed. ${offer}`), offer, 'what is before it is no part of it');
+  assert.equal(closingAsk('Is it the cache? I would look there first.'), '', 'it goes on by itself');
+  assert.equal(closingAsk('Should we worry about it? No: it is quarantined.'), '', 'it answers itself');
+  assert.equal(closingAsk('Can I reproduce it? Not on main.'), '', 'so does this');
+  assert.equal(closingAsk(`Want me to push it? ${'It is long. '.repeat(50)}`), '', 'too much to show whole');
+
+  const both = 'Want me to drop the old table? Should I also tell the team? It is quiet now.';
+
+  assert.equal(closingAsk(`Done. ${both}`), both, 'a yes would be one to both: both are shown');
+
+  assert.equal(
+    closingAsk('It is a known fault.\n\nWant me to report it?\n\n**Sources:**\n\n- [Notes](https://example.com/a)\n'),
+    'Want me to report it?',
+  );
+});
+
+test('…and a long list of links with words after it holds nothing up', () => {
+  const links = Array.from({ length: 200 }, (_, at) => `- [Notes ${at} - Acme](https://example.com/${at})`).join('\n');
+  const from = performance.now();
+
+  assert.equal(closingAsk(`It is so.\n\nSources:\n${links}\n\nWant me to go on?`), 'Want me to go on?');
+  assert.equal(closingAsk(`Want me to go on?\n\nSources:\n\n${links}\n`), 'Want me to go on?');
+  assert.ok(performance.now() - from < 500);
+});
+
+test('…but no message it wrote for you to send', () => {
+  assert.equal(closingAsk('Here it is:\n\n> the limit is per host now\n>\n> can you take another look?'), '');
+  assert.equal(closingAsk('> can you take another look?\n\nWant me to send it?'), 'Want me to send it?');
+});
+
 test('a draft of yours in a claude’s prompt', () => {
   const term = {};
 

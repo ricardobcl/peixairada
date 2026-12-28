@@ -13,6 +13,8 @@ test('what a yes answers', () => {
     'It is ready: an approval with one note. Should I post it?',
     'The rebase is clean, or nearly. Push it?',
     'Queres que publique?',
+    'Want me to push it? The server needs no restart.',
+    'Should I approve it? I would add the leftover as a note.',
   ]) {
     assert.ok(yesable(question), question);
   }
@@ -23,6 +25,10 @@ test('what a yes answers', () => {
     'Should I keep it, or drop it?',
     'Publico agora ou espero pelo CI?',
     'Done.',
+    'Want me to push it? If so, tell me which branch.',
+    'Want me to merge it now? I would wait for the staging check.',
+    'Should I install it? The tail could run in the pod instead.',
+    'Want me to drop the old table? Should I also tell the team? It is quiet now.',
     '',
   ]) {
     assert.ok(!yesable(question), question);

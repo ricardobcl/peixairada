@@ -202,12 +202,39 @@ export const lastWords = text =>
       .at(-1) || '',
   ).trim();
 
-/** The question a reply ends on, as a sentence or its whole last paragraph when that is short, or '' for none: what a
- *  chat waits on you for with no dialog up. A line of code, a heading and a list's item are none. */
-export function closingAsk(text) {
-  const last = lastWords(text);
+// an offer, which is a question whatever is said after it; any other with words after it is mostly one Claude answers
+const OFFERS =
+  /^(?:(?:so|then|and|also)[, ]+)?(?:do you want|want me|should (?:i|we)|shall (?:i|we)|would you like|can i|may i|ok(?:ay)? to|queres|posso|devo)\b/i;
 
-  if (!/\?["”'’)*_\s]*$/.test(last)) return '';
-  if (last.length <= 400) return last;
-  return (/(?:^|[.!?:]\s+)([^.!?]*\?["”'’)*_\s]*)$/.exec(last)?.[1] || last.slice(-400)).trim();
+// …unless that is its own answer
+const ANSWERED = /^(?:no|not|nope|yes|yeah|probably|perhaps|maybe|only|never|não|sim|talvez)\b/i;
+
+// the links it read, in a list under it all. Each line is taken one way alone: two ways, and a list with words after it
+// would hold the server up for minutes
+const SOURCES = /\n[ \t]*(?:#+[ \t]*)?\**sources?\b[:* \t]*\n(?:[ \t]*(?:[-*] [^\n]*)?\n)*[ \t]*(?:[-*] [^\n]*)?$/i;
+
+const ASK_MAX = 400;
+
+/** The question a reply ends on, as a sentence or its whole last paragraph when that is short, or '' for none: what a
+ *  chat waits on you for with no dialog up. An offer may have a sentence or two after it, which come with it: they may be
+ *  its condition. A line of code, a heading, a list's item and a message it wrote for you to send (a quote) are none. */
+export function closingAsk(text) {
+  const reply = String(text || '').replace(SOURCES, '');
+
+  if (/^\s*>/.test(reply.trimEnd().split('\n').at(-1))) return '';
+  const last = lastWords(reply);
+
+  if (/\?["”'’)*_\s]*$/.test(last)) {
+    if (last.length <= ASK_MAX) return last;
+    return (/(?:^|[.!?:]\s+)([^.!?]*\?["”'’)*_\s]*)$/.exec(last)?.[1] || last.slice(-ASK_MAX)).trim();
+  }
+
+  const said = last.split(/(?<=[.!?]["”'’)*_]*)\s+/);
+  const asks = one => /\?["”'’)*_]*$/.test(one);
+  const at = said.findLastIndex(one => asks(one) && OFFERS.test(one));
+
+  if (at < 0 || ANSWERED.test(said[at + 1])) return '';
+  const ask = said.slice(said.findIndex(asks)).join(' '); // from the first it asks: a yes would be read as one to each
+
+  return ask.length > ASK_MAX ? '' : ask;
 }

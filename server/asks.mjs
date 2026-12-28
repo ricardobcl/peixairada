@@ -9,20 +9,31 @@ const USUAL_MIN = 3; // times said, before a longer yes is offered
 const USUAL_READ_MS = 3_600_000; // counted again by then, for those that grew old; at once with a new answer
 const KEPT = 40; // of a chat's answers
 
-/** The last sentence of a question: what is asked. */
-const asked = question =>
-  String(question || '')
-    .split(/(?<=[.!?:;])\s+/)
-    .at(-1);
+/** The last question of what a chat asks, and what is said before and after it (closingAsk). */
+function askedIn(closing) {
+  const said = String(closing || '').split(/(?<=[.!?:;])\s+/);
+  const at = said.findLastIndex(one => one.includes('?'));
+
+  if (at < 0) return { asked: said.at(-1), before: '', after: '' };
+  return { asked: said[at], before: said.slice(0, at).join(' '), after: said.slice(at + 1).join(' ') };
+}
+
+// said after an offer, what wants more than a yes: a thing to choose or to tell it, or its own word against it
+const WANTS_MORE =
+  /\b(?:which|what|who|where|or|otherwise|unless|tell me|let me know|say|pick|choose|wait|hold|rather|instead|not yet|qual|quais|ou|diz|espera\w*)\b/i;
 
 /** Whether a plain yes answers it: no which, no why, no one thing or another. */
 export function yesable(question) {
-  const last = asked(question);
+  const { asked, before, after } = askedIn(question);
 
   return (
-    last.includes('?') &&
-    !/^\W*(?:what|which|who|whose|where|when|why|how|o que|qual|quais|quem|onde|quando|porqu[eê]|como)\b/i.test(last) &&
-    !/\b(?:or|ou)\b/i.test(last)
+    asked.includes('?') &&
+    !/^\W*(?:what|which|who|whose|where|when|why|how|o que|qual|quais|quem|onde|quando|porqu[eê]|como)\b/i.test(
+      asked,
+    ) &&
+    !/\b(?:or|ou)\b/i.test(asked) &&
+    !WANTS_MORE.test(after) &&
+    !(after && before.includes('?')) // two questions and more: read, not nodded at
   );
 }
 
@@ -36,7 +47,7 @@ const KINDS = [
 ];
 
 /** What it is about, by its words. */
-export const askKind = question => KINDS.find(([, says]) => says.test(asked(question)))?.[0] || 'other';
+export const askKind = question => KINDS.find(([, says]) => says.test(askedIn(question).asked))?.[0] || 'other';
 
 const YES = /^(?:yes|yep|yeah|sure|ok|okay|do it|go ahead|sim)\b/i;
 const DOES = /^(?:post|push|merge|approve|resolve|send|reply|open)\b[^?]*$/i;

@@ -15,6 +15,11 @@ const { asksToSend, cleanRule, lookIn, lookText, typedIn, typedText } = await im
 
 const needs = (closing, reply) => asksToSend(closing, reply)?.needs.join('+') ?? null;
 
+test('a question with words after it is yours to answer: they may be its condition', () => {
+  assert.equal(needs('Should I push it to the PR?'), 'push');
+  assert.equal(needs('Should I push it to the PR? The checks are green.'), null);
+});
+
 test('what a yes would send, by the question', () => {
   for (const [closing, sends] of [
     ['Want me to approve widgets#12 with the review body above?', 'approve'],
