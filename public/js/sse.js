@@ -439,6 +439,7 @@ async function connect() {
 
       term.sessionId = termNews.sessionId;
       if (was) carryChat(was, termNews.sessionId);
+      ppcCarry(was, termNews.sessionId); // beside its PR, it stays there
       if (state.current !== termNews.sessionId) openSession(termNews.sessionId);
     }
 

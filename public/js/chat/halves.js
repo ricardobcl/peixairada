@@ -325,9 +325,12 @@ function closeHalf(half) {
 // closes the half (its whole job from 2026-09-22), and with one half there is nothing of the board's to close, so the
 // key is handed back and the window takes it. A dialog goes first — with the picker up ⌘W is how you get rid of it —,
 // then a place over the chat's column: never a tab of the chat hidden behind it, nor the window (2026-12-26).
+/** Whether the keys are at a tab beside Claude's, in the chat an open place shows: ⌘W and esc are that tab's. */
+const tabHeld = () => !!placeOpen('main') && !placeHolds() && (tabOf(openChat()) ?? 'chat') !== 'chat';
+
 /** A place over the chat's column closed, a page of its own in front there first. False with none open. */
 function closePlace() {
-  if (!placeOpen('main')) return false;
+  if (!placeOpen('main') || tabHeld()) return false;
   if (!placeOpen('main').pages?.shut()) placeShut(null, 'main');
   return true;
 }

@@ -51,7 +51,7 @@ function keysBack() {
   const on = /** @type {HTMLElement} */ (document.activeElement);
   const session = openChat();
 
-  if (!session || prefs.space || placeOpen('main') || document.querySelector('dialog[open]')) return;
+  if (!session || prefs.space || placeHolds() || document.querySelector('dialog[open]')) return;
   if (on?.checkVisibility() && (on.matches(`${TAKES_WORDS}, :focus-visible`) || on.closest(IN_PANE_KEYS))) return;
   if (isPaneTab(tabOf(session)) || xp.keys) return; // a page has them: the shell's to say
   focusBoard();

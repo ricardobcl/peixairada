@@ -152,9 +152,10 @@
     <div id="ppwarn"></div>
     <div class="ppsplit">
       <div class="pplcol"><div id="pplist" role="listbox" tabindex="0" aria-label="Pull requests"></div><div class="ppfootl" id="ppfootl"></div></div>
-      <div class="ppdcol"><div id="ppempty"></div><article id="pppr" class="none"><header id="pphead"></header><div id="ppbody"></div><div id="ppweb" hidden><div id="ppwebbar"></div><div id="ppwebin" aria-label="Its page on GitHub"></div></div><footer id="ppfoot" hidden></footer></article></div>
+      <div class="ppdcol"><div id="ppempty"></div><article id="pppr" class="none"><header id="pphead"></header><div id="ppbody"></div><div id="ppweb" hidden><div id="ppwebbar"></div><div id="ppwebin" aria-label="Its page on GitHub"></div></div><div id="ppchat" hidden></div><footer id="ppfoot" hidden></footer></article></div>
     </div>
   </section>
+  <section id="ppstart" aria-label="A chat for this PR" hidden></section>
   <section id="loops" hidden aria-label="Loops — what goes on without you">
     <div class="skhd lphd" id="lphd"><button type="button" class="skbtn icon" id="lpAll" hidden title="Back to every loop · esc" aria-label="Back to every loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg></button><h1>Loops</h1><span class="grow"></span><button type="button" class="skbtn" id="lpPause" aria-pressed="false" title="Every loop at once: nothing starts while they are paused">Pause all</button><button type="button" class="skbtn icon" id="lpFind" title="Find a loop · ⌘F" aria-label="Find a loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.3"/><path d="m10.3 10.3 3.2 3.2"/></svg></button><button type="button" class="skbtn icon" id="lpNew" title="New loop — say what it should keep doing" aria-label="New loop"><svg class="ic st" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button></div>
     <div id="lpfind"></div>
@@ -660,6 +661,7 @@
 <!--#include file="js/chat/head-ctl.js" -->
 <!--#include file="js/chat/props.js" -->
 <!--#include file="js/prs/github.js" -->
+<!--#include file="js/prs/claude.js" -->
 <!--#include file="js/prs/list.js" -->
 <!--#include file="js/prs/pr.js" -->
 <!--#include file="js/prs/acts.js" -->

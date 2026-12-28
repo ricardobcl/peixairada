@@ -29,7 +29,7 @@ export default async function (ctx) {
   };
 
   const views = () =>
-    run(`[...document.querySelectorAll('.ppviews button')].map(b => b.textContent.replace(/ .*/, '')).join()`);
+    run(`[...document.querySelectorAll('.ppviews [role="tab"]')].map(b => b.textContent.replace(/ .*/, '')).join()`);
 
   const front = () => run(`document.querySelector('.ppviews [aria-selected="true"]').dataset.view`);
 
@@ -42,7 +42,7 @@ export default async function (ctx) {
   await run(`window.open = opened => { (window.__opened ||= []).push(opened); return null; }`);
   await ctx.key('KeyY');
   await ready();
-  assert.equal(await views(), 'Overview,Changes', 'no such tab');
+  assert.equal(await views(), 'Overview,Changes,Claude', 'no such tab');
   await number();
   assert.deepEqual(await run(`window.__opened`), [url]);
   assert.equal(await front(), 'about');
@@ -60,7 +60,7 @@ export default async function (ctx) {
 
   if (!(await run(`document.querySelector('#main').classList.contains('prs')`))) await ctx.key('KeyY');
   await ready();
-  assert.equal(await views(), 'Overview,Changes,GitHub');
+  assert.equal(await views(), 'Overview,Changes,GitHub,Claude');
   await number();
 
   await paned(
@@ -161,7 +161,7 @@ export default async function (ctx) {
   await run(`document.querySelector('#boardSites').value = 'docs.acme.dev'`);
   await run(`document.querySelector('#boardSites').dispatchEvent(new Event('change', { bubbles: true }))`);
   await run(`document.querySelector('.pprow[data-url="${url}"]').click()`);
-  assert.equal(await views(), 'Overview,Changes');
+  assert.equal(await views(), 'Overview,Changes,Claude');
   await run(`window.__posts.length = 0`);
   await number();
   assert.equal((await last('external')).url, url);

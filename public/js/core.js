@@ -132,6 +132,9 @@ const claimOf = href => {
 //    pages?: the web pages it shows itself, one of area `main` (Loops, PRs): {panes() → the ones up, each over its box,
 //      kept() → the keys never let go of, keys() → the one that has the keys, shut() → true when ⌘W closed one,
 //      open?(key, url, behind) → true when it took a new window of its page's, pressed?(key), moved?(key)},
+//    chat?: one of area `main` that shows the open chat itself (PRs, beside a PR): {seen() → whether it does now,
+//      keys() → whether the keys are there, take() → they are, a key of the chat's pressed},
+//    hot?(code, mods) → true when a key is its own while it is open,
 //    byProject?: what it shows is the project in view's, so picking one there stays (Skills)}
 /** @type {any[]} */
 const PLACES = [];
@@ -148,6 +151,17 @@ const sharing = new Map();
 
 /** The open place, of `area` when given; null for none. */
 const placeOpen = (area = null) => PLACES.find(spec => (!area || spec.area === area) && spec.on()) || null;
+
+/** The open place that has the chat's column to itself; null when there is none, or it shows the chat (PRs). */
+const placeHides = () => (placeOpen('main')?.chat?.seen() ? null : placeOpen('main'));
+
+/** …and null too only when the keys are in the chat it shows. */
+const placeHolds = () => (placeHides() || !placeOpen('main')?.chat.keys() ? placeOpen('main') : null);
+
+/** The chat in sight, for what opens in it: the place over it gives its column back. */
+function chatInSight() {
+  if (placeHides()) placeShut(null, 'main');
+}
 
 /** Whether a place covers the chat list too, so nothing done to the list would be seen. */
 const listCovered = () => !!placeOpen('main') && !placeOpen('main').beside;

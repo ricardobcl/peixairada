@@ -2,13 +2,11 @@
 
 One board for every Claude Code chat on this Mac, read off what it writes to `~/.claude`: no private API.
 
-README.md and docs/GUIDE.md are for the user. This file holds what a session needs to change the code safely: each
-bullet a rule, the names to grep for and its test (after →), nothing a head comment says. docs/DECISIONS.md holds what
-is open and decided. **The why of a change goes in its commit body** (`git log -S <name>`). The app's
+README.md and docs/GUIDE.md are for the user; docs/DECISIONS.md holds what is open and decided. Here each bullet is a
+rule, the names to grep for and its test (after →), nothing a head comment says. **The why of a change goes in its commit body** (`git log -S <name>`). The app's
 shell has its own: mac/CLAUDE.md.
 
-**Keep this file near 32 000 characters**; `npm run check` fails it over 36 000. A bullet that grows is cut back to
-its rule; a feature is told in its file's head.
+**Keep this file near 32 000 characters**; `npm run check` fails it over 36 000.
 
 ## Repo rules
 
@@ -47,7 +45,7 @@ npm run scenarios  # all; `-- drawer` narrows
 * **Node ≥ 22.13**. Every dependency version is exact. `public/vendor/` is a byte-for-byte copy of files in
   `node_modules` (`check.sh` compares), the editor's (`cm-*`) by the page's import map. Rebuild the app after
   `npm install` or a Node switch.
-* **CI runs the full suites after a push**: a run here stays targeted.
+* **CI runs the full suites after a push**: run what you touched.
 * **A session in a drawer** finishes its work, notes and recap, then runs `restart --after 20` last.
 
 ## Layout
@@ -239,8 +237,10 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   screen shows that very question (`sameAsk`). → `space-answer.mjs`, `notify-actions.mjs`
 * **Hooks, slots, places and tab kinds are for plugins** (`HOOK_NAMES`, `SLOT_NAMES`, `cardSlot`, `place`, `tabKind`); a
   hearer draws by `renderBoardSoon`. A hook nothing hears goes. **No place names another** (`placeShut`). An open one is
-  back after a reload, with no `arg` (`placeAgain`); the page never reloads by itself over a plugin's or over words it
-  would lose (`reloadBusy`). → `plugins.mjs`
+  back after a reload (`placeAgain`); the page never reloads by itself over a plugin's or words it would lose
+  (`reloadBusy`). → `plugins.mjs`
+* **PRs shows a PR's own chat (`#chat`), no second terminal**: ask `placeHides()` or `placeHolds()`, not
+  `placeOpen('main')`. → `prs-chat.mjs`
 * **What a plugin is lent to draw with** (`js/plugin/`) **ends with its place or tab** (`extKeep`). A pick is
   shared by its row's id; a visit is written nowhere (`choiceVisits`). → `plugin-{choices,editor,json,ask}.mjs`
 * **In a project the board writes only `.claude/`** (`writeWhy`), never over a settings file that does not parse. An

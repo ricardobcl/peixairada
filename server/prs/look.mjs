@@ -342,7 +342,7 @@ export async function lookPr(url) {
     talks: talksOf(pr, me, said),
     merge: await mergeOf(url, pr, pr.author?.login === me),
     claude: claudeOf(url),
-    checkout: !!checkoutHere(parts(url)),
+    folder: checkoutHere(parts(url)), // where a chat on it would start
   };
 }
 

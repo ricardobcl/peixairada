@@ -590,7 +590,7 @@ function xPageUp(page) {
   if (tab) {
     const own = tab.matches('.fview') ? 'file:' : `x:${page.name}:`; // a file's tab, the board's own (file/page.js)
 
-    return tab.isConnected && !tab.hidden && !placeOpen('main') && tab.dataset.tab.startsWith(own);
+    return tab.isConnected && !tab.hidden && !placeHides() && tab.dataset.tab.startsWith(own);
   }
 
   return !!xp.on?.startsWith(`x:${page.name}:`) && $('#xmain').contains(page.box);

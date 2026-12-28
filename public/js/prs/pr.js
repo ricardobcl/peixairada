@@ -895,16 +895,21 @@ function ppStackHtml(row) {
 }
 
 function ppHeadHtml(row, look) {
-  const chat = row.chat && state.sessions.get(row.chat.id);
-  const own = chat && (!chat.runOf || chat.runOf.shown); // a chat of yours, not the one Claude writes its review in
+  const chat = ppcOwn(row.chat?.id);
+  const side = ppcMode() === 'side';
 
-  const views = [['about', 'Overview'], ['diff', 'Changes'], ...(ppWebHere(row.url) ? [['gh', 'GitHub']] : [])];
+  const views = [
+    ['about', 'Overview'],
+    ['diff', 'Changes'],
+    ...(ppWebHere(row.url) ? [['gh', 'GitHub']] : []),
+    ...(side ? [] : [['claude', 'Claude']]),
+  ];
 
   const number = ppWebHere(row.url)
     ? `${row.url} — its page on GitHub, here · ⌥-click: in your browser`
     : `${row.url} — on GitHub`;
 
-  return `<button type="button" class="pptxt ppall" data-pp="list">‹ All PRs</button><h2>${ticks(esc(row.title))}</h2><p class="ppby"><button type="button" class="ppref" data-gh title="${esc(number)}">${esc(ppShort(row))}</button>, by ${esc(row.mine ? 'you' : row.author)}${own ? ` <button type="button" class="ppchat" data-chat="${esc(chat.id)}" style="${repoStyle(chatColor(chat))}" title="Its chat — open it"><i></i>${chatIcon(chat)}<span>${ticks(esc(chat.title))}</span></button>` : ''}</p>${ppStackHtml(row)}<div class="ppviews" role="tablist" aria-label="This PR">${views.map(([key, name]) => `<button type="button" role="tab" data-view="${key}" aria-selected="${pp.view === key}">${name}${key === 'diff' && look?.files ? ` <span>${look.files}</span>` : ''}</button>`).join('')}</div>`;
+  return `<button type="button" class="pptxt ppall" data-pp="list">‹ All PRs</button><h2>${ticks(esc(row.title))}</h2><p class="ppby"><button type="button" class="ppref" data-gh title="${esc(number)}">${esc(ppShort(row))}</button>, by ${esc(row.mine ? 'you' : row.author)}${chat ? ` <button type="button" class="ppchat" data-chat="${esc(chat.id)}" style="${repoStyle(chatColor(chat))}" title="Its chat — open it"><i></i>${chatIcon(chat)}<span>${ticks(esc(chat.title))}</span></button>` : ''}</p>${ppStackHtml(row)}<div class="ppviews"><div role="tablist" aria-label="This PR">${views.map(([key, name]) => `<button type="button" role="tab" data-view="${key}" aria-selected="${pp.view === key}">${name}${key === 'diff' && look?.files ? ` <span>${look.files}</span>` : ''}</button>`).join('')}</div>${ppcRoom() ? `<button type="button" class="ppbeside" data-beside aria-pressed="${side}" aria-label="Its chat’s Claude beside it" title="${side ? 'Put its chat away · ⌘W' : 'Its chat’s Claude beside it · ⌘2'}">${ICON.side}</button>` : ''}</div>`;
 }
 
 /** Nothing open: that nothing waits, or that there is one to pick. */
@@ -932,6 +937,7 @@ function ppDrawPr() {
   if (!row) {
     setHtml($('#ppempty'), ppEmptyHtml());
     ppWebDraw();
+    ppcDraw();
     return;
   }
 
@@ -974,6 +980,7 @@ function ppDrawPr() {
 
   lgKids(body, parts, ppField);
   foot.hidden = !html;
+  body.hidden = PP_OVER.includes(pp.view);
   ppWebDraw();
 
   if (setHtml(foot, html)) {
@@ -990,6 +997,7 @@ function ppDrawPr() {
   }
 
   fillAges(box);
+  ppcDraw();
 }
 
 /** A box's words: what you wrote so far, else what it began with. */

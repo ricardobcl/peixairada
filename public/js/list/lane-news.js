@@ -269,7 +269,7 @@ const outAsks = session =>
 /** The chat that asked you last since then, its question, and how many more did — but the one on screen, which says it
  *  itself. Null for none. */
 function outLine(since) {
-  const seen = placeOpen('main') ? null : state.current;
+  const seen = placeHides() ? null : state.current;
 
   const [first, ...more] = sitAll()
     .filter(one => one.session && one.since > since && one.session.id !== seen)

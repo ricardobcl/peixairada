@@ -834,7 +834,7 @@ const KEYS = [
   ['⌥⌘S', 'This chat', 'snooze it — till a time, or till something happens', '1–9 pick · it waits in Snoozed, counted nowhere, and comes back at the top of its lane, marked back · a question from it or a word of yours wakes it · Settings › Chat list says when mornings start', ['alt:KeyS']],
   ['⌘W', 'This chat', 'close the tab the keys are in', 'the shell ends, a page goes, VS Code Web once no editor is open in it (its ⌘W closes them first) · on the chat\'s own tab, its pane closes — with one pane, the window\'s own key · a dialog up closes first, then PRs, Skills, Loops or a plugin\'s place', ['cmd:KeyW']],
   ['⌥⌘W', 'This chat', 'close the tab the keys are in, never more', 'as ⌘W, but on the chat\'s tab it says so, and never closes a pane or the window', ['alt:KeyW']],
-  ['⌘1 ⌘2', 'Layout', 'the left pane, the right one', '⌘2 splits the chat side by side the first time; stacked, either turns it back · the digit is the pane, the modifier the layout · the header\'s layout control has them too', ['cmd:Digit1', 'cmd:Digit2']],
+  ['⌘1 ⌘2', 'Layout', 'the left pane, the right one', '⌘2 splits the chat side by side the first time; stacked, either turns it back · the digit is the pane, the modifier the layout · the header\'s layout control has them too · in PRs, the PR and its chat\'s Claude beside it', ['cmd:Digit1', 'cmd:Digit2']],
   ['⌥⌘1 ⌥⌘2', 'Layout', 'the top pane, the bottom one', '⌥⌘2 splits the chat stacked the first time; side by side, either turns it', ['alt:Digit1', 'alt:Digit2']],
   ['⌥⌘←→', 'Layout', 'the tab to the left / right', 'across the panes\' strips · drag a tab onto another pane to move it there · in a chat split by ⌘D, ⇧⌘D or Auto-tiling: past its strip\'s end, the pane that way by where it stands, at its first / last tab', ['alt:ArrowLeft', 'alt:ArrowRight']],
   ['⌥⌘⇧←→', 'Layout', 'the pane the keys are in moved left / right', 'in a chat split by ⌘D, ⇧⌘D or Settings › Terminal › Auto-tiling · the rest close over the room it left · two side by side trade places · ↑↓ the same up and down', ['shift:ArrowLeft', 'shift:ArrowRight']],
@@ -1108,17 +1108,20 @@ const OPENS_IN_CHAT = new Set(
 const CARDS_KEYS = new Set(['alt:KeyI', 'alt:KeyS', 'shift:ArrowUp', 'shift:ArrowDown']);
 let placeLeft = false; // the key at work left a place first: its tab was out of sight, so it is no second press of it
 
-/** What a key is to the chat behind the open place: 'open', 'back' (the chat brought back, no more), or null. */
+/** What a key is to the chat behind the open place: 'open', 'back' (the chat brought back, no more), or null; 'here'
+ *  when the place shows that chat, and the key acts on it there. */
 function overPlace(code, mods) {
   const spec = placeOpen('main');
 
   if (!spec || !openChat()) return null;
   const key = `${USE_MODS[mods] || mods}:${code}`;
   const moves = tileKeysOn(); // its arrows go by pane then, not by card
+  const here = spec.chat?.seen() && key !== 'alt:KeyF'; // its properties have no room there
 
-  if (OPENS_IN_CHAT.has(key)) return 'open';
+  if (OPENS_IN_CHAT.has(key)) return here ? 'here' : 'open';
   if (spec.beside && !prefs.listHidden && CARDS_KEYS.has(key) && !(moves && mods === 'shift')) return null;
-  return CHATS_KEYS.has(key) || (moves && (key === 'alt:ArrowUp' || key === 'alt:ArrowDown')) ? 'back' : null;
+  if (!CHATS_KEYS.has(key) && !(moves && (key === 'alt:ArrowUp' || key === 'alt:ArrowDown'))) return null;
+  return here ? 'here' : 'back';
 }
 
 const runHotkey = (code, mods = 'altcmd') => {
@@ -1156,9 +1159,15 @@ const runHotkey = (code, mods = 'altcmd') => {
     return false;
   }
 
+  if (placeOpen('main')?.hot?.(code, mods)) {
+    used(`key:${mods}:${code}`, { place: 'key' });
+    return true;
+  }
+
   const over = overPlace(code, mods);
 
-  if (over) placeShut(null, 'main');
+  if (over === 'here') placeOpen('main').chat.take();
+  else if (over) placeShut(null, 'main');
   if (over === 'back') return true;
 
   uses.key = true; // what it opens is by a key: the shell's own press is no event here
@@ -1441,7 +1450,7 @@ function hotEscape() {
   }
 
   if (pointLeave()) return true; // a click in a page was waited for (page-give.js)
-  if (placeBack()) return true; // Skills, Loops or a plugin's place gives the column back, a step within it first
+  if (!tabHeld() && placeBack()) return true; // Skills, Loops or a plugin's place gives the column back, a step within it first
 
   const session = state.sessions.get(state.current);
 

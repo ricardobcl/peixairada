@@ -170,7 +170,7 @@ async function startRun(session, ask, cut) {
 
   if (!(now.shells || []).some(known => known.id === shell.id)) now.shells = [...(now.shells || []), shell]; // never the chat's zsh
   if (state.current !== session.id) return shell; // another chat by now: its tab waits on this one, not over that
-  placeShut(null, 'main'); // in sight, as openXTab's; one that did not start leaves the place its words
+  chatInSight(); // as openXTab's; one that did not start leaves the place its words
   if (result.again) setTab(now, `shell:${shell.id}`);
   else openNewTab(now, `shell:${shell.id}`, cut);
   syncTerm(now);

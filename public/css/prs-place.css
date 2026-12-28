@@ -8,7 +8,8 @@
 main.prs {
   display: flex;
 }
-main.prs > :is(#sessions, #splitter, #space, #spdiv, #chat, #skills, #skpage) {
+main.prs > :is(#sessions, #splitter, #space, #spdiv, #skills, #skpage),
+main.prs:not(.pcchat) > #chat {
   display: none;
 }
 main.prs > #prs {
@@ -479,6 +480,9 @@ main.prs > #prs {
   margin-top: 12px;
   border-bottom: 1px solid var(--line);
 }
+.ppviews [role='tablist'] {
+  display: contents;
+}
 #prs .ppviews button {
   margin-bottom: -1px;
   padding: 6px 0 8px;
@@ -510,7 +514,7 @@ main.prs > #prs {
 #pphead {
   grid-row: 1;
 }
-#pppr > :is(#ppbody, #ppweb) {
+#pppr > :is(#ppbody, #ppweb, #ppchat) {
   grid-row: 2;
 }
 #ppfoot {
@@ -525,6 +529,101 @@ main.prs > #prs {
 }
 #ppweb .tbar {
   padding-left: 24px;
+}
+/* its chat (claude.js): a sheet of its own beside the PR's, or on a tab, laid over #ppchat; or the offer to start one */
+main.pcside > :is(#chat, #ppstart) {
+  flex: 0 0 clamp(360px, 42%, 760px);
+  min-width: 0;
+  margin: 8px 8px 8px 0;
+}
+main.pctab > :is(#chat, #ppstart) {
+  position: fixed;
+  z-index: 1;
+  top: var(--pc-top);
+  left: var(--pc-left);
+  width: var(--pc-width);
+  height: var(--pc-height);
+  min-width: 0;
+  margin: 0;
+  border-radius: var(--pc-round, 0);
+  box-shadow: none;
+}
+main.pctab > #chat > :is(#shead, #prlist),
+main.prs > #chat .hprops {
+  display: none; /* the PR's head says it; its properties have no room */
+}
+#ppstart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 24px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--sheet-edge, var(--line)),
+    var(--sheet-shade, none);
+}
+#ppstart[hidden] {
+  display: none;
+}
+#ppstart > :first-child {
+  margin-top: auto;
+}
+#ppstart > :last-child {
+  margin-bottom: auto;
+}
+.pslead {
+  margin: 0;
+  max-width: 52ch;
+  font-size: var(--fs-lg);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.pslead b {
+  font-weight: 600;
+}
+#ppstart textarea {
+  max-width: 62ch;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  resize: none;
+  field-sizing: content;
+}
+#ppstart .btn {
+  padding: 6px 14px;
+  font-size: var(--fs-md);
+}
+#ppstart .btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#prs .ppviews .ppbeside {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  margin: 0 0 0 auto;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-2);
+}
+.ppbeside svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+#prs .ppviews .ppbeside:is(:hover, [aria-pressed='true']) {
+  background: var(--g-fill);
+  color: var(--ink);
 }
 .pplead {
   max-width: 58ch;

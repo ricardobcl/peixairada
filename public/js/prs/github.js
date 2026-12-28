@@ -4,6 +4,7 @@
 // the browser in Settings, it is the browser's as before. The PR's foot stays under the page, so what it asks is one
 // press away; what a press says is on Overview, which comes back for it. The page has the keys from the press that opens
 // it, or a click in it, till a press on the board; esc is a step back to Overview.
+const PP_OVER = ['gh', 'claude']; // the tabs that stand where Overview and Changes do
 const PP_WEB = 'pp:'; // its key: never a chat's tab's (`gh:`), which may show the same page beside it
 
 const ppWeb = {
@@ -21,12 +22,19 @@ function ppWebOpen(url, event) {
   if (!ppWebHere(url) || event?.altKey) return ppOut(url);
   pp.view = 'gh';
   ppDraw();
-  xPageKeys(ppWebKey());
+  ppWebTake(ppWebKey());
 }
 
-/** What was said of a press is on Overview: it comes back in front of the page. */
+/** The keys to the page, out of the chat beside it. */
+function ppWebTake(key) {
+  ppc.keys = false;
+  xp.keys = key;
+  repostPane();
+}
+
+/** What was said of a press is on Overview: it comes back in front of the page, or of its chat. */
 function ppWebAside(url) {
-  if (url === pp.sel && pp.view === 'gh') pp.view = 'about';
+  if (url === pp.sel && PP_OVER.includes(pp.view)) pp.view = 'about';
 }
 
 const ppWebNav = what => () => post({ type: 'nav', what, key: ppWebKey() });
@@ -56,7 +64,6 @@ function ppWebDraw() {
   const key = ppWebKey();
 
   $('#ppweb').hidden = !key;
-  $('#ppbody').hidden = !!key;
   if (key) ppWebBar(key);
   if (key === ppWeb.up) return;
   ppWeb.up = key;
@@ -82,9 +89,15 @@ function ppWebPanes() {
   ];
 }
 
-/** ⌘W and esc: back to Overview, the list with the keys. False with no page in front. */
-function ppWebShut() {
-  if (!ppWebKey()) return false;
+/** ⌘W and esc: the chat beside, when the keys are in it, else back to Overview, then the chat beside; the list with the
+ *  keys. False with none of them there. */
+function ppShut() {
+  if (ppcMode() === 'side' && (ppc.keys || !PP_OVER.includes(pp.view))) {
+    ppcAside();
+    return true;
+  }
+
+  if (!pp.on || !PP_OVER.includes(pp.view)) return false;
   pp.view = 'about';
   ppDraw();
   $('#pplist').focus({ preventScroll: true });
@@ -95,7 +108,7 @@ const PP_PAGES = {
   panes: ppWebPanes,
   kept: () => [ppWebKey()].filter(Boolean),
   keys: () => (ppWebKeys() ? xp.keys : null),
-  pressed: xPageKeys,
+  pressed: ppWebTake,
 
   // a new window it asks for: the same view, its way back on the bar; ⌘ held, or off the board's sites, the browser
   open(key, url, behind) {
@@ -105,7 +118,7 @@ const PP_PAGES = {
   },
 
   moved: key => key === ppWebKey() && ppWebBar(key),
-  shut: ppWebShut,
+  shut: ppShut,
 };
 
 if (inApp) new ResizeObserver(() => ppWebKey() && repostPane()).observe($('#ppwebin')); // the page follows its place

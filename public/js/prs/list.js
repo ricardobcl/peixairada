@@ -24,7 +24,7 @@ const pp = {
   read: false,
   row: null, // …its row as last seen: one that left the list is still open
   side: 'list', // the column a narrow window shows: `list` or `pr`
-  view: 'about', // the open PR's: `about`, `diff`, or `gh`, its page on GitHub (github.js)
+  view: 'about', // the open PR's: `about`, `diff`, `gh`, its page on GitHub (github.js), or `claude`, its chat (claude.js)
   looks: new Map(), // address → { data, at, asking, error }: the PR read whole
   diffs: new Map(), // address@commit → { diff } or { error }
   logs: new Map(), // address:job → a failing check's last lines
@@ -427,6 +427,7 @@ function ppOpen() {
   placeShut('prs'); // one place at a time
   pp.on = true;
   pp.side = 'list';
+  ppc.from = state.current;
   if (!ppRow(pp.sel)) pp.sel = pp.row = null;
   pp.said.clear();
   pp.at = -1;
@@ -447,7 +448,9 @@ function ppClose() {
   $('#main').classList.remove('prs');
   $('#prs').hidden = true;
   ppWebDraw(); // GitHub's page goes with it, and comes back with it
+  ppcDraw(); // its chat too
   emit('place:changed');
+  ppcBack();
   const session = state.sessions.get(state.current);
 
   if (session) {
@@ -492,8 +495,9 @@ function ppSeek() {
 /** Whether a loop is the PRs place's own: what it did is read here, not in Loops. */
 const ppLoop = id => /^prs-(?:review|fix)$/.test(id || '');
 
-/** Esc: the merge not wanted, the word, the PR in a narrow window, GitHub's page — then the place. */
+/** Esc: the merge not wanted, the word, the PR in a narrow window, GitHub's page, its chat — then the place. */
 function ppBack() {
+  if (ppcMode() === 'side' && ppc.keys) return ppShut();
   if (pp.sure) pp.sure = null;
   else if (pp.word) {
     pp.word = '';
@@ -501,13 +505,14 @@ function ppBack() {
   } else if (pp.side === 'pr' && !ppWide()) {
     pp.side = 'list';
     $('#pplist').focus({ preventScroll: true });
-  } else return ppWebShut();
+  } else return ppShut();
 
   ppDraw();
   return true;
 }
 
-hear('chat:opened', () => pp.on && ppClose());
+// a chat opened from elsewhere: not the one beside a PR, nor the one you came from, its words here only now
+hear('chat:opened', id => pp.on && id !== (ppc.opened ?? ppc.from) && ppClose());
 
 place({
   id: 'prs',
@@ -517,6 +522,8 @@ place({
   shut: ppClose,
   back: ppBack,
   pages: PP_PAGES,
+  chat: PP_CHAT,
+  hot: ppcHot,
 
   // a dot and no number: Your turn has it
   mark: () =>

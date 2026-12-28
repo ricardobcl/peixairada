@@ -573,6 +573,7 @@ document.addEventListener(
     } // the fish's box, the keys back where they were (2026-12-24)
     else if (
       placeOpen('main') &&
+      !tabHeld() &&
       !(/** @type {Element} */ (event.target).closest?.('input, textarea, select, [contenteditable], .tbody'))
     ) {
       took = placeBack();

@@ -85,6 +85,7 @@ function ppPick(url, { show = true } = {}) {
   document.querySelector('#pplist .pprow.sel')?.scrollIntoView({ block: 'nearest' });
   clearTimeout(ppPick.soon);
   ppPick.soon = setTimeout(() => pp.sel === url && ppFresh(url), ppLook(url) ? 0 : 160); // a key held down passes by
+  ppcFollow();
 }
 
 ppPick.soon = 0;
@@ -269,13 +270,14 @@ const PP_ACTS = {
   stop: row => ppAct(row, 'stop'),
   say: (row, choice) => ppAct(row, 'say', { choice }),
 
-  // its own chat, on the list for as long as you want it: the place gives way to it
+  // its own chat, on the list for as long as you want it, beside what it wrote
   async chat(row) {
     const out = await ppAct(row, 'chat');
 
     if (!out) return;
-    await waitForChat(out.session);
-    await openSession(out.session, { locate: true });
+    await ppcHere(out.session);
+    ppc.started.set(row.url, out.session);
+    if (pp.sel === row.url) ppcOpen();
   },
 
   verdict(row, event) {
@@ -361,11 +363,19 @@ $('#prs').addEventListener('click', event => {
     return pp.tab === 'teams' ? ppTeams(true) : ppLoad('now');
   }
 
-  if (by('chat')) return openSession(by('chat').dataset.chat, { locate: true });
+  if (by('chat')) {
+    ppc.from = by('chat').dataset.chat; // the column is that chat's from now on
+    ppClose();
+    if (state.current !== ppc.from) void openSession(by('chat').dataset.chat, { locate: true });
+    return;
+  }
+
+  if (by('beside')) return ppc.beside ? ppcAside() : ppcOpen();
   if (by('layer')) return ppPick(by('layer').dataset.layer);
 
   if (by('view')) {
     if (by('view').dataset.view === 'gh') return ppWebOpen(pp.sel, event);
+    if (by('view').dataset.view === 'claude') return ppcOpen({ tab: true });
     pp.view = by('view').dataset.view;
     if (pp.view === 'diff') void ppDiff(pp.sel);
     return ppDraw();

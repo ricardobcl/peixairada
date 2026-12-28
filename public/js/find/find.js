@@ -65,7 +65,7 @@ hear('chat:current', () => {
 
 /** The kind that searches where the keys are, or null: nothing there to search. */
 function findWhere() {
-  const main = placeOpen('main');
+  const main = placeHolds();
 
   if (main) return main.find || null;
   if (prefs.space && find.side === 'space') return SPACE_FIND;

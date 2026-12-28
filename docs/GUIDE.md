@@ -706,7 +706,10 @@ holds several PRs is one wait: one look, told which moved.
   before you open it** on (off at first), it reads each one as soon as somebody asks for your review, or pushes after it: the row
   says *being read*, then *Claude read it: 1 point*, or *ready*. Only what is asked from then on counts, once each, so many a
   day; a PR one of your chats holds is left to that chat. In the app a PR's number opens **GitHub's page** on a tab of the
-  PR, beside *Overview* and *Changes*, what the PR asks still at its foot; ⌥-click opens it in your browser. **Have Claude fix it**
+  PR, beside *Overview* and *Changes*, what the PR asks still at its foot; ⌥-click opens it in your browser. **⌘2 puts its chat beside it**:
+  the comment on the left, Claude to tell on the right, ⌘1 and ⌘2 to go from one to the other; in a narrow window, or
+  pressed there, *Claude* is a tab. Going down the list goes through the chats too, and the chat you came from is back
+  when you leave. A PR no chat has offers to start one, in its checkout, with words you can change. **Have Claude fix it**
   works on yours and shows its commit before you push it. Nothing is written on GitHub but at your press, or by the
   outbox for what you said **Always** to, and a PR that moved since you opened it is shown again instead. Settings › PRs picks the skill that reviews.
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place

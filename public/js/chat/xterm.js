@@ -1179,7 +1179,7 @@ function openTermSocket(tm, term) {
     fitTerm(tm, true);
     const at = document.activeElement;
 
-    if (tm.g === focusG && (!boxKeeps(at) || at === tm.openedFrom)) tm.xt.focus();
+    if (tm.g === focusG && !placeHolds() && (!boxKeeps(at) || at === tm.openedFrom)) tm.xt.focus();
     readFocusFromScreen(tm);
   };
 

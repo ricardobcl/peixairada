@@ -204,7 +204,7 @@ function openXTab(session, key) {
   if (!kindOf(key)) return;
   used(`tab:${kindOf(key).id || key.split(':').slice(1, 3).join('-')}`);
   if (state.current !== session.id) openSession(session.id);
-  placeShut(null, 'main');
+  chatInSight();
   const list = xTabs.get(session.id) || [];
 
   if (!xBoxes.has(`${session.id} ${key}`)) xAsked.add(`${session.id} ${key}`);
@@ -230,7 +230,7 @@ function openPageTab(session, key) {
   const pages = state.paneGh.get(session.id) || [];
 
   if (state.current !== session.id) openSession(session.id);
-  placeShut(null, 'main'); // in sight, as openXTab's
+  chatInSight();
 
   if (pages.includes(key)) setTab(session, key);
   else {
@@ -333,6 +333,9 @@ function openNewTab(session, key, cut) {
     focusG = here;
     cut = 'here';
   } // a pane's + asked for it (openHere): there, whatever pane the keys went to meanwhile
+
+  // beside a PR it has half the window: its tabs share the one strip, unless you cut it yourself
+  if (!cut && !isSplit(session) && placeOpen('main')?.chat?.seen()) cut = 'here';
 
   if (cut === 'here') {
     // ⌥⌘⇧T: in the keys' strip, as if dragged there; one half stays one
@@ -1204,31 +1207,26 @@ function postPane(session, place = placeOf(session)) {
   const lowered = !!document.querySelector('dialog[open], #sbPanel > *, #props.over, #fishBox.over:not([hidden])');
   const over = placeOpen('main');
   const own = over?.pages; // the open place's own pages
-  const shut = lowered || !!over;
 
-  const panes = lowered
+  const chats = placeHides()
     ? []
-    : own
-      ? own.panes()
-      : shut
-        ? xPanes()
-        : [
-            ...place
-              .map((key, half) =>
-                isPaneTab(key) && !editorAsleep(key) && !$(GEL[half].grp).hidden ? { key, ...groupRect(half) } : null,
-              )
-              .filter(Boolean), // not behind a half filling the column
-            ...xPanes(),
-          ];
+    : place
+        .map((key, half) =>
+          isPaneTab(key) && !editorAsleep(key) && !$(GEL[half].grp).hidden ? { key, ...groupRect(half) } : null,
+        )
+        .filter(Boolean); // not behind a half filling the column
+
+  const panes = lowered ? [] : [...(own?.panes() || []), ...chats, ...xPanes()];
 
   // the page with the keys, or null when they are the board's — claude, a zsh, the changes — with a page beside them
   // (2026-10-14): the first page stood in for them, so the shell gave that page the keys on its next change, and as
   // the message did not change between the two, a move from claude back to the page was never posted
-  const held = panes.find(pane => pane.key === xp.keys)?.key || null; // a plugin's page, once it is clicked
+  // …the open place's page, or a plugin's once it is clicked; asked per page, since the first post comes before `xp` is
+  const held = panes.find(pane => pane.key === (own?.keys() ?? xp.keys))?.key || null;
 
-  const focus = own
-    ? panes.find(pane => pane.key === own.keys())?.key || null
-    : shut
+  const focus = lowered
+    ? null
+    : placeHolds()
       ? held
       : isPaneTab(place[focusG]) && panes.some(pane => pane.key === place[focusG])
         ? place[focusG]
@@ -1415,6 +1413,7 @@ window.peixPaneFocus = key => {
   const own = placeOpen('main')?.pages;
 
   if (own?.kept().includes(key)) return own.pressed?.(key); // …or the open place's own
+  placeOpen('main')?.chat?.take(); // one of the chat's it shows
   if (tab) xp.keys = key; // …or one in a tab of its: its half first, then its keys (postPane)
   const half = session ? placeOf(session).indexOf(tab?.dataset.tab || key) : -1;
 

@@ -294,11 +294,12 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   while they are open; two or more quiet PRs are one chip. A stack is one lane, named base to top. A PR is named with
   its repo wherever a chat's PRs span several, but on the card's narrow line; api#12 and sdk#12 differ in hue.
 - (2026-12-22) ⌥⌘Y is PRs, every PR that waits on you on GitHub, a chat's or not, in the owners `roots` names: yours by
-  what there is to do, theirs, your teams' (no number); two weeks without news folds. It undoes "it lists what the chats
-  hold".
+  what there is to do, theirs, your teams' (no number); two weeks without news folds.
+- (2026-12-28) A PR's chat beside it is the chat itself, the open one while it shows, never a second terminal; the one you
+  came from is back as you leave. A chat of Claude's own opens there too.
 - (2026-12-22) There the board writes to GitHub, at your press alone: answers, reviews, a failed check again, a merge at a
   second press that says how and where. Never round a branch rule, into a branch kept for signed commits, or on a PR that
-  moved since it was drawn. It undoes "it never merges one". Claude's review of a PR is that PR's next step; a push after
+  moved since it was drawn. Claude's review of a PR is that PR's next step; a push after
   it asks you to press Review again.
 - (2026-12-23) A yes can be a standing one (`auto.always`): a kind of review, an approval or a push goes by itself, out of
   the outbox. Never a merge, an answer you write, or Slack; environment rebases and approved nudges go as before.
@@ -313,8 +314,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   paste is yours.
 - (2026-12-14) A chat's pin and its project's sit together, worded alike: *Pin this chat* and its moves, then *Pin
   project <name>*, in the card's menu, the properties and the launcher.
-- (2026-12-14) The properties say whether a chat is pinned, and where, in a row of its own whose menu is the card's pin
-  rows; the Status menu has no pin.
+- (2026-12-14) The properties have a row for a chat's pin and its place; the Status menu has none.
 - (2026-12-13) A drawer whose GPU context is lost for good is drawn as text and tried on the GPU again by its next attach
   from 30 s on, twice a terminal at most; never at once, since a context WebKit's limit took would take another's and
   three GPU crashes in 30 s end the web process.
@@ -335,7 +335,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-12) "Wants you" has one meaning (`wantsWhy`): asking, your move, back, a new reply; never a muted, done or
   hidden chat.
 - (2026-12-12) A tick that can be taken back holds its side effects on the server until the hold ends.
-- (2026-12-12) Every `title` is said in the board's own box, not the system's tooltip.
 - (2026-12-10) A chat folded into another, or merged into a new one, is done for good, its PRs forgotten: its work goes
   on in the other, and a move on one of them brought the old chat back. A merged chat at work stays as it is.
 - (2026-12-10) ⌘D / ⇧⌘D split as iTerm's whatever Auto-tiling says, and the chat's ⌥⌘ arrows walk its panes while
