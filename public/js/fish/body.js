@@ -295,7 +295,7 @@ function fishFollows() {
 
   if (live.mode === 'talk') [live.fish.tx, live.fish.ty] = fishSpot();
   fishSize();
-  if (!live.raf && !live.nap) fishPaint();
+  fishPaint(); // now, not at its next frame: its water is there already
 }
 
 new ResizeObserver(fishFollows).observe($('#fishBox'));
@@ -445,6 +445,19 @@ function fishThinks(on) {
   live.bits = live.bits.map(bit => (bit.kind === 'star' ? { ...bit, gone: 0 } : bit)); // its words are back where they rose
   live.sayFor = 1.6;
   live.next.roam = Math.max(live.next.roam, 8); // it keeps still while you read
+}
+
+/** Your word went: a hop and a wriggle, and its fins bring it back. */
+function fishHops() {
+  if (live.mode !== 'talk' || REDUCED.matches) return;
+  const { fish } = live;
+
+  fishStir();
+  fish.vy -= 62;
+  fish.yawV += 6.5;
+  fish.amp = 1.1;
+  fish.squashV += 1.6;
+  fishFeels('glad', 0.9);
 }
 
 /** You type: it reads along. */

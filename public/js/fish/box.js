@@ -15,7 +15,8 @@ const FISH_EDGE = 8;
 const ROWS_MAX = 3; // other chats, where they stand whole (fishPlace), till you ask for them all
 const WAITS_MAX = 3; // reviews, unfolded; the rest are the PRs place's
 const LOG_LEAST = 72; // of the talk's height, which gives way to the rows (fish-box.css)
-const SAID_MS = 1600; // how long a row says what you said, before it goes
+const SAID_MS = 380; // how long its star stands in the row your word went from, before it goes
+const FOLD_MS = 180;
 const STEADY_MS = 350; // after the rows moved, till a press on one of their buttons counts
 const EASE_BOX_MS = 170;
 const JUST_MS = 10 * 60_000; // after your word to a chat its PR may have moved, and GitHub not said so yet
@@ -33,7 +34,8 @@ const fbox = {
   all: false, // every row there is, unfolded
   old: false, // the talk of before, unfolded
   pr: false, // a PR's row was in it since it opened
-  said: new Map(), // key → { row, words, done }: a word of yours, on its way or just gone
+  said: new Map(), // key → { row, words, done, size }: a word of yours, on its way or just gone, in its button's place
+  leaves: false, // while a row that went is drawn away, its height eased by itself
   went: new Map(), // chat → the reply your word went for: it is on it, till it says something new
   wrong: new Map(), // key → { mark, why, again }: a word that did not go, and whether it may be pressed again
   drawn: '', // what is drawn of the rows, the sentence and the foot
@@ -427,12 +429,12 @@ function fishRowHtml(row) {
   const least = fbox.least.get(key);
   const open = fbox.open === key && !said;
 
-  const says = said
-    ? `<span class="fbq">${said.done ? 'You said' : 'Sending'} “${esc(said.words)}”${said.done ? '' : '…'}</span>`
-    : `<span class="fbq${row.asks ? ' asks' : ''}">${ticks(esc(row.says))}</span>${wrong ? `<span class="fbq no">${esc(wrong)}</span>` : ''}`;
+  const says = `<span class="fbq${row.asks ? ' asks' : ''}">${ticks(esc(row.says))}</span>${
+    said ? `<span class="vh">“${esc(said.words)}” goes to it</span>` : ''
+  }${wrong ? `<span class="fbq no">${esc(wrong)}</span>` : ''}`;
 
   const btn = said
-    ? ''
+    ? `<span class="fbmark" style="width:${said.size[0]}px;height:${said.size[1]}px" aria-hidden="true">${FISH_BREATH}</span>`
     : word
       ? fishBtn(
           'say',
@@ -442,7 +444,7 @@ function fishRowHtml(row) {
         )
       : fishBtn('chat', 'Open', '', ` aria-label="${esc(`Open: ${name}`)}"`);
 
-  return `<div class="fbrow${open ? ' open' : ''}${said ? ' said' : ''}" role="listitem" data-key="${esc(key)}" data-id="${esc(row.id)}"${least ? ` style="min-height:${least}px"` : ''}><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}" title="${esc(row.tip)}"${said ? ' disabled' : ''}><span class="fbt"><b>${row.title}</b>${said ? '' : `<time data-at="${esc(new Date(row.since).toISOString())}"></time>`}</span>${says}</button>${btn}${open ? fishMoreHtml(row, word && word.words) : ''}</div>`;
+  return `<div class="fbrow${open ? ' open' : ''}${said ? ' said' : ''}" role="listitem" data-key="${esc(key)}" data-id="${esc(row.id)}"${least ? ` style="min-height:${least}px"` : ''}><button type="button" class="fbhead" data-fb="row" aria-expanded="${open}" title="${esc(row.tip)}"${said ? ' disabled' : ''}><span class="fbt"><b>${row.title}</b><time data-at="${esc(new Date(row.since).toISOString())}"></time></span>${says}</button>${btn}${open ? fishMoreHtml(row, word && word.words) : ''}</div>`;
 }
 
 /** One that waits for your review: a press opens it. */
@@ -529,7 +531,7 @@ function fishKeep(rows, held) {
 }
 
 /** A row that came, or asks something else, is not what you aimed at: no press on it counts for a moment (STEADY_MS). One
- *  that moved is said by what moved it (fishEases, fishLeaves). */
+ *  that moved is known by where it stands (fishMoved). */
 function fishStamp(how) {
   const as = [how, ...fbox.keys.map(key => `${key} ${fbox.by.get(key).mark}`)];
   const now = performance.now();
@@ -574,7 +576,7 @@ function fishRowsDraw({ things, waits, talking, unfolded, held }) {
 
   if (drawn === fbox.drawn) return false;
   const box = $('#fishBox .fbwaits');
-  const stays = held && !foot && !under.hidden; // its line gone, its place is not
+  const stays = (held || fbox.leaves) && !foot && !under.hidden; // its line gone, its place is not
 
   fbox.drawn = drawn;
   setHtml($('#fishFirst'), says);
@@ -631,6 +633,7 @@ function fishBoxDraw() {
   });
 
   fishStamp(how);
+  for (const [key, one] of fbox.said) fishRowAt(key)?.classList.toggle('sent', one.done); // on the node that is there
 
   if (!fbox.pr && unfolded && fbox.keys.some(key => !fbox.by.get(key).asks && fbox.by.get(key).word)) {
     fbox.pr = true;
@@ -651,7 +654,8 @@ async function fishTell(key, words) {
 
   if (!row || fbox.said.has(key)) return;
   if (performance.now() - Math.max(fbox.moved, fbox.fresh.get(key) || 0) < STEADY_MS) return;
-  const one = { row, words, done: false };
+  const btn = /** @type {HTMLElement | null} */ (fishRowAt(key)?.querySelector('.btn'));
+  const one = { row, words, done: false, size: [btn?.offsetWidth || 44, btn?.offsetHeight || 28] };
 
   fbox.said.set(key, one);
   fbox.wrong.delete(key);
@@ -661,7 +665,6 @@ async function fishTell(key, words) {
   try {
     await api('POST', `/api/sessions/${row.id}/say`, { text: words, at: row.at, by: 'fish' });
     one.done = true;
-    fishFeels('glad', 1);
     fbox.went.set(row.id, row.at);
 
     // it asks no more, before the board says so itself; a yes to a question is counted as the server hears of it
@@ -683,12 +686,69 @@ async function fishTell(key, words) {
 
   if (!fishy.open) return void fbox.said.delete(key);
   fishBoxDraw();
+  if (!one.done) return;
+  fishHops();
+  fishLight(row.id, 1300); // the chat it went to, on the list
+  setTimeout(() => fbox.said.get(key) === one && fishy.open && fishLeaves(key), SAID_MS);
+}
 
-  setTimeout(() => {
-    if (fbox.said.get(key) !== one) return;
+/** A row's own height, eased: the box stands on its foot, so what is under the row stays where it is. */
+const fishSpan = (node, from, to) =>
+  node.animate(
+    [from, to].map(height => ({
+      height: `${height}px`,
+      minHeight: 0,
+      boxSizing: 'border-box',
+      overflow: 'hidden',
+      ...(!height && { paddingBlock: 0 }),
+    })),
+    { duration: FOLD_MS, easing: EASE_OUT, fill: to ? 'none' : 'forwards' },
+  );
+
+/** Your word went, and so does its row: the next one comes up in its very place, or, none left, it folds. */
+function fishLeaves(key) {
+  const node = fishRowAt(key);
+  const was = fbox.keys;
+  const at = was.indexOf(key);
+  const tall = node?.offsetHeight || 0;
+
+  const gone = () => {
     fbox.said.delete(key);
-    if (fishy.open) fishBoxDraw();
-  }, SAID_MS);
+    if (!fishy.open) return;
+    Object.assign(fbox, { leaves: true, tall: 0 }); // eased here, not by the box
+    fishBoxDraw();
+    Object.assign(fbox, { leaves: false, tall: fishBox.offsetHeight });
+  };
+
+  if (!node || REDUCED.matches) return gone();
+
+  if (!fishThings().rows.some(row => !was.includes(row.key))) {
+    // which rows that moves: those above it, or, the box as tall as it may be, those under it
+    const box = $('#fishBox .fbwaits');
+    const [tops, down] = [fishTops(), box.scrollTop];
+
+    node.style.display = 'none';
+    fishMoved(tops);
+    node.style.display = '';
+    box.scrollTop = down;
+    node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FOLD_MS * 0.6, easing: EASE_OUT, fill: 'forwards' });
+    fishSpan(node, tall, 0).finished.then(gone, gone);
+    return;
+  }
+
+  gone();
+  const next = was.includes(fbox.keys[at]) ? null : fishRowAt(fbox.keys[at]);
+
+  if (!next) return;
+  if (next.offsetHeight !== tall) fishSpan(next, tall, next.offsetHeight);
+
+  next.animate(
+    [
+      { opacity: 0.15, transform: 'translateY(9px)' },
+      { opacity: 1, transform: 'none' },
+    ],
+    { duration: FOLD_MS, easing: EASE_OUT },
+  );
 }
 
 /** A row unfolded, or folded again. The reply is read whole for it: its last words alone are here. */

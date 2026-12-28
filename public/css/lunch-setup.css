@@ -79,6 +79,17 @@
   #sbSwim .fbreath svg {
     animation: none;
   } /* the fish thinking: its dot, cross and star all there, still */
+  #fishBox .fbmark::before {
+    animation: none;
+    opacity: 0;
+  }
+  #fishBox .fbrow .fbmark svg:is(:first-child, :nth-child(2), :last-child) {
+    animation: none;
+  }
+  #fishBox .fbrow:not(.sent) .fbmark svg:first-child,
+  #fishBox .fbrow.sent .fbmark svg:last-child {
+    opacity: 1;
+  } /* your word on its way: a dot, then a star, both still */
   #sbSwim .fishseg {
     transition: none;
   } /* its word there at once: it is at its post from the start (swimPose reads REDUCED) */

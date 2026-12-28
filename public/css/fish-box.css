@@ -463,8 +463,95 @@
 #fishBox .fbno {
   color: var(--needs);
 }
-#fishBox .fbrow.said .fbq {
+#fishBox .fbrow.said > .fbhead {
+  opacity: 0.6;
+}
+/* your word on its way: the button draws together into the app icon's dot; there, it is its cross and its star */
+#fishBox .fbmark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
   color: var(--watch);
+}
+#fishBox .fbmark::before {
+  content: '';
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ctl);
+  animation: fbpill 0.13s var(--ease-out) both;
+}
+#fishBox .fbmark svg {
+  grid-area: 1 / 1;
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  opacity: 0;
+}
+#fishBox .fbmark svg:first-child {
+  width: 8px;
+  height: 8px;
+  animation:
+    fbdot 0.13s var(--ease-out) both,
+    fbsend 0.5s ease-in-out 0.25s infinite alternate;
+}
+#fishBox .fbmark svg:last-child {
+  width: 21px;
+  height: 21px;
+}
+#fishBox .fbrow.sent .fbmark svg:first-child {
+  animation: none;
+}
+#fishBox .fbrow.sent .fbmark svg:nth-child(2) {
+  animation: fbcross 0.1s linear;
+}
+#fishBox .fbrow.sent .fbmark svg:last-child {
+  animation: fbstar 0.2s var(--ease-out) 0.08s both;
+}
+@keyframes fbpill {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.2, 0.3);
+  }
+}
+@keyframes fbdot {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fbsend {
+  to {
+    opacity: 0.35;
+  }
+}
+@keyframes fbcross {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fbstar {
+  from {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  55% {
+    transform: scale(1.28);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 #fishBox .fbmore {
   grid-column: 1 / -1;

@@ -313,10 +313,19 @@ export default async function (ctx) {
   await ctx.sleep(400); // it folded: a press as the rows move answers nobody
   await press(`#fishBox ${first} [data-fb="say"]`);
 
-  await ctx.waitFor(`/You said “yes”/.test(document.querySelector('#fishBox ${first}.said')?.textContent)`, {
+  // …the button a dot while it is on its way, a star once the chat has it, the card lit; what it answered stands
+  assert.equal(await run(`document.querySelectorAll('#fishBox ${first}.said:not(.sent) .fbmark svg').length`), 3);
+  assert.match(await text(`#fishBox ${first} .fbhead`), /Want me to push it\?“yes” goes to it$/);
+  await ctx.shot('sending');
+
+  await ctx.waitFor(`document.querySelector('#fishBox ${first}.said.sent')`, {
     what: 'the row saying so',
     timeout: 20_000,
   });
+
+  assert.equal(await text('#fishSay'), 'You said “yes” to Retry a failed export');
+
+  assert.equal(await run(`document.querySelector('#slist > .card.fishlit')?.dataset.id`), retry.id, 'its card, lit');
 
   assert.equal(await focus(), 'fishAsk', 'the keys where they were');
   assert.equal(await open(), true);
