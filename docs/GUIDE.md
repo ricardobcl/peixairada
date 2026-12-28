@@ -577,11 +577,16 @@ Off until you turn it on, in **Settings › General › The fish answers questio
 *Ask the fish* in the launcher (⌥⌘L), then opens a small box over the list's foot, never over a chat, with the keys in
 it. Esc, its × or a press anywhere else puts it away, the keys go back where they were, and what you were writing stays.
 
-- **What waits, without asking**: a sentence in its water, and under it up to three other chats that ask you or whose PR
-  is stuck, the newest first, then your reviews in one row; the rest is on Home. Each has its question and one word for
-  it: *Yes*, *Fix it*, *Rebase it*… is typed into that chat and the row goes; *Open* is for a question a yes can't answer.
-  If the chat has gone on since, nothing is sent and the row says so. A press on a row shows what it said before the
-  question. While you talk the rows fold into the sentence; a press on that brings them back.
+- **What waits, without asking**: a sentence in its water, and under it up to three other chats, the newest first, then
+  your reviews in one row; *2 more* unfolds the rest. Two are for chats that ask you, each question whole, and one for a
+  PR of yours that is stuck, if any is. A press on a row shows what it said before the question. While you talk the rows
+  fold into the sentence; a press on that brings them back.
+- **One word for each**: *Yes*, *Address it*, *Fix it*… is typed into that chat; *Open* is for a question a yes can't
+  answer. The button is a dot while it is on its way and a star once the chat has it; then the next one comes up in its
+  place. If the chat has gone on since, or its Claude won't start, nothing is said and the row says why. While the
+  pointer is on the box nothing moves under it: what comes waits till it leaves. A PR whose chat you told, and which is
+  where it was, is not offered again: *Open* it to see what its chat answered.
+- **The last one answered, it goes home**, unless you are writing to it. The bar's fish opens it again.
 - **Ask it about the board**: who waits on you, what a chat is at, where a setting is, which key does something, how much
   of the plan is gone. The chats and PRs it names are a press away; if it is about a chat whose card is in sight, the
   fish swims there and the card lights up.

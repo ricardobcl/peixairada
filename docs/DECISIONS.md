@@ -93,6 +93,7 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 
 ## Decided against
 
+- (2026-12-28) The fish's box: a chat answered there in your own words, or the red count opening it.
 - (2026-12-14) A fish per chat in the status bar's lane (a trial): it repeated the list, Home's boats and Space.
 - (2026-12-14) Dependency tide (a loop opening a draft PR of safe bumps every Monday): Dependabot and Renovate do it,
   and it alone would push on its own. Cloud routines (`/schedule`) on the board: later, read-only, if
@@ -210,7 +211,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-09-20) One web view per chat: chats in one folder would each load a whole editor; views are kept per page.
 - (2026-09-20) Finding node at launch through a login shell: it kept breaking; the app ships the node that ran `npm
   install`.
-- (2026-09-20) Making VS Code's tab follow a chat the board took over: the dead tab is an accepted cost.
 - (2026-09-19) Rewriting the app in Go or Rust: it would redo the transcript parser for nothing.
 - (2026-09-19) Chatting through the Agent SDK instead of the real `claude` in a PTY: the TUI gives permission prompts,
   plan mode, slash commands and questions for free.
