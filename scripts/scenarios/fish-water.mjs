@@ -1,7 +1,8 @@
 // The water in the fish's box and what goes on in it (2026-12-28, public/js/fish/water.js), drawn by WebGL, in software here.
 // What this checks: it is Home's sea at the hour the box opened, and not another hour under your eyes; it moves while you are
 // there, and is drawn no more once nobody is, till you stir; opened with nothing waiting it is deeper, the fish goes about in
-// it, under the words, and it is the strip again as a chat asks; under reduced motion it is one picture.
+// it, under the words, and it is the strip again as a chat asks; under reduced motion it is one picture. Shut, the box is
+// gone and the keys are back at once, and the fish leaps home, over where its water was and into the bar, where it swims on.
 import { appendFileSync } from 'node:fs';
 import { makeFixture, replyLines } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -103,11 +104,41 @@ export default async function (ctx) {
   );
 
   await ctx.waitFor(`peix.waves().frames > ${rests} + 2`, { what: 'it moves again' });
-  await press();
+
+  // ---- shut: the box gone and the keys back at once, the fish over it in the air, and home
+  await run(`document.querySelector('#slist .card.active, .fhit').focus()`);
+  await ctx.sleep(600);
+  const was = await box('#fishBox .fbtop');
+
+  await run(
+    `(() => { window.air = []; const canvas = document.querySelector('.fishcv'); const look = () => { if (canvas.style.display !== 'block') return; const box = canvas.getBoundingClientRect(); window.air.push([box.left + box.width / 2, box.top + box.height / 2]); requestAnimationFrame(look); }; requestAnimationFrame(look); })()`,
+  );
+
+  await run(`document.querySelector('#fishBox [data-fb="shut"]').click()`);
+
+  assert.deepEqual(
+    await read(`[document.querySelector('#fishBox').hidden, ${up}]`),
+    [true, true],
+    'the fish alone is up',
+  );
+
   const shut = (await waves()).frames;
 
-  await ctx.sleep(400);
-  assert.equal((await waves()).frames, shut, 'none with the box shut');
+  await ctx.sleep(180);
+  await ctx.shot('leaps');
+  await ctx.waitFor(`!(${up})`, { what: 'home', timeout: 5000 });
+  const air = await read('window.air');
+  const lane = await box('#sbSwim');
+  const [top, low] = [Math.min(...air.map(at => at[1])), Math.max(...air.map(at => at[1]))];
+
+  assert.ok(top < was.top - 20, `over its water: ${top}, ${was.top}`);
+  assert.ok(low > lane.top, `into the bar: ${low}, ${lane.top}`);
+
+  const own = await box('#sbSwim .swimmer');
+
+  assert.equal(await run(`getComputedStyle(document.querySelector('#sbSwim .swimmer')).visibility`), 'visible');
+  assert.ok(Math.abs((own.left + own.right) / 2 - air.at(-1)[0]) < 70, `on from there: ${own.left}, ${air.at(-1)}`);
+  assert.equal((await waves()).frames, shut, 'no sea drawn with the box shut');
 
   // ---- opened with nothing waiting: more of it, and the fish goes about in that, under the words
   await ctx.server.post(`api/sessions/${alpha.id}/done`, { done: true });

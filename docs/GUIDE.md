@@ -597,7 +597,8 @@ were, and what you were writing stays, over a reload too.
   says that your words go when it is back.
 - **Not now**, on a row while you point at it, puts that chat off until it asks something else, or until the page is
   loaded again. It is Home's *Not now*: put off in one, it is put off in both. The line at the box's foot brings them back.
-- **The last one answered, it goes home**, unless you are writing to it. The bar's fish opens it again.
+- **The last one answered, it goes home**, unless you are writing to it. The bar's fish opens it again. Put away, the box
+  is gone at once and the keys are back; only the fish takes its time, and leaps from its water into the bar.
 - **Its water is Home's sea**, in the light of the hour. Open the box with nothing waiting on you and there is more of
   it, with the fish going about in all of it.
 - **Ask it about the board**: who waits on you, what a chat is at, where a setting is, which key does something, how much

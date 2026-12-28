@@ -719,7 +719,7 @@ function fishDives() {
 
 /** The living one is gone: this one is back. `there`: it went under in its box, over this end of the lane, and that is
  *  where it comes out. */
-function fishJumps(there = false) {
+function fishJumps(from = null) {
   const lane = $('#sbSwim');
 
   lane.classList.remove('fup');
@@ -730,9 +730,9 @@ function fishJumps(there = false) {
   swimAgain();
   if (REDUCED.matches) return;
 
-  if (there && swim.anim) {
+  if (from && swim.anim) {
     swim.anim.cancel();
-    swimOn(lane, { x: FISH_POST, dir: 1 });
+    swimOn(lane, from);
   } else swim.anim?.play();
 
   lane

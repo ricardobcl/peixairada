@@ -3,7 +3,7 @@
 // put away meanwhile, and is in its box's water when that opens, and as the window changes height, short of the words beside
 // it; once nobody is there it lies down on the bed, its eyes shut, and draws nothing till you stir, but in the other half's
 // colours when that changes; an answer about a chat whose card is in sight takes it there and back, the card lit all the
-// while, a card drawn anew too; shut, it is gone; a context the browser takes back leaves the pixels, and the next time it
+// while, a card drawn anew too; shut, it leaps home, to its post; a context the browser takes back leaves the pixels, and the next time it
 // is up again; under reduced motion it stands still and the card lights up at once. Without WebGL: fish-agent.mjs.
 import { writeFileSync } from 'node:fs';
 import { deskBoard } from '../pr-desk.mjs';
@@ -192,8 +192,26 @@ export default async function (ctx) {
   await run(`document.querySelector('.fhit').click()`);
   await ctx.waitFor(`document.querySelector('.fishcv')?.style.display === 'block'`, { what: 'up once more' });
   assert.equal(await run(`document.querySelectorAll('.fishcv').length`), 1);
+
+  // ---- shut, it leaps home: to its post, a review waiting
+  await ctx.sleep(1200);
+
+  await ctx.waitFor(
+    `(box => box.top + box.height / 2)(document.querySelector('.fishcv').getBoundingClientRect()) < document.querySelector('#fishBox .fbtop').getBoundingClientRect().bottom - 12`,
+    { what: 'it in its water' }, // on its way up it does not leap
+  );
+
   await run(`document.querySelector('#fishBox [data-fb="shut"]').click()`);
-  assert.equal(await up(), false, 'shut, it is gone');
+  await ctx.waitFor(`peix.motion().some(one => /fish:leap/.test(JSON.stringify(one)))`, { what: 'it leaps' });
+  await ctx.waitFor(`document.querySelector('.fishcv').style.display === 'none'`, { what: 'home' });
+
+  assert.equal(
+    await run(
+      `Math.round(document.querySelector('#sbSwim .swimmer').getBoundingClientRect().left - document.querySelector('#sbSwim').getBoundingClientRect().left)`,
+    ),
+    28,
+    'at its post',
+  );
 
   // ---- reduced motion: it stands still, and the card lights up with no swim
   await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });

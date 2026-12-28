@@ -22,8 +22,7 @@ const LOG_LEAST = 72; // of the talk's height, which gives way to the rows (fish
 const EAT_MS = 1400; // your word's way to the fish, and so how long Undo is there
 const SAID_MS = 380; // how long a row says Sent, at the least, before it goes
 const FOLD_MS = 180;
-const LASTS_MS = 1000; // how long it says that was the last one, before it goes home…
-const UNDER_MS = 340; // …the fish going under first
+const LASTS_MS = 1000; // how long it says that was the last one, before it goes home
 const STEADY_MS = 350; // after the rows moved, till a press on one of their buttons counts
 const EASE_BOX_MS = 170;
 const JUST_MS = 10 * 60_000; // after your word to a chat its PR may have moved, and GitHub not said so yet
@@ -1067,18 +1066,9 @@ function fishLasts() {
 
   fbox.lasts = setTimeout(() => {
     if (!still()) return;
-    fishUnder();
-
-    fbox.lasts = setTimeout(
-      () => {
-        if (still()) {
-          fishGuards(fishBox.offsetHeight);
-          fbox.home = performance.now();
-          fishShut();
-        } else if (fishy.open) void fishUp(); // you stirred as it went
-      },
-      REDUCED.matches ? 0 : UNDER_MS,
-    );
+    fishGuards(fishBox.offsetHeight);
+    fbox.home = performance.now();
+    fishShut();
   }, LASTS_MS);
 }
 

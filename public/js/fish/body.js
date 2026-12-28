@@ -26,7 +26,7 @@ const live = {
   pen: /** @type {any} */ (null), // its Renderer
   canvas: /** @type {any} */ (null),
   fx: /** @type {any} */ (null), // its bubbles, drops and rings
-  mode: '', // '' its pixels, line, sink, dive, talk, swim
+  mode: '', // '' its pixels, line, sink, dive, talk, swim, leap
   was: { mode: '', at: 0 }, // …and the one before, till when
   from: [0, 0], // where its pixels are beside its line
   spot: [0, 0], // its place in its water, off the water's left edge and its middle
@@ -35,6 +35,7 @@ const live = {
   deep: 0, // how far under the list's words it is
   bits: /** @type {any[]} */ ([]),
   leg: /** @type {any} */ (null),
+  leap: /** @type {any} */ (null), // its way home from its box (leap.js)
   look: /** @type {any} */ (null), // the pointer, or your words as you type them
   readsTill: 0,
   stirred: 0,
@@ -106,7 +107,10 @@ function fishFree() {
 /** Its inks: the bar's own fish's, as the half it is on has them. */
 function fishColors() {
   const hex = channels => `#${channels.map(value => Math.round(value).toString(16).padStart(2, '0')).join('')}`;
-  const [accent, ground, line] = tokenRgba(['--accent', '--bar', '--ink'], $('#sbar')).map(color => color.slice(0, 3));
+
+  const [accent, ground, line, drop] = tokenRgba(['--accent', '--bar', '--ink', '--watch'], $('#sbar')).map(color =>
+    color.slice(0, 3),
+  );
 
   live.colors = {
     dark: ground[0] + ground[1] + ground[2] < 380,
@@ -114,6 +118,7 @@ function fishColors() {
     ink2: hex(accent.map(value => value * 0.6)),
     water: hex(ground),
     line: hex(line),
+    drop: hex(drop),
   };
 }
 
@@ -184,8 +189,9 @@ function fishRests() {
 function fishStops() {
   live.was = { mode: live.mode, at: performance.now() };
   live.mode = '';
+  live.leap = null;
   fishRests();
-  fishJumps(live.was.mode === 'dive');
+  fishJumps(live.was.mode === 'dive' ? { x: FISH_POST, dir: 1 } : null);
   $('#sbSwim .live')?.classList.remove('live');
   if (live.canvas) live.canvas.style.display = live.fx.style.display = 'none';
   clearTimeout(live.free);
@@ -269,7 +275,8 @@ async function fishUp() {
   fishGoes();
 }
 
-const fishDown = () => live.mode && fishStops();
+/** …and is away: home in a leap, or at once. */
+const fishDown = () => live.mode && (fishLeaps() || fishStops());
 
 /** Its box's water, down to the bed: a line under it is no water. */
 const fishWater = () => {
@@ -528,15 +535,6 @@ function fishHops() {
   fishFeels('glad', 0.9);
 }
 
-/** Its box is about to go by itself: under, nose first, as it came. */
-function fishUnder() {
-  if (live.mode !== 'talk' || REDUCED.matches) return;
-  live.mode = 'dive';
-  live.fish.go(live.fish.x + 30, live.strip.top + live.strip.height + 80, { hurry: 1.6, face: 1 });
-  Object.assign(live.fish, { vy: 60, gather: 0 });
-  fishGoes();
-}
-
 /** You type: it reads along. */
 function fishReads() {
   if (!live.mode) return;
@@ -642,7 +640,10 @@ function fishFrame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - live.at) / 1000));
 
   live.at = now;
-  fishMoves(dt, now);
+  if (live.mode === 'leap') fishFlight(dt);
+  else fishMoves(dt, now);
+  if (!live.mode) return;
+  fishAges(dt);
   fishPaint();
 
   if (!calm) {
@@ -683,7 +684,10 @@ function fishMoves(dt, now) {
 
   if (mode === 'talk') fishRoams(dt);
   if (mode === 'swim') fishSwims(dt);
+}
 
+/** Its bubbles, stars and drops, a moment older. */
+function fishAges(dt) {
   for (const bit of live.bits) {
     bit.time += dt;
     if ('gone' in bit) bit.gone += dt / 0.15;
@@ -705,6 +709,9 @@ function fishAwaits(now) {
 function fishPaint() {
   const { fish, pen, canvas, colors, deep, wake, strip, mode } = live;
   const { mix, smooth } = live.kit;
+
+  if (live.leap?.down) return fishPaintBits();
+  const floor = live.leap ? live.leap.floor : strip.top + strip.height;
   const whole = fish.len * 1.37;
   const cells = mix(26, Math.max(27, whole * 1.6), smooth(0.4, 1, wake) ** 1.8); // the bar's 26 pixels, and then ever finer
   const sharp = value => Math.round(value * pen.dpr) / pen.dpr; // the canvas on the screen's own pixels, the fish between them
@@ -720,7 +727,7 @@ function fishPaint() {
     dim: mix(0.62, colors.dark ? 0.44 : 0.36, deep),
     caustics: smooth(0.5, 1, wake),
     above: mode === 'talk' ? Math.max(0, strip.top - 9 - top) : 0, // its back may show over its water's edge
-    below: mode === 'swim' ? 0 : Math.max(0, top + FISH_H - strip.top - strip.height),
+    below: mode === 'swim' ? 0 : Math.max(0, top + FISH_H - floor),
     ...{ dark: colors.dark, ink: colors.ink, ink2: colors.ink2, water: colors.water },
   });
 
@@ -771,6 +778,20 @@ const FISH_BITS = {
     );
 
     pencil.stroke();
+  },
+  /** Of the water, in the bar's own pixels. */
+  drop(pencil, bit, part, colors) {
+    const fall = 310 * bit.time ** 2;
+
+    pencil.globalAlpha = Math.min(1, 2.4 * (1 - part));
+    pencil.fillStyle = bit.water ? colors.drop : colors.line;
+
+    pencil.fillRect(
+      Math.round((bit.x + bit.vx * bit.time) / 2) * 2,
+      Math.round((bit.y + bit.vy * bit.time + fall) / 2) * 2,
+      bit.size,
+      bit.size,
+    );
   },
   /** What the app's icon breathes: a dot, a star of four rays, one of eight. */
   star(pencil, bit, part, colors) {
