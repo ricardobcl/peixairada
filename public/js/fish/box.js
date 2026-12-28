@@ -94,6 +94,7 @@ function fishOpen() {
   fishAsk.focus({ preventScroll: true });
   wavesUp();
   fishUp();
+  void fishEve();
   repostPane();
   focusBoard(); // over a page of the app's, whose keys the launcher's closing gives back
   used('fish:open', { place: 'else' });

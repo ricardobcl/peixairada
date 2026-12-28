@@ -3,6 +3,7 @@
 // there, and is drawn no more once nobody is, till you stir; opened with nothing waiting it is deeper, the fish goes about in
 // it, under the words, and it is the strip again as a chat asks; a press on the water drops a crumb, and the fish comes for it; under reduced motion it is one picture. Shut, the box is
 // gone and the keys are back at once, and the fish leaps home, over where its water was and into the bar, where it swims on.
+// On New Year's Eve stars go up from it the first time its box opens, and leave nothing behind; never as motion is reduced.
 import { appendFileSync } from 'node:fs';
 import { makeFixture, replyLines } from '../fixture.mjs';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
@@ -213,7 +214,28 @@ export default async function (ctx) {
   assert.ok(there.y > strip.top - 9 && there.y < strip.bottom + 9);
   await press();
 
-  // ---- reduced motion: one picture
+  // ---- 31 December: three stars, once
+  await run(
+    `(real => { window.RealDate = real; window.Date = class extends real { constructor(...given) { super(...(given.length ? given : [new real(2026, 11, 31, 18).getTime()])); } }; })(Date)`,
+  );
+
+  await run(
+    `(() => { window.stars = [0, 0]; new MutationObserver(all => { for (const { addedNodes } of all) for (const node of addedNodes) if (node.matches?.('.fbeve i')) window.stars[+node.matches('.ray')]++; }).observe(document.body, { childList: true, subtree: true }); })()`,
+  );
+
+  await press();
+  await ctx.waitFor(`window.stars[1] >= 32`, { what: 'two have burst', timeout: 8000 });
+  await ctx.shot('eve');
+  await ctx.waitFor(`!document.querySelector('.fbeve')`, { what: 'nothing left of them', timeout: 10_000 });
+  assert.deepEqual(await read('window.stars'), [3, 48]);
+  await press();
+  await press();
+  await ctx.sleep(1500);
+  assert.deepEqual(await read('window.stars'), [3, 48], 'once');
+  await press();
+  await run(`localStorage.removeItem('peixairada-fish-eve')`);
+
+  // ---- reduced motion: one picture, and no stars
   await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await press();
   const still = (await waves()).frames;
@@ -221,4 +243,6 @@ export default async function (ctx) {
   await ctx.sleep(500);
   assert.equal((await waves()).frames, still);
   assert.equal((await drawn()).some, true);
+  await ctx.sleep(700);
+  assert.deepEqual(await read('window.stars'), [3, 48]);
 }

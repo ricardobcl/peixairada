@@ -236,6 +236,36 @@
   font-size: var(--fs-md);
   line-height: 1.42;
 }
+/* New Year's Eve: over the list, the stars that go up from the fish (eve.js) */
+.fbeve {
+  position: fixed;
+  z-index: 26;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fbeve i {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+.fbeve svg {
+  display: none;
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+.fbeve i:not(.ray) svg:nth-child(3),
+.fbeve .ray svg:nth-child(2) {
+  display: block;
+}
+.fbeve .ray svg {
+  width: 8px;
+  height: 8px;
+}
 /* what it has just uncovered, for a moment: a press there was aimed at the box (box.js: fishGuards) */
 .fbguard {
   position: fixed;
