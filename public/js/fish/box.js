@@ -61,7 +61,7 @@ const fbox = {
   had: 0, // …the same, to know when it grows smaller
   guard: /** @type {HTMLElement | null} */ (null), // over what it has just uncovered (fishGuards)…
   guards: /** @type {any} */ (0), // …for so long
-  home: 0, // when it went by itself
+  home: -Infinity, // when it went by itself: never yet, or an Esc as the page loads is taken for one at it
   room: 0, // the most it may be
   most: ROWS_MAX, // rows of chats there is room for…
   fit: '', // …with these, in a box this large
