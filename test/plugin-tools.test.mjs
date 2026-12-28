@@ -288,7 +288,9 @@ async function chat(says, { asked = /** @type {any} */ (null), ran = /** @type {
                 text: QUESTION,
               },
             }
-          : ran;
+          : typeof ran === 'function'
+            ? ran(JSON.parse(body))
+            : ran;
 
         return { ok: !answer.error, status: answer.error ? 502 : 200, headers: {}, text: JSON.stringify(answer) };
       },
@@ -481,6 +483,75 @@ test('a sub-agent’s rows stand over the question, where its card is not', asyn
   const none = await seen.mod.overAsk($, { props: { questions: [{ question: 'x?' }] } }, async () => 'dialog');
 
   assert.equal(none, 'dialog', 'over no question but its own');
+});
+
+test('two agents ask at once: over each question its own call’s rows, or none and a word that says so', async () => {
+  const ran = ({ call }) =>
+    call === 'bad' ? { error: 'no such column' } : { ...ANSWER, rows: [[`row of ${call}`, 1]] };
+
+  const { mod, $ } = await chat(['No'], { ran });
+  /** @type {{ text: string, answer: (said: string) => void }[]} */
+  const up = [];
+
+  $.ui.ask = text => new Promise(answer => up.push({ text, answer }));
+
+  const over = async question =>
+    linesOf(
+      await mod.overAsk($, { props: { questions: [{ question }] }, viewport: { columns: 90 } }, async () => 'dialog'),
+    );
+
+  const turn = () => new Promise(done => setTimeout(done, 5));
+  const event = { tool: NAME, env: 'production', sql: SQL };
+  const run = (id, agentId) => mod.runLent($, { ...event, tool_use_id: id, ...(agentId && { agentId }) });
+
+  const said = async (at, answer) => {
+    up.splice(at, 1)[0].answer(answer);
+    await turn();
+  };
+
+  let clock = 5_000_000;
+
+  $.clock.now = async () => (clock += 1000);
+  const both = [run('A', 'a1'), run('B', 'a2')];
+
+  await turn();
+  await said(0, 'Let me see it first');
+  await said(0, 'Let me see it first');
+  assert.equal(up.length, 2);
+
+  assert.deepEqual(
+    up.map(({ text }) => text.split('\n')[0]),
+    ['Read backend · production: only you see it.', 'Read backend · production (2): only you see it.'],
+  );
+
+  assert.deepEqual(await over(up[0].text), ['id        amount', 'row of A       1', 'dialog']);
+  assert.deepEqual(await over(up[1].text), ['id        amount', 'row of B       1', 'dialog']);
+
+  assert.deepEqual(await over(up[0].text.trimEnd()), [
+    'What it answered could not be shown here. “No” keeps it from Claude.',
+    'dialog',
+  ]);
+
+  // the second is answered first, and the first still has its own
+  await said(1, 'No, keep it from Claude');
+  assert.deepEqual((await over(up[0].text))[1], 'row of A       1');
+  await said(0, 'Yes, give it to Claude');
+  const [one, two] = await Promise.all(both);
+
+  assert.match(one.result, /row of A/);
+  assert.match(two.deny, /kept it to themself/);
+
+  // an error stands over its question too, and the chat's own call has its card
+  const rest = [run('bad', 'a1'), run('C', '')];
+
+  await turn();
+  await said(0, 'Let me see it first');
+  await said(0, 'Let me see it first');
+  assert.deepEqual(await over(up[0].text), ['no such column', 'dialog']);
+  assert.deepEqual(await over(up[1].text), ['dialog']);
+  await said(0, 'No, keep it from Claude');
+  await said(0, 'No, keep it from Claude');
+  await Promise.all(rest);
 });
 
 test('a table fits its width: the widest column gives way, then the last ones go', async () => {
