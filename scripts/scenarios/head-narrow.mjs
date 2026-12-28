@@ -76,7 +76,7 @@ export default async function (ctx) {
   const sweep = async () => {
     const seen = [];
 
-    for (let chatW = 1000; chatW >= 380; chatW -= 30) {
+    for (const chatW of [...Array.from({ length: 21 }, (_, step) => 1000 - 30 * step), 387, 347, 327]) {
       await ctx.evaluate(
         `(list => Object.assign(list.style, { width: (list.getBoundingClientRect().width + document.querySelector('#chat').getBoundingClientRect().width - ${chatW}) + 'px', maxWidth: 'none' }))(document.querySelector('#sessions'))`,
       );

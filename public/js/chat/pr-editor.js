@@ -267,6 +267,8 @@ const vswebAt = (data, folder) =>
   `${data.url}?folder=${encodeURIComponent(folder)}${data.token ? `&tkn=${encodeURIComponent(data.token)}` : ''}`;
 
 const TITLE_MIN = 170; // the title's own flex-basis (.shead h2), below which the row wraps
+const TITLE_MARK = 120; // less than this for the title, and a plugin's last mark is a row of ··· alone
+const TITLE_LEAST = 60; // the title gives up all but this before the row wraps (2026-12-28)
 const TITLE_SHARE = 0.4; // the title keeps 40 % of the row at least (2026-10-12)
 
 // The matrix (2026-11-03): one row while it is short and the row has room, then two, then three; a row of HEAD_COLS squares at most, or a chat on
@@ -279,7 +281,9 @@ const HEAD_ROWS = 3;
 // (.hctlfold) — no control ever vanishes; then, as before, the squares stack and the move's line, the changes' count
 // and the branch's move fold away. Where the properties do not say it, the reason is cut only once the controls gave
 // their room. A plugin's mark (2026-12-28, head-mark.js) gives its word before them all, an amber one's after the
-// controls, and all but one of its marks before any news folds away.
+// controls, all but one of its marks before any news folds away, and that one, whose row in ··· is always there, once the
+// title is down to TITLE_MARK. What the row still lacks then the title gives, so nothing is pushed onto a second line: a
+// column under 385 px had ··· and the properties' switch there, mark or no mark.
 function fitHeadPrs() {
   // no PRs, the row still folds (2026-10-13): the changes' count and the branch's move have no matrix to give way first
   const head = $('#shead');
@@ -340,7 +344,7 @@ function fitHeadPrs() {
       chip.querySelector('.pxmword').getBoundingClientRect().width +
       (parseFloat(getComputedStyle(chip).columnGap) || 0);
 
-    return { chip, word, rest: width - word - height, amber: 'needs' in chip.dataset, fit: 0, saved: 0 };
+    return { chip, width, word, rest: width - word - height, amber: 'needs' in chip.dataset, fit: 0, saved: 0 };
   });
 
   const ctls = [...head.querySelectorAll(':scope > :is(#plusBtn, #layoutBtn)')];
@@ -425,7 +429,6 @@ function fitHeadPrs() {
   if (ctlFold) room += ctls.reduce((total, el) => total + el.getBoundingClientRect().width + gap, 0);
   narrower(1, mark => mark.amber);
   narrower(2, () => true);
-  const tight = marks.length > 0 && short(); // still too much for the narrowest column: the title gives the last mark its room
   const off = [];
 
   for (const el of [mv, head.querySelector('#diffBtn'), dr]) {
@@ -451,6 +454,23 @@ function fitHeadPrs() {
 
   const scrolls = !!matrix && before + across(cols) > room;
   const matrixWidth = !matrix ? 0 : scrolls ? Math.max(needed, Math.floor(room)) : before + across(cols);
+
+  // What is left for the title: too little, and the last marks go as well; less than its own least, and that is its basis,
+  // or flex wraps the row for it. At the notch its room is the housing's to say.
+  const atNotch = ['tright', 'tunder', 'hole'].some(name => head.classList.contains(name));
+  let left = room + title - matrixWidth;
+  const markFold = marks.length > 0 && left < (atNotch ? title : TITLE_MARK);
+
+  if (markFold) {
+    for (const mark of marks) {
+      const saves = mark.width - mark.saved + gap;
+
+      mark.saved += saves;
+      left += saves;
+    }
+  }
+
+  const tight = !!h2 && !atNotch && left < TITLE_MIN;
 
   // The move's reason where the properties beside the chat say it: folded whole, never cut, the first to give way. Cut is
   // what flex makes of it: the row's free room shared evenly among what grows — the title past its basis, the move's line
@@ -481,7 +501,13 @@ function fitHeadPrs() {
 
   // …then every write
   for (const el of off) el.classList.add('hfold');
-  for (const { chip, fit } of marks) if (fit) chip.dataset.fit = String(fit);
+
+  for (const { chip, fit } of marks) {
+    if (fit) chip.dataset.fit = String(fit);
+    chip.classList.toggle('hfold', markFold);
+  }
+
+  if (tight) h2.style.setProperty('--hleft', `${Math.max(TITLE_LEAST, Math.floor(left))}px`);
   for (const [el, width] of mins) el.style.setProperty('--hmin', `${Math.ceil(width)}px`);
   head.classList.toggle('hnowhy', noWhy);
   head.classList.toggle('hnoword', noWord);

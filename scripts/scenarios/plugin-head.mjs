@@ -3,8 +3,9 @@
 // an attribute of the same node, so its ink runs on, and a header drawn anew keeps that node; a press opens its box under the
 // header, its right edge the mark's, inside the window, the app's page lowered under it, and Esc, a press outside, the mark
 // itself, its own `shut` and another chat close it, `close` told each time; a row in ··· opens it. The column narrowed: the
-// mark's word goes first, before Done's word, an amber one's only after ＋ and the layout, then all but one mark, which never
-// goes; the row stays one line. And one that gives what is not a mark is no mark.
+// mark's word goes first, before Done's word, an amber one's only after ＋ and the layout, then all but one mark, and that one
+// last, its box opening under ··· then; with one PR and with three, a mark or none, the row is one line at every width a
+// column can have. And one that gives what is not a mark is no mark.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -55,7 +56,17 @@ const fixture = makeFixture(join(box, 'claude'), [
     lines: id => [12, 13, 14].map(number => prLinkLine({ id, url: pull(number), at })),
   },
   { cwd: work, title: 'Another', prompt: 'hi', reply: 'Hi.' },
+  {
+    cwd: work,
+    title: 'A chat with one PR and a title of its own',
+    prompt: 'the fee',
+    reply: 'On it.',
+    at,
+    lines: id => [prLinkLine({ id, url: pull(12), at })],
+  },
 ]);
+
+const LEAST = 320; // the narrowest a chat's column gets, whatever is beside it
 
 writeFileSync(
   prs,
@@ -106,7 +117,7 @@ const READ = `JSON.stringify((() => {
 
 export default async function (ctx) {
   const out = {};
-  const [chat, another] = fixture.chats;
+  const [chat, another, single] = fixture.chats;
 
   const say = async says => {
     await ctx.evaluate(`window.acmeWay(${JSON.stringify(says)}); 0`);
@@ -243,10 +254,12 @@ export default async function (ctx) {
   await press('#shead > .pxmway');
 
   // the column narrowed, by widening the list
-  const sweep = async () => {
+  const ALL = Array.from({ length: (1000 - LEAST) / 20 + 1 }, (_, step) => 1000 - 20 * step);
+
+  const sweep = async (widths = ALL) => {
     const seen = [];
 
-    for (let width = 1000; width >= 380; width -= 20) {
+    for (const width of widths) {
       await ctx.evaluate(
         `(list => Object.assign(list.style, { width: (list.getBoundingClientRect().width + document.querySelector('#chat').getBoundingClientRect().width - ${width}) + 'px', maxWidth: 'none' }))(document.querySelector('#sessions'))`,
       );
@@ -278,8 +291,15 @@ export default async function (ctx) {
 
   for (const seen of [plain, amber]) {
     ctx.assert.ok(
-      seen.every(row => row.mark && row.always && row.oneLine),
-      `on one line, the mark on it: ${JSON.stringify(seen)}`,
+      seen.every(row => row.always && row.oneLine),
+      `on one line, at every width: ${JSON.stringify(seen)}`,
+    );
+
+    ctx.assert.equal(seen.at(-1).chat, LEAST);
+
+    ctx.assert.ok(
+      seen.every(row => row.mark === row.chat > 380),
+      `the last mark goes last: ${JSON.stringify(seen)}`,
     );
 
     const [folded] = seen.filter(row => row.marks === 1);
@@ -297,6 +317,40 @@ export default async function (ctx) {
     out.amber.done >= out.amber.plus && out.amber.plus >= out.amber.word && out.amber.word >= out.amber.one,
     `amber: Done's word, ＋, its own word, then one mark: ${JSON.stringify(out.amber)}`,
   );
+
+  // the mark folded, its row in ··· opens its box, under ···
+  await press('#moreBtn');
+  await press('#headRow0');
+
+  out.under = await ctx.evaluate(`(() => {
+    const [box, more] = ['#headBox', '#moreBtn'].map(sel => document.querySelector(sel).getBoundingClientRect());
+    return { open: document.querySelector('#headBox').open, near: Math.abs(box.right - more.right) <= 1, below: box.top >= more.bottom };
+  })()`);
+
+  ctx.assert.deepEqual(out.under, { open: true, near: true, below: true });
+  await ctx.evaluate(`document.querySelector('#headBox').close(); 0`);
+
+  // one PR or three, a mark that is news, an amber one or none: no button on a second line
+  for (const [name, one] of Object.entries({ three: chat, one: single })) {
+    await ctx.openChat(one.id);
+
+    await ctx.waitFor(`document.querySelectorAll('#shead .tmx .mxs').length === ${name === 'one' ? 1 : 3}`, {
+      what: 'its squares',
+    });
+
+    for (const says of [COMING, FAILING, null]) {
+      await say(says);
+      const rows = await sweep([387, 347, 327]);
+
+      ctx.assert.deepEqual(
+        rows.map(row => [row.chat, row.mark, row.always, row.oneLine]),
+        [387, 347, 327].map(width => [width, !!says && width === 387, true, true]),
+        `${name}, ${says?.words ?? 'no mark'}`,
+      );
+    }
+  }
+
+  await ctx.shot('narrowest', { x: 0, y: 0, width: 1720, height: 60 });
 
   // what is no mark draws none, and nothing stops
   await say({ ...ON, marks: [{ mark: 'boat' }] });

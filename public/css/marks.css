@@ -211,11 +211,6 @@
   padding: 0;
 }
 
-/* The narrowest column: the title's least is 170 px, less the one mark left and its gap */
-.shead.htight h2 {
-  flex-basis: 135px;
-}
-
 /* A frame: the header's box, what stands under a block, a tab's picture. */
 .pxmcard {
   --pxm-on: var(--bg);

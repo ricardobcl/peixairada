@@ -303,13 +303,16 @@
   content: 'Delete';
 }
 /* What gives way when the row is short (fitHeadPrs, 2026-12-14): the move's reason where the properties say it, Done's
-     word, then ＋ and the layout — rows of ··· meanwhile (#hmenu.ctlfold), so no control vanishes */
+     word, then ＋ and the layout — rows of ··· meanwhile (#hmenu.ctlfold), so no control vanishes; last the title */
 .shead.hnowhy .hmove .hwhy,
 .shead.hnoword .hdone .hw,
 .shead.hctlfold > :is(#plusBtn, #layoutBtn),
 #hmenu:not(.ctlfold) .hfoldrow {
   display: none;
 }
+.shead.htight h2 {
+  flex-basis: var(--hleft);
+} /* a very narrow column: the title takes what the row leaves, and nothing goes onto a second line */
 .shead .hmore {
   flex: none;
   display: inline-flex;

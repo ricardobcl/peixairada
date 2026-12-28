@@ -849,7 +849,7 @@ tooltip has the rest. A PR's move keeps its place there and leaves room for one 
 snoozed say nothing of the kind.
 
 In the open chat's header a plugin may put a mark after the PRs: a few dots on a line, saying where the chat's work is by now, while that is news.
-A press says why, in a box under it; Esc or a press anywhere else closes it. In a narrow column its words go first.
+A press says why, in a box under it; Esc or a press anywhere else closes it. In a narrow column its words go first, and in the narrowest it is a row of ···.
 
 Where plugins' places are about the same few things, stages or regions say, each has the same row of them at its top,
 and the one you press is yours in all of them, over a restart too. What a link or an alert opens is a visit: yours

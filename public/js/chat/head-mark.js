@@ -2,8 +2,8 @@
 // The chat:head slot (core.js), a plugin's `head(chat)`: a few of the six marks (css/marks.css) on a line and a word or
 // two, after the PRs' squares, and a box under it at a press. Each is one node from draw to draw, put back where it was
 // in a header drawn anew: what changed is an attribute of it, so the ink runs on once, and nothing moves on a first draw.
-// When the row is short its word goes first (fitHeadPrs), an amber one's after the controls, and last all but one mark:
-// it is never folded into ···, which has a row for each besides.
+// When the row is short its word goes first (fitHeadPrs), an amber one's after the controls, then all but one mark, and
+// in the narrowest column that one too: ··· has a row for each at any width, and its box opens under ··· then.
 const headMarks = { id: null, chips: new Map() }; // the chat they are of; plugin → {el, lead, given}
 const headBox = $('#headBox');
 /** @type {{ from: string, end: (() => void) | null } | null} */
@@ -117,12 +117,13 @@ hear('board:drawn', () => {
 
 // ---- its box ----------------------------------------------------------------------------------------------------------
 
-/** Under the header, its right edge the chip's, 12 px from the window's sides; the app's page is lowered meanwhile. */
+/** Under the header, its right edge the chip's, or ···'s while the chip is folded into it, 12 px from the window's sides; the app's page is lowered meanwhile. */
 function headBoxPlace() {
   const chip = headBoxOf && headMarks.chips.get(headBoxOf.from)?.el;
 
   if (!chip?.isConnected) return;
-  const rect = chip.getBoundingClientRect();
+  const from = chip.classList.contains('hfold') ? $('#moreBtn') : chip;
+  const rect = from.getBoundingClientRect();
   const width = headBox.offsetWidth;
 
   headBox.style.top = `${Math.round(Math.min($('#shead').getBoundingClientRect().bottom, rect.bottom + 9) + 6)}px`;
