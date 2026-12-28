@@ -14,7 +14,7 @@
   outline-offset: -2px;
 }
 #sbSwim .swimmer:has(~ .fhit) {
-  z-index: 1;
+  z-index: 2; /* over lunch's dishes, which run past it: a press on it is its own */
   cursor: pointer;
 }
 #sbSwim .fline {
@@ -132,6 +132,10 @@
 #sbSwim .fishseg.over,
 #sbSwim .fishseg.over::before {
   background: var(--bar, var(--panel));
+}
+#sbSwim .fishseg.over {
+  pointer-events: auto; /* …nor a press on it theirs */
+  cursor: pointer;
 }
 #sbSwim .fishseg.over::before {
   content: '';

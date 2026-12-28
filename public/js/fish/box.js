@@ -432,6 +432,7 @@ const sinceLow = at => sinceSaid(at).replace('Yesterday', 'yesterday');
 
 /** The sentence in its water: the one thing that is so now, and a few words more. */
 function fishFirst({ rows, here, stuck, items }, waits) {
+  if (fishCutOff()) return ['The board’s server is away', 'what you pressed goes when it is back'];
   const asks = rows.filter(row => row.asks);
   const yes = asks.filter(fishWordOf).length;
   const chat = here ? 'other chat' : 'chat'; // the one in front asks too, and its foot says so
@@ -1185,7 +1186,11 @@ function fishSetDraw() {
 }
 
 $('#fishOn').addEventListener('change', event => {
-  putConfig({ fish: event.target.checked ? {} : null }, event.target).then(fishSetDraw);
+  const on = event.target.checked;
+
+  if (!on) prefs.fishHad = state.config?.fish || null; // its two lines as you had them, for when it is back on
+  savePrefs();
+  putConfig({ fish: on ? prefs.fishHad || {} : null }, event.target).then(fishSetDraw);
 });
 
 for (const [id, key] of [

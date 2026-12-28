@@ -84,7 +84,7 @@ function fishHitSays(said) {
 function fishHas() {
   if (!fishOn()) return null;
   const count = fishWaits().length;
-  const thinks = fishAsking();
+  const thinks = fishAsking() && bar.conn;
 
   if (!count && !fishy.unread && !thinks && !fishy.line) return null;
 

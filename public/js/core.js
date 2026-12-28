@@ -304,6 +304,7 @@ const prefs = {
   skForm: true, // the skill editor's header as a form, over the text
   mutedAt: 0,
   fishing: null,
+  fishHad: null, // the fish's two lines as they were when you turned it off: {prs, back} (fish/box.js)
   laneBed: false,
   project: 'all',
   lastProject: null,

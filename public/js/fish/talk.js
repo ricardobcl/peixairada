@@ -18,6 +18,10 @@ const ftalk = {
 
 const fishAsking = () => !!state.fish?.talk.asking;
 
+/** Words of yours on their way, and no server to take them: they go as it is back (api waits for it). */
+const fishCutOff = () =>
+  !bar.conn && (fishAsking() || !!ftalk.sending || [...fbox.said.values()].some(one => !one.done));
+
 /** Where the talk of now begins. */
 function fishNow() {
   const { said } = ftalk;
@@ -220,9 +224,10 @@ function fishTalkDraw(down) {
   const asking = fishAsking();
   const rows = fishRows();
   const why = $('#fishBox .fbno');
-  const more = log.lastElementChild?.dataset.msg !== (asking ? undefined : ftalk.said.at(-1)?.id); // *Thinking…* has none
+  const thinks = asking && bar.conn;
+  const more = log.lastElementChild?.dataset.msg !== (thinks ? undefined : ftalk.said.at(-1)?.id); // *Thinking…* has none
 
-  if (asking) rows.push(`<div class="fbm fish wait"><p>Thinking…</p>${fishBtn('stop', 'Stop', ' quiet')}</div>`);
+  if (thinks) rows.push(`<div class="fbm fish wait"><p>Thinking…</p>${fishBtn('stop', 'Stop', ' quiet')}</div>`);
   const drew = setKids(log, rows) || why.textContent !== ftalk.why;
 
   why.textContent = ftalk.why;
@@ -239,8 +244,8 @@ function fishTalkDraw(down) {
   over.title = ftalk.undo ? 'The talk, back' : 'Start over · its Undo stays ten seconds';
   over.setAttribute('aria-label', ftalk.undo ? 'Undo: the talk, back' : 'Start over');
   fishWrote();
-  fishBox.classList.toggle('thinks', asking);
-  fishThinks(asking);
+  fishBox.classList.toggle('thinks', thinks);
+  fishThinks(thinks);
   return drew;
 }
 
@@ -383,3 +388,27 @@ fishAsk.addEventListener('input', () => {
   fishWrote();
   fishReads();
 });
+
+// What you wrote and did not ask, and an answer you have not read, over the page's own reload after an update (the box
+// shut, nothing holds that back)
+const FISH_LEFT = 'peixairada-fish';
+
+addEventListener('pagehide', () => {
+  const unread = fishy.unread === 'unsent' ? '' : fishy.unread; // why a word did not go is this page's alone
+
+  try {
+    if (fishAsk.value || unread) sessionStorage.setItem(FISH_LEFT, JSON.stringify({ words: fishAsk.value, unread }));
+    else sessionStorage.removeItem(FISH_LEFT);
+  } catch (error) {
+    console.error('fish words', error); // no storage here: they last as long as the page
+  }
+});
+
+try {
+  const left = JSON.parse(sessionStorage.getItem(FISH_LEFT) || '{}');
+
+  fishAsk.value = left.words || '';
+  fishy.unread = left.unread || '';
+} catch (error) {
+  console.error('fish words', error); // not ours, or no storage here: nothing is remembered
+}

@@ -226,5 +226,27 @@ export default async function (ctx) {
   await ctx.sleep(2500);
   assert.equal(await run(`document.querySelector('#fishBox').hidden`), false, 'you are writing');
 
+  // ---- the server gone: a word on its way says so, and goes when it is back
+  await ctx.server.post(`api/sessions/${echo.id}/done`, { done: false });
+  await ctx.waitFor(`document.querySelector('${yesOf(echo)}')`, { what: 'one more' });
+  await ctx.sleep(400);
+
+  await ctx.server.restart(async () => {
+    await ctx.waitFor(`document.querySelector('#rail [data-link="off"]')`, { what: 'the drop seen' });
+    assert.doesNotMatch(await text('#fishFirst'), /away/, 'nothing of yours waits for it');
+    await run(`document.querySelector('${yesOf(echo)}').click()`);
+    await ctx.waitFor(`/server is away/.test(document.querySelector('#fishFirst').textContent)`, { what: 'said' });
+  });
+
+  await waitFor(() => told(echo)[0] === 'yes', { what: 'the yes in Echo', timeout: 30_000 });
+  assert.doesNotMatch(await text('#fishFirst'), /away/);
+
+  // …and what you were writing is there after a reload, the box shut
+  await run(`document.querySelector('.fhit').click()`);
+  await ctx.reload();
+  await ctx.waitFor(`document.querySelector('.fhit')`, { what: 'the fish' });
+  await run(`document.querySelector('.fhit').click()`);
+  assert.equal(await run(`document.querySelector('#fishAsk').value`), 'And');
+
   return { ok: true };
 }

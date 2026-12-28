@@ -130,6 +130,7 @@ async function connect() {
     renderBar();
     aboutLinkSay();
     railLink();
+    fishDraw();
   };
 
   es.onerror = () => {
@@ -139,6 +140,7 @@ async function connect() {
     renderBar();
     aboutLinkSay();
     railLink();
+    fishDraw(); // a word of yours on its way waits for it, and its box says so
     es.close();
     stream = null;
     doubtServer();
