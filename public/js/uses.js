@@ -125,6 +125,7 @@ const USE_WORDS = {
   'fish:open': 'The fish’s box opened',
   'fish:pr': 'The fish’s box, opened with a PR of yours in it',
   'fish:mend': 'Its word for a PR of yours, pressed there',
+  'fish:undo': 'A word taken back in the fish’s box before it went',
   'fish:later': 'A chat put off in the fish’s box',
   'fish:review': 'A review opened from the fish',
   'fish:ask': 'A question asked of the fish',

@@ -1,8 +1,11 @@
 // What becomes of a row in the fish's box (2026-12-28). What this checks: Not now puts a chat off, here and on Home alike,
 // till it asks something else or the foot brings it back, the next chat in its place, and with the last of all the box goes.
-import { appendFileSync } from 'node:fs';
+// A Yes swims to the fish: till it is there nothing went, and Undo takes it back, no word of the row having moved; a second
+// press on either is none on the other. It goes as it is eaten, or as the box is shut; the row says so and keeps its place
+// while the pointer is on the box, and goes as it leaves; with none left to press they go at once.
+import { appendFileSync, readFileSync } from 'node:fs';
 import { makeFixture, replyLines } from '../fixture.mjs';
-import { tmpDir } from '../../lib/testserver.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 
 const ago = minutes => new Date(Date.now() - minutes * 60_000);
 
@@ -134,6 +137,81 @@ export default async function (ctx) {
   await press('#fishBox [data-fb="back"]');
   await ctx.settle();
   assert.deepEqual(await names(), ['Alpha', 'Bravo', 'Charlie']);
+
+  // ---- a Yes, and at once again: it is on its way, once, and the row stands as it did
+  const told = chat =>
+    readFileSync(chat.file, 'utf8')
+      .split('\n')
+      .filter(line => line.includes('"type":"user"')).length - 1;
+
+  const btn = chat => text(`${rowOf(chat)} .fbend > :first-child`);
+
+  const stands = () =>
+    read(
+      `[...document.querySelectorAll('#fishBox .fbq, #fishBox .fbrow')].map(one => (box => [box.left, box.top, box.width, box.height].map(Math.round))(one.getBoundingClientRect()))`,
+    );
+
+  const twice = async selector => {
+    await ctx.sleep(450);
+    const at = await middle(selector);
+    const types = ['mousePressed', 'mouseReleased', 'mousePressed', 'mouseReleased'];
+
+    await Promise.all(types.map(type => mouse(type, at)));
+  };
+
+  await over(`${rowOf(alpha)} .btn`);
+  const stood = await stands();
+
+  await twice(`${rowOf(alpha)} .btn`);
+  assert.equal(await btn(alpha), 'Undo');
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbstar').length`), 1);
+  assert.deepEqual(await stands(), stood);
+
+  // …taken back, twice too: nothing went, nor does later
+  await twice(`${rowOf(alpha)} .btn`);
+  assert.equal(await btn(alpha), 'Yes');
+  assert.equal(await run(`document.querySelectorAll('#fishBox .fbstar').length`), 0);
+  assert.equal(await text('#fishSay'), 'Nothing went to Alpha');
+  await ctx.sleep(1600);
+  assert.equal(told(alpha), 0);
+
+  // ---- eaten, it goes; its row says so, and keeps its place while the pointer is there
+  await press(`${rowOf(alpha)} .btn`);
+  assert.equal(told(alpha), 0, 'not before it is eaten');
+  await ctx.sleep(400);
+  await ctx.shot('swims');
+  await ctx.waitFor(`document.querySelector('${rowOf(alpha)} .fbsent')?.textContent === 'Sent'`, { timeout: 20_000 });
+  await waitFor(() => told(alpha) === 1, { what: 'the yes in Alpha', timeout: 20_000 });
+  assert.match(await text('#fishFirst'), /^3 chats ask you/);
+  await ctx.sleep(900);
+  assert.deepEqual([await names(), await stands()], [['Alpha', 'Bravo', 'Charlie'], stood], 'all where they were');
+  await ctx.shot('sent');
+  await away();
+  await ctx.waitFor(`!document.querySelector('${rowOf(alpha)}')`, { what: 'its row gone with the pointer' });
+  await ctx.settle();
+  assert.deepEqual(await names(), ['Delta', 'Bravo', 'Charlie']);
+
+  // ---- the box shut on its way: it goes at once
+  await press(`${rowOf(bravo)} .btn`);
+  await run(`document.querySelector('.fhit').click()`);
+  assert.equal(await shut(), true);
+  assert.equal(await run(`document.querySelectorAll('.fbstar').length`), 0);
+  await waitFor(() => told(bravo) === 1, { what: 'the yes in Bravo', timeout: 20_000 });
+
+  // ---- all there are told, the pointer there still: the box says so and goes home
+  await away();
+  await run(`document.querySelector('.fhit').click()`);
+  await ctx.waitFor(`document.querySelectorAll('#fishBox .fbwho').length === 2`, { what: 'the two left' });
+  assert.deepEqual(await names(), ['Charlie', 'Delta']);
+  await press(`${rowOf(charlie)} .btn`);
+  await press(`${rowOf(delta)} .btn`);
+
+  await ctx.waitFor(`/^That was the last one/.test(document.querySelector('#fishFirst').textContent)`, {
+    timeout: 20_000,
+  });
+
+  await ctx.waitFor(`document.querySelector('#fishBox').hidden`, { what: 'home', timeout: 10_000 });
+  assert.deepEqual([charlie, delta].map(told), [1, 1]);
 
   return { ok: true };
 }

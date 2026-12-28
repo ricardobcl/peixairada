@@ -342,12 +342,12 @@ export default async function (ctx) {
   await ctx.sleep(400); // it folded: a press as the rows move answers nobody
   await press(`#fishBox ${first} [data-fb="say"]`);
 
-  // …the button a dot while it is on its way, a star once the chat has it, the card lit; what it answered stands
-  assert.equal(await run(`document.querySelectorAll('#fishBox ${first}.said:not(.sent) .fbmark svg').length`), 3);
+  // …Undo in its button's place while it swims to the fish, Sent once the chat has it, the card lit; what it answered stands
+  assert.equal(await text(`#fishBox ${first}.said .btn`), 'Undo');
   assert.match(await text(`#fishBox ${first} .fbhead`), /Want me to push it\?“yes” goes to it$/);
   await ctx.shot('sending');
 
-  await ctx.waitFor(`document.querySelector('#fishBox ${first}.said.sent')`, {
+  await ctx.waitFor(`document.querySelector('#fishBox ${first} .fbsent')?.textContent === 'Sent'`, {
     what: 'the row saying so',
     timeout: 20_000,
   });
@@ -360,7 +360,8 @@ export default async function (ctx) {
   assert.equal(await open(), true);
   assert.match(await text('#fishFirst'), /^3 other chats ask you2 only need a yes · 1 PR needs you$/);
   await ctx.shot('said');
-  await ctx.waitFor(`!document.querySelector('#fishBox ${first}')`, { what: 'the row gone' });
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 200 });
+  await ctx.waitFor(`!document.querySelector('#fishBox ${first}')`, { what: 'the row gone with the pointer' });
   await waitFor(() => told(retry) === 'yes', { what: 'the yes in the chat', timeout: 10_000 });
 
   assert.deepEqual(

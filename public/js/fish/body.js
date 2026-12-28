@@ -40,6 +40,7 @@ const live = {
   stirred: 0,
   thinks: false,
   sayFor: 0,
+  stars: /** @type {any[]} */ ([]), // your words on their way to it (fishFlies)
   moodTill: 0,
   lit: '', // the chat whose card it lights, on whichever node that is…
   dark: 0, // …and the timer that puts it out
@@ -454,6 +455,66 @@ function fishThinks(on) {
   live.next.roam = Math.max(live.next.roam, 8); // it keeps still while you read
 }
 
+/** Your word swims from its button (`from`) to its mouth, the app icon's breath: out to the box's edge, up it and in along the
+ *  bed of its water, over no word. On its box, so it goes along as that changes height. */
+function fishFlies(from, ms) {
+  if (!from || REDUCED.matches) return null;
+  const box = fishBox.getBoundingClientRect();
+  const at = from.getBoundingClientRect();
+  const [left, top] = [at.left + at.width / 2 - box.left, at.top + at.height / 2 - box.top];
+  const [edge, bed, turn] = [box.width - 9, fishWater().height - 1, 14];
+
+  const [toX, toY] =
+    live.mode === 'talk' ? [live.fish.nose[0] - box.left, live.fish.nose[1] - box.top] : [FISH_KEEPS, bed / 2];
+
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const el = html2el(`<i class="fbstar" aria-hidden="true">${FISH_BREATH}</i>`);
+
+  line.setAttribute(
+    'd',
+    `M${left} ${top}H${edge - turn}Q${edge} ${top} ${edge} ${top - turn}V${bed + turn}Q${edge} ${bed} ${edge - turn} ${bed}H${toX + 44}Q${toX + 18} ${bed} ${toX} ${toY}`,
+  );
+
+  const long = line.getTotalLength();
+
+  const way = Array.from({ length: 41 }, (_, step) => {
+    const part = step / 40;
+    const spot = line.getPointAtLength(long * part * part * (3 - 2 * part));
+
+    return [spot.x, spot.y];
+  });
+
+  el.style.setProperty('--ms', `${ms}ms`);
+  fishBox.append(el);
+
+  el.animate(
+    { transform: way.map(([across, down]) => `translate(${across}px, ${down}px)`) },
+    { duration: ms, fill: 'forwards' },
+  );
+
+  const star = { el, way, ms, at: performance.now() };
+
+  live.stars.push(star);
+  fishStir();
+  return star;
+}
+
+/** …and is there, or was taken back. */
+function fishLands(star) {
+  star?.el.remove();
+  live.stars = live.stars.filter(one => one !== star);
+}
+
+/** It has eaten your word. */
+function fishGulps() {
+  if (live.mode !== 'talk' || REDUCED.matches) return;
+  live.sayFor = 0.5;
+  live.fish.squashV += 2.2;
+  live.fish.vx += 20;
+  fishFeels('glad', 1.1);
+  setTimeout(() => live.mode === 'talk' && fishBreath('bubble'), 420);
+}
+
 /** Your word went: a hop and a wriggle, and its fins bring it back. */
 function fishHops() {
   if (live.mode !== 'talk' || REDUCED.matches) return;
@@ -562,7 +623,8 @@ function fishFrame(now) {
   const { fish } = live;
 
   const home = ['talk', 'line'].includes(live.mode);
-  const calm = (home || live.leg?.stays) && live.wake >= 1 && !live.thinks && Math.hypot(fish.vx, fish.vy) < 12;
+  const busy = live.thinks || live.stars.length;
+  const calm = (home || live.leg?.stays) && live.wake >= 1 && !busy && Math.hypot(fish.vx, fish.vy) < 12;
 
   const dt = Math.min(0.1, Math.max(0, (now - live.at) / 1000));
 
@@ -603,6 +665,7 @@ function fishMoves(dt, now) {
   if (live.moodTill && now > live.moodTill) fishFeels(live.thinks ? 'curious' : 'calm');
   live.sayFor = Math.max(0, live.sayFor - dt);
   fish.say = live.sayFor ? 0.25 + 0.25 * Math.sin(now / 70) : 0;
+  if (mode === 'talk' && live.stars.length) fishAwaits(now);
   for (let left = dt; left > 0; left -= 1 / 30) fish.step(Math.min(left, 1 / 30)); // a late frame, in steps it can take
 
   if (mode === 'talk') fishRoams(dt);
@@ -614,6 +677,16 @@ function fishMoves(dt, now) {
   }
 
   live.bits = live.bits.filter(bit => bit.time < bit.life && !(bit.gone >= 1));
+}
+
+/** Your word is on its way: it follows it with its eyes, and opens its mouth as it comes. */
+function fishAwaits(now) {
+  const [{ way, ms, at }] = live.stars;
+  const part = live.kit.clamp((now - at) / ms, 0, 1);
+  const [left, top] = way[Math.round(part * (way.length - 1))];
+
+  live.fish.gaze = { x: live.strip.left + left, y: live.strip.top + top, z: 60 };
+  if (part > 0.84) live.fish.say = 1;
 }
 
 function fishPaint() {

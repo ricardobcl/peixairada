@@ -7,7 +7,9 @@
 //   · What asks is Home's own test (sitAll). A press reaches the row you aimed at: rows keep their places while it is up,
 //     the next chat takes the place of one that went, and anything else that comes waits till your pointer leaves the box
 //     (fishHeld). What still moves, or stands where another did, takes no press for a moment.
-//   · A word goes by /api/sessions/:id/say, for the reply its row showed; why it did not go is said in the row.
+//   · A word swims to the fish first (EAT_MS), Undo in its button's place meanwhile, and goes as it is eaten, or as the box
+//     shuts: by /api/sessions/:id/say, for the reply its row showed; why it did not go is said in the row. One that went
+//     says Sent there, and keeps its place while your pointer is on the box (fishLetsGo).
 //   · Not now puts a chat off till it asks something else, here and on Home alike (sitPutOff); the foot brings it back.
 //   · Its foot stands: a change of its height eases, its water and the fish riding on its top.
 //   · The last of all there was answered, it says so and goes home by itself (fishLasts), unless you do anything.
@@ -17,7 +19,8 @@ const FISH_EDGE = 8;
 const ROWS_MAX = 3; // other chats, where they stand whole (fishPlace), till you ask for them all
 const WAITS_MAX = 3; // reviews, unfolded; the rest are the PRs place's
 const LOG_LEAST = 72; // of the talk's height, which gives way to the rows (fish-box.css)
-const SAID_MS = 380; // how long its star stands in the row your word went from, before it goes
+const EAT_MS = 1400; // your word's way to the fish, and so how long Undo is there
+const SAID_MS = 380; // how long a row says Sent, at the least, before it goes
 const FOLD_MS = 180;
 const LASTS_MS = 1000; // how long it says that was the last one, before it goes home…
 const UNDER_MS = 340; // …the fish going under first
@@ -38,7 +41,7 @@ const fbox = {
   all: false, // every row there is, unfolded
   old: false, // the talk of before, unfolded
   pr: false, // a PR's row was in it since it opened
-  said: new Map(), // key → { row, words, done, size }: a word of yours, on its way or just gone, in its button's place
+  said: new Map(), // key → { row, words, timer, done, … }: a word of yours, swimming (its `timer`), on its way or gone (`done`)
   leaves: false, // while a row that went is drawn away, its height eased by itself
   spans: new Set(), // the rows easing theirs (fishSpan)
   moves: new Map(), // …each of those, and the box's own, on its way: → what was stamped since then moves by it
@@ -108,8 +111,13 @@ function fishShut(keys = true) {
   fbox.keys = [];
   fbox.as = null;
   fbox.fit = ''; // how many stand in it is measured as it opens
-  for (const [key, one] of fbox.said) if (one.done) fbox.said.delete(key);
   fbox.wrong.clear(); // why a word did not go was so then
+
+  for (const [key, one] of fbox.said) {
+    if (one.done) fbox.said.delete(key);
+    else if (one.timer) void fishSends(key); // you are done here: it goes now
+  }
+
   fbox.fresh.clear();
   fbox.least.clear();
   fbox.ease?.cancel();
@@ -584,19 +592,23 @@ function fishRowHtml(row) {
   const open = fbox.open === key && !said;
 
   const says = `<span class="fbq${row.asks ? ' asks' : ''}">${ticks(esc(row.says))}</span>${
-    said ? `<span class="vh">“${esc(said.words)}” goes to it</span>` : ''
+    said && !said.done ? `<span class="vh">“${esc(said.words)}” goes to it</span>` : ''
   }${wrong ? `<span class="fbq no">${esc(wrong)}</span>` : ''}`;
 
-  const btn = said
-    ? `<span class="fbmark" style="width:${said.size[0]}px;height:${said.size[1]}px" aria-hidden="true">${FISH_BREATH}</span>`
-    : word
-      ? fishBtn(
-          'say',
-          word.label,
-          '',
-          ` data-words="${esc(word.words)}" title="Types “${esc(word.words)}” into the chat" aria-label="${esc(`${word.label}: ${name}`)}"`,
-        )
-      : fishBtn('chat', 'Open', '', ` aria-label="${esc(`Open: ${name}`)}"`);
+  const wide = said && ` style="min-width:${said.wide}px"`; // as wide as the button was: no word of the row moves
+
+  const btn = said?.timer
+    ? fishBtn('undo', 'Undo', ' quiet', `${wide} title="Nothing has gone yet" aria-label="${esc(`Undo: ${name}`)}"`)
+    : said
+      ? `<span class="fbsent"${wide}>${said.done ? 'Sent' : FISH_BREATH}</span>`
+      : word
+        ? fishBtn(
+            'say',
+            word.label,
+            '',
+            ` data-words="${esc(word.words)}" title="Types “${esc(word.words)}” into the chat" aria-label="${esc(`${word.label}: ${name}`)}"`,
+          )
+        : fishBtn('chat', 'Open', '', ` aria-label="${esc(`Open: ${name}`)}"`);
 
   const later = said
     ? ''
@@ -653,7 +665,13 @@ const fishHeld = how => fbox.as?.[0] === how && fishBox.matches(':hover');
 function fishKeep(rows, held) {
   const by = new Map(rows.map(row => [row.key, row]));
 
-  for (const [key, one] of fbox.said) by.set(key, one.row);
+  for (const [key, one] of fbox.said) {
+    if (one.done && by.has(key)) {
+      fbox.said.delete(key);
+    } // it asks you another thing already
+    else by.set(key, one.row);
+  }
+
   const most = fbox.all ? Infinity : fbox.most;
   const still = held && fbox.keys.length + fbox.waits.length > 0;
   const had = fbox.keys.filter(key => by.has(key));
@@ -811,7 +829,6 @@ function fishBoxDraw() {
   });
 
   fishStamp(how);
-  for (const [key, one] of fbox.said) fishRowAt(key)?.classList.toggle('sent', one.done); // on the node that is there
 
   if (!fbox.pr && unfolded && fbox.keys.some(key => !fbox.by.get(key).asks && fbox.by.get(key).word)) {
     fbox.pr = true;
@@ -825,22 +842,62 @@ function fishBoxDraw() {
 /** The board moved: the box says what is so now. */
 hear('board:drawn', () => fishy.open && fishBoxDraw());
 
-fishBox.addEventListener('pointerleave', () => fishy.open && fishBoxDraw()); // …and what waited for that comes
+// …and what waited for that comes, and goes
+fishBox.addEventListener('pointerleave', () => {
+  if (fishy.open && !fishLetsGo()) fishBoxDraw();
+});
 
-/** Your word into a row's chat, for the reply the row showed. */
-async function fishTell(key, words) {
+/** Your word for a row: it swims to the fish, and nothing goes to the chat before that has eaten it (fishSends). */
+function fishTell(key, words) {
   const row = fbox.by.get(key);
 
-  if (!row || fbox.said.has(key)) return;
-  if (!fishStands(key)) return;
+  if (!row || fbox.said.has(key) || !fishStands(key)) return;
   const btn = /** @type {HTMLElement | null} */ (fishRowAt(key)?.querySelector('.btn'));
-  const one = { row, words, done: false, size: [btn?.offsetWidth || 44, btn?.offsetHeight || 28] };
 
-  fbox.said.set(key, one);
+  fbox.said.set(key, {
+    row,
+    words,
+    wide: btn?.offsetWidth || 0,
+    star: fishFlies(btn, EAT_MS),
+    timer: setTimeout(fishSends, EAT_MS, key),
+    done: false,
+    goes: false,
+  });
+
   fbox.told = performance.now();
+  fbox.fresh.set(key, fbox.told); // the second press of two takes nothing back
   fbox.wrong.delete(key);
   if (fbox.open === key) fbox.open = '';
   fishBoxDraw();
+}
+
+/** Undo, while it swims: nothing went. */
+function fishUndo(key) {
+  const one = fbox.said.get(key);
+
+  if (!one?.timer || !fishStands(key)) return;
+  clearTimeout(one.timer);
+  fishLands(one.star);
+  fbox.said.delete(key);
+  fbox.fresh.set(key, performance.now()); // …nor does a second press here say yes again
+  $('#fishSay').textContent = `Nothing went to ${one.row.name}`;
+  used('fish:undo', { place: 'else' });
+  fishBoxDraw();
+}
+
+/** Eaten, or the box shut before that: your word goes into the row's chat, for the reply the row showed. */
+async function fishSends(key) {
+  const one = fbox.said.get(key);
+  const { row, words } = one;
+
+  clearTimeout(one.timer);
+  one.timer = 0;
+  fishLands(one.star);
+
+  if (fishy.open) {
+    fishGulps();
+    fishBoxDraw();
+  }
 
   try {
     await api('POST', `/api/sessions/${row.id}/say`, { text: words, at: row.at, by: 'fish' });
@@ -869,7 +926,26 @@ async function fishTell(key, words) {
   if (!one.done) return;
   fishHops();
   fishLight(row.id, 1300); // the chat it went to, on the list
-  setTimeout(() => fbox.said.get(key) === one && fishy.open && fishLeaves(key), SAID_MS);
+  setTimeout(fishLetsGo, SAID_MS);
+}
+
+/** The rows your words went from go, one after another, once your pointer is off the box or no other in it waits for a
+ *  word: where a row stands is where you press. Whether any goes. */
+function fishLetsGo() {
+  const sent = fbox.keys.filter(key => fbox.said.get(key)?.done);
+
+  if (!fishy.open || (sent.length < fbox.keys.length && fishBox.matches(':hover'))) return false;
+  const now = sent.filter(key => !fbox.said.get(key).goes);
+
+  for (const [at, key] of now.entries()) {
+    const one = fbox.said.get(key);
+
+    one.goes = true;
+    if (at) setTimeout(() => fishy.open && fbox.said.get(key) === one && fishLeaves(key), at * (FOLD_MS + 40));
+    else fishLeaves(key);
+  }
+
+  return now.length > 0;
 }
 
 /** Not now: its row goes till its chat asks something else, and with the last of all there was the box does. */
@@ -1077,6 +1153,7 @@ const FISH_ACTS = {
   shut: () => fishShut(),
   row: row => fishUnfold(row.dataset.key),
   say: (row, button) => void fishTell(row.dataset.key, button.dataset.words),
+  undo: row => fishUndo(row.dataset.key),
   later: row => fishLater(row.dataset.key),
   back() {
     for (const key of fishThings().off) {

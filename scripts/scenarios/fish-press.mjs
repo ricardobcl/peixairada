@@ -122,20 +122,20 @@ export default async function (ctx) {
   assert.deepEqual([await titles(), await tops()], [['Alpha', 'Bravo'], stood], 'nothing moved');
   await ctx.shot('held');
 
-  // …and the press goes where it was aimed; the one that waited takes the place, and only that one is new
+  // …and the press goes where it was aimed; once the pointer has gone the one that waited takes the place
   await pressAt(aimed);
   await waitFor(() => told(alpha)[0] === 'yes', { what: 'the yes in Alpha', timeout: 20_000 });
-  await ctx.waitFor(`!document.querySelector('#fishBox [data-key="chat:${alpha.id}"]')`, { what: 'its row gone' });
-  await ctx.settle();
-  assert.deepEqual([await titles(), await tops()], [['Charlie', 'Bravo'], stood], 'the next in its place');
-  assert.deepEqual([told(bravo), told(charlie)], [[], []]);
+  await ctx.waitFor(`document.querySelector('#fishBox .fbsent')?.textContent === 'Sent'`, { what: 'said' });
+  assert.deepEqual([await titles(), await tops()], [['Alpha', 'Bravo'], stood], 'nothing moved');
   await away();
+  await ctx.waitFor(`!document.querySelector('#fishBox [data-key="chat:${alpha.id}"]')`, { what: 'its row gone' });
+  assert.deepEqual([told(bravo), told(charlie)], [[], []]);
 
   await ctx.waitFor(`document.querySelector('#fishBox [data-key="reviews"]')`, {
     what: 'the reviews, the pointer gone',
   });
 
-  assert.deepEqual(await titles(), ['Charlie', 'Bravo', '2 reviews wait']);
+  assert.deepEqual(await titles(), ['Charlie', 'Bravo', '2 reviews wait'], 'the next in its place');
 
   // ---- ⏎ on a Yes, and again at once: one chat
   await ctx.settle();
