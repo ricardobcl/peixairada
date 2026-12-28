@@ -21,7 +21,7 @@
 // it was to draw says so (extDraws).
 const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), handle, kinds: Map(kind → its tab kind)}
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
-const EXT_API = 12; // the server's PLUGIN_API
+const EXT_API = 13; // the server's PLUGIN_API
 
 /** A plugin's own fault: said in the console, and in the server's log, as the app's web view has no inspector. */
 function extSlip(name, what, error) {
