@@ -1406,6 +1406,7 @@ $('#groups').addEventListener(
 // …and a click on a page in the pane, which the shell reports (2026-09-28): a native view over the half, so the page
 // never saw it, and ⌘W and ⌥⌘W went on acting on the half the keys had been in before.
 window.peixPaneFocus = key => {
+  fishShut(false); // a press elsewhere, which its own listener never hears
   const session = state.sessions.get(state.current);
   const tab = xPageTab(xPages.get(key));
 

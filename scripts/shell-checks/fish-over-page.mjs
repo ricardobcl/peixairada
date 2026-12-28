@@ -1,6 +1,7 @@
 // The fish's box and the pages of the pane (2026-12-24): over the list it leaves a page beside it where it is, alive over
 // it or not; with the list hidden it stands over the column itself, where a page, a native view, goes down for it as under
-// a dialog, a press there is the board's, and put away the page is back.
+// a dialog, a press there is the board's, and put away the page is back. Its keys (2026-12-28): the box has them, opened from the
+// launcher too and as the list comes and goes; Esc gives them back to the page, and a press on the page puts it away.
 export const meta = {};
 
 export default async function (ctx) {
@@ -70,10 +71,52 @@ export default async function (ctx) {
   await press('#rail [data-rail="list"]');
   await ctx.until(`document.querySelector('#sessions').getBoundingClientRect().width > 0`, 'the list back');
   await press('#sbSwim .fhit');
-  await ctx.until(swims, 'its box over the list'); // frames went by: a list back and gone within one is no change
+  await ctx.until(swims, 'its box over the list');
+
+  // a list back and gone within one frame is no change to who watches its size
+  await ctx.js(`await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); return true`);
   await press('#rail [data-rail="list"]');
   ctx.assert.equal((await up(false))?.up, false, 'the list hidden under it: the page goes down');
   await press('#rail [data-rail="list"]');
   ctx.assert.equal((await up(true))?.up, true, 'the list back: so is the page');
+
+  // ---- whose the keys are
+  const keys = async (want, what) => {
+    const t0 = Date.now();
+    let who = await ctx.ask('keys');
+
+    while (who !== want && Date.now() - t0 < 5000) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      who = await ctx.ask('keys');
+    }
+
+    await ctx.settle(); // and they stay there
+    ctx.assert.equal(await ctx.ask('keys'), want, what);
+  };
+
+  const type = key =>
+    ctx.js(
+      `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: '${key}', bubbles: true, cancelable: true })); return true`,
+    );
+
+  await keys('board', 'the list back: the keys are the box’s yet');
+  await type('Escape');
+  await keys(key, 'Esc: back to the page');
+
+  await ctx.key('KeyL');
+  await ctx.until(`!!document.querySelector('dialog[open] input')`, 'the launcher');
+
+  await ctx.js(
+    `const ask = document.querySelector('dialog[open] input'); ask.value = 'Ask the fish'; ask.dispatchEvent(new Event('input', { bubbles: true })); return true`,
+  );
+
+  await ctx.until(`/^Ask the fish/.test(document.querySelector('#picklist .pkrow.sel .n')?.textContent)`, 'its row');
+  await type('Enter');
+  await ctx.until(`document.activeElement.id === 'fishAsk'`, 'its box, from the launcher');
+  await keys('board', 'from the launcher, over a page');
+
+  await ctx.ask('keys', { press: key });
+  await ctx.until(`document.querySelector('#fishBox').hidden`, 'a press on the page puts it away');
+  await keys(key, 'and the page has them');
   return { at };
 }

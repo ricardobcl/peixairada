@@ -82,6 +82,7 @@ function fishOpen() {
   fishAsk.focus({ preventScroll: true });
   fishUp();
   repostPane();
+  focusBoard(); // over a page of the app's, whose keys the launcher's closing gives back
   used('fish:open', { place: 'else' });
 }
 
@@ -111,7 +112,10 @@ function fishShut(keys = true) {
   repostPane();
 
   if (keys && had) {
+    const page = !placeHolds() && openChat() && tabOf(openChat());
+
     if (fishy.from?.isConnected && fishy.from.getClientRects().length) fishy.from.focus({ preventScroll: true });
+    else if (inApp && isPaneTab(page)) post({ type: 'nav', what: 'keys', key: page });
     else focusTerm();
   }
 
@@ -141,6 +145,7 @@ function fishPlace() {
   if (fishBox.classList.contains('over') === over) return;
   fishBox.classList.toggle('over', over);
   repostPane(); // the app's own pages go down for it there, and come back
+  if (fishBox.contains(document.activeElement)) focusBoard(); // …without its keys
 }
 
 new ResizeObserver(fishPlace).observe($('#sessions'));

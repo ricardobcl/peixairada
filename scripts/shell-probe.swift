@@ -346,6 +346,13 @@ extension AppDelegate {
              "onPage": keysOnPage, "right": page.maxX - bar.maxX, "top": page.maxY - bar.maxY, "wide": bar.width, "high": bar.height,
              "ink": probeHex(findField.textColor ?? .clear), "ground": probeHex(findBar.layer?.backgroundColor.flatMap { NSColor(cgColor: $0) } ?? .clear),
              "said": probeHex(findCount.textColor ?? .clear)], nil)
+    case "keys":   // which view has them (2026-12-28), "board" or a page by its key; first, a press on one, as `press` names it: the monitor's word, then the keys
+      if let on = o["press"] as? String {
+        if on != "board" { toBoard("window.peixPaneFocus && window.peixPaneFocus(\(jsLit(on)))", completionHandler: nil) }
+        window.makeFirstResponder(on == "board" ? web : paneViews[on])
+      }
+      let holder = window.firstResponder as? NSView
+      reply(holder.map { view in view.isDescendant(of: web) ? "board" : paneViews.first { view.isDescendant(of: $0.value) }?.key ?? "" } ?? "", nil)
     case "paste":   // Edit's Paste with the board's keys (2026-12-24): whether the menu offers it, and pressed when it does. The Mac's own clipboard is never written, nor said
       window.makeFirstResponder(web)
       let item = NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "")
