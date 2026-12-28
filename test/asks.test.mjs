@@ -15,6 +15,19 @@ test('what a yes answers', () => {
     'Queres que publique?',
     'Want me to push it? The server needs no restart.',
     'Should I approve it? I would add the leftover as a note.',
+    'Want me to merge #12, which is approved and green?',
+    'Should I tell Ana, who asked for it?',
+    'Está tudo verde, queres que faça merge?',
+    'Posso avançar, como combinado?',
+    'Want me to push it, and when CI is green, merge it?',
+    'Want me to check what changed and how it broke?',
+    'OK if I merge #12, which is green?',
+    'Merge it now (which also closes #11)?',
+    'Quanto ao resto, queres que avance?',
+    'Para que o CI passe, queres que mude o teste?',
+    'Que tal fazer merge agora?',
+    'If CI is green, shall I merge it?',
+    'Want me to add `?draft=1` to the link?',
   ]) {
     assert.ok(yesable(question), question);
   }
@@ -29,10 +42,36 @@ test('what a yes answers', () => {
     'Want me to merge it now? I would wait for the staging check.',
     'Should I install it? The tail could run in the pod instead.',
     'Want me to drop the old table? Should I also tell the team? It is quiet now.',
+    'To which channel should I post it?',
+    'Em que branch queres que ponha isto?',
+    'Para quem mando isto?',
+    'Before I go on, what name should it have?',
+    'If both are set, which wins?',
+    'Quantos retries queres?',
+    'Should I push it, and to which branch?',
+    'Should I push it and to which branch?',
+    'Should I merge it, and when?',
+    'Ponho isto em que branch?',
+    'Should the limit be 10? 20?',
+    '1. What name should the flag have?\n2. Should I keep the old endpoint?',
     '',
   ]) {
     assert.ok(!yesable(question), question);
   }
+});
+
+test('a yes answers one thing: an offer further up the reply, which no row shows, takes it away', () => {
+  const push = 'Shall I push it?';
+
+  assert.ok(!yesable(push, `Want me to delete the 14 stale branches there?\n\nThe tests pass.\n\n${push}`));
+  assert.ok(!yesable(push, `Queres que apague os ramos?\n\nOs testes passam.\n\n${push}`));
+  assert.ok(yesable(push, `Let me know if it breaks.\n\n${push}`));
+  assert.ok(yesable(push, `> Want me to delete them?\n\nThat is what ana asked.\n\n${push}`));
+  assert.ok(yesable(push, `\`\`\`\nShould I run?\n\`\`\`\n\n${push}`));
+  assert.ok(yesable(push, `Why was it red? A flaky test.\n\n${push}`));
+  assert.ok(yesable(push, `Joel asked “should we bump it too?” and I told them it is pinned.\n\n${push}`));
+  assert.ok(yesable(push, `**Should we keep the cache?** No: it is never read.\n\n${push}`));
+  assert.ok(yesable(push, `Found it.\n\n${push}\n\nSources:\n- [a](https://a.example/x)`));
 });
 
 test('what it is about, by the thing that weighs most', () => {

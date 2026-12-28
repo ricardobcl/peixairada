@@ -207,11 +207,14 @@ const OFFERS =
   /^(?:(?:so|then|and|also)[, ]+)?(?:do you want|want me|should (?:i|we)|shall (?:i|we)|would you like|can i|may i|ok(?:ay)? to|queres|posso|devo)\b/i;
 
 // …unless that is its own answer
-const ANSWERED = /^(?:no|not|nope|yes|yeah|probably|perhaps|maybe|only|never|não|sim|talvez)\b/i;
+export const ANSWERED = /^(?:no|not|nope|yes|yeah|probably|perhaps|maybe|only|never|não|sim|talvez)\b/i;
 
 // the links it read, in a list under it all. Each line is taken one way alone: two ways, and a list with words after it
 // would hold the server up for minutes
 const SOURCES = /\n[ \t]*(?:#+[ \t]*)?\**sources?\b[:* \t]*\n(?:[ \t]*(?:[-*] [^\n]*)?\n)*[ \t]*(?:[-*] [^\n]*)?$/i;
+
+/** A reply without that list. */
+export const unsourced = text => String(text || '').replace(SOURCES, '');
 
 const ASK_MAX = 400;
 
@@ -219,7 +222,7 @@ const ASK_MAX = 400;
  *  chat waits on you for with no dialog up. An offer may have a sentence or two after it, which come with it: they may be
  *  its condition. A line of code, a heading, a list's item and a message it wrote for you to send (a quote) are none. */
 export function closingAsk(text) {
-  const reply = String(text || '').replace(SOURCES, '');
+  const reply = unsourced(text);
 
   if (/^\s*>/.test(reply.trimEnd().split('\n').at(-1))) return '';
   const last = lastWords(reply);

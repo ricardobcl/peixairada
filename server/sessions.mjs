@@ -42,7 +42,7 @@ import { doingOf, todoOf } from './transcript/fold.mjs';
 import { cut } from './transcript/text.mjs';
 import { keepNow, waitSaid } from './waits.mjs';
 import { keepSaid } from './keep/keeps.mjs';
-import { yesable } from './asks.mjs';
+import { yesOf } from './asks.mjs';
 import { footSaid } from './foot.mjs';
 import { wakeKept } from './wakes-kept.mjs';
 import { nextWake } from './wakes.mjs';
@@ -334,7 +334,7 @@ export function summary(session, ti = null) {
     promptColor: session.promptColor,
     lastPrompt: session.lastPrompt,
     lastReply: session.lastReply,
-    ...(closing => ({ closing, closingYes: yesable(closing), foot: footSaid(session, closing) }))(
+    ...(closing => ({ closing, closingYes: yesOf(session, closing), foot: footSaid(session, closing) }))(
       closingOf(session, status),
     ), // …whether a yes answers it, and what stands at the chat's foot (2026-12-24)
     ...(session.typed && { saidForYou: session.typed.words }), // the turn's first words, when the board typed them

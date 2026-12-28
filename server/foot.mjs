@@ -2,7 +2,7 @@
 // reply cut off, about to be picked up (pickup.mjs); the question its last reply ended on, when a yes answers it, or the
 // standing yes about to (standing.mjs); a chat grown heavy (heavy.mjs). The page draws it (chat/foot.js), and an answer
 // goes by /api/sessions/:id/say, typed as you would type it.
-import { askKind, usualYes, yesable } from './asks.mjs';
+import { askKind, usualYes, yesOf } from './asks.mjs';
 import { heavySaid } from './heavy.mjs';
 import { cutSaid } from './pickup.mjs';
 import { alwaysInChat, standingSaid } from './standing.mjs';
@@ -17,7 +17,7 @@ export function footSaid(session, closing) {
   const yes = closing && standingSaid(session); // a standing yes, on its way
 
   if (yes) return { yes };
-  const asks = !!closing && yesable(closing);
+  const asks = yesOf(session, closing);
   const heavy = !closing || asks ? heavySaid(session) : null; // under the question, for once it is put aside
 
   if ((!asks && !heavy) || cannotSay(session)) return null;

@@ -2,6 +2,7 @@
 // about, and the longer yes you usually give to that kind ("yes, and merge"), which stands beside the plain one at the
 // chat's foot (foot.mjs). The words are read off your own answers as the transcripts are, and kept nowhere.
 import { sessions } from './state.mjs';
+import { ANSWERED, lastWords, unsourced } from './transcript/text.mjs';
 
 const DAY_MS = 86_400_000;
 const USUAL_MS = 30 * DAY_MS;
@@ -9,32 +10,109 @@ const USUAL_MIN = 3; // times said, before a longer yes is offered
 const USUAL_READ_MS = 3_600_000; // counted again by then, for those that grew old; at once with a new answer
 const KEPT = 40; // of a chat's answers
 
-/** The last question of what a chat asks, and what is said before and after it (closingAsk). */
+/** The last question of what a chat asks, and what is said after it (closingAsk). */
 function askedIn(closing) {
   const said = String(closing || '').split(/(?<=[.!?:;])\s+/);
   const at = said.findLastIndex(one => one.includes('?'));
 
-  if (at < 0) return { asked: said.at(-1), before: '', after: '' };
-  return { asked: said[at], before: said.slice(0, at).join(' '), after: said.slice(at + 1).join(' ') };
+  return at < 0 ? { asked: said.at(-1), after: '' } : { asked: said[at], after: said.slice(at + 1).join(' ') };
 }
 
 // said after an offer, what wants more than a yes: a thing to choose or to tell it, or its own word against it
 const WANTS_MORE =
   /\b(?:which|what|who|where|or|otherwise|unless|tell me|let me know|say|pick|choose|wait|hold|rather|instead|not yet|qual|quais|ou|diz|espera\w*)\b/i;
 
-/** Whether a plain yes answers it: no which, no why, no one thing or another. */
-export function yesable(question) {
-  const { asked, before, after } = askedIn(question);
+// what asks for a thing and not for a yes, and the small words that may lead to it: "so in which…", "e para quem…"
+const WHICH = String.raw`(?:(?:so|and|then|but|now|ok|in|on|at|for|to|with|from|by|of|under|e|então|mas|agora|em|para|de|com|por|a)\s+){0,3}(?:which|what|who|whose|whom|where|when|why|how|o que|que|qual|quais|quem|onde|quando|quant[oa]s?|porqu[eê]|como)(?!\p{L})`;
+
+const ASKS_WHICH = new RegExp(String.raw`^\W*${WHICH}`, 'iu');
+const AND_WHICH = new RegExp(String.raw`^\W*(?:and|e)\s+${WHICH}`, 'iu');
+
+// …and what only looks like one: "quanto ao resto…", "para que o CI passe…", "and when it is green, merge it", "which
+// also closes #11"
+const NO_WHICH =
+  /^\W*(?:que tal(?!\p{L})|quanto (?:a|ao|aos|à|às)(?!\p{L})|para que (?:o|a|os|as|isto|isso|não|se|eu)(?!\p{L})|(?:and|e) (?:when|quando)\s+\p{L}|which (?:also|already|now|still|only|has|have|had|will|would)(?!\p{L}))/iu;
+
+// a which with nothing but an "and" before it: "push it and to which branch?", "ponho isto em que branch?"
+const JOINED_WHICH =
+  /\s(?:(?:and|e)\s+(?:in|on|at|for|to|with|from|by|em|para|de|com|por|a)\s+(?:which|what|whom?|que|qual|quais|quem)|(?:em|para|de|com|a)\s+(?:quais|qual|que (?:branch|repo|pr|canal|pasta|ficheiro|projet?o|ambiente|versão|nome)))(?!\p{L})/iu;
+
+const OFFERS =
+  /\b(?:do you want|would you like|want (?:me|us)|should (?:i|we|it|the|they)|shall (?:i|we)|can i|may i|(?:ok(?:ay)?|fine|good|ready|safe) (?:to|if|for me)|queres|quer|posso|devo)\b/i;
+
+const ASKED = /\?(?=["”'’)*_]*(?:\s|$))/; // a question's end, and no address's
+
+/** Whether it asks for a thing to be named, part by part: "to which channel…", "before I go on, what name…". After an
+ *  offer a which is mostly about the thing offered ("…merge #12, which is approved?"), unless an "and" adds it. */
+function wantsNaming(asked) {
+  if (JOINED_WHICH.test(asked)) return true;
+  let offered = false;
+
+  for (const [at, part] of asked.split(/[,;:—(]\s*/).entries()) {
+    const which = offered ? AND_WHICH.test(part) : ASKS_WHICH.test(part) && !(at && /^que\b/i.test(part));
+
+    if (which && !NO_WHICH.test(part)) return true;
+    offered ||= OFFERS.test(part);
+  }
+
+  return false;
+}
+
+const OFFERED =
+  /\b(?:do you want|would you like|want (?:me|us) to|should (?:i|we)|shall (?:i|we)|ok(?:ay)? (?:for me )?to|queres que|posso|devo)\b/i;
+
+/** Whether the reply asks another offer further up: a yes would be one to it as well, and it isn't shown beside the
+ *  button. Its code, what it quotes and what it answers itself ask nothing of you. */
+function offeredBefore(question, reply) {
+  const words = unsourced(reply)
+    .replace(/^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1.*$/gm, '')
+    .replace(/^[ \t]*>.*$/gm, '')
+    .trim();
+
+  const last = lastWords(words);
+
+  const above = [
+    ...words.split(/\n\s*\n/).slice(0, -1),
+    last.endsWith(question) ? last.slice(0, -question.length) : '',
+  ].join('\n');
+
+  const parts = above.replace(/“[^”\n]{0,400}”|"[^"\n]{0,400}"/g, '').split(ASKED);
+
+  return parts
+    .slice(0, -1)
+    .some(
+      (asked, at) =>
+        OFFERED.test(asked.split(/[.!:;]\s|\n/).at(-1)) && !ANSWERED.test(parts[at + 1].replace(/^[^\p{L}\n]+/u, '')),
+    );
+}
+
+/** Whether a plain yes answers it, and nothing but it: no which, no why, no one thing or another, no second question.
+ *  `reply`: all of what it ends. */
+export function yesable(question, reply = '') {
+  const { asked, after } = askedIn(question);
 
   return (
-    asked.includes('?') &&
-    !/^\W*(?:what|which|who|whose|where|when|why|how|o que|qual|quais|quem|onde|quando|porqu[eê]|como)\b/i.test(
-      asked,
-    ) &&
+    question.split(ASKED).length === 2 &&
+    !wantsNaming(asked) &&
     !/\b(?:or|ou)\b/i.test(asked) &&
     !WANTS_MORE.test(after) &&
-    !(after && before.includes('?')) // two questions and more: read, not nodded at
+    !offeredBefore(question, reply)
   );
+}
+
+/** @type {WeakMap<object, { closing: string, reply: string, yes: boolean }>} */
+const yesRead = new WeakMap(); // a summary asks each time, and a reply may be long
+
+/** The same of a chat, by its last reply. */
+export function yesOf(session, closing) {
+  const had = yesRead.get(session);
+  const reply = session.replyText || '';
+
+  if (had?.closing === closing && had.reply === reply) return had.yes;
+  const yes = !!closing && yesable(closing, reply);
+
+  yesRead.set(session, { closing, reply, yes });
+  return yes;
 }
 
 /** @type {[string, RegExp][]} */
