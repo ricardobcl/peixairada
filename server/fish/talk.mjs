@@ -252,7 +252,7 @@ async function intoChat({ chat, at, asked, words }, seen = { at, asked }) {
 
   if (now.at !== seen.at || now.asked !== seen.asked) return { error: 'the chat has gone on since', now };
 
-  const no = cannotSay(session) || (await sayTo(session, words)).error;
+  const no = cannotSay(session) || (await sayTo(session, words, { lands: true })).error;
 
   return no ? { error: no } : { chat };
 }

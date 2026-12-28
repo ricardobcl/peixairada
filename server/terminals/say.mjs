@@ -28,14 +28,14 @@ export function cannotSay(session) {
 }
 
 const STARTS_MS = 20_000; // what a claude has to draw its prompt
-const given = new WeakSet(); // the drawers opened with words for the chat
+const withWords = term => !!term.args?.includes('--'); // opened with words for the chat: its record says so to the next server too
 
 /** A drawer whose claude is starting, waited for till its prompt is drawn: why no words go into it, or null. One opened
  *  with other words, not in the chat yet, takes none: those answered what these were for. */
 async function comesUp(session, term) {
   const starting = () => term.exited === null && Date.now() - Date.parse(term.startedAt) < STARTS_MS;
 
-  if (starting() && given.has(term) && !(sessions.get(session.id)?.lastUserAt > term.startedAt)) {
+  if (starting() && withWords(term) && !(sessions.get(session.id)?.lastUserAt > term.startedAt)) {
     return 'it was given another answer just now';
   }
 
@@ -43,9 +43,24 @@ async function comesUp(session, term) {
   return term.exited === null ? null : 'its claude has ended';
 }
 
+/** Whether the words a claude was started with are in the chat: why they never will be, or null once they are. Null too
+ *  when STARTS_MS passed: it is up, and asks something of its own first. */
+async function landed(session, term) {
+  const had = session.lastUserAt || '';
+
+  for (const until = Date.now() + STARTS_MS; Date.now() < until;) {
+    if ((sessions.get(session.id)?.lastUserAt || '') > had) return null;
+    if (term.exited !== null) return 'its claude ended as it started';
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+
+  return null;
+}
+
 /** Words typed into the chat, in its drawer or in one it is resumed in: `{ error }` for why they did not go, else
- *  `{ term }`, the id of the drawer opened for them. @returns {Promise<{ error?: string | null, term?: string }>} */
-export async function sayTo(session, text) {
+ *  `{ term }`, the id of the drawer opened for them. `lands`: answered once the chat has them, for a press of yours that
+ *  says so. @returns {Promise<{ error?: string | null, term?: string }>} */
+export async function sayTo(session, text, { lands = false } = {}) {
   let term = drawerOf(session);
 
   if (!term) {
@@ -60,8 +75,7 @@ export async function sayTo(session, text) {
     term = terms.get(spawned.terminal.id);
 
     if (mine) {
-      if (term) given.add(term);
-      return { term: spawned.terminal.id };
+      return { term: spawned.terminal.id, error: lands && term ? await landed(session, term) : null };
     }
 
     if (!term) return { error: 'its claude has ended' };

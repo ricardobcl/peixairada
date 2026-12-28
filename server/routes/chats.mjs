@@ -708,7 +708,7 @@ export async function chatActionRoutes(req, res, url, path) {
     }
 
     pressedAt(session, by);
-    const no = cannotSay(session) || (await sayTo(session, text.slice(0, SAY_MAX))).error;
+    const no = cannotSay(session) || (await sayTo(session, text.slice(0, SAY_MAX), { lands: true })).error;
 
     return no ? json(res, 409, { error: `not sent: ${no}` }) : json(res, 200, { ok: true });
   }

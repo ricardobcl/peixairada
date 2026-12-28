@@ -53,11 +53,67 @@ test('the question a chat’s last reply ends on, answered from outside it', asy
 
     assert.equal(sent.status, 200, JSON.stringify(sent.body));
 
-    await waitFor(async () => (await chat(asks.id)).lastPrompt === 'yes', { what: 'said in it', timeout: 20_000 });
+    assert.equal((await chat(asks.id)).lastPrompt, 'yes', 'in it by then, though its claude had to start');
     assert.equal((await chat(asks.id)).closing, '', 'answered');
 
     await srv.post(`api/sessions/${plain.id}/done`, {});
     assert.equal((await say(asks.id, { text: 'yes', at: read.at })).status, 409, 'once');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('an answer whose claude ends as it starts was not said, and the question stands', async () => {
+  const claudeDir = tmpDir('peix-sit-');
+  const bin = join(tmpDir('peix-sit-bin-'), 'claude');
+
+  const {
+    chats: [asks],
+  } = makeFixture(claudeDir, [{ cwd: tmpDir('peix-sit-cwd-'), prompt: 'rebase it', reply: 'Push it?', at: ago(20) }]);
+
+  writeFileSync(bin, '#!/bin/sh\necho "No conversation found"\nexit 1\n', { mode: 0o755 });
+  const srv = await startTestServer({ claudeDir, env: { CLAUDE_BIN: bin } });
+
+  try {
+    const chat = async () => (await srv.api('api/sessions')).body.sessions?.[0];
+
+    await waitFor(async () => (await chat())?.closing, { what: 'the chat' });
+
+    const { status, body } = await srv.post(`api/sessions/${asks.id}/say`, {
+      text: 'yes',
+      at: (await chat()).lastReplyAt,
+    });
+
+    assert.deepEqual([status, body.error], [409, 'not sent: its claude ended as it started']);
+    assert.equal((await chat()).closing, 'Push it?');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('a server that restarts as a claude starts for your yes does not give it a second one', async () => {
+  const claudeDir = tmpDir('peix-sit-');
+
+  const {
+    chats: [asks],
+  } = makeFixture(claudeDir, [{ cwd: tmpDir('peix-sit-cwd-'), prompt: 'rebase it', reply: 'Push it?', at: ago(20) }]);
+
+  const srv = await startTestServer({ claudeDir, fake: true, env: { FAKE_BOOT_MS: '3000' } });
+
+  try {
+    const chat = async () => (await srv.api('api/sessions')).body.sessions?.[0];
+
+    await waitFor(async () => (await chat())?.closing, { what: 'the chat' });
+    const at = (await chat()).lastReplyAt;
+    const say = () => srv.post(`api/sessions/${asks.id}/say`, { text: 'yes', at });
+    const cut = say().catch(error => error); // no answer: the server went
+
+    await waitFor(async () => (await srv.terminals()).length, { what: 'its drawer' });
+    await srv.restart();
+    await cut;
+    await waitFor(async () => (await srv.terminals()).length, { what: 'its drawer, after the restart' });
+    assert.equal((await say()).body.error, 'not sent: it was given another answer just now');
+    await waitFor(async () => (await chat()).lastPrompt === 'yes', { what: 'the yes', timeout: 15_000 });
   } finally {
     await srv.stop();
   }
