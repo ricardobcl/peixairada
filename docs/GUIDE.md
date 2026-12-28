@@ -699,7 +699,9 @@ holds several PRs is one wait: one look, told which moved.
   owners your project folders name (Settings › Projects). *Your turn* is sorted by what to do — *Reply*, *Fix*,
   *Review*, *Merge* —, *Their turn* is what waits on somebody else, *Your teams* the reviews asked of a team of yours;
   what had no news in two weeks is folded. **By person**, over *Your turn*, sorts it by who waits instead, whoever has
-  waited longest first, with yours that only you can move last. ↑ ↓ walk them, ⏎ does the main thing, E puts one away until it moves, / finds.
+  waited longest first, with yours that only you can move last; there a name over several is a stop of its own, and ⏎ on
+  it takes them one after the other while Claude reads those to review, two at a time and each told of the others, so it
+  can say what only shows with them together (*Without Claude* leaves it out). ↑ ↓ walk them, ⏎ does the main thing, E puts one away until it moves, / finds.
   A PR opens beside the list with what it needs in front of you: the comments to answer, the check that failed and its
   log, what changed since your review. There you answer, approve, run the failed checks again, or merge — it asks once
   more and says how and into what; where only signed commits are taken it says so, and leaves the merge to your Mac. **Review with Claude** reads it and writes a review you edit, drop from and post as

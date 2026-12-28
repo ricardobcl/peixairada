@@ -67,22 +67,26 @@ const ppDid = (row, text, more = {}) => {
   ppDraw();
 };
 
+/** The open PR left for something else. */
+function ppLeft() {
+  pp.view = 'about';
+  pp.sure = null;
+  pp.said.delete(pp.sel); // read, and left
+  pp.wrong.delete(pp.sel);
+  pp.moved.delete(pp.sel); // it is there as it moved when you come back
+}
+
 /** A PR opened: beside the list, or in its place in a narrow window. */
 function ppPick(url, { show = true } = {}) {
-  if (url !== pp.sel) {
-    pp.view = 'about';
-    pp.sure = null;
-    pp.said.delete(pp.sel); // read, and left
-    pp.wrong.delete(pp.sel);
-    pp.moved.delete(pp.sel); // it is there as it moved when you come back
-  }
-
+  if (url !== pp.sel) ppLeft();
+  ppPile.sel = null;
+  if (!ppPile.walk?.urls.includes(url)) ppPile.walk = null;
   pp.sel = url;
   pp.auto = false;
   pp.row = ppRow(url) || pp.row;
   if (show) pp.side = 'pr';
   ppDraw();
-  document.querySelector('#pplist .pprow.sel')?.scrollIntoView({ block: 'nearest' });
+  document.querySelector('#pplist .sel')?.scrollIntoView({ block: 'nearest' });
   clearTimeout(ppPick.soon);
   ppPick.soon = setTimeout(() => pp.sel === url && ppFresh(url), ppLook(url) ? 0 : 160); // a key held down passes by
   ppcFollow();
@@ -351,6 +355,7 @@ $('#prs').addEventListener('click', event => {
 
   if (by('tab')) return ppTab(by('tab').dataset.tab);
   if (by('order')) return ppOrderBy(by('order').dataset.order);
+  if (by('pile')) return PP_PILE[by('pile').dataset.pile]();
 
   if (by('fold')) {
     const key = by('fold').dataset.fold;
@@ -388,9 +393,9 @@ $('#prs').addEventListener('click', event => {
 
   if (goes) return void outAct(goes.dataset.id, goes.dataset.outAct, goes);
   if (press && row) return void PP_ACTS[press.dataset.pp]?.(row, press.dataset.arg);
-  const pick = target.closest('.pprow');
+  const pick = target.closest('#pplist :is(.pprow, .pile)');
 
-  if (pick) ppPick(/** @type {HTMLElement} */ (pick).dataset.url);
+  if (pick) ppTake(ppStop(pick));
 });
 
 $('#prs').addEventListener('input', event => {
@@ -451,19 +456,24 @@ $('#prs').addEventListener('keydown', event => {
   if (step) {
     if (target.closest('#ppbody')) return; // it scrolls what you read
     const order = ppOrder();
-    const here = order[pp.at] === document.querySelector('#pplist .pprow.sel')?.getAttribute('data-url');
+    const here = order[pp.at] === ppStop(document.querySelector('#pplist .sel'));
     const left = step > 0 ? pp.at - 1 : pp.at; // its row went: ↓ is the one that took its place, ↑ the one over it
     const at = pp.at < 0 ? (step > 0 ? 0 : order.length - 1) : (here ? pp.at : left) + step;
     const next = order[Math.max(0, Math.min(order.length - 1, at))];
 
     event.preventDefault();
-    if (next) ppPick(next, { show: false });
+    if (next) ppTake(next, { show: false });
     return;
   }
 
   if (typing || target.closest('button, summary')) {
-    if (typing && event.key === 'Enter' && ppOrder()[0]) ppPick(ppOrder().includes(pp.sel) ? pp.sel : ppOrder()[0]);
+    if (typing && event.key === 'Enter' && ppOrder()[0]) ppTake(ppOrder().includes(pp.sel) ? pp.sel : ppOrder()[0]);
     return;
+  }
+
+  if (event.key === 'Enter' && !event.repeat && ppPile.sel != null) {
+    event.preventDefault();
+    return ppPileGo();
   }
 
   if (event.key === 'Enter' && !event.repeat && pp.sel) {

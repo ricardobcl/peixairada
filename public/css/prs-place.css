@@ -227,6 +227,21 @@ main.prs > #prs {
   gap: 8px;
   color: var(--ink);
 }
+#prs .ppgh.pile {
+  padding: 6px 10px;
+  margin-top: 6px;
+  border-radius: var(--r-4);
+  cursor: pointer;
+}
+#prs .ppgh.pile:hover {
+  background: var(--g-fill);
+}
+#prs .ppgh.pile.sel {
+  background: var(--g-fill-hi);
+}
+#pplist:focus-visible .ppgh.pile.sel {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .ppgh.who > span {
   color: var(--muted);
   font-weight: 500;
@@ -404,7 +419,7 @@ main.prs > #prs {
   line-height: 1.28;
   text-wrap: balance;
 }
-#pphead .ppall {
+:is(#pphead, .pppile) .ppall {
   display: none;
 }
 .ppby {
@@ -985,6 +1000,30 @@ main.prs > #chat .hprops {
   margin-top: 4px;
 }
 
+/* a person's pile, before you begin on it, and whose turn of it a PR is */
+.pppile .ppface {
+  width: 44px;
+  height: 44px;
+  font-size: var(--fs-lg);
+}
+.pppile > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ppwalk {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.ppover {
+  margin: 0;
+  color: var(--muted);
+}
+
 /* narrow: one column at a time, a way back at its top, and room for a thumb */
 @container prs (max-width: 719px) {
   .pptop {
@@ -1029,7 +1068,7 @@ main.prs > #chat .hprops {
   #prs .ppfootl button {
     margin-left: auto;
   }
-  #pphead .ppall {
+  :is(#pphead, .pppile) .ppall {
     display: inline-flex;
     margin: 0 0 6px -7px;
   }

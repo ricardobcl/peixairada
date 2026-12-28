@@ -318,19 +318,34 @@ function begin(loop, url, why, first, later, fields = {}) {
   return item;
 }
 
+/** What a review is told of the others of one person's you go through with it (`pile`, 2026-12-28). */
+const besideTell = beside =>
+  beside.length
+    ? `\n\nThe same author has ${beside.length === 1 ? 'another PR' : `${beside.length} other PRs`} waiting on the user: ${beside.join(', ')}. Take them as one piece of work. See what they change where this one touches it, and no more of them than that. What only shows when they are read together (one that undoes, repeats or needs another, an order to merge them in) belongs in the review of the PR that should change: say it here only if that is this one. Write this PR's review alone.`
+    : '';
+
 /** Review, pressed, or begun before you were there (`early`, prs/early.mjs): the first look at a PR, or the next at one
- *  that moved since. */
-export function askReview(url, why = 'hand') {
+ *  that moved since. `beside`, the author's others that you go through with it: they wait in line for each other. */
+export function askReview(url, why = 'hand', beside = []) {
   const other = worksOn(url).find(([loop]) => !loop.desk && reviews(loop));
 
   if (other) throw new Error(`${other[0].name} is on it already`);
 
-  return begin(deskLoop(REVIEW.id), url, why, firstWords, item => {
+  const again = item => {
     const head = prStatus.get(url)?.refs?.headOid;
     const moved = item.saw?.head && head && item.saw.head !== head;
 
     return `${sinceTell(item)}${newsTell(item, [moved ? `the author pushed, ${item.saw.head.slice(0, 9)} to ${head.slice(0, 9)}` : 'the user asks you to look again'])}`;
-  });
+  };
+
+  return begin(
+    deskLoop(REVIEW.id),
+    url,
+    beside.length ? 'pile' : why,
+    item => firstWords(item) + besideTell(beside),
+    item => again(item) + besideTell(beside),
+    { pile: beside.length + 1 },
+  );
 }
 
 // ---- a fix ------------------------------------------------------------------------------------------------------------------------
@@ -509,20 +524,21 @@ export function deskOver() {
 }
 
 /** The news that a round ended, for you wherever you are: it opens the PR in the PRs place. */
-export function deskAlert(loop, item) {
+export function deskAlert(loop, item, pile = false) {
   const state = stateOf(item);
   const what = kindOf(loop) === 'fix' ? 'fix' : 'review';
 
   return {
     kind: 'loop',
     sessionId: '',
-    heading:
-      state === 'ready'
+    heading: pile
+      ? `Claude has read ${item.pile === 2 ? 'both' : `all ${item.pile}`}`
+      : state === 'ready'
         ? `Claude’s ${what} is ready`
         : state === 'ask'
           ? 'Claude asks you something'
           : `Claude’s ${what} failed`,
-    title: item.sub || item.title,
+    title: pile ? `${item.author}’s ${item.pile} PRs` : item.sub || item.title,
     snippet: item.said,
     loop: loop.id,
     run: '',

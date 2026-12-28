@@ -4,7 +4,7 @@ import { itemChats, saveStore } from '../loops/store.mjs';
 import { askFix, askReview, claudeOf, claudeWaits, fixDiff, sayToClaude, stopClaude } from '../loops/goals/desk.mjs';
 import { patchItem } from '../loops/goals/items.mjs';
 import { sayLoops } from '../loops/engine.mjs';
-import { askDesk, bringBack, deskList, putAway, rowOf, teamList } from '../prs/desk.mjs';
+import { askDesk, bringBack, deskList, deskRows, putAway, rowOf, teamList } from '../prs/desk.mjs';
 import { checkLog, checksOf, lookPr, parts, prDiff, readPr, signedHere, sinceDiff, talksOf } from '../prs/look.mjs';
 import { prKey } from '../prs/mentions.mjs';
 import { answer, approve, merge, postClaude, pushClaude, rerun } from '../prs/write.mjs';
@@ -26,6 +26,16 @@ async function said(res, work) {
   }
 }
 
+/** The PRs a review is read with: those the list has by the same author, whatever the page says. */
+function besideOf(url, urls) {
+  const { author } = rowOf(url) || {};
+  const asked = new Set(Array.isArray(urls) ? urls : []);
+
+  return author
+    ? deskRows().flatMap(row => (row.url !== url && asked.has(row.url) && row.author === author ? [row.url] : []))
+    : [];
+}
+
 /** What you press for, by its name: `POST /api/prs/<name> {url, …}`. */
 const ACTS = {
   away: async url => ({ away: putAway(url) }),
@@ -37,8 +47,8 @@ const ACTS = {
   post: (url, body) => postClaude(url, body),
   push: (url, body) => pushClaude(url, body),
 
-  review: async url => {
-    askReview(url);
+  review: async (url, body) => {
+    askReview(url, 'hand', besideOf(url, body.beside));
     return { claude: claudeOf(url) };
   },
 

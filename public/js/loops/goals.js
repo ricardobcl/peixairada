@@ -282,6 +282,7 @@ const LG_WHY = {
   news: 'there was news',
   answer: 'your answer',
   hand: 'by hand',
+  pile: 'by hand, with others',
   clock: 'on time',
   early: 'before you opened it',
 };

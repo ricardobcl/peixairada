@@ -224,6 +224,7 @@ export function cleanOver(now = Date.now()) {
 // ---- rounds -----------------------------------------------------------------------------------------------------------
 
 const BY_HAND = new Set(['answer', 'hand']);
+const PRESSED = new Set([...BY_HAND, 'pile']); // yours too, but many at once: they wait in line (goals/desk.mjs)
 
 /** The rounds that are next in line, started: yours first, then in the order they came. */
 function startWaiting(loop, goal, now) {
@@ -237,12 +238,13 @@ function startWaiting(loop, goal, now) {
   for (const item of line) {
     const yours = BY_HAND.has(item.next.why);
 
-    const trying = !yours && tried(loop, now);
+    const pressed = PRESSED.has(item.next.why);
+    const trying = !pressed && tried(loop, now);
     const early = item.next.why === 'early'; // the PRs place's, which has no switch of its own (prs/early.mjs)
 
-    if (!yours && !trying && !early && (!loop.on || goal.ended)) continue;
+    if (!pressed && !trying && !early && (!loop.on || goal.ended)) continue;
 
-    if (!yours && !trying) {
+    if (!pressed && !trying) {
       const hold = holdOf(loop, now);
       const mark = markOf(loop.id);
 
@@ -413,7 +415,14 @@ export function adoptRounds() {
 
 /** One notification for a loop that begins to ask; more questions of it meanwhile are the same row. */
 export function alertAsk(loop, goal, item, run = null) {
-  if (loop.desk) return run?.why === 'early' ? undefined : alertLoop(deskAlert(loop, item)); // each one you pressed for
+  // each one you pressed for; of a pile, the last to be ready, for them all
+  if (loop.desk) {
+    const more = goal.items.some(other => other !== item && other.state === 'work' && other.next?.why === 'pile');
+    const pile = run?.why === 'pile' && item.ask?.kind !== 'failed' && item.ask?.kind !== 'plain';
+
+    return run?.why === 'early' || (pile && more) ? undefined : alertLoop(deskAlert(loop, item, pile));
+  }
+
   if (goal.items.some(other => other !== item && other.state === 'ask' && !other.out)) return;
 
   alertLoop({

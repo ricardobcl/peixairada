@@ -6,7 +6,7 @@ each, newest first, dated so `git log --since/--until` finds the commits around 
 The why of a change goes in its commit body. Add a bullet only for what a later session would otherwise redo,
 re-propose or "fix"; remove it when it stops being true. `npm run check` keeps this file under 40 000 characters.
 
-The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show fb9590c7:docs/DECISIONS.md`.
+The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 
 ## Open
 
@@ -296,7 +296,9 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
 - (2026-12-22) ⌥⌘Y is PRs, every PR that waits on you on GitHub, a chat's or not, in the owners `roots` names: yours by
   what there is to do, theirs, your teams' (no number); two weeks without news folds.
 - (2026-12-28) A PR's chat beside it is the chat itself, the open one while it shows, never a second terminal; the one you
-  came from is back as you leave. A chat of Claude's own opens there too.
+  came from is back as you leave.
+- (2026-12-28) A person's PRs read as one piece of work are a review each, told of the others: one claude on all could not be
+  stopped or posted PR by PR.
 - (2026-12-22) There the board writes to GitHub, at your press alone: answers, reviews, a failed check again, a merge at a
   second press that says how and where. Never round a branch rule, into a branch kept for signed commits, or on a PR that
   moved since it was drawn. Claude's review of a PR is that PR's next step; a push after
@@ -314,7 +316,6 @@ The dated log this file replaced (2026-09-19 to 2026-12-07) is in git: `git show
   paste is yours.
 - (2026-12-14) A chat's pin and its project's sit together, worded alike: *Pin this chat* and its moves, then *Pin
   project <name>*, in the card's menu, the properties and the launcher.
-- (2026-12-14) The properties have a row for a chat's pin and its place; the Status menu has none.
 - (2026-12-13) A drawer whose GPU context is lost for good is drawn as text and tried on the GPU again by its next attach
   from 30 s on, twice a terminal at most; never at once, since a context WebKit's limit took would take another's and
   three GPU crashes in 30 s end the web process.

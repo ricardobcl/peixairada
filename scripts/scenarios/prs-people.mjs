@@ -1,7 +1,9 @@
 // Your turn by who waits (2026-12-28), on the made-up GitHub of scripts/pr-desk.mjs with two more PRs of joel's. What this
 // checks: By person puts everybody who waits under their name and face, whoever has waited longest first, and yours that
 // only you can move last; the PR that was open still is; the folds, the number and the rows' own words are the same;
-// it is kept over a reload; the order is asked nowhere but on Your turn.
+// it is kept over a reload; the order is asked nowhere but on Your turn. And a pile in one sitting: a head over several is a
+// stop of the keys and says what ⏎ does; its PRs come one after the other, the last says so; Claude reads those to review,
+// two at a time; a PR of nobody's pile ends it.
 import { deskBoard, prUrl } from '../pr-desk.mjs';
 
 const desk = deskBoard();
@@ -65,6 +67,77 @@ export default async function (ctx) {
 
   await ctx.settle();
   await ctx.shot('people');
+
+  // ---- a pile: its head is a stop of the keys where it has several, and says what ⏎ does
+  const press = key =>
+    run(
+      `document.querySelector('#pplist').dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: '${key}', bubbles: true, cancelable: true }))`,
+    );
+
+  const pile = () =>
+    run(`[...document.querySelectorAll('.pppile :is(b, p, div .btn)')].map(el => el.textContent).join(' | ')`);
+
+  const walk = () => run(`document.querySelector('.ppwalk span')?.textContent || ''`);
+
+  await run(`document.querySelector('#pplist').focus()`);
+  for (let step = 0; step < 3; step++) await press('ArrowUp');
+
+  assert.equal(
+    await pile(),
+    'joel | Three PRs, the longest there for 3h. | Claude reads the three to review, as one piece of work, while you go through them. Two at a time. Nothing is posted before you press Post. | Go through them | Without Claude',
+  );
+
+  assert.equal(await run(`document.querySelector('#pplist').getAttribute('aria-activedescendant')`), 'ppw-joel');
+  await ctx.settle();
+  await ctx.shot('pile');
+  for (let step = 0; step < 4; step++) await press('ArrowDown');
+  assert.equal(await open(), prUrl('acme/bravo#18'), 'priya’s one PR is its own row’s, not its head’s');
+  await press('ArrowDown');
+  await press('ArrowDown');
+  assert.match(await pile(), /^You \| Two PRs only you can move, the longest there for 1h\. \| Go through them$/);
+
+  // ---- without Claude: one after the other, the longest there first, and the last says so
+  await press('Enter');
+  assert.deepEqual([await walk(), await open()], ['You, 1 of 2', prUrl('acme/alpha#40')]);
+  await press('e');
+  await until(`document.querySelector('#ppbody .pplead')?.textContent.startsWith('Put away.')`, 'put away');
+  await until(`document.querySelector('#ppfoot .btn.main')?.textContent.startsWith('Next: Name the export')`, 'Next');
+  await press('Enter');
+  assert.deepEqual([await walk(), await open()], ['You, 2 of 2', prUrl('acme/alpha#44')]);
+  await press('e');
+  await until(`document.querySelector('.ppover')?.textContent === 'That was the last of yours.'`, 'its end');
+
+  // ---- with Claude: each review told of the others, two at a time, and you go on meanwhile
+  desk.plan(
+    ['widgets#73', 'alpha#45', 'widgets#72'].map(key => ({
+      match: `^Review ${prUrl(`acme/${key}`)} once`,
+      ms: key === 'widgets#73' ? 3000 : 1500,
+      review: { commit_id: desk.head(`acme/${key}`), event: 'COMMENT', body: `Read ${key}.`, comments: [] },
+      answer: { state: 'post', said: `Read ${key}.` },
+    })),
+  );
+
+  await run(`document.querySelector('[data-who="joel"]').click()`);
+  await run(`document.querySelector('[data-pile="go"]').click()`);
+  assert.deepEqual([await walk(), await open()], ['joel, 1 of 3', prUrl('acme/widgets#73')]);
+
+  await until(
+    `[...document.querySelectorAll('.pprow .pppill')].map(el => el.textContent).join() === 'Claude is on it,Claude is on it,Claude starts soon'`,
+    'two at work, one in line',
+  );
+
+  await run(`document.querySelector('[data-pile="next"]').click()`);
+  assert.deepEqual([await walk(), await open()], ['joel, 2 of 3', prUrl('acme/alpha#45')]);
+  await until(`document.querySelector('#ppfoot [data-pp="post"]')`, 'the first to be ready, to post');
+  await ctx.settle();
+  await ctx.shot('walk');
+  await until(`!document.querySelector('.pprow .pppill')`, 'all three read');
+
+  // ---- a PR that is not of the pile ends the sitting
+  await run(`document.querySelector('.pprow[data-url="${prUrl('acme/bravo#18')}"]').click()`);
+  assert.equal(await walk(), '');
+  await run(`document.querySelector('.pprow[data-url="${prUrl('acme/widgets#72')}"]').click()`);
+  assert.equal(await walk(), '');
 
   // ---- nowhere but on Your turn, nor under a word; kept
   await run(`document.querySelector('#pptabs [data-tab="theirs"]').click()`);

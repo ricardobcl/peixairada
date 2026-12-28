@@ -192,9 +192,21 @@ function ppRowHtml(unit) {
   return `<div class="pprow${sel ? ' sel' : ''}${quick ? ' does' : ''}" role="option" id="ppr-${esc(row.url.replace(/\W+/g, '-'))}" aria-selected="${sel}" data-url="${esc(row.url)}">${ppMark(kind)}<b>${ticks(esc(row.title))}</b><time data-at="${esc(row.at || row.updated)}"></time><small>${esc(where)}${says ? ` · ${says}` : ''}</small>${quick ? `<button type="button" class="btn ppquick" data-quick="${esc(row.url)}" tabindex="-1" aria-label="${esc(`${quick}: ${row.title}`)}">${quick}</button>` : ''}</div>`;
 }
 
+/** A group's head: what to do, or who waits, the latter picked as a row is where it has several. */
+function ppHeadOf(part) {
+  if (!part.who) return `<div class="ppgh"${part.step ? ` data-s="${part.step}"` : ''}>${esc(part.name)}</div>`;
+  const who = part.key.slice('who:'.length);
+  const face = ppFace({ by: part.who.login, avatar: part.who.avatar });
+
+  if (!ppIsPile(part)) return `<div class="ppgh who">${face}${esc(part.name)}</div>`;
+  const sel = ppPile.sel === who;
+
+  return `<div class="ppgh who pile${sel ? ' sel' : ''}" role="option" id="ppw-${esc(who.replace(/\W+/g, '-'))}" aria-selected="${sel}" data-who="${esc(who)}">${face}${esc(part.name)} <span>${ppPileRows(part).length}</span></div>`;
+}
+
 const ppGroupHtml = part =>
   part.units.length
-    ? `<div class="ppg" role="group" aria-label="${esc(part.name)}"><div class="ppgh${part.who ? ' who' : ''}"${part.step ? ` data-s="${part.step}"` : ''}>${part.who ? ppFace({ by: part.who.login, avatar: part.who.avatar }) : ''}${esc(part.name)}${part.who && part.units.length > 1 ? ` <span>${part.units.length}</span>` : ''}</div>${part.units.map(ppRowHtml).join('')}</div>`
+    ? `<div class="ppg" role="group" aria-label="${esc(part.name)}">${ppHeadOf(part)}${part.units.map(ppRowHtml).join('')}</div>`
     : '';
 
 const PP_BY = { step: 'By step', person: 'By person' };
@@ -216,8 +228,10 @@ function ppOrderBy(by) {
   prefs.prsBy = by;
   savePrefs();
   used('press:prOrder');
+  ppPile.sel = null;
+  ppSettle();
   ppDraw();
-  document.querySelector('#pplist .pprow.sel')?.scrollIntoView({ block: 'nearest' });
+  document.querySelector('#pplist .sel')?.scrollIntoView({ block: 'nearest' });
 }
 
 function ppFoldHtml(part) {
@@ -306,8 +320,11 @@ function ppFootHtml() {
 
   const row = ppRow(pp.sel);
 
+  const pile = ppPile.sel != null;
+
   const keys = [
-    pp.sel && '<kbd>↑</kbd><kbd>↓</kbd> move', // nothing open has nothing to do
+    (pp.sel || pile) && '<kbd>↑</kbd><kbd>↓</kbd> move', // nothing open has nothing to do
+    pile && '<kbd>⏎</kbd> go through them',
     row && (ppQuick(row) || ppNext(row)) && '<kbd>⏎</kbd> do it',
     row && ppPuts(row) && '<kbd>E</kbd> not now',
   ]
@@ -326,9 +343,16 @@ const ppTabsHtml = () =>
     })
     .join('');
 
-/** The rows' addresses as drawn, for the keys. */
+/** What the keys stop at, by its address, a head by `who:` and its login. */
+const ppStop = el => el && (el.dataset.url || `who:${el.dataset.who}`);
+
+/** The stops as drawn. */
 const ppOrder = () =>
-  [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#pplist .pprow'))].map(el => el.dataset.url);
+  [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#pplist :is(.pprow, .pile)'))].map(ppStop);
+
+/** One of them, opened. */
+const ppTake = (stop, how) =>
+  stop.startsWith('who:') ? ppPilePick(stop.slice('who:'.length), how) : ppPick(stop, how);
 
 function ppDrawList() {
   const list = $('#pplist');
@@ -338,9 +362,9 @@ function ppDrawList() {
   setHtml($('#pporder'), ppOrderHtml());
   setHtml(list, ppListHtml());
   setHtml($('#ppfootl'), ppFootHtml());
-  const sel = list.querySelector('.pprow.sel');
+  const sel = list.querySelector('.sel');
 
-  if (sel && !pp.said.has(pp.sel)) pp.at = ppOrder().indexOf(sel.getAttribute('data-url')); // done with, it may be in a fold now
+  if (sel && !pp.said.has(pp.sel)) pp.at = ppOrder().indexOf(ppStop(sel)); // done with, it may be in a fold now
 
   if (sel) list.setAttribute('aria-activedescendant', sel.id);
   else list.removeAttribute('aria-activedescendant');
@@ -362,7 +386,7 @@ function ppDraw() {
     pp.said.delete(pp.sel);
   }
 
-  if (!row && !pp.row) pp.side = 'list'; // nothing open: a narrow window has the list
+  if (!row && !pp.row && ppPile.sel == null) pp.side = 'list'; // nothing open: a narrow window has the list
   ppDrawList();
   ppDrawPr();
   $('#prs').dataset.side = pp.side;
@@ -406,6 +430,11 @@ function ppSettle() {
     } else pp.sel = pp.row = null;
   }
 
+  if (ppPile.sel != null) {
+    if (ppPart(ppPile.sel)) return;
+    ppPile.sel = null; // one of it is left, or none
+  }
+
   const first = ppParts().find(part => !part.fold && part.units.length)?.units[0]?.lead;
 
   const early = pp.auto && !pp.read && first?.url !== pp.sel;
@@ -426,7 +455,7 @@ function ppTab(tab) {
   pp.tab = tab;
   pp.word = '';
   $('#ppq').value = '';
-  pp.sel = pp.row = pp.sure = null;
+  pp.sel = pp.row = pp.sure = ppPile.sel = ppPile.walk = null;
   pp.at = -1;
   if (tab === 'teams') void ppTeams();
   ppSettle();

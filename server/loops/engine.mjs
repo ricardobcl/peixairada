@@ -123,7 +123,7 @@ const nextMidnight = now => {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).toISOString();
 };
 
-const YOURS = new Set(['answer', 'hand']);
+const YOURS = new Set(['answer', 'hand', 'pile']);
 
 /** A loop's runs started today that did work. Not the composer's tries, nor a reminder's, nor a goal loop's rounds
  *  that your own word began. */

@@ -826,13 +826,19 @@ const ppDone = (row, look) => ({
 
 /** Once something was done on it, the way on: the row that stands where it stood, else the first after or before. */
 function ppNext(row) {
-  if (!pp.said.has(row.url) || pp.tab !== 'yours') return null;
+  if (!pp.said.has(row.url)) return null;
+  const walk = ppWalkNext(row.url);
+
+  if (walk) return { lead: walk };
+  if (pp.tab !== 'yours') return null;
 
   const units = ppParts()
     .filter(part => !part.fold)
     .flatMap(part => part.units);
 
-  return [...units.slice(Math.max(pp.at, 0)), ...units].find(
+  const after = new Set(ppOrder().slice(Math.max(pp.at, 0)));
+
+  return [...units.filter(unit => after.has(unit.lead.url)), ...units].find(
     unit => !unit.rows.some(one => one.url === row.url) && !ppAtWork(unit.lead),
   );
 }
@@ -842,7 +848,7 @@ function ppSaidHtml(row, said) {
   const next = ppNext(row);
 
   return {
-    body: [ppLead(ticks(esc(said.text)))],
+    body: [ppLead(ticks(esc(said.text))), ...ppWalkOver(row.url)],
     foot:
       (next ? ppBtn('next', `Next: ${next.lead.title}`, { main: true, arg: next.lead.url }) : '') +
       (said.back ? ppBtn('back', 'Bring it back') : ''),
@@ -909,11 +915,12 @@ function ppHeadHtml(row, look) {
     ? `${row.url} — its page on GitHub, here · ⌥-click: in your browser`
     : `${row.url} — on GitHub`;
 
-  return `<button type="button" class="pptxt ppall" data-pp="list">‹ All PRs</button><h2>${ticks(esc(row.title))}</h2><p class="ppby"><button type="button" class="ppref" data-gh title="${esc(number)}">${esc(ppShort(row))}</button>, by ${esc(row.mine ? 'you' : row.author)}${chat ? ` <button type="button" class="ppchat" data-chat="${esc(chat.id)}" style="${repoStyle(chatColor(chat))}" title="Its chat — open it"><i></i>${chatIcon(chat)}<span>${ticks(esc(chat.title))}</span></button>` : ''}</p>${ppStackHtml(row)}<div class="ppviews"><div role="tablist" aria-label="This PR">${views.map(([key, name]) => `<button type="button" role="tab" data-view="${key}" aria-selected="${pp.view === key}">${name}${key === 'diff' && look?.files ? ` <span>${look.files}</span>` : ''}</button>`).join('')}</div>${ppcRoom() ? `<button type="button" class="ppbeside" data-beside aria-pressed="${side}" aria-label="Its chat’s Claude beside it" title="${side ? 'Put its chat away · ⌘W' : 'Its chat’s Claude beside it · ⌘2'}">${ICON.side}</button>` : ''}</div>`;
+  return `<button type="button" class="pptxt ppall" data-pp="list">‹ All PRs</button>${ppWalkHtml(row.url)}<h2>${ticks(esc(row.title))}</h2><p class="ppby"><button type="button" class="ppref" data-gh title="${esc(number)}">${esc(ppShort(row))}</button>, by ${esc(row.mine ? 'you' : row.author)}${chat ? ` <button type="button" class="ppchat" data-chat="${esc(chat.id)}" style="${repoStyle(chatColor(chat))}" title="Its chat — open it"><i></i>${chatIcon(chat)}<span>${ticks(esc(chat.title))}</span></button>` : ''}</p>${ppStackHtml(row)}<div class="ppviews"><div role="tablist" aria-label="This PR">${views.map(([key, name]) => `<button type="button" role="tab" data-view="${key}" aria-selected="${pp.view === key}">${name}${key === 'diff' && look?.files ? ` <span>${look.files}</span>` : ''}</button>`).join('')}</div>${ppcRoom() ? `<button type="button" class="ppbeside" data-beside aria-pressed="${side}" aria-label="Its chat’s Claude beside it" title="${side ? 'Put its chat away · ⌘W' : 'Its chat’s Claude beside it · ⌘2'}">${ICON.side}</button>` : ''}</div>`;
 }
 
 /** Nothing open: that nothing waits, or that there is one to pick. */
 function ppEmptyHtml() {
+  if (ppPile.sel != null) return ppPileHtml();
   if (ppFirst()) return '<div class="ppempty"><p>Reading GitHub…</p></div>';
   const waits = pp.tab === 'yours' && !ppParts().some(part => !part.fold && part.units.length);
 
@@ -935,7 +942,7 @@ function ppDrawPr() {
   $('#ppempty').hidden = !!row;
 
   if (!row) {
-    setHtml($('#ppempty'), ppEmptyHtml());
+    if (setHtml($('#ppempty'), ppEmptyHtml())) fillAges($('#ppempty'));
     ppWebDraw();
     ppcDraw();
     return;

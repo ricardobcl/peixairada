@@ -78,6 +78,38 @@ async function board(plan, env = {}, config = {}) {
   };
 }
 
+/** What the board alerts, as a page hears it. */
+async function alertsOf(srv) {
+  const res = await fetch(`${srv.url}events?key=${srv.key}`);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  const got = [];
+  const { promise: snapshot, resolve } = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers());
+
+  (async () => {
+    let buf = '';
+
+    for (;;) {
+      const { value, done } = await reader.read();
+
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let index;
+
+      while ((index = buf.indexOf('\n\n')) >= 0) {
+        const match = /^event: (\w+)\ndata: (.*)$/s.exec(buf.slice(0, index));
+
+        buf = buf.slice(index + 2);
+        if (match?.[1] === 'snapshot') resolve();
+        if (match?.[1] === 'alert') got.push(JSON.parse(match[2]));
+      }
+    }
+  })().catch(() => {});
+
+  await snapshot;
+  return { got, stop: () => reader.cancel().catch(() => {}) };
+}
+
 const KEY = 'acme/widgets#72';
 
 const review = (commit, more = {}) => ({
@@ -453,6 +485,66 @@ test('read before you open it: only what is asked since the switch, once, with n
     await sleep(800);
     assert.equal(bd.rounds().length, 1);
   } finally {
+    await bd.srv.stop();
+  }
+});
+
+test('one person’s PRs at once: each review told of the others by the same author, two at a time, one word at the end', async () => {
+  const bd = await board([], { LOOP_AT_ONCE: '2' }, { loopRules: { quiet: null } });
+  const MORE = ['acme/widgets#73', 'acme/widgets#74'];
+  const alerts = await alertsOf(bd.srv);
+
+  try {
+    bd.write(prs => {
+      for (const key of MORE) prs[key] = { ...structuredClone(prs[KEY]), title: key };
+    });
+
+    const all = async () => {
+      await bd.srv.api('api/prs/desk?read=now'); // a press just after a read is that read's
+      return (await Promise.all(MORE.map(bd.row))).every(row => row?.looked);
+    };
+
+    await waitFor(all, { what: 'joel’s other two' });
+
+    bd.plan(
+      [KEY, ...MORE].map(key => ({
+        match: `^Review ${prUrl(key)} once`,
+        ms: 700,
+        review: review(bd.head(KEY), { event: 'COMMENT', body: 'Read.', comments: [] }),
+        answer: { state: 'post', said: 'Read.' },
+      })),
+    );
+
+    const beside = [...[KEY, ...MORE].map(prUrl), prUrl('acme/bravo#18'), 'https://example.com/pull/1'];
+
+    for (const key of [KEY, ...MORE]) assert.equal((await bd.act('review', key, { beside })).status, 200);
+    await waitFor(() => bd.rounds().length === 2, { what: 'two begun' });
+    assert.equal((await bd.claude(MORE[1])).state, 'line', 'the third in line');
+    for (const key of [KEY, ...MORE]) await bd.inState(key, 'ready');
+
+    await waitFor(() => alerts.got.length, { what: 'the word that they are read' });
+    await sleep(300);
+
+    assert.deepEqual(
+      alerts.got.map(alert => [alert.heading, alert.title]),
+      [['Claude has read all 3', 'joel’s 3 PRs']],
+      'once, for them all',
+    );
+
+    const { runs } = JSON.parse(readFileSync(join(bd.srv.dir, 'loops.json'), 'utf8'));
+    const tells = runs['prs-review'].map(run => [run.why, run.tell]);
+
+    assert.equal(tells.length, 3);
+
+    for (const [why, tell] of tells) {
+      assert.equal(why, 'pile');
+      assert.match(tell, /^Review (\S+) once.*\n\nThe same author has 2 other PRs waiting on the user: /s);
+      const [, own, others] = /^Review (\S+) once.*on the user: ([^.]*\.com[^ ]*, \S+)\. Take/s.exec(tell);
+
+      assert.deepEqual([own, ...others.split(', ')].sort(), [KEY, ...MORE].map(prUrl).sort(), 'nobody else’s');
+    }
+  } finally {
+    void alerts.stop();
     await bd.srv.stop();
   }
 });
