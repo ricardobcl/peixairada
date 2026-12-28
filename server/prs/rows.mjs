@@ -3,6 +3,7 @@
 //   tab    yours — it waits on you · theirs — on someone else · done — merged or closed within the day
 //   group  yours: reply · fix · review · merge, what the place sorts by; theirs: mine · others · draft
 //   who    who waits on you, a login and a face; null for a PR of yours that only you can move
+//   talk   how many comments and threads wait on you, as far as the board has read them
 //   old    no news in two weeks: folded, and never what lights the rail
 //   away   put away till something new happens (`awayKey` says what "new" is)
 
@@ -168,6 +169,7 @@ export function deskRow(
     group,
     why,
     who,
+    talk: tab === 'yours' ? Math.max(info?.threads?.wait || 0, facts?.r?.talk || 0) : 0,
     at,
     updated,
     old: quiet && !work,

@@ -148,10 +148,10 @@
   </section>
   <section id="skpage" hidden aria-label="The skill"></section>
   <section id="prs" hidden aria-label="Pull requests — what waits on you on GitHub" data-side="list">
-    <div class="pptop"><h1>Pull requests</h1><div class="pptabs" id="pptabs" role="tablist" aria-label="Whose turn"></div><input type="search" id="ppq" placeholder="Find a PR" autocomplete="off" spellcheck="false" aria-label="Find a PR — its title, repo, number or author" title="Its title, repo, number or author · ⌘F"></div>
+    <div class="pptop"><h1>Pull requests</h1><div class="pptabs" id="pptabs" role="tablist" aria-label="Whose turn"></div><div class="ppseg" id="pplook" role="group" aria-label="How the PRs are shown"></div><input type="search" id="ppq" placeholder="Find a PR" autocomplete="off" spellcheck="false" aria-label="Find a PR — its title, repo, number or author" title="Its title, repo, number or author · ⌘F"></div>
     <div id="ppwarn"></div>
     <div class="ppsplit">
-      <div class="pplcol"><div id="pporder" role="group" aria-label="In what order"></div><div id="pplist" role="listbox" tabindex="0" aria-label="Pull requests"></div><div class="ppfootl" id="ppfootl"></div></div>
+      <div class="pplcol"><div id="pporder" role="group" aria-label="In what order"></div><div id="pppond" hidden><canvas aria-hidden="true"></canvas><div id="pppondsay"></div><div id="pppondtip" aria-hidden="true" hidden></div></div><div id="pplist" role="listbox" tabindex="0" aria-label="Pull requests"></div><div class="ppfootl" id="ppfootl"></div></div>
       <div class="ppdcol"><div id="ppempty"></div><article id="pppr" class="none"><header id="pphead"></header><div id="ppbody"></div><div id="ppweb" hidden><div id="ppwebbar"></div><div id="ppwebin" aria-label="Its page on GitHub"></div></div><div id="ppchat" hidden></div><footer id="ppfoot" hidden></footer></article></div>
     </div>
   </section>
@@ -359,6 +359,9 @@
           <div class="srow set" data-kw="pr prs pull request review early before open read asked automatic by itself claude"><label class="sl" for="erOn"><b>Read a PR before you open it</b><small>As soon as somebody asks for your review, or pushes after it, from now on. A PR one of your chats holds is left to that chat</small></label><input type="checkbox" class="sw" role="switch" id="erOn"></div>
           <div class="srow set sub" data-kw="pr prs pull request review early day cap limit effort"><label class="sl" for="erCap"><b>At most</b><small data-d="They hold in the quiet hours and past the usage line, as loops do" data-off="Only while a PR is read before you open it"></small></label><span class="ssel"><select id="erEffort" aria-label="Effort"><option value="medium">medium effort</option><option value="high">high effort</option><option value="xhigh">xhigh effort</option><option value="max">max effort</option></select><select id="erCap"><option value="5">5 a day</option><option value="10">10 a day</option><option value="20">20 a day</option><option value="50">50 a day</option></select></span></div>
           <div class="srow set" data-kw="pr prs pull request review claude skill command prompt how"><label class="sl" for="prReview"><b>How Claude reviews</b><small>A skill of yours that reviews a PR, or the board’s own few words. What it writes waits in PRs for your Post, except where you said Always</small></label><span class="ssel"><select id="prReview"><option value="">The board’s own words</option></select></span></div>
+        </div></section>
+        <section class="sgrp"><h6 class="sgh" id="sgPrLook">How they are shown</h6><div class="slist" role="group" aria-labelledby="sgPrLook">
+          <div class="srow set" data-kw="pr prs pull request pond fish water look view list visual"><label class="sl" for="prsPond"><b>Offer the pond</b><small>On trial. A switch at the top of PRs, List or Pond: there each PR is a fish, deeper the longer it has waited and bigger the more lines it changes</small></label><input type="checkbox" class="sw" role="switch" id="prsPond"></div>
         </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgPrHome">Which chat a PR lives on</h6><div class="slist" role="group" aria-labelledby="sgPrHome">
           <div class="srow set" data-kw="pr prs pull request haiku second opinion home tie named works reference claude model reader"><label class="sl" for="prOpinionOn"><b>Ask Haiku where the rules cannot tell</b><small>Haiku reads the message that names another chat’s PR, the reply, both chats’ titles and the PR’s title, author and branch, and says if it is work for this chat</small></label><input type="checkbox" class="sw" role="switch" id="prOpinionOn"></div>
@@ -664,6 +667,7 @@
 <!--#include file="js/prs/claude.js" -->
 <!--#include file="js/prs/pile.js" -->
 <!--#include file="js/prs/list.js" -->
+<!--#include file="js/prs/pond.js" -->
 <!--#include file="js/prs/pr.js" -->
 <!--#include file="js/prs/acts.js" -->
 <!--#include file="js/context-menu.js" -->

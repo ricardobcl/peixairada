@@ -319,6 +319,8 @@ const prefs = {
   prsSettle: 'day', // merged and closed PRs off the squares (2026-12-07): 'day' after they close, 'now', 'never'
   prsGoneOpen: false,
   prsBy: 'step', // Your turn's order in PRs (2026-12-28): by what there is to do, or 'person', by who waits
+  prsPond: false, // the pond, PRs' other look (2026-12-28, prs/pond.js): offered at the place's head…
+  prsLook: 'list', // …and which of the two is shown: 'list' or 'pond'
   cards: 'compact',
   cardsByLane: false,
   optMeta: true,

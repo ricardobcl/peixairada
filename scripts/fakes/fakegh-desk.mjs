@@ -215,6 +215,18 @@ export function answerDesk({ query, variables }, select, shape) {
     };
   }
 
+  const sized = [
+    ...query.matchAll(/(l\d+): repository\(owner: "([^"]+)", name: "([^"]+)"\) \{ pullRequest\(number: (\d+)\)/g),
+  ];
+
+  if (sized.length) log(`lines ${sized.length}`);
+
+  for (const [, alias, owner, name, number] of sized) {
+    const look = prs[`${owner}/${name}#${number}`]?.look;
+
+    data[alias] = { pullRequest: look ? { additions: look.additions, deletions: look.deletions } : null };
+  }
+
   if (/pullRequest\(number: \$number\)/.test(query)) {
     const key = Object.keys(prs).find(
       one => one.toLowerCase() === `${variables.owner}/${variables.name}#${variables.number}`.toLowerCase(),

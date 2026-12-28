@@ -5,6 +5,7 @@ import { askFix, askReview, claudeOf, claudeWaits, fixDiff, sayToClaude, stopCla
 import { patchItem } from '../loops/goals/items.mjs';
 import { sayLoops } from '../loops/engine.mjs';
 import { askDesk, bringBack, deskList, deskRows, putAway, rowOf, teamList } from '../prs/desk.mjs';
+import { linesOf } from '../prs/lines.mjs';
 import { checkLog, checksOf, lookPr, parts, prDiff, readPr, signedHere, sinceDiff, talksOf } from '../prs/look.mjs';
 import { prKey } from '../prs/mentions.mjs';
 import { answer, approve, merge, postClaude, pushClaude, rerun } from '../prs/write.mjs';
@@ -94,6 +95,8 @@ export async function prRoutes(req, res, url, path) {
 
   if (req.method === 'POST') {
     const body = await jsonBody(req);
+
+    if (what === 'lines') return said(res, async () => ({ lines: await linesOf(body.urls) }));
     const act = Object.hasOwn(ACTS, what) && ACTS[what];
 
     if (!act) return json(res, 404, { error: 'no such thing to do' });

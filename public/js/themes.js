@@ -482,10 +482,11 @@ colorsSync(prefs.colors, false);
 
 applySkin();
 
-/** The terminals in the tokens worn: xterm draws on a canvas, and reads no CSS. */
+/** What is drawn on a canvas, which reads no CSS, in the tokens worn: the terminals, and the pond of PRs. */
 const retheme = () => {
   for (const tm of [...terms, ...sp.minis.values()]) if (tm.xt) tm.xt.options.theme = xtTheme();
   terms.forEach(sayLook);
+  pondInks(); // PRs' water too
 };
 
 const reskin = () => {

@@ -123,6 +123,15 @@ test('a row: whose turn it is, which of the four things there is to do, and why 
   ]);
 });
 
+test('a row: how many comments wait on you, by the threads read or the words since yours; none where it is not your turn', () => {
+  const talk = known => deskRow(light(), known, { now: NOW }).talk;
+
+  assert.equal(talk(null), 0);
+  assert.equal(talk(info('reply', { r: { talk: 3, talkBy: ['mara'] } })), 3);
+  assert.equal(talk(info('reply', { r: { changes: ['mara'], talk: 1 } }, { threads: { wait: 2, by: ['mara'] } })), 2);
+  assert.equal(talk(info('wait', { r: { talk: 3 } })), 0);
+});
+
 test('what waits: not one with no news in two weeks, not one put away till something new, not one Claude is on', () => {
   const old = deskRow(light({ updated: new Date(NOW - OLD_MS - 1).toISOString() }), null, { now: NOW });
 

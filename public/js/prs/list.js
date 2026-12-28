@@ -172,13 +172,15 @@ function ppQuick(row) {
 /** Whether E puts a row away. */
 const ppPuts = row => row.tab === 'yours' && !row.away;
 
+/** What a row is marked with: what there is to do, or `wait` for nothing of yours. */
+const ppKind = row => (row.tab === 'yours' && !row.away ? row.group : row.tab === 'teams' ? 'review' : 'wait');
+
 const ppMark = kind => `<i class="ppsq" data-s="${kind}">${stepIcon(kind) || '<b></b>'}</i>`;
 
 function ppRowHtml(unit) {
   const { lead: row, rows } = unit;
   const sel = rows.some(one => one.url === pp.sel);
   const quick = ppQuick(row);
-  const kind = row.tab === 'yours' && !row.away ? row.group : row.tab === 'teams' ? 'review' : 'wait';
   const where = rows.length > 1 ? `${row.repo.split('/')[1]}, ${rows.length} in a stack` : ppShort(row);
   const why = rows.length > 1 && row.why ? `#${row.number}: ${row.why}` : row.why;
 
@@ -189,7 +191,7 @@ function ppRowHtml(unit) {
         ? `<span class="pppill"><i class="ppspin"></i>${row.claude.state === 'line' ? 'Claude starts soon' : row.claude.early ? 'being read' : 'Claude is on it'}</span>`
         : esc(why);
 
-  return `<div class="pprow${sel ? ' sel' : ''}${quick ? ' does' : ''}" role="option" id="ppr-${esc(row.url.replace(/\W+/g, '-'))}" aria-selected="${sel}" data-url="${esc(row.url)}">${ppMark(kind)}<b>${ticks(esc(row.title))}</b><time data-at="${esc(row.at || row.updated)}"></time><small>${esc(where)}${says ? ` · ${says}` : ''}</small>${quick ? `<button type="button" class="btn ppquick" data-quick="${esc(row.url)}" tabindex="-1" aria-label="${esc(`${quick}: ${row.title}`)}">${quick}</button>` : ''}</div>`;
+  return `<div class="pprow${sel ? ' sel' : ''}${quick ? ' does' : ''}" role="option" id="ppr-${esc(row.url.replace(/\W+/g, '-'))}" aria-selected="${sel}" data-url="${esc(row.url)}">${ppMark(ppKind(row))}<b>${ticks(esc(row.title))}</b><time data-at="${esc(row.at || row.updated)}"></time><small>${esc(where)}${says ? ` · ${says}` : ''}</small>${quick ? `<button type="button" class="btn ppquick" data-quick="${esc(row.url)}" tabindex="-1" aria-label="${esc(`${quick}: ${row.title}`)}">${quick}</button>` : ''}</div>`;
 }
 
 /** A group's head: what to do, or who waits, the latter picked as a row is where it has several. */
@@ -213,7 +215,7 @@ const PP_BY = { step: 'By step', person: 'By person' };
 
 /** Your turn's two orders, over the list while there is something to put in order. */
 const ppOrderHtml = () =>
-  pp.tab === 'yours' && !ppFinding() && ppParts().some(part => !part.fold && part.units.length)
+  pp.tab === 'yours' && !pondOn() && !ppFinding() && ppParts().some(part => !part.fold && part.units.length)
     ? Object.entries(PP_BY)
         .map(
           ([key, name]) =>
@@ -249,6 +251,10 @@ const ppBones = `<div class="ppbones" role="status" aria-label="Reading GitHub">
 const ppFirst = () => !pp.list?.rows.length && !pp.list?.at && !pp.list?.error && !pp.lost;
 
 function ppListHtml() {
+  const swims = pondOn() ? pondUnits() : [];
+
+  if (swims.length) return ppGroupHtml({ name: 'In the pond, the newest first', units: swims });
+
   if (ppFinding()) {
     const units = ppFound();
 
@@ -361,6 +367,7 @@ function ppDrawList() {
   setHtml($('#ppwarn'), ppWarnHtml());
   setHtml($('#pporder'), ppOrderHtml());
   setHtml(list, ppListHtml());
+  pondDraw();
   setHtml($('#ppfootl'), ppFootHtml());
   const sel = list.querySelector('.sel');
 

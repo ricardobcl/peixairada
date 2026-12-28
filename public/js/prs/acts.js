@@ -355,6 +355,7 @@ $('#prs').addEventListener('click', event => {
 
   if (by('tab')) return ppTab(by('tab').dataset.tab);
   if (by('order')) return ppOrderBy(by('order').dataset.order);
+  if (by('as')) return pondAs(by('as').dataset.as);
   if (by('pile')) return PP_PILE[by('pile').dataset.pile]();
 
   if (by('fold')) {

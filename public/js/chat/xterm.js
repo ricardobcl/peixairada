@@ -688,6 +688,23 @@ window.peix = {
   colors: given => (colorsWear(colorsKept(given ?? colorsHeld())), JSON.stringify(colorsShown)), // an accent and a ground worn as the colour panel's preview is, none the setup's back (2026-12-13: the inks' check)
   spFall: () => (spFall(true), document.querySelectorAll('#spsky .spfall').length), // Space's falling star, now (2026-11-18): the harness's, which cannot wait the minute
   spVisit: () => (spVisit(true), document.querySelector('#spsky .spvis')?.className || ''), // a planet or comet, now (2026-11-19)
+  pond: () => ({
+    running: !!pond.raf,
+    resting: pond.resting,
+    frames: pond.frames,
+    under: pond.under,
+    size: pond.size,
+    fish: (pond.water?.fish || []).map(({ key, school, step, lines, talk, x, y, long }) => ({
+      key,
+      school,
+      step,
+      lines,
+      talk,
+      x,
+      y,
+      long,
+    })),
+  }), // PRs' pond (2026-12-28): its places are the canvas's, and in no element
   sea: () => ({
     leaping: !!sea.leap,
     frames: sea.frames || 0,

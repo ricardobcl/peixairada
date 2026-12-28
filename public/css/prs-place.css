@@ -202,6 +202,118 @@ main.prs > #prs {
   color: var(--ink);
 }
 
+/* the pond (pond.js, public/lazy/pond.js): the water where the list was, which stays for the keys, unseen. Its colours
+     are the watch's cool one laid on the half's own ground, thicker the deeper, so your accent and ground carry it */
+#pplook:empty {
+  display: none;
+}
+.pplcol {
+  position: relative;
+}
+#prs.pond #pplist {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#pppond {
+  --pw-top: color-mix(in oklab, var(--watch) 13%, var(--bg));
+  --pw-deep: color-mix(in oklab, var(--watch) 34%, var(--bg));
+  --pw-bed: color-mix(in oklab, var(--watch) 22%, var(--user-bg));
+  --pw-ink: var(--ink);
+  position: relative;
+  grid-row: 1 / 3;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+:root[data-theme='dark'] #pppond {
+  --pw-top: color-mix(in oklab, var(--watch) 24%, var(--bg));
+  --pw-deep: color-mix(in oklab, var(--watch) 7%, var(--bg));
+  --pw-bed: color-mix(in oklab, var(--watch) 6%, var(--user-bg));
+}
+#pppond[hidden] {
+  display: none;
+}
+#pppond canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#pppond.over canvas {
+  cursor: pointer;
+}
+#pppondsay {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 14px 9px;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+}
+#pppondsay div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-weight: 550;
+}
+#pppondsay span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#pppondsay i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ppc);
+}
+#pppondsay b {
+  font-weight: 500;
+  color: var(--muted);
+}
+#pppondsay p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#pppondtip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 1px;
+  max-width: min(320px, calc(100% - 16px));
+  padding: 7px 11px 8px;
+  border-radius: var(--r-4);
+  background: var(--g-raise);
+  box-shadow:
+    0 0 0 1px var(--g-edge),
+    0 6px 18px rgb(0 0 0 / 0.16);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+}
+#pppondtip[hidden] {
+  display: none;
+}
+#pppondtip b {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+#pppondtip span {
+  color: var(--muted);
+}
+@container prs (min-width: 720px) {
+  main:not(.pcside) #prs.pond .ppsplit {
+    grid-template-columns: minmax(340px, 47%) minmax(0, 1fr);
+  }
+}
+
 /* a row: its step's mark, its title, how long ago; under it where it is and why it is here */
 #prs [data-s='reply'] {
   --ppc: var(--accent);

@@ -704,7 +704,10 @@ holds several PRs is one wait: one look, told which moved.
   what had no news in two weeks is folded. **By person**, over *Your turn*, sorts it by who waits instead, whoever has
   waited longest first, with yours that only you can move last; there a name over several is a stop of its own, and ⏎ on
   it takes them one after the other while Claude reads those to review, two at a time and each told of the others, so it
-  can say what only shows with them together (*Without Claude* leaves it out). ↑ ↓ walk them, ⏎ does the main thing, E puts one away until it moves, / finds.
+  can say what only shows with them together (*Without Claude* leaves it out). **The pond**, a second look (Settings › PRs › *Offer the pond*, off at first, then
+  *List* or *Pond* at the top), draws each PR as a fish: deeper the longer it has waited, bigger the more lines it
+  changes, its colour what to do, a bubble for each comment that waits on you, one person's together as a school. A press
+  on one opens its PR beside the water; the keys go down it as they do the list. ↑ ↓ walk them, ⏎ does the main thing, E puts one away until it moves, / finds.
   A PR opens beside the list with what it needs in front of you: the comments to answer, the check that failed and its
   log, what changed since your review. There you answer, approve, run the failed checks again, or merge — it asks once
   more and says how and into what; where only signed commits are taken it says so, and leaves the merge to your Mac. **Review with Claude** reads it and writes a review you edit, drop from and post as
@@ -1039,7 +1042,7 @@ with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › 
 a SQLite file readable by you alone (Node 22.13 or later; an older one keeps none and says why there).
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
-press in PRs: answers, reviews, a check run again, a merge), the plan-usage call (while a page shows it, and on its
+press in PRs: answers, reviews, a check run again, a merge; the lines each PR changes, while its pond shows), the plan-usage call (while a page shows it, and on its
 own while Settings › Usage keeps it), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), a Slack thread whose link you click in a chat, where Claude has not read it (asked by that chat's connector), `claude -p` for a Slack draft or an answer you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go), for a question to the fish (once it is on, as you ask: your words and the talk's last ones,
