@@ -55,7 +55,7 @@ const fbox = {
   calm: false, // it was opened with nothing waiting, and nothing has come since: its water is deeper (water.js)
   last: false, // what you answered was the last of all there was
   news: '', // what its water said of itself last (fishSaysNews)
-  told: 0, // when a word last went from a row
+  told: -Infinity, // when a word last went from a row: never yet, or an ⏎ as the page loads is taken for its second
   lasts: /** @type {any} */ (0), // the timer that takes it home then
   tall: 0, // its height, as last laid out
   had: 0, // …the same, to know when it grows smaller
