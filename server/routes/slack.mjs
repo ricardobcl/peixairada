@@ -4,7 +4,7 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { oneLink, openInSlack } from '../slack/app.mjs';
 import { catchUp, lookSaid, RANGES } from '../slack/catchup.mjs';
 import { draftWords, putAway } from '../slack/drafts.mjs';
-import { chatNews, openBeside, showInChat, shownInChat } from '../slack/inchat.mjs';
+import { chatNews, noteThings, openBeside, showInChat, shownInChat } from '../slack/inchat.mjs';
 import { dropLast, lastSaid, writeLast } from '../slack/lastword.mjs';
 import { sendDraft } from '../slack/send.mjs';
 import { slackOn, slackThread } from '../slack/threads.mjs';
@@ -66,6 +66,15 @@ export async function slackRoutes(req, res, url, path) {
     const session = sessions.get(String(body.chat || ''));
 
     return json(res, 200, { shown: !!session && (await showInChat(session, String(body.url || ''))) });
+  }
+
+  // the PRs and tickets that chat's threads name: its news says where they stand from here on
+  if (req.method === 'POST' && path === '/api/slack/things') {
+    const { term, things } = await jsonBody(req);
+
+    return noteThings(String(term || ''), things)
+      ? json(res, 200, { ok: true })
+      : json(res, 404, { error: 'no drawer of the board has that name' });
   }
 
   // Open in Slack, pressed in the chat itself

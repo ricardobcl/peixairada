@@ -139,6 +139,9 @@ let jiraMe = null;
 let jiraProjectsAt = 0;
 let jiraGen = 0; // one per jiraReset (2026-10-14): an answer asked for before one is the old site's or login's, and dropped
 
+/** What Jira said of a ticket, if it did. */
+export const ticketLook = key => ticketStatus.get(key) || null;
+
 function ticketFresh(key, ttl = TICKET_TTL_MS, now = Date.now()) {
   const entry = ticketStatus.get(key);
 

@@ -25,14 +25,18 @@ const took = JSON.stringify({
 });
 
 /** A board with one chat about a Slack thread, its claude the fake one of `version`. */
-async function board({ version = '2.1.358', slack = {} } = {}) {
+async function board({ version = '2.1.358', slack = {}, env = {} } = {}) {
   const dir = tmpDir('peix-inchat-');
 
   const {
     chats: [chat],
   } = makeFixture(dir, [{ cwd: process.cwd(), title: 'Refunds', prompt: `check ${url}`, reply: 'On it.' }]);
 
-  const srv = await startTestServer({ claudeDir: dir, fake: true, env: { FAKE_VERSION: `${version} (Claude Code)` } });
+  const srv = await startTestServer({
+    claudeDir: dir,
+    fake: true,
+    env: { FAKE_VERSION: `${version} (Claude Code)`, ...env },
+  });
 
   await srv.api('api/config', {
     method: 'PUT',
@@ -190,6 +194,58 @@ test('the chat’s news: held till there is some, a press on a link with it, and
     });
 
     assert.deepEqual([(await fresh).body.on, (await fresh).body.drafts], [false, []]);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('where the PRs its threads name stand is in the news, and the look of the page the drawer is in', async () => {
+  const prs = join(tmpDir('peix-inchat-prs-'), 'prs.json');
+  const pr = number => `https://github.com/acme/widgets/pull/${number}`;
+  const head = state => ({ commits: { nodes: [{ commit: { statusCheckRollup: { state } } }] } });
+
+  writeFileSync(
+    prs,
+    JSON.stringify({
+      'acme/widgets#1': { state: 'OPEN', title: 'a', reviewDecision: 'APPROVED', ...head('SUCCESS') },
+      'acme/widgets#2': { state: 'OPEN', title: 'b', reviewDecision: 'APPROVED', ...head('FAILURE') },
+      'acme/widgets#3': { state: 'MERGED', title: 'c' },
+      'acme/widgets#4': { state: 'OPEN', title: 'd', reviewDecision: 'REVIEW_REQUIRED' },
+    }),
+  );
+
+  const { srv, chat } = await board({ env: { FAKEGH_PRS: prs } });
+
+  try {
+    const { id } = await drawer(srv, chat);
+    const news = async () => (await srv.api(`api/slack/chat?term=${id}&seen=`)).body;
+
+    assert.equal((await news()).things, null, 'told of none');
+    const things = [pr(1), pr(2), pr(3), pr(4), pr(5), `${pr(6)}/files`, 'https://acme.example/', 'PAY-12', 7];
+
+    assert.equal((await srv.post('api/slack/things', { term: id, things })).status, 200);
+    assert.equal((await srv.post('api/slack/things', { term: 't0-none', things })).status, 404);
+
+    assert.deepEqual(
+      await waitFor(async () => {
+        const said = (await news()).things;
+
+        return Object.keys(said).length === 4 && said;
+      }),
+      {
+        [pr(1)]: { words: '✓ approved', tone: 'ok' },
+        [pr(2)]: { words: 'checks failing', tone: 'bad' },
+        [pr(3)]: { words: 'merged', tone: 'ok' },
+        [pr(4)]: { words: 'in review', tone: 'dim' },
+      },
+    );
+
+    const page = new WebSocket(srv.ws(`api/terminals/${id}/ws`));
+
+    await new Promise(resolve => page.addEventListener('open', resolve));
+    page.send(JSON.stringify({ t: 'look', dark: false }));
+    await waitFor(async () => (await news()).dark === false, { what: 'the light look' });
+    page.close();
   } finally {
     await srv.stop();
   }

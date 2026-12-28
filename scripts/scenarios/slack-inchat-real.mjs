@@ -19,6 +19,7 @@ const fake = name => fileURLToPath(new URL(`../fakes/${name}`, import.meta.url))
 const plan = join(lab.dir, 'plan.json');
 const log = join(lab.dir, 'loop.log');
 const slack = join(lab.dir, 'slack.json');
+const prs = join(lab.dir, 'prs.json');
 const id = randomUUID();
 const at = minutes => new Date(Date.now() - 3_600_000 + minutes * 60_000);
 const place = { id: 'C0PAYMENTS1', kind: 'channel', name: 'payments' };
@@ -130,9 +131,14 @@ if (lab.bin) {
 
 writeFileSync(plan, '[]');
 
+writeFileSync(
+  prs,
+  JSON.stringify({ 'acme/widgets#412': { state: 'OPEN', title: 'Retry', reviewDecision: 'APPROVED' } }),
+);
+
 export const meta = {
   server: true,
-  env: { ...lab.env, LOOP_BIN: fake('fakeloop.mjs'), FAKELOOP_PLAN: plan, FAKELOOP_LOG: log },
+  env: { ...lab.env, FAKEGH_PRS: prs, LOOP_BIN: fake('fakeloop.mjs'), FAKELOOP_PLAN: plan, FAKELOOP_LOG: log },
 };
 
 export default async function (ctx) {
@@ -233,6 +239,7 @@ export default async function (ctx) {
   assert.match(first, /#payments +4 messages[^]* NH {2}Noor Haddad {2}(?:yesterday )?\d\d:\d\d\n/);
   assert.match(first, /stuck since Friday, @you can you look\? 🙏/);
   assert.match(first, /• the customer wrote twice/);
+  await has('widgets#412 ✓ approved', 'the PR it names, and where it stands');
   assert.match(first, /▣ refund 1182\.pdf {2}155\.6 KB/);
   assert.match(first, /👀 2/);
 

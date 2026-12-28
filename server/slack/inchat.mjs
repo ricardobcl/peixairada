@@ -27,6 +27,7 @@ import { sessions } from '../state.mjs';
 import { terms } from '../terminals/terms.mjs';
 import { draftsSaid } from './drafts.mjs';
 import { slackLinks } from './read.mjs';
+import { askThings, thingsFrom, thingsSaid, waitedFor } from './things.mjs';
 import { slackOn } from './threads.mjs';
 
 const SOURCE = join(ROOT, 'lib', 'claude-mod');
@@ -34,6 +35,8 @@ const LAID = join(dirname(STATE_FILE), 'claude-mod');
 const OLDEST = [2, 1, 358]; // the Claude Code it was made on: an older one may know no such plugin
 const HOLD_MS = 5 * 60_000; // an ask with nothing to hear is answered all the same
 const GONE_MS = 40_000; // with no ask that long the plugin is not there: it was not loaded, or its claude is stuck
+const THING_MS = 700; // between two looks at whether GitHub or Jira has answered
+const THING_LOOKS = 40;
 const SHOWN_MS = 1500; // what a press waits for the chat to say it shows the thread
 
 const versions = new Map(); // a claude's file → its version, or null
@@ -160,6 +163,7 @@ function newsOf(term) {
     on,
     ws: link?.ws || null,
     dark: term.dark ?? null,
+    things: on && term.things ? thingsSaid(term.things) : null, // null: not told of any, or not since this server began
     drafts: drafts.map(({ words: _words, title: _title, ...draft }) => draft),
   };
 
@@ -221,7 +225,8 @@ export function chatNews(id, seen, res) {
   });
 
   setInChat(term, true);
-  look(term);
+  if (term.things && slackOn()) followThings(term);
+  else look(term);
   return true;
 }
 
@@ -230,6 +235,25 @@ export function wears(term, dark) {
   if (term.dark === dark) return;
   term.dark = dark;
   look(term);
+}
+
+/** What a drawer's threads name, as its plugin says it: asked about, and said in its news once known. */
+export function noteThings(id, said) {
+  const term = terms.get(id);
+
+  if (!term || term.exited !== null) return false;
+  term.things = thingsFrom(said);
+  followThings(term);
+  return true;
+}
+
+function followThings(term, looks = 0) {
+  if (!looks) askThings(term.things);
+  clearTimeout(term.thingsTimer);
+  look(term);
+  if (looks >= THING_LOOKS || term.exited !== null || !waitedFor(term.things)) return;
+  term.thingsTimer = setTimeout(() => followThings(term, looks + 1), THING_MS);
+  term.thingsTimer.unref();
 }
 
 /** Slack was switched, or its place: every chat's plugin hears of it. */

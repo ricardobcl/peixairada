@@ -146,7 +146,8 @@ setup file, and how the pictures are made.
   opens Slack's app. Settings › Slack turns the two round. Paste a thread's link in the launcher (⌥⌘L) or in ⌥⌘K's box, and the chat that has it comes up.
 - 🧵 **Slack in Claude's own chat** — in a chat that runs here, a thread its Claude reads is a card right there, in the
   terminal: each person with their initials in a colour of their own, when, and the words as Slack sets them — bold,
-  lists, code, emoji, a mention of you marked —, with the files and reactions under them. A long thread is folded to its
+  lists, code, emoji, a mention of you marked —, with the files and reactions under them. A PR or a ticket in them says
+  where it stands: approved, checks failing, merged. A long thread is folded to its
   first message and its last two, and says who the others are from until you press *more messages*. A message Claude
   drafts is a card too: *Copy*, and *Send*, which names the place and sends at a second press; once sent it is one line,
   with a link to it. A click on a Slack link shows its
