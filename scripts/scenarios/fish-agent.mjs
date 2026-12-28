@@ -17,6 +17,10 @@ import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 
 const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300', REGISTRY_POLL_MS: '500' } });
 const ago = minutes => new Date(Date.now() - minutes * 60_000);
+
+const LONG =
+  'Shall I open the PR now, with the index made while the table is in use, so that no export waits on it, and drop the old one a week from then?';
+
 const AMOUNTS = 'Round amounts the same way everywhere'; // the chat of a PR whose checks fail
 
 // the plan's use, as the server would say it: no page asks for it here
@@ -168,7 +172,7 @@ export default async function (ctx) {
         reply: 'Mara is right on both: I changed the limit, and the tests pass.\n\nWant me to push it?',
         at: ago(6),
       },
-      { title: 'Index the ledger', reply: 'It takes 40 s on a copy.\n\nShall I open the PR?', at: ago(19) },
+      { title: 'Index the ledger', reply: `It takes 40 s on a copy.\n\n${LONG}`, at: ago(19) },
       { title: 'Approve the retry budget', reply: 'It holds up.\n\nWant me to approve it?', at: ago(33) },
       {
         title: 'Move webhooks',
@@ -210,25 +214,35 @@ export default async function (ctx) {
 
   assert.deepEqual(await rows(), [
     { title: 'Retry a failed export', says: 'Want me to push it?', btns: ['Yes'], open: false },
-    { title: 'Index the ledger', says: 'Shall I open the PR?', btns: ['Yes'], open: false },
+    { title: 'Index the ledger', says: LONG, btns: ['Yes'], open: false },
     { title: AMOUNTS, says: 'alpha#40: checks failing', btns: ['Fix it'], open: false },
     { title: '2 reviews wait', says: 'priya, joel', btns: ['Review'], open: false },
   ]);
 
   assert.equal(await text('#fishBox .fbfoot'), '2 more');
 
-  // …at the list's narrowest, as it comes and wide: inside the list, its words clear of the fish, nothing cut at a side
+  // …at the list's narrowest, as it comes and wide: inside the list, its words clear of the fish, nothing cut at a side,
+  // and every question whole
   for (const width of [300, 372, 440]) {
     await run(`document.querySelector('#sessions').style.width = '${width}px'`);
     await ctx.settle();
 
     const at = await read(
-      `(({ box, list, bar, words, wide, solid, over }) => ({ in: box.left >= list.left && box.right <= list.right, foot: box.bottom <= bar.top, half: box.height <= Math.max(280, list.height / 2) + 1, words: words.left - box.left, wide, solid, over }))({ box: document.querySelector('#fishBox').getBoundingClientRect(), list: document.querySelector('#sessions').getBoundingClientRect(), bar: document.querySelector('#sbar').getBoundingClientRect(), words: document.querySelector('#fishFirst b').getBoundingClientRect(), wide: document.querySelector('#fishBox').offsetWidth, solid: document.querySelectorAll('#fishBox .btn.main:not(:disabled)').length, over: [...document.querySelectorAll('#fishBox, #fishBox .fbwaits, #fishBox .fbrow, #fishBox .fbfoot, #fishBox .fbtop')].filter(el => el.scrollWidth > el.clientWidth).map(el => el.className || el.id) })`,
+      `(({ box, list, bar, words, wide, solid, cut, over }) => ({ in: box.left >= list.left && box.right <= list.right, foot: box.bottom <= bar.top, half: box.height <= Math.max(280, list.height / 2) + 1, words: words.left - box.left, wide, solid, cut, over }))({ box: document.querySelector('#fishBox').getBoundingClientRect(), list: document.querySelector('#sessions').getBoundingClientRect(), bar: document.querySelector('#sbar').getBoundingClientRect(), words: document.querySelector('#fishFirst b').getBoundingClientRect(), wide: document.querySelector('#fishBox').offsetWidth, solid: document.querySelectorAll('#fishBox .btn.main:not(:disabled)').length, cut: [...document.querySelectorAll('#fishBox .fbq.asks, #fishBox .fbwaits')].some(el => el.scrollHeight > el.clientHeight + 1), over: [...document.querySelectorAll('#fishBox, #fishBox .fbwaits, #fishBox .fbrow, #fishBox .fbfoot, #fishBox .fbtop')].filter(el => el.scrollWidth > el.clientWidth).map(el => el.className || el.id) })`,
     );
 
     assert.deepEqual(
       { ...at, words: at.words >= 110 },
-      { in: true, foot: true, half: true, words: true, wide: Math.min(460, width - 16), solid: 0, over: [] },
+      {
+        in: true,
+        foot: true,
+        half: true,
+        words: true,
+        wide: Math.min(460, width - 16),
+        solid: 0,
+        cut: false,
+        over: [],
+      },
       `${width} px: ${JSON.stringify(at)}`,
     );
 

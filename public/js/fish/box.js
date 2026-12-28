@@ -14,8 +14,7 @@
 const FISH_EDGE = 8;
 const ROWS_MAX = 3; // other chats, where they stand whole (fishPlace), till you ask for them all
 const WAITS_MAX = 3; // reviews, unfolded; the rest are the PRs place's
-const FISH_ROOM = 191; // its height but for its rows of chats: its water, the reviews' row, its foot and your words…
-const FISH_ROW = 69; // …and one of those, its question on two lines
+const LOG_LEAST = 72; // of the talk's height, which gives way to the rows (fish-box.css)
 const SAID_MS = 1600; // how long a row says what you said, before it goes
 const STEADY_MS = 350; // after the rows moved, till a press on one of their buttons counts
 const EASE_BOX_MS = 170;
@@ -44,7 +43,9 @@ const fbox = {
   least: new Map(), // key → the height it keeps, that of the one whose place it took
   waits: /** @type {any[]} */ ([]), // the reviews, as last drawn
   tall: 0, // its height, as last laid out
-  most: ROWS_MAX, // rows of chats there is room for
+  room: 0, // the most it may be
+  most: ROWS_MAX, // rows of chats there is room for…
+  fit: '', // …with these, in a box this large
   ease: /** @type {Animation | null} */ (null),
 };
 
@@ -86,6 +87,7 @@ function fishShut(keys = true) {
   fbox.open = fbox.drawn = '';
   fbox.keys = [];
   fbox.as = null;
+  fbox.fit = ''; // how many stand in it is measured as it opens
   for (const [key, one] of fbox.said) if (one.done) fbox.said.delete(key);
   fbox.wrong.clear(); // why a word did not go was so then
   fbox.fresh.clear();
@@ -113,18 +115,17 @@ function fishPlace() {
   const over = list.width === 0;
   const left = over ? $('#rail').getBoundingClientRect().right : list.left;
   const tall = Math.max(280, (over ? innerHeight - foot : list.height) / 2);
-  const most = Math.min(ROWS_MAX, Math.max(1, Math.floor((tall - FISH_ROOM) / FISH_ROW)));
+  const wide = Math.min(460, Math.max(284, (over ? 388 : list.width) - 2 * FISH_EDGE));
+  const other = Math.round(tall) !== fbox.room || `${Math.round(wide)}px` !== fishBox.style.width;
 
   fishBox.style.left = `${Math.round(left + FISH_EDGE)}px`;
   fishBox.style.bottom = `${Math.round(foot + FISH_EDGE)}px`;
-  fishBox.style.width = `${Math.round(Math.min(460, Math.max(284, (over ? 388 : list.width) - 2 * FISH_EDGE)))}px`;
-  fishBox.style.maxHeight = `${Math.round(tall)}px`;
+  fishBox.style.width = `${Math.round(wide)}px`;
+  fbox.room = Math.round(tall);
+  fishBox.style.maxHeight = `${fbox.room}px`;
   fishFollows(); // moved and no larger, no observer says so
 
-  if (most !== fbox.most) {
-    fbox.most = most;
-    fishBoxDraw();
-  }
+  if (other && fbox.as) fishBoxDraw(); // more rows may stand in it, or fewer
 
   if (fishBox.classList.contains('over') === over) return;
   fishBox.classList.toggle('over', over);
@@ -500,10 +501,12 @@ function fishKeep(rows, held) {
   const asks = all.filter(key => by.get(key).asks);
   const told = all.filter(key => by.get(key).told);
   const prs = all.filter(key => !asks.includes(key) && !told.includes(key));
+  const refused = all.filter(key => fbox.wrong.has(key) && fbox.wrong.get(key).mark === by.get(key).mark);
 
   // who has a place, the first first
   const order = new Set([
     ...fbox.said.keys(),
+    ...refused, // why your word did not go is read there
     ...(still ? had : []),
     ...(most > 1 ? prs.slice(0, 1) : []),
     ...asks,
@@ -539,20 +542,9 @@ function fishStamp(how) {
   fbox.as = as;
 }
 
-function fishBoxDraw() {
-  const talking = fishTalking();
-  const things = fishThings();
-  const unfolded = !talking || fbox.rows;
-  const how = `${unfolded} ${fbox.all} ${fbox.open}`;
-  const held = fishHeld(how);
-  const now = fishWaits();
-  const waits = held && !now.length !== !fbox.waits.length ? fbox.waits : now; // their row neither comes nor goes
-
-  if (!held) fbox.least.clear();
+/** The rows, the sentence and the foot, as `fbox.most` has them: whether anything of that is new. */
+function fishRowsDraw({ things, waits, talking, unfolded, held }) {
   const shown = fishKeep(things.rows, held);
-
-  fbox.waits = waits;
-  fishStamp(how);
   const [first, second] = fishFirst(things, waits);
   const rest = things.rows.filter(row => !fbox.keys.includes(row.key)).length;
   const some = shown.length > 0 || waits.length > 0;
@@ -579,34 +571,73 @@ function fishBoxDraw() {
   ].join('');
 
   const drawn = [says, foot, ...parts.map(part => part.html)].join('\n');
+
+  if (drawn === fbox.drawn) return false;
+  const box = $('#fishBox .fbwaits');
+  const stays = held && !foot && !under.hidden; // its line gone, its place is not
+
+  fbox.drawn = drawn;
+  setHtml($('#fishFirst'), says);
+  lgKids(box, parts);
+  box.hidden = !parts.length;
+  under.style.minHeight = stays ? `${under.offsetHeight}px` : '';
+  setHtml(under, foot);
+  under.hidden = !foot && !stays;
+  return true;
+}
+
+/** Whether a row is cut, though the talk gave way to them: down to LOG_LEAST, or all of it as it is started over. */
+function fishCuts(talking) {
   const box = $('#fishBox .fbwaits');
   const log = $('#fishBox .fblog');
 
+  return box.scrollHeight - box.clientHeight > Math.max(0, log.offsetHeight - (talking ? LOG_LEAST : 0)) + 1;
+}
+
+function fishBoxDraw() {
+  const talking = fishTalking();
+  const things = fishThings();
+  const unfolded = !talking || fbox.rows;
+  const how = `${unfolded} ${fbox.all} ${fbox.open}`;
+  const held = fishHeld(how);
+  const now = fishWaits();
+  const waits = held && !now.length !== !fbox.waits.length ? fbox.waits : now; // their row neither comes nor goes
+  const what = { things, waits, talking, unfolded, held };
+  const log = $('#fishBox .fblog');
+
+  if (!held) fbox.least.clear();
+  fbox.waits = waits;
+
   fishEases(() => {
-    const fresh = drawn !== fbox.drawn;
     const down = log.scrollHeight - log.scrollTop - log.clientHeight < 40; // read before the rows take of its height
+    const fits = unfolded && !held && !fbox.all && !fbox.open; // else what is there stays, and scrolls
+    const says = things.rows.map(row => `${row.says} ${fbox.wrong.get(row.key)?.why || ''}`).join('\n');
+    const fit = `${fbox.room} ${fishBox.style.width} ${waits.length > 0} ${talking} ${says}`;
+    const other = fits && fit !== fbox.fit;
 
-    if (fresh) {
-      fbox.drawn = drawn;
-      setHtml($('#fishFirst'), says);
-      lgKids(box, parts);
-      box.hidden = !parts.length;
-      const stays = held && !foot && !under.hidden; // its line gone, its place is not
+    if (other) Object.assign(fbox, { fit, most: ROWS_MAX });
+    let fresh = fishRowsDraw(what);
 
-      under.style.minHeight = stays ? `${under.offsetHeight}px` : '';
-      setHtml(under, foot);
-      under.hidden = !foot && !stays;
+    if (other || (fits && fresh)) {
+      fbox.ease?.cancel(); // by its own height, not one on its way
+
+      while (fbox.most > 1 && fishCuts(talking)) {
+        fbox.most -= 1;
+        fresh = fishRowsDraw(what) || fresh;
+      }
     }
 
     return [fresh, fishTalkDraw(down)].some(Boolean);
   });
 
-  if (!fbox.pr && unfolded && shown.some(row => !row.asks && row.word)) {
+  fishStamp(how);
+
+  if (!fbox.pr && unfolded && fbox.keys.some(key => !fbox.by.get(key).asks && fbox.by.get(key).word)) {
     fbox.pr = true;
     used('fish:pr', { place: 'else' }); // what the presses on its word are held against
   }
 
-  fillAges(box);
+  fillAges($('#fishBox .fbwaits'));
 }
 
 /** The board moved: the box says what is so now. */
