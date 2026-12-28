@@ -200,11 +200,14 @@ function homeOut(all) {
   const iso = new Date(out.since).toISOString();
   const live = all.filter(session => !session.done && !session.muted && !asleep(session));
 
+  // who asks is who does at the top of this page and in the fish's box (sitAll), and is no reply besides
+  const asks = new Map(sitAll().map(one => [one.session, one.since]));
+
   const landed = live.filter(
-    session => !asking(session) && session.status !== 'working' && (session.lastReplyAt || '') > iso,
+    session => !asks.has(session) && session.status !== 'working' && (session.lastReplyAt || '') > iso,
   ).length;
 
-  const asked = live.filter(session => asking(session) && askedAt(session) > out.since).length;
+  const asked = live.filter(session => asks.get(session) > out.since).length;
 
   const moved = live.filter(session =>
     (session.prs || []).some(pr => callsYou(pr) && (pr.turn.movedAt || pr.turn.at || '') > iso),

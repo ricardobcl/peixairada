@@ -90,6 +90,12 @@ export default async function (ctx) {
       `Open “${title}”. Another chat asked you meanwhile`,
     );
 
+    ctx.assert.match(
+      await ctx.evaluate(`document.querySelector('#home .hout').textContent`),
+      /1 reply landed · 2 questions/,
+      'Home counts both as questions, and neither as a reply besides',
+    );
+
     ctx.assert.ok(
       await ctx.evaluate(`document.querySelector('#sbSwim .lnews').getBoundingClientRect().height > 15`),
       'it covers the lane',
