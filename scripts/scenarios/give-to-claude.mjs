@@ -151,6 +151,65 @@ export default async function (ctx) {
 
   await ctx.evaluate(`document.querySelector('#cells').remove()`);
 
+  // ---- in a table that scrolls: only what stands in it whole, from edge to edge and top to bottom, with nothing over it
+  const WIDE = `a value that goes on far past the right edge of what scrolls it, ${'and on '.repeat(6)}to its end`;
+  const TALL = Array.from({ length: 60 }, (_, nr) => `line ${nr}`).join('\n');
+
+  const inTable = (cell, value, before = '') =>
+    ctx.evaluate(`(() => {
+      const turn = (window.__turn = (window.__turn || 0) + 1), say = how => turn === window.__turn && (window.__given = how);
+      window.__given = null;
+      document.querySelector('#cells')?.remove();
+      const box = document.createElement('div');
+      box.id = 'cells';
+      box.style = 'position:fixed;left:300px;top:200px;z-index:99;padding:20px;background:#fff;color:#000';
+      box.innerHTML = '<div class="scrolls" style="width:260px;height:120px;overflow:auto"><table style="white-space:nowrap"><tr><td><span>a uuid</span></td><td>' + ${JSON.stringify(cell)} + '</td></tr></table></div>';
+      document.body.append(box);
+      const scrolls = box.firstChild;
+      const el = box.querySelector('#one');
+      ${before}
+      window.acmeNotes.giveToChat(${id}, { text: 'the cell said: ' + ${JSON.stringify(value)}, seen: [[el, ${JSON.stringify(value)}]] }).then(value => say({ value }), error => say({ error: error.message }));
+    })()`);
+
+  await inTable('<span id="one">in <b>sight</b></span>', 'in sight');
+  ctx.assert.deepEqual(await answer(), { value: true });
+  await typed('the cell said: in sight');
+
+  const over = style =>
+    `box.append(Object.assign(document.createElement('i'), { style: 'position:absolute;${style};background:#eee' })); const { left, top, width, height } = el.getBoundingClientRect(), at = box.getBoundingClientRect(), lid = box.lastChild; lid.style.left = left - at.left + 'px'; lid.style.top = top - at.top + 'px';`;
+
+  for (const [why, ...given] of [
+    ['it goes on past the edge of its scroller', `<span id="one">${WIDE}</span>`, WIDE],
+    ['its end is in sight, its start is not', `<span id="one">${WIDE}</span>`, WIDE, 'scrolls.scrollLeft = 9999;'],
+    ['taller than what shows', `<pre id="one">${TALL}</pre>`, TALL],
+    ['its middle is in sight', `<pre id="one">${TALL}</pre>`, TALL, 'scrolls.scrollTop = 500;'],
+    [
+      'cut short inside its cell',
+      `<div id="one"><div style="width:90px;overflow:hidden;text-overflow:ellipsis">${WIDE}</div></div>`,
+      WIDE,
+    ],
+    ['a part of it hidden', '<span id="one">in sight<i style="display:none">, not</i></span>', 'in sight, not'],
+    [
+      'something over its lower half',
+      '<div id="one">in sight</div>',
+      'in sight',
+      over('width:200px;height:200px;margin-top:9px'),
+    ],
+    [
+      'something over a word of it',
+      '<div id="one">a long one in sight</div>',
+      'a long one in sight',
+      over('width:20px;height:30px;margin-left:30px'),
+    ],
+  ]) {
+    await inTable(.../** @type {[string, string, string?]} */ (given));
+    await ctx.waitFor(`document.querySelector('#give').open`, { what: `the sheet: ${why}` });
+    await press('Escape', 'Escape');
+    ctx.assert.deepEqual(await answer(), { value: false }, why);
+  }
+
+  await ctx.evaluate(`document.querySelector('#cells').remove()`);
+
   // ---- after a draft of yours: apart from it, or Claude Code takes the path for the end of a word
   const line = words => `(window.peix.screen(0) || []).some(row => row.includes(${JSON.stringify(words)}))`;
 

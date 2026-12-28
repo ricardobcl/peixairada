@@ -90,22 +90,62 @@ function giveClean() {
   giveSay();
 }
 
-/** Whether a value is on screen whole: the element that shows it says it and nothing else, no edge cuts it, nothing lies
- *  over it. */
-function wholeInSight([el, value]) {
-  if (!(el instanceof HTMLElement) || !el.isConnected || el.textContent !== String(value)) return false;
-  if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') return false;
-  const { left, right, top, bottom, width } = el.getBoundingClientRect();
+const SEEN_STEP = 16; // px between the points looked at, at most: a word is wider
 
-  return (
-    width > 0 &&
-    [left + 1, (left + right) / 2, right - 1].every(across => {
-      const on = document.elementFromPoint(across, (top + bottom) / 2);
+/** The points of a length, its two ends and between them. */
+function pointsAlong(from, to) {
+  const steps = Math.max(2, Math.ceil((to - from) / SEEN_STEP));
 
-      return !!on && (el.contains(on) || on.contains(el));
-    })
-  );
+  return Array.from({ length: steps + 1 }, (_, step) => from + ((to - from) * step) / steps);
 }
+
+/** Where what is in an element can show: all over, but for a way it cuts or scrolls. */
+function showsIn(el) {
+  const { left, top } = el.getBoundingClientRect();
+  const { overflowX, overflowY } = getComputedStyle(el);
+  const from = { left: left + el.clientLeft, top: top + el.clientTop };
+
+  return {
+    ...(overflowX === 'visible'
+      ? { left: -Infinity, right: Infinity }
+      : { left: from.left, right: from.left + el.clientWidth }),
+    ...(overflowY === 'visible'
+      ? { top: -Infinity, bottom: Infinity }
+      : { top: from.top, bottom: from.top + el.clientHeight }),
+  };
+}
+
+/** Whether an element shows, cuts nothing of its own, is inside all that could cut it, and has nothing but `whole`, which
+ *  it is or is in, over it from edge to edge. */
+function showsWhole(el, whole) {
+  if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+  const inline = getComputedStyle(el).display === 'inline'; // no box of its own to cut anything, and a rect a line
+
+  if (!inline && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) return false;
+  const rects = [...el.getClientRects()];
+  const cuts = [{ left: 0, top: 0, right: innerWidth, bottom: innerHeight }];
+
+  for (let up = el.parentElement; up; up = up.parentElement) cuts.push(showsIn(up));
+
+  // a pixel over is what clientWidth rounds
+  const inside = ({ left, right, top, bottom }) =>
+    cuts.every(cut => left > cut.left - 1 && right < cut.right + 1 && top > cut.top - 1 && bottom < cut.bottom + 1);
+
+  const clear = ({ left, right, top, bottom }) =>
+    pointsAlong(left + 1, right - 1).every(across =>
+      pointsAlong(top + 1, bottom - 1).every(down => whole.contains(document.elementFromPoint(across, down))),
+    );
+
+  return rects.length > 0 && rects.every(rect => rect.width > 0 && rect.height > 0 && inside(rect) && clear(rect));
+}
+
+/** Whether a value is on screen whole: the element that shows it says it and nothing else, and it and all in it is seen
+ *  whole. What can't be told is a no, and the sheet shows it. */
+const wholeInSight = ([el, value]) =>
+  el instanceof HTMLElement &&
+  el.isConnected &&
+  el.textContent === String(value) &&
+  [el, ...el.querySelectorAll('*')].every(one => showsWhole(one, el));
 
 /** A text you have read, typed with no sheet: whether it was. */
 async function giveSeen(session, text) {
