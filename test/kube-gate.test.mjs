@@ -64,6 +64,7 @@ const READS = [
   `for v in get describe; do ${prod} $v pod x; done`,
   `for r in deploy sts; do ${prod} get $r; done`,
   'check() { local ctx=$1 ns=$2; kubectl --context "$ctx" -n "$ns" get pods; }\ncheck production-workload payments',
+  'check() { local ctx=$1; shift; kubectl --context "$ctx" "$@"; }\ncheck production-workload get pods',
   'check() { local ctx=$1; shift; kubectl --context "$ctx" "$@"; }\ncheck development-one delete pod x',
   'check() { local ctx=$1; kubectl --context "$ctx" "${@:2}"; }\ncheck production-workload get pods',
   'k() { kubectl --context "$1" "${@:2}"; }\nk production-workload get pods',
@@ -130,6 +131,13 @@ const READS = [
   'kubectl krew list',
   'kubectl plugin list',
   'kubectl relay --help',
+  `kubectl cnpg status x ${at}`,
+  `${prod} cnpg status x`,
+  `${prod} argo rollouts get rollout x`,
+  `${prod} argo rollouts status x`,
+  `${prod} argo rollouts list rollouts`,
+  `${prod} relay svc/x 1:2`,
+  `kubectl relay ${at} svc/x 1:2`,
   `${prod} get --raw /metrics`,
   `${prod} get pods --field-selector status.phase=Running`,
   `${prod} auth whoami`,
@@ -164,6 +172,8 @@ const READS = [
   `${prod} stern x`,
   `${prod} df-pv`,
   `${prod} neat get pod x`,
+  `${prod} blame pod x`,
+  `${prod} images`,
   `if ${prod} get ns x >/dev/null 2>&1; then echo yes; fi`,
   `diff <(${prod} get cm x -o yaml) <(${dev} get cm x -o yaml)`,
   `x=$(${prod} get pods -o name | head -1); ${prod} describe $x`,
@@ -174,34 +184,27 @@ const READS = [
   `kubectl --request-timeout=5s ${at} get pods`,
   `kubectl --request-timeout 5s ${at} get pods`,
   `timeout 10 ${prod} get pods 2>&1 || echo "failed kubectl"`,
+  `prod() {\n  local ns=$1; shift\n  ${prod} -n "$ns" "$@"\n}\nprod payments get pods`,
   `kubectl get pods ${at} delete`,
   `${prod} annotate pod x --list a=b`,
   `${prod} krew install x`,
   `${prod} ns payments`,
   `f() { ${prod} delete pod x; }\ntimeout 5 f`,
   `${prod} apply -f x \${DRY---dry-run=client}`,
+  `${prod} apply -f x \${DRY:---dry-run=client}`,
   `${prod} exec x --help`,
   `${prod} run x --image y -h`,
   `${prod} config set-context x --namespace y`,
   `${prod} cluster-info dump`,
   `${prod} config delete-context production-workload`,
+  `${prod} proxy --port 8001 &`,
 ];
 
 // reads the gate cannot tell from a change: a verb nobody names, what runs in a pod, a plugin it does not know
 const READS_ASKED = [
   `${prod} -n $NS $VERB pods`,
-  'check() { local ctx=$1; shift; kubectl --context "$ctx" "$@"; }\ncheck production-workload get pods',
-  `kubectl cnpg status x ${at}`,
-  `${prod} cnpg status x`,
-  `${prod} argo rollouts get rollout x`,
-  `${prod} argo rollouts status x`,
-  `${prod} argo rollouts list rollouts`,
-  `${prod} relay svc/x 1:2`,
-  `kubectl relay ${at} svc/x 1:2`,
   `${prod} exec x -- cat /etc/hosts`,
   `${prod} node-shell x`,
-  `${prod} blame pod x`,
-  `${prod} images`,
   `${prod} pexec x`,
   `${prod} sniff x`,
 ];
@@ -296,7 +299,6 @@ const CHANGES = [
   `kubectl_prod() { ${prod} "$@"; }\nkubectl_prod delete pod x`,
   `prod() {\n  ${prod} -n "$1" "\${@:2}"\n}\nprod payments delete pod x`,
   `prod() {\n  local ns=$1; shift\n  ${prod} -n "$ns" "$@"\n}\nprod payments delete pod x`,
-  `prod() {\n  local ns=$1; shift\n  ${prod} -n "$ns" "$@"\n}\nprod payments get pods`,
   `run() { echo "+ $*"; "$@"; }\nrun ${prod} delete pod x`,
   `retry() { for i in 1 2 3; do "$@" && break; done; }\nretry ${prod} delete pod x`,
   'ctx=production-workload\nfor ns in a b; do kubectl --context "$ctx" -n $ns delete pod x; done',
@@ -511,9 +513,7 @@ const CHANGES = [
 // changes it does not see yet: what it is not
 const UNREAD = [
   `${prod} proxy & curl -X DELETE localhost:8001/api/v1/namespaces/x/pods/y`,
-  `${prod} apply -f x \${DRY:---dry-run=client}`,
   `${prod} port-forward svc/db 5432:5432 & sleep 2; psql -h localhost -c 'delete from x'`,
-  `${prod} proxy --port 8001 &`,
   'kubectl --kubeconfig=/x/prod --context development-one delete pod x',
 ];
 // ---- the end of the tables ----
@@ -618,6 +618,7 @@ test('variables, loops and functions of the line are followed, and what stays un
   all(UNTOLD, [
     'kubectl delete pod x',
     'kubectl get pods; "$K" delete pod x',
+    'none=(); kubectl --context "${none[0]}" delete pod x',
     'kubectl get pods; sudo -E $K rollout restart deploy/api',
     'kubectl apply -f x.yaml',
     'kubectl --context $CTX delete pod x',
@@ -687,6 +688,30 @@ test('a function in $(…), and a script the line writes and then runs, are read
     `cat > fix.sh <<'EOF'\nkubectl --context "$1" delete pod x\nEOF\nbash fix.sh development-one`,
     `git commit -m "$(cat <<'EOF'\ndon't ${change}\nEOF\n)" && ${prod} get pods`,
   ]);
+});
+
+test('a helper that hands its words on: a read asks nothing, a change does', () => {
+  const run = 'run() { local ctx=$1; shift; kubectl --context "$ctx" "$@"; }\n';
+  const two = 'run() {\n  ctx=$1 ns=$2 && shift 2 && kubectl --context "$ctx" -n "$ns" "$@"\n}\n';
+  const maybe = 'run() { if [ "$1" = -v ]; then shift; fi; kubectl --context "$1" "$@"; }\n';
+
+  all(PROD, [
+    `${run}run production-workload delete pod x`,
+    `${run}run development-one get pods; run production-workload rollout restart deploy/api`,
+    `${two}run production-workload payments scale deploy/api --replicas 0`,
+    `set -- --context production-workload delete pod x\nkubectl "$@"`,
+  ]);
+
+  all(null, [
+    `${run}run production-workload get pods; run production-workload logs x; run development-one delete pod x`,
+    `${two}run production-workload payments get pods`,
+    `${two}for ctx in development-one production-workload; do run "$ctx" payments get pods; done`,
+    `run() { echo "+ $*"; "$@"; }; run ${prod} get pods`,
+    'set -- --context production-workload get pods\nkubectl "$@"',
+  ]);
+
+  // whether it shifted is not said
+  all(UNTOLD, [`${maybe}run -v production-workload delete pod x`, `${maybe}run development-one delete pod x`]);
 });
 
 test('words from a pipe, a trap, an alias, a quote with a quote in it', () => {
