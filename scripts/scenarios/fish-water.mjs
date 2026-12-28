@@ -1,11 +1,11 @@
 // The water in the fish's box and what goes on in it (2026-12-28, public/js/fish/water.js), drawn by WebGL, in software here.
 // What this checks: it is Home's sea at the hour the box opened, and not another hour under your eyes; it moves while you are
 // there, and is drawn no more once nobody is, till you stir; opened with nothing waiting it is deeper, the fish goes about in
-// it, under the words, and it is the strip again as a chat asks; under reduced motion it is one picture. Shut, the box is
+// it, under the words, and it is the strip again as a chat asks; a press on the water drops a crumb, and the fish comes for it; under reduced motion it is one picture. Shut, the box is
 // gone and the keys are back at once, and the fish leaps home, over where its water was and into the bar, where it swims on.
 import { appendFileSync } from 'node:fs';
 import { makeFixture, replyLines } from '../fixture.mjs';
-import { tmpDir } from '../../lib/testserver.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 
 const ago = minutes => new Date(Date.now() - minutes * 60_000);
 
@@ -132,7 +132,7 @@ export default async function (ctx) {
   const [top, low] = [Math.min(...air.map(at => at[1])), Math.max(...air.map(at => at[1]))];
 
   assert.ok(top < was.top - 20, `over its water: ${top}, ${was.top}`);
-  assert.ok(low > lane.top, `into the bar: ${low}, ${lane.top}`);
+  assert.ok(low > lane.top - 60, `into the bar, as last seen a frame before: ${low}, ${lane.top}`);
 
   const own = await box('#sbSwim .swimmer');
 
@@ -152,7 +152,9 @@ export default async function (ctx) {
   await ctx.sleep(1500);
   const places = [];
 
-  for (let look = 0; look < 14; look++) {
+  const about = () => Math.max(...places) - Math.min(...places) > 60;
+
+  for (let look = 0; look < 40 && !(look > 8 && about()); look++) {
     const [water, words, at] = [await box('#fishBox .fbtop'), await box('#fishFirst'), await fish()];
 
     places.push(at.x);
@@ -161,8 +163,30 @@ export default async function (ctx) {
     await ctx.sleep(500);
   }
 
-  assert.ok(Math.max(...places) - Math.min(...places) > 24, `it goes about: ${places.map(Math.round)}`);
+  assert.ok(about(), `it goes about: ${places.map(Math.round)}`);
   await ctx.shot('calm');
+
+  // …a crumb where you press, at the water's right end: the fish comes for it, and it is eaten
+  const water = await box('#fishBox .fbtop');
+  const spot = { x: water.right - 40, y: water.top + 84, button: 'left', clickCount: 1 };
+
+  const gold = () =>
+    run(
+      `(canvas => { const box = canvas.getBoundingClientRect(), pencil = canvas.getContext('2d'), sharp = canvas.width / box.width; const { data } = pencil.getImageData(Math.round((${spot.x} - box.left - 12) * sharp), Math.round((${spot.y} - box.top - 10) * sharp), 24 * sharp, 60 * sharp); return data.some((level, at) => at % 4 === 3 && level > 200); })(document.querySelector('.fishfx'))`,
+    );
+
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...spot });
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...spot });
+  await waitFor(gold, { what: 'a crumb where you pressed', every: 40 });
+  await ctx.shot('crumb');
+
+  await ctx.waitFor(
+    `(box => box.left + box.width / 2)(document.querySelector('.fishcv').getBoundingClientRect()) > ${spot.x - 80}`,
+    { what: 'the fish there', timeout: 8000 },
+  );
+
+  await waitFor(async () => !(await gold()), { what: 'it eaten', timeout: 5000 });
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 200 });
 
   // …and a chat asks: the strip, and the fish at its place in it
   await ctx.server.post(`api/sessions/${alpha.id}/done`, { done: false });
@@ -176,7 +200,13 @@ export default async function (ctx) {
 
   await ctx.waitFor(`document.querySelector('#fishBox .fbrow')`, { what: 'the row', timeout: 20_000 });
   assert.deepEqual([(await waves()).calm, (await drawn()).tall], [false, 58]);
-  await ctx.sleep(1800);
+
+  await ctx.waitFor(
+    `(at => at < 80)(document.querySelector('.fishcv').getBoundingClientRect().left + document.querySelector('.fishcv').offsetWidth / 2 - document.querySelector('#fishBox').getBoundingClientRect().left)`,
+    { what: 'the fish at its place', timeout: 10_000 },
+  );
+
+  await ctx.sleep(600);
   const [strip, there] = [await box('#fishBox .fbtop'), await fish()];
 
   assert.ok(there.x > strip.left + 30 && there.x < strip.left + 84, `at its place: ${there.x - strip.left}`);

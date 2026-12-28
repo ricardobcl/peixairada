@@ -108,9 +108,10 @@ function fishFree() {
 function fishColors() {
   const hex = channels => `#${channels.map(value => Math.round(value).toString(16).padStart(2, '0')).join('')}`;
 
-  const [accent, ground, line, drop] = tokenRgba(['--accent', '--bar', '--ink', '--watch'], $('#sbar')).map(color =>
-    color.slice(0, 3),
-  );
+  const [accent, ground, line, drop, gold] = tokenRgba(
+    ['--accent', '--bar', '--ink', '--watch', '--working'],
+    $('#sbar'),
+  ).map(color => color.slice(0, 3));
 
   live.colors = {
     dark: ground[0] + ground[1] + ground[2] < 380,
@@ -119,6 +120,7 @@ function fishColors() {
     water: hex(ground),
     line: hex(line),
     drop: hex(drop),
+    gold: hex(gold),
   };
 }
 
@@ -143,6 +145,7 @@ function fishPut(mode, left, top, wake) {
   fish.hist = fish.hist.map(() => [0.1, 0, 0]);
   Object.assign(live, { mode, wake, deep: 0, bits: [], leg: null, look: null, sayFor: 0, stirred: performance.now() });
   if (mode === 'talk') fishDives(); // the bar's pixels are away till it stops
+  fishBox.classList.toggle('feeds', mode === 'talk' && !REDUCED.matches);
   fishSize();
 }
 
@@ -190,6 +193,7 @@ function fishStops() {
   live.was = { mode: live.mode, at: performance.now() };
   live.mode = '';
   live.leap = null;
+  fishBox.classList.remove('feeds');
   fishRests();
   fishJumps(live.was.mode === 'dive' ? { x: FISH_POST, dir: 1 } : null);
   $('#sbSwim .live')?.classList.remove('live');
@@ -299,6 +303,11 @@ function fishFollows() {
   if (live.mode === 'talk' || (!live.leg.back && live.leg.time < 0.2)) {
     live.fish.x += across;
     live.fish.y += down;
+  }
+
+  for (const bit of live.bits) {
+    bit.x += across;
+    bit.y += down;
   }
 
   if (live.mode === 'talk') [live.fish.tx, live.fish.ty] = fishSpot();
@@ -584,17 +593,27 @@ const fishBreath = kind => {
 const fishRest = () => (fbox.calm ? some(3, 6) : Math.min(60, 6 * 2 ** live.moves) * some(0.8, 1.2));
 
 /** A place in its water, its nose short of the words and its tail short of the edge; the calm water, anywhere under them. */
-const fishPlaces = () =>
-  fbox.calm ? [some(60, live.strip.width - 60), some(14, 42)] : [FISH_KEEPS - 32 + some(-7, 7), some(-1, 4)];
+function fishPlaces() {
+  if (!fbox.calm) return [FISH_KEEPS - 32 + some(-7, 7), some(-1, 4)];
+  const [least, most, was] = [60, live.strip.width - 60, live.spot[0]];
+  const left = was - 80 > least;
+  const right = was + 80 < most;
+
+  // somewhere else in it, never a step aside
+  return [
+    left && (!right || Math.random() < 0.5) ? some(least, was - 80) : some(right ? was + 80 : least, most),
+    some(20, 42),
+  ];
+}
 
 /** Its water got deeper, or is the strip over the rows again: a place in that. */
 function fishSettles() {
   if (live.mode !== 'talk') return;
-  live.fish.faceTo = fbox.calm ? null : 1;
   live.moves = 0;
   live.next.roam = fishRest();
-  live.spot = fishPlaces();
   fishFollows();
+  live.spot = fishPlaces();
+  live.fish.go(...fishSpot(), { hurry: 0.3, face: fbox.calm ? null : 1 });
 }
 
 /** …on the page now: asleep, down on the bed. */
@@ -679,10 +698,12 @@ function fishMoves(dt, now) {
   if (live.moodTill && now > live.moodTill) fishFeels(live.thinks ? 'curious' : 'calm');
   live.sayFor = Math.max(0, live.sayFor - dt);
   fish.say = live.sayFor ? 0.25 + 0.25 * Math.sin(now / 70) : 0;
+  const hunts = mode === 'talk' && fishHunts(dt);
+
   if (mode === 'talk' && live.stars.length) fishAwaits(now);
   for (let left = dt; left > 0; left -= 1 / 30) fish.step(Math.min(left, 1 / 30)); // a late frame, in steps it can take
 
-  if (mode === 'talk') fishRoams(dt);
+  if (mode === 'talk' && !hunts) fishRoams(dt);
   if (mode === 'swim') fishSwims(dt);
 }
 
@@ -778,6 +799,16 @@ const FISH_BITS = {
     );
 
     pencil.stroke();
+  },
+  crumb(pencil, bit, _part, colors) {
+    const [left, top] = [Math.round(bit.x + Math.sin(bit.time * 3) * 2), Math.round(bit.y)];
+
+    pencil.globalAlpha = 1;
+    pencil.fillStyle = colors.ink2;
+    pencil.fillRect(left - 3, top - 2, 6, 4);
+    pencil.fillRect(left - 2, top - 3, 4, 6);
+    pencil.fillStyle = colors.gold;
+    pencil.fillRect(left - 2, top - 2, 4, 4);
   },
   /** Of the water, in the bar's own pixels. */
   drop(pencil, bit, part, colors) {

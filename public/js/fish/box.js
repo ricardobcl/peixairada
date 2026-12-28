@@ -1209,6 +1209,8 @@ fishBox.addEventListener('click', event => {
   const at = document.activeElement;
   const words = getSelection();
 
+  if (!button && words.isCollapsed && /** @type {any} */ (event.target).closest('.fbtop')) fishFed(event);
+
   if (!fishy.open || (!words.isCollapsed && fishBox.contains(words.anchorNode))) return; // words of it, to copy
   // the keys stay in it, whatever was pressed or is gone
   if (!fishBox.contains(at) || (!button && at.matches('.fblog'))) fishAsk.focus({ preventScroll: true });

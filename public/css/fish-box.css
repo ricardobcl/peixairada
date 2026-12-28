@@ -294,6 +294,9 @@
 #fishBox .fbtop > :not(.fbsea) {
   position: relative;
 }
+#fishBox.feeds .fbtop {
+  cursor: pointer; /* a press feeds it (feed.js) */
+}
 #fishBox .fbfirst {
   --wash: color-mix(in srgb, var(--panel) 82%, transparent); /* the words' own ground, as wide as they are */
   flex: 0 1 auto;
