@@ -134,6 +134,7 @@ export default async function (ctx) {
   for (const place of Object.keys(PLACES)) {
     for (const [code, mods] of BACK) {
       if (place === 'loops' && (code === 'KeyI' || code === 'KeyS' || mods === 'shift')) continue; // its card is in sight
+      if (place === 'prs' && mods === 'cmd') continue; // its own once a PR is open (prs-chat.mjs), which its list's answer opens
       await over(place);
       ctx.assert.equal(await press(code, mods), true, `${place}: ${mods || ''} ${code} is taken`);
       ctx.assert.equal(await up(), null, `${place}: ${mods || ''} ${code} brings the chat back`);
