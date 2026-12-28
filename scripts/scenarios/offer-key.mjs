@@ -192,7 +192,14 @@ export default async function (ctx) {
       xt.write('\\x1b7\\x1b[?1002h\\x1b[?1006h' + painted + '\\x1b8', () => done([first, last]));
     })`);
 
-  await paint(false); // its rows go under the header, now it has the mouse: the grid is where it stays after that
+  // its rows go under the header, now it has the mouse: the grid is where it stays after that. The board looks twice
+  // before it does, which is nothing ctx.settle() waits for, and the repaint would take the drag's paint with it
+  await paint(false);
+
+  await ctx.waitFor(`document.querySelector('#term').classList.contains('under')`, {
+    what: 'its rows under the header',
+  });
+
   await ctx.settle();
   const [first, last] = await paint(false);
 
