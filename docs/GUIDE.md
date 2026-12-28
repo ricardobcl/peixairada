@@ -937,7 +937,7 @@ with the question. It is answered in the chat alone, never from Space or Home.
 | ⌥⌘I · ⌥⌘⇧↑ ⌥⌘⇧↓ | pin this chat or unpin it · its card a place up or down among the pinned |
 | ⌥⌘U · ⌥⌘S | the pinned only, in your order (the list bar's pin, + Filter's *Pinned only*), and back · snooze this chat |
 | ⌥⌘C | this chat's Claude, in its drawer |
-| ⌥⌘⏎ · ⌥⌘⇧⏎ | what you selected, or the last reply's query or command, taken where it runs, not run · the answer under one, put away |
+| ⌥⌘⏎ · ⌥⌘⇧⏎ | what you selected, or the last reply's query or command, as its button does: typed or opened, not run, or the read its button names run and answered under it · that answer put away |
 | ⌥⌘T · ⌥⌘E · ⌥⌘G | a shell · the in-app editor (VS Code Web or vim) · the PR |
 | ⌥⌘V | the chat's folder in the external editor (VS Code or Zed), its own window |
 | ⌘T · ⌘W | a new tab — a shell, or from a page or a file its box · close the tab you are in (VS Code Web's editors first, as in VS Code), or the place open over the chat |
