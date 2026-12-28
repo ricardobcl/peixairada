@@ -1,18 +1,7 @@
-/* The board's own Slack cards over Claude's terminal (chat/slack-cards.js): sizes go by the terminal's, ⌘+ with it */
-.slkl {
-  position: absolute;
-  inset: 0;
-  z-index: 8; /* over .offl: what stands on the rows under a card is covered with them */
-  overflow: hidden;
-  pointer-events: none;
-}
+/* The board's own Slack cards over Claude's terminal (chat/slack-cards.js) */
 .slkc {
   --slkc: var(--bg);
   --slkdim: var(--muted);
-  position: absolute;
-  top: 0;
-  left: 0;
-  box-sizing: border-box;
   border-radius: var(--r-4);
   background: var(--slkc);
   box-shadow:
@@ -20,7 +9,6 @@
     0 4px 16px color-mix(in srgb, #000 6%, transparent);
   color: var(--ink);
   line-height: 1.42;
-  pointer-events: auto;
   cursor: default;
   user-select: none;
 }

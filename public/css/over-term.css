@@ -1,0 +1,15 @@
+/* What the page lays over Claude's terminal (chat/over-term.js): sizes go by the terminal's, ⌘+ with it */
+.laidl {
+  position: absolute;
+  inset: 0;
+  z-index: 8; /* over .offl: what stands on the rows under a box is covered with them */
+  overflow: hidden;
+  pointer-events: none;
+}
+.laidl > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  pointer-events: auto;
+}

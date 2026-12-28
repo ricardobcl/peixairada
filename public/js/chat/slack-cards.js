@@ -1,30 +1,12 @@
 // ---- the board's own Slack cards, over Claude's terminal (2026-12-28; Settings › Slack, off at first) -------------------
 // The threads and drafts of a chat that runs here, as cards of the page's: real type, a text box where words are yours to
 // change, a press that is a button. The board's plugin in that claude says what each holds and keeps rows for it (the
-// server's slack/cards.mjs, lib/claude-mod/hooks/laid.mjs); this draws the card, says how many rows it needs, and puts it
-// on them each time xterm draws a frame.
-//   · A card's rows are found by the ground of their first two cells: its number, then the row's (cardMark). They are cells
-//     Claude Code draws, so the card goes where they go, cut where they are cut: under a panel, past the edge.
-//   · The layer is beside xterm's element, not in it: what is typed or pasted in a card is none of the terminal's. The
-//     wheel alone is handed on.
-//   · A press leaves the keys with Claude. A text box takes them, and Esc gives them back.
-//   · Nothing here is Slack's markup: the plugin read the words into parts, and each is escaped.
-const CARD_MARK_COLS = 6; // where a card's marks may start
-const CARD_GONE_MS = 150; // its rows missing that long: it is out of sight, not between two frames
+// server's slack/cards.mjs); this draws the card, laid on them by over-term.js. Nothing here is Slack's markup: the plugin
+// read the words into parts, and each is escaped.
 const CARD_FACES = 5;
-const CARD_PILL = /\(click\) ↓/; // Claude Code's way back to the end, over the last row in sight
 const CARD_LAST = 2; // of a folded thread, the messages under the fold, as the plugin's own
 
 const slackDrawsCards = () => slackOn() && state.config?.slack?.cards === true;
-
-/** The number a cell's ground holds in the low bits of a card's own, or -1: what laid.mjs' `marked` wrote. */
-function cardMark(cell, ground) {
-  if (!cell?.isBgRGB()) return -1;
-  const color = cell.getBgColor();
-
-  if ((color & 0xf8f8f8) !== (ground & 0xf8f8f8)) return -1;
-  return (((color >> 16) & 7) << 6) | (((color >> 8) & 7) << 3) | (color & 7);
-}
 
 // ---- what a card says ----
 
@@ -154,19 +136,19 @@ function cardNow(session, { card, level, editing }) {
 
 /** The cards its plugin says, those that changed. */
 function cardsHeard(tm, cards) {
-  tm.slk ||= { cards: new Map(), base: null, cell: '' };
+  tm.slk ||= { cards: new Map() };
 
   for (const card of cards) {
     const known = tm.slk.cards.get(card.nr);
     const same = known?.id === card.id;
 
-    if (known && !same) known.el.remove();
+    if (known && !same) unlay(tm, `slack ${card.nr}`);
     if (card.kind === 'draft') slkd.words.set(card.id, card.text);
 
     tm.slk.cards.set(card.nr, {
       ...(same ? known : { el: null, drawn: null, rows: 0, level: null, editing: slkd.edits.has(card.id) }),
       card,
-      id: card.id,
+      ...{ id: card.id, nr: card.nr, wide: card.wide, needs: cardsNeed },
       ...(same && known.card.level !== card.level && { level: null }), // folded or shown by a press on its link
       ground: parseInt(card.ground.slice(1), 16),
     });
@@ -177,37 +159,13 @@ function cardsHeard(tm, cards) {
 
 /** None of them any more: another drawer, or the switch. */
 function cardsDrop(tm) {
-  tm.slkl?.remove();
-  tm.slkl = null;
+  for (const nr of tm.slk?.cards.keys() || []) unlay(tm, `slack ${nr}`);
   tm.slk = null;
 }
 
-function cardLayer(tm) {
-  if (tm.slkl?.isConnected) return tm.slkl;
-  const layer = document.createElement('div');
-
-  layer.className = 'slkl';
-  layer.addEventListener('click', event => cardPress(tm, event));
-
-  layer.addEventListener('mousedown', event => {
-    if (!(/** @type {Element} */ (event.target).closest('textarea'))) event.preventDefault(); // the keys stay with Claude
-    event.stopPropagation(); // no drag of the terminal's
-    focusGroup(tm.g);
-  });
-
-  // Claude Code scrolls by the wheel its terminal hears
-  layer.addEventListener(
-    'wheel',
-    event => {
-      event.preventDefault();
-      tm.xt?.element?.querySelector('.xterm-screen').dispatchEvent(new WheelEvent('wheel', event));
-    },
-    { passive: false },
-  );
-
-  $(tm.el.tbody).append(layer);
-  tm.slkl = layer;
-  return layer;
+/** The rows they need, for the plugin to keep. */
+function cardsNeed(tm, needed) {
+  if (tm.ws?.readyState === 1) tm.ws.send(JSON.stringify({ t: 'rows', rows: Object.fromEntries(needed) }));
 }
 
 const cardOfEvent = (tm, target) => tm.slk?.cards.get(Number(target.closest('.slkc')?.dataset.nr)) || null;
@@ -216,12 +174,9 @@ const cardOfEvent = (tm, target) => tm.slk?.cards.get(Number(target.closest('.sl
 function cardsDraw(tm) {
   if (!tm.slk) return;
   if (!slackDrawsCards()) return cardsDrop(tm);
-  const layer = cardLayer(tm);
   const session = state.sessions.get(tm.sessionId);
 
   let changed = false;
-
-  layer.style.fontSize = `${tm.xt.options.fontSize + 1}px`;
 
   for (const [nr, one] of tm.slk.cards) {
     const { card } = one;
@@ -235,14 +190,16 @@ function cardsDraw(tm) {
       one.drawn = null;
 
       one.el = html2el(
-        `<section class="slkc" data-nr="${nr}" data-kind="${card.kind}" aria-label="${esc(says)}" style="visibility:hidden"><div class="slkcn"><div class="slkcmain"></div><textarea class="slkct" rows="1" ${box} spellcheck="true" hidden></textarea><div class="slkcfoot" aria-live="polite"></div></div></section>`,
+        `<section class="slkc" data-nr="${nr}" data-kind="${card.kind}" aria-label="${esc(says)}"><div class="slkcn"><div class="slkcmain"></div><textarea class="slkct" rows="1" ${box} spellcheck="true" hidden></textarea><div class="slkcfoot" aria-live="polite"></div></div></section>`,
       );
 
-      layer.append(one.el);
+      one.el.addEventListener('click', event => cardPress(tm, event));
     }
 
+    layBox(tm, `slack ${nr}`, one);
+
     const now = cardNow(session, one);
-    const drawn = JSON.stringify([now, card.wide, layer.style.fontSize]);
+    const drawn = JSON.stringify([now, card.wide, tm.xt.options.fontSize]);
 
     if (one.drawn === drawn) continue; // the board is drawn far more often than a card changes
     one.drawn = drawn;
@@ -258,121 +215,8 @@ function cardsDraw(tm) {
   }
 
   if (!changed) return;
-  cardsMeasure(tm);
-  cardsPlace(tm);
-}
-
-/** How many rows each needs, said where it changed: read once what was drawn is, and again when a cell's size is another. */
-function cardsMeasure(tm) {
-  const cell = tm.xt?._core?._renderService?.dimensions?.css?.cell;
-
-  if (!tm.slk || !(cell?.height > 0) || !tm.slkl) return;
-  for (const { el, card } of tm.slk.cards.values()) if (el) el.style.width = `${card.wide * cell.width}px`;
-  const needed = {};
-
-  for (const [nr, one] of tm.slk.cards) {
-    if (!one.el) continue;
-    const rows = Math.ceil(/** @type {HTMLElement} */ (one.el.firstElementChild).offsetHeight / cell.height);
-
-    if (rows && rows !== one.rows) needed[nr] = one.rows = rows;
-  }
-
-  const box = tm.slkl.getBoundingClientRect();
-  const screen = tm.xt.element.querySelector('.xterm-screen').getBoundingClientRect();
-
-  tm.slk.base = { left: screen.left - box.left, top: screen.top - box.top };
-  tm.slk.cell = `${cell.width} ${cell.height}`;
-  if (Object.keys(needed).length && tm.ws?.readyState === 1) tm.ws.send(JSON.stringify({ t: 'rows', rows: needed }));
-}
-
-/** Where each card's rows stand: its number → {top, from, to}, the row its first is on, and those of it in sight. */
-function cardRows(tm) {
-  const { xt } = tm;
-  const buffer = xt.buffer.active;
-  const grounds = new Set([...tm.slk.cards.values()].map(one => one.ground));
-  const found = new Map();
-
-  for (let row = 0; row < xt.rows; row++) {
-    const line = buffer.getLine(buffer.viewportY + row);
-
-    for (const ground of grounds) {
-      for (let col = 0; line && col < CARD_MARK_COLS; col++) {
-        const nr = cardMark(line.getCell(col), ground);
-
-        if (nr < 1 || nr > 255) continue;
-        const at = cardMark(line.getCell(col + 1), ground) - 256;
-
-        if (at < 0) continue;
-        const known = found.get(nr);
-
-        if (!known) found.set(nr, { top: row - at, from: at, to: at, col });
-        else if (known.top === row - at) known.to = at;
-        break;
-      }
-    }
-  }
-
-  for (const at of found.values()) {
-    const last = buffer.getLine(buffer.viewportY + at.top + at.to);
-
-    if (at.to > at.from && CARD_PILL.test(last?.translateToString())) at.to--;
-  }
-
-  return found;
-}
-
-/** Each card on its rows, cut to those in sight. Runs as xterm draws a frame: the buffer is read, never the page. */
-function cardsPlace(tm) {
-  const { slk, xt } = tm;
-  const cell = xt?._core?._renderService?.dimensions?.css?.cell;
-
-  if (!slk?.cards.size || !tm.slkl || !(cell?.height > 0)) return;
-
-  if (slk.cell !== `${cell.width} ${cell.height}`) {
-    slk.cell = `${cell.width} ${cell.height}`;
-
-    // ⌘+, or another screen: they need other rows
-    requestAnimationFrame(() => {
-      cardsDraw(tm);
-      cardsMeasure(tm);
-      cardsPlace(tm);
-    });
-  }
-
-  const found = cardRows(tm);
-
-  for (const [nr, one] of slk.cards) {
-    const at = found.get(nr);
-
-    if (!one.el) continue;
-
-    if (!at) {
-      if (one.shown) one.goes ||= setTimeout(() => cardHide(one), CARD_GONE_MS);
-      continue;
-    }
-
-    clearTimeout(one.goes);
-    one.goes = 0;
-    one.shown = true;
-    const high = Math.max(one.rows, at.to + 1); // one that folded covers its rows till they go
-    const left = slk.base.left + at.col * cell.width;
-    const top = slk.base.top + at.top * cell.height;
-    const under = at.to + 1 < high ? `calc(100% - ${((at.to + 1) * cell.height).toFixed(2)}px)` : '-24px';
-
-    Object.assign(one.el.style, {
-      visibility: 'visible',
-      transform: `translate(${left.toFixed(2)}px, ${top.toFixed(2)}px)`,
-      minHeight: `${(high * cell.height).toFixed(2)}px`,
-      clipPath: `inset(${at.from ? `${(at.from * cell.height).toFixed(2)}px` : '-24px'} -24px ${under})`,
-    });
-  }
-}
-
-function cardHide(one) {
-  one.goes = 0;
-  one.shown = false;
-  if (one.el.contains(document.activeElement)) focusTerm();
-  one.el.style.visibility = 'hidden';
+  laidMeasure(tm);
+  laidPlace(tm);
 }
 
 // ---- a press on one ----
@@ -436,7 +280,7 @@ function slackCardsDraw() {
 
 document.addEventListener('input', event => {
   const area = /** @type {HTMLTextAreaElement} */ (/** @type {Element} */ (event.target).closest?.('.slkct'));
-  const tm = area && terms.find(one => one.slkl?.contains(area));
+  const tm = area && terms.find(one => one.laid?.layer.contains(area));
   const one = tm && cardOfEvent(tm, area);
 
   if (!one) return;

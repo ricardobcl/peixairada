@@ -152,7 +152,7 @@ function ensureXterm(tm) {
   tm.xt.onRender(() => {
     if (tm.kind !== 'claude') return;
     drawTermButtons(tm);
-    cardsPlace(tm);
+    laidPlace(tm);
   });
 
   // The rest is the half's, not its xterm's: once, whatever xterm a stuck one is replaced by (rebuildTerm).
@@ -1311,6 +1311,7 @@ function openTermSocket(tm, term) {
 function detachTerm(tm) {
   dropHold(tm);
   cardsDrop(tm);
+  laidClear(tm);
   for (const nudge of tm.nudges || []) nudge.drop();
   tm.still?.go(); // what it held drawn, before another drawer's screen
   clearTimeout(tm.sizeTimer);
