@@ -232,6 +232,11 @@
   font-size: var(--fs-md);
   line-height: 1.42;
 }
+/* what it has just uncovered, for a moment: a press there was aimed at the box (box.js: fishGuards) */
+.fbguard {
+  position: fixed;
+  z-index: 25;
+}
 #fishBox p {
   margin: 0;
 }
@@ -371,7 +376,11 @@
   padding: 5px 6px 3px;
 }
 #fishBox.eases :is(.fbwaits, .fblog) {
+  flex-grow: 1; /* on the way to a lower one, what is under them stays */
   overflow: hidden; /* no scrollbar on the way to a height that needs none */
+}
+#fishBox.eases .fblog > :first-child {
+  margin-top: auto; /* …and so do the talk's words */
 }
 #fishBox .fbrow {
   position: relative;

@@ -572,6 +572,9 @@ document.addEventListener(
       fishShut();
       took = true;
     } // the fish's box, the keys back where they were (2026-12-24)
+    else if (performance.now() - fbox.home < STEADY_MS) {
+      took = true;
+    } // …gone by itself as you pressed: no key of Claude's, whose turn it would end
     else if (
       placeOpen('main') &&
       !tabHeld() &&

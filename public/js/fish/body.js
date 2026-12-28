@@ -339,13 +339,20 @@ function fishLit() {
 
 new MutationObserver(() => live.lit && fishLit()).observe($('#slist'), { childList: true }); // a card drawn anew is another node
 
-/** What an answer is about, when its card is in sight: the card lights up, and it swims there, stays a moment, and back. */
-function fishShow(id) {
+/** Where its card is, when that is in sight on the list and not under the box. */
+function fishSeen(id) {
   const at = fishCard(id)?.getBoundingClientRect();
   const list = $('#slist').getBoundingClientRect();
   const foot = $('#fishBox').getBoundingClientRect().top;
 
-  if (!at?.width || at.bottom < list.top + 24 || at.top + 24 > foot) return; // out of sight: its button is there
+  return at?.width && at.bottom >= list.top + 24 && at.top + 24 <= foot ? at : null;
+}
+
+/** What an answer is about, when its card is in sight: the card lights up, and it swims there, stays a moment, and back. */
+function fishShow(id) {
+  const at = fishSeen(id);
+
+  if (!at) return; // out of sight: its button is there
   fishLight(id);
   if (live.mode !== 'talk' || REDUCED.matches) return;
   live.mode = 'swim';
@@ -403,14 +410,14 @@ function fishSwim(left, top, face) {
 /** On its way to a card, by it, or on its way back; where it goes may move meanwhile, and it goes along. */
 function fishSwims(dt) {
   const { leg, fish, strip } = live;
-  const at = leg.back ? null : fishCard(leg.id)?.getBoundingClientRect();
-  const [left, top] = at?.width ? fishByCard(at) : fishSpot();
+  const at = leg.back ? null : fishSeen(leg.id); // scrolled out of the list, it turns back
+  const [left, top] = at ? fishByCard(at) : fishSpot();
 
   leg.time += dt;
   if (fish.path.length) fish.path[fish.path.length - 1] = [left, top];
   else [fish.tx, fish.ty] = [left, top];
 
-  if (at?.width) {
+  if (at) {
     if (!fish.there && leg.time < 4) return;
 
     if (!leg.stays) {

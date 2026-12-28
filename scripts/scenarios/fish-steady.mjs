@@ -1,7 +1,7 @@
 // Rows of the fish's box that move by themselves (2026-12-28): a press aimed at one chat never reaches the one that came
 // to stand there. What this checks: a taller question in the place of the answered one pushes up those above it, and with
 // every row unfolded those under one that went come up, though the box is as tall as before; none of them takes a press
-// for a moment, and each does after it. A word that did not go keeps its row, with why, though fewer stand in the box for
+// for a moment, and each does after it. A row unfolded or folded moves none of those under it. A word that did not go keeps its row, with why, though fewer stand in the box for
 // it, and as many as before once it is opened again.
 import { readFileSync } from 'node:fs';
 import { makeFixture } from '../fixture.mjs';
@@ -31,6 +31,7 @@ export default async function (ctx) {
       .filter(line => line.includes('"type":"user"')).length - 1;
 
   const cwd = tmpDir('peix-acme-');
+
   const which = ', which is the one where the tables are renamed and the old ones are kept beside them for a week?';
 
   const make = (names, from, long = []) =>
@@ -40,7 +41,7 @@ export default async function (ctx) {
         cwd,
         title,
         prompt: title.toLowerCase(),
-        reply: `It is in.\n\nWant me to go on with ${title}${long.includes(title) ? which : '?'}`,
+        reply: `It is in.\n\nWant me to go on with ${title}${title === 'Delta' ? which.replace('?', ', in case we go back to them, and then dropped by the job that runs at night?') : long.includes(title) ? which : '?'}`,
         at: ago(from + 2 * at),
       })),
     ).chats;
@@ -76,7 +77,7 @@ export default async function (ctx) {
     return read('window.trap');
   };
 
-  const chats = make(['Front', 'Alpha', 'Bravo', 'Charlie', 'Delta'], 1, ['Delta']);
+  const chats = make(['Front', 'Alpha', 'Bravo', 'Charlie', 'Delta'], 1);
   const [front, alpha, bravo, charlie, delta] = chats;
 
   await done(ctx.fixture.chats);
@@ -94,6 +95,28 @@ export default async function (ctx) {
   await ctx.sleep(700);
   assert.deepEqual(await titles(), ['Alpha', 'Bravo', 'Charlie']);
 
+  // ---- a row unfolded, and folded again: those under it stay, frame by frame, and the box's top rides
+  for (const way of ['unfolded', 'folded again']) {
+    const off = await run(`(async () => {
+      const [first, under] = document.querySelectorAll('#fishBox .fbrow');
+      const [was, tall] = [under.getBoundingClientRect().top, first.offsetHeight];
+      let off = 0;
+
+      first.querySelector('.fbhead').click();
+
+      for (const t0 = performance.now(); performance.now() - t0 < 700;) {
+        const now = document.querySelectorAll('#fishBox .fbrow')[1].getBoundingClientRect().top;
+
+        off = Math.max(off, Math.abs(now - was));
+        await new Promise(requestAnimationFrame);
+      }
+
+      return document.querySelector('#fishBox .fbrow').offsetHeight === tall ? 'nothing unfolded' : off;
+    })()`);
+
+    assert.ok(off <= 1.5, `${way}: the row under it ${off} px off`);
+  }
+
   // ---- a taller question in the place of the one answered: Bravo comes to stand where Alpha was
   await trap(alpha);
   await press(charlie);
@@ -101,6 +124,13 @@ export default async function (ctx) {
   assert.deepEqual(await titles(), ['Alpha', 'Bravo', 'Delta']);
   await ctx.sleep(600);
   assert.deepEqual([told(alpha), told(bravo), told(charlie)], [0, 0, 1]);
+
+  assert.equal(
+    await run(`document.querySelector('#fishBox .fbfoot').hidden`),
+    true,
+    'its line gone with the one it counted',
+  );
+
   await press(bravo); // still by now
   await waitFor(() => told(bravo) === 1, { what: 'the yes in Bravo', timeout: 20_000 });
 

@@ -11,6 +11,7 @@ const RELOAD_IDLE_MS =
   Number(document.querySelector('meta[name="peix-clocks"]')?.getAttribute('data-reload-idle-ms')) || 15_000;
 
 let inputAt = Date.now();
+let didAt = 0; // …the same, but for a ⌘ alone: ⌘⇥ to another app is nothing done here
 let updAsked = 0;
 
 const reload = { want: null, since: 0, t: 0, why: null };
@@ -18,8 +19,9 @@ const reload = { want: null, since: 0, t: 0, why: null };
 for (const type of ['keydown', 'pointerdown', 'wheel']) {
   addEventListener(
     type,
-    () => {
+    event => {
       inputAt = Date.now();
+      if (!['Meta', 'Control', 'Alt', 'Shift'].includes(/** @type {KeyboardEvent} */ (event).key)) didAt = inputAt;
     },
     { capture: true, passive: true },
   );

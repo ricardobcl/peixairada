@@ -284,7 +284,7 @@ export default async function (ctx) {
   /** One change of its height: how long it eases for, and how far its foot and its water strayed from their places. */
   const eased = js =>
     run(
-      `(async () => { const box = document.querySelector('#fishBox'), foot = box.getBoundingClientRect().bottom, was = box.offsetHeight; ${js}; const ms = box.getAnimations()[0]?.effect.getTiming().duration; let off = 0; while (box.getAnimations().length) { await new Promise(requestAnimationFrame); const now = box.getBoundingClientRect(); off = Math.max(off, Math.abs(now.bottom - foot), Math.abs(now.top - box.querySelector('.fbtop').getBoundingClientRect().top)); } return JSON.stringify({ ms, off, by: box.offsetHeight - was }); })()`,
+      `(async () => { const box = document.querySelector('#fishBox'), foot = box.getBoundingClientRect().bottom, was = box.offsetHeight; ${js}; const eases = () => box.getAnimations({ subtree: true }).filter(one => one.effect.getKeyframes().some(frame => frame.height)); const ms = eases()[0]?.effect.getTiming().duration; let off = 0; while (eases().length) { await new Promise(requestAnimationFrame); const now = box.getBoundingClientRect(); off = Math.max(off, Math.abs(now.bottom - foot), Math.abs(now.top - box.querySelector('.fbtop').getBoundingClientRect().top)); } return JSON.stringify({ ms, off, by: box.offsetHeight - was }); })()`,
     ).then(JSON.parse);
 
   await press(`#fishBox ${first} .fbq`);

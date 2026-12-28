@@ -83,9 +83,13 @@
     animation: none;
     opacity: 0;
   }
-  #fishBox .fbrow .fbmark svg:is(:first-child, :nth-child(2), :last-child) {
+  #fishBox .fbrow .fbmark svg:is(:first-child, :nth-child(2), :last-child),
+  #fishBox .fbrow.sent .fbmark svg:is(:nth-child(2), :last-child) {
     animation: none;
   }
+  #fishBox .fbfirst {
+    transition: none;
+  } /* its sentence in its place at once, whether it thinks or not */
   #fishBox .fbrow:not(.sent) .fbmark svg:first-child,
   #fishBox .fbrow.sent .fbmark svg:last-child {
     opacity: 1;
@@ -215,6 +219,7 @@
   } /* the goat lowers its horns at once (a goal's hop: goatHop reads REDUCED) */
   #sbSwim .ft,
   #sbSwim .swimmer,
+  #sbSwim.rest .swimmer,
   #sbSwim .food {
     animation: none;
   } /* the fish still, mid-lane or at its post — and nothing to eat (no swim, no blurp) */

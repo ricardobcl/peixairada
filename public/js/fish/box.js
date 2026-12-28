@@ -39,6 +39,8 @@ const fbox = {
   pr: false, // a PR's row was in it since it opened
   said: new Map(), // key → { row, words, done, size }: a word of yours, on its way or just gone, in its button's place
   leaves: false, // while a row that went is drawn away, its height eased by itself
+  spans: new Set(), // the rows easing theirs (fishSpan)
+  moves: new Map(), // …each of those, and the box's own, on its way: → what was stamped since then moves by it
   went: new Map(), // chat → the reply your word went for: it is on it, till it says something new
   wrong: new Map(), // key → { mark, why, again }: a word that did not go, and whether it may be pressed again
   drawn: '', // what is drawn of the rows, the sentence and the foot
@@ -52,6 +54,10 @@ const fbox = {
   told: 0, // when a word last went from a row
   lasts: /** @type {any} */ (0), // the timer that takes it home then
   tall: 0, // its height, as last laid out
+  had: 0, // …the same, to know when it grows smaller
+  guard: /** @type {HTMLElement | null} */ (null), // over what it has just uncovered (fishGuards)…
+  guards: /** @type {any} */ (0), // …for so long
+  home: 0, // when it went by itself
   room: 0, // the most it may be
   most: ROWS_MAX, // rows of chats there is room for…
   fit: '', // …with these, in a box this large
@@ -94,6 +100,7 @@ function fishShut(keys = true) {
 
   fishy.open = false;
   fbox.old = fbox.rows = fbox.all = fbox.pr = false;
+  fbox.leaves = false;
   fbox.open = fbox.drawn = '';
   fbox.keys = [];
   fbox.as = null;
@@ -152,8 +159,31 @@ new ResizeObserver(fishPlace).observe($('#sessions'));
 new ResizeObserver(fishPlace).observe($('#sbar'));
 
 new ResizeObserver(() => {
-  fbox.tall = fishBox.offsetHeight;
+  const now = fishBox.offsetHeight;
+
+  if (now && now < fbox.had) fishGuards(fbox.had);
+  fbox.tall = fbox.had = now;
 }).observe(fishBox);
+
+/** What the box uncovers as it grows smaller, or goes by itself, takes no press for a moment: you aimed at the box. */
+function fishGuards(tall) {
+  const { left, bottom, width } = fishBox.style;
+
+  const guard =
+    fbox.guard || /** @type {HTMLElement} */ (html2el('<i class="fbguard" data-fish aria-hidden="true"></i>'));
+
+  const height = `${Math.max(tall, fbox.guard?.offsetHeight || 0)}px`;
+
+  fbox.guard = guard;
+  Object.assign(guard.style, { left, bottom, width, height });
+  if (!guard.isConnected) fishBox.before(guard);
+  clearTimeout(fbox.guards);
+
+  fbox.guards = setTimeout(() => {
+    guard.remove();
+    fbox.guard = null;
+  }, STEADY_MS);
+}
 
 /** Where each row stands on the screen. */
 const fishTops = () =>
@@ -164,6 +194,29 @@ function fishMoved(tops) {
   for (const [key, top] of fishTops()) {
     if (Math.abs(top - (tops.get(key) ?? top)) > 1) fbox.fresh.set(key, performance.now());
   }
+}
+
+/** While it runs, what it moves takes no press, and for a moment after: a Mac with much to do begins and ends it late. */
+function fishUnsteady(move) {
+  const since = performance.now() - STEADY_MS;
+
+  const over = () => {
+    const stood = performance.now() - FOLD_MS;
+
+    fbox.moves.delete(move);
+    if (fbox.moved > since) fbox.moved = Math.max(fbox.moved, stood);
+    for (const [key, at] of fbox.fresh) if (at > since) fbox.fresh.set(key, Math.max(at, stood));
+  };
+
+  fbox.moves.set(move, since);
+  move.finished.then(over, over);
+}
+
+/** Whether a row stands where you saw it: a press on it was meant for it. */
+function fishStands(key) {
+  const at = Math.max(fbox.moved, fbox.fresh.get(key) || 0);
+
+  return performance.now() - at >= STEADY_MS && ![...fbox.moves.values()].some(since => at > since);
 }
 
 /** A change to what is in it, answering whether there was one: from the height it has to the one it takes, its foot
@@ -180,7 +233,7 @@ function fishEases(change) {
 
   if (now === was) return;
   fbox.moved = performance.now(); // its foot stands: what is in it does not
-  if (REDUCED.matches) return;
+  if (REDUCED.matches || fbox.spans.size) return; // a row on its way to its height takes the box along
   fishBox.classList.add('eases');
 
   const ease = fishBox.animate([{ height: `${was}px` }, { height: `${now}px` }], {
@@ -195,6 +248,7 @@ function fishEases(change) {
   };
 
   fbox.ease = ease;
+  fishUnsteady(ease);
   ease.finished.then(over, over);
 }
 
@@ -657,12 +711,12 @@ function fishRowsDraw({ things, waits, talking, unfolded, held }) {
     !talking && ftalk.said.length && !bare ? fishLink('old', `Our talk, ${esc(fishAgo(ftalk.said.at(-1).at))}`) : '',
   ].join('');
 
-  const drawn = [says, foot, ...parts.map(part => part.html)].join('\n');
+  const stays = (held || fbox.leaves) && !foot && !under.hidden; // its line gone, its place is not, for now
+  const drawn = [says, foot, stays, ...parts.map(part => part.html)].join('\n');
 
   if (drawn === fbox.drawn) return false;
   fishSaysNews(fbox.last && !things.here ? first : bare && rest ? then : '');
   const box = $('#fishBox .fbwaits');
-  const stays = (held || fbox.leaves) && !foot && !under.hidden; // its line gone, its place is not
 
   fbox.drawn = drawn;
   setHtml($('#fishFirst'), says);
@@ -686,8 +740,10 @@ function fishSaysNews(news) {
 function fishCuts(talking) {
   const box = $('#fishBox .fbwaits');
   const log = $('#fishBox .fblog');
+  const last = /** @type {HTMLElement | null} */ (box.lastElementChild);
+  const end = last ? last.offsetTop + last.offsetHeight + 3 - box.offsetTop : 0; // where it stands, not where it still rises from
 
-  return box.scrollHeight - box.clientHeight > Math.max(0, log.offsetHeight - (talking ? LOG_LEAST : 0)) + 1;
+  return end - box.clientHeight > Math.max(0, log.offsetHeight - (talking ? LOG_LEAST : 0)) + 1;
 }
 
 function fishBoxDraw() {
@@ -748,7 +804,7 @@ async function fishTell(key, words) {
   const row = fbox.by.get(key);
 
   if (!row || fbox.said.has(key)) return;
-  if (performance.now() - Math.max(fbox.moved, fbox.fresh.get(key) || 0) < STEADY_MS) return;
+  if (!fishStands(key)) return;
   const btn = /** @type {HTMLElement | null} */ (fishRowAt(key)?.querySelector('.btn'));
   const one = { row, words, done: false, size: [btn?.offsetWidth || 44, btn?.offsetHeight || 28] };
 
@@ -789,8 +845,8 @@ async function fishTell(key, words) {
 }
 
 /** A row's own height, eased: the box stands on its foot, so what is under the row stays where it is. */
-const fishSpan = (node, from, to) =>
-  node.animate(
+function fishSpan(node, from, to) {
+  const span = node.animate(
     [from, to].map(height => ({
       height: `${height}px`,
       minHeight: 0,
@@ -800,6 +856,14 @@ const fishSpan = (node, from, to) =>
     })),
     { duration: FOLD_MS, easing: EASE_OUT, fill: to ? 'none' : 'forwards' },
   );
+
+  const over = () => fbox.spans.delete(span);
+
+  fbox.spans.add(span);
+  fishUnsteady(span);
+  span.finished.then(over, over);
+  return span;
+}
 
 /** Your word went, and so does its row: the next one comes up in its very place, or, none left, it folds. */
 function fishLeaves(key) {
@@ -814,11 +878,20 @@ function fishLeaves(key) {
     // the row's own height is eased here; once that is folded away, the box eases what else goes with it
     Object.assign(fbox, { leaves: true, tall: fishRowAt(key)?.offsetHeight ? 0 : fishBox.offsetHeight });
     fishBoxDraw();
-    Object.assign(fbox, { leaves: false, tall: fishBox.offsetHeight });
+    fbox.tall = fishBox.offsetHeight;
     if (!fbox.keys.length) fishLasts();
   };
 
-  if (!node || REDUCED.matches) return gone();
+  /** All stands: the room a line at its foot had goes too. */
+  const rests = () => {
+    fbox.leaves = false;
+    if (fishy.open) fishBoxDraw();
+  };
+
+  if (!node || REDUCED.matches) {
+    gone();
+    return rests();
+  }
 
   if (!fishThings().rows.some(row => !was.includes(row.key))) {
     // which rows that moves: those above it, or, the box as tall as it may be, those under it
@@ -830,29 +903,34 @@ function fishLeaves(key) {
     node.style.display = '';
     box.scrollTop = down;
     node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FOLD_MS * 0.6, easing: EASE_OUT, fill: 'forwards' });
-    fishSpan(node, tall, 0).finished.then(gone, gone);
+
+    fishSpan(node, tall, 0).finished.then(gone, gone).then(rests);
+
     return;
   }
 
   gone();
   const next = was.includes(fbox.keys[at]) ? null : fishRowAt(fbox.keys[at]);
 
-  if (!next) return;
+  if (!next) return rests();
   if (next.offsetHeight !== tall) fishSpan(next, tall, next.offsetHeight);
 
-  next.animate(
-    [
-      { opacity: 0.15, transform: 'translateY(9px)' },
-      { opacity: 1, transform: 'none' },
-    ],
-    { duration: FOLD_MS, easing: EASE_OUT },
-  );
+  next
+    .animate(
+      [
+        { opacity: 0.15, transform: 'translateY(9px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: FOLD_MS, easing: EASE_OUT },
+    )
+    .finished.then(rests, rests);
 }
 
 /** That was the last of all there was: home, but for anything you do meanwhile, or are about to write. */
 function fishLasts() {
-  const at = inputAt;
-  const still = () => fishy.open && fbox.last && inputAt === at && !fishAsk.value && !fishAsk.matches(':hover');
+  const at = didAt;
+  const near = () => fishBox.querySelector('#fishAsk:hover, [data-fb="shut"]:hover'); // about to write, or to press its ×
+  const still = () => fishy.open && fbox.last && didAt === at && !fishAsk.value && !near();
 
   clearTimeout(fbox.lasts);
 
@@ -862,18 +940,41 @@ function fishLasts() {
 
     fbox.lasts = setTimeout(
       () => {
-        if (still()) fishShut();
-        else if (fishy.open) void fishUp(); // you stirred as it went
+        if (still()) {
+          fishGuards(fishBox.offsetHeight);
+          fbox.home = performance.now();
+          fishShut();
+        } else if (fishy.open) void fishUp(); // you stirred as it went
       },
       REDUCED.matches ? 0 : UNDER_MS,
     );
   }, LASTS_MS);
 }
 
+/** Drawn, each of these rows easing its own height: what is under it stays, and the box's top rides. */
+function fishSpans(keys) {
+  const had = keys.map(key => fishRowAt(key)?.offsetHeight);
+
+  fbox.ease?.cancel();
+  fbox.tall = 0;
+  fishBoxDraw();
+  fbox.tall = fishBox.offsetHeight;
+  fbox.moved = performance.now();
+  if (REDUCED.matches) return;
+
+  for (const [index, key] of keys.entries()) {
+    const node = fishRowAt(key);
+
+    if (had[index] && node && node.offsetHeight !== had[index]) fishSpan(node, had[index], node.offsetHeight);
+  }
+}
+
 /** A row unfolded, or folded again. */
 function fishUnfold(key) {
+  const both = [key, fbox.open];
+
   fbox.open = fbox.open === key ? '' : key;
-  fishBoxDraw();
+  fishSpans(both);
   fishInSight(key);
 }
 
@@ -887,11 +988,7 @@ async function fishEndRead() {
   if (!row?.asks || row.answers || sit.replies.has(of)) return;
   await sitReply(state.sessions.get(row.id) || row);
   if (!fishy.open || fbox.open !== key || !sit.replies.get(of)) return;
-  const was = fbox.drawn;
-
-  fishBoxDraw();
-  if (fbox.drawn === was) return;
-  fbox.moved = performance.now(); // the reply's end came in over its ways
+  fishSpans([key]); // the reply's end comes in over its ways
   fishInSight(key);
 }
 
@@ -904,8 +1001,16 @@ function fishInSight(key) {
     setTimeout(() => {
       const under = row.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom;
 
-      if (under > 0) box.scrollBy({ top: under + 6, behavior: REDUCED.matches ? 'auto' : 'smooth' });
-    }, EASE_BOX_MS);
+      const moves = () => {
+        fbox.moved = performance.now();
+      };
+
+      if (under <= 0) return;
+      box.addEventListener('scroll', moves); // no press till they stand
+      setTimeout(() => box.removeEventListener('scroll', moves), 600);
+      moves();
+      box.scrollBy({ top: under + 6, behavior: REDUCED.matches ? 'auto' : 'smooth' });
+    }, FOLD_MS);
   }
 }
 
