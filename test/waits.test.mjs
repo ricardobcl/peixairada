@@ -157,6 +157,11 @@ test('a draft of yours in a claude’s prompt', () => {
   assert.equal(promptOn('\x1b[0m\x1b[38;2;168;168;168m❯ wait, what\x1b[0m'), 'wait, what', 'a colour is not dim');
   assert.equal(promptOn('❯\x1b[1Cwait\x1b[1Cwhat'), 'wait what', 'a gap skipped');
   assert.equal(promptOn('no prompt here'), null);
+
+  assert.ok(
+    promptOn('\x1b[2m───\x1b[1C↑ 5 more ─────\x1b[0m\n\n  the last of them\n─────\n status'),
+    'words taller than its box: their first row, with the ❯, is out of sight',
+  );
 });
 
 test(

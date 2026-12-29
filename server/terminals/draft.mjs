@@ -33,6 +33,10 @@ function dimAfter(style, dim) {
   return dim;
 }
 
+// words too tall for its box: Claude Code scrolls them, and the box's own edge says how many rows are out of sight, the ❯ of
+// the first among them (2.1.358)
+const SCROLLED = /^\s*─+ ↑ \d+ more ─/;
+
 /** The words in the prompt of a claude's screen, as serialized: '' for none or its dim suggestion, null when no prompt
  *  is there to read. */
 export function promptOn(screen) {
@@ -40,15 +44,22 @@ export function promptOn(screen) {
     .split(/\r?\n/)
     .reverse()) {
     let words = '';
+    let all = ''; // its dim ones too
     let dim = false;
 
     for (const part of row.split(ESCAPE)) {
       if (/^\x1b.*m$/.test(part)) dim = dimAfter(part, dim);
       else if (/^\x1b.*C$/.test(part)) {
         words += ' ';
+        all += ' ';
       } // a gap, as the serializer writes one
-      else if (!part.startsWith('\x1b')) words += dim ? '' : part;
+      else if (!part.startsWith('\x1b')) {
+        words += dim ? '' : part;
+        all += part;
+      }
     }
+
+    if (SCROLLED.test(all)) return all.trim();
 
     const prompt = /^\s*[❯>](?:\s(.*))?$/.exec(words);
 
