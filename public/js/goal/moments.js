@@ -2,7 +2,7 @@
 // What happens to a goal is seen as it happens, once: a chat made a goal has its plate stamped on, a part done has its bar
 // pop as it turns gold, and a goal reached has a light pass over its card, its plate and its sheet's head, its bars in turn.
 // That one is played again where you were away, the first time you open its chat with the keys in the window, which is
-// when the board is told you saw it. Nothing of it goes on.
+// when the board is told you saw it: the status bar's fish is gold till then (swimAt). Nothing of it goes on.
 const GOAL_EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // tokens.css's --ease-out
 
 const gm = {
@@ -100,6 +100,14 @@ function goalSheen(place) {
     })
     .finished.then(gone, gone);
 }
+
+/** The goals reached whose chat you have not opened since, but for those you quieted. */
+const goalsWon = () =>
+  state.goals.filter(goal => {
+    const main = state.sessions.get(goal.chat);
+
+    return goal.reached && !goal.seen && !goal.still && main && !main.muted && !asleep(main);
+  });
 
 /** The open chat's goal, reached: you see it now, and the board is told. */
 function goalSeen() {

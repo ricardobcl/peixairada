@@ -34,6 +34,24 @@
 #sbSwim .e {
   fill: var(--bar, var(--panel));
 }
+/* gold, with a goal's flag on its back, while one is reached that you have not been to since (swimAt) */
+#sbSwim.gold .b {
+  fill: color-mix(in srgb, var(--gold-hi) 25%, var(--gold-lo));
+}
+#sbSwim.gold .s {
+  fill: color-mix(in srgb, var(--gold-lo) 60%, #000);
+}
+#sbSwim .fflag {
+  position: absolute;
+  left: 7px;
+  top: -8px;
+}
+#sbSwim:not(.gold) .fflag {
+  display: none;
+}
+#sbSwim .fflag .pole {
+  fill: var(--ink);
+}
 #sbSwim .ft {
   transform-origin: 0 50%;
   animation: wag var(--wag, 0.3s) ease-in-out infinite alternate;

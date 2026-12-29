@@ -742,8 +742,9 @@ out, or say in the chat what to change.
   The plate stands beside the chat's title as well, and a press on it opens the sheet.
   The parts have no card; ⌥⌘K and ⇧⌘F find them, a question of theirs counts and calls you as any does. *Into a
   goal…* in a chat's menu makes a chat you already have a part, its past kept.
-- **Once every part is done the goal is reached**, and says so once: a notification, *Goal reached*, and a light over
-  its card. A goal whose chat is muted or snoozed says nothing. A part more, and it is not reached any longer.
+- **Once every part is done the goal is reached**, and says so once: a notification, *Goal reached*, a light over its
+  card, and the status bar's fish gold with a flag on its back till you open the goal's chat. A goal whose chat is muted
+  or snoozed says nothing. A part more, and it is not reached any longer.
 - **Clear the main chat whenever you like** (/clear, or ··· on the sheet): the goal goes on in the next one, which reads
   the sheet first. The main chat is woken when a part reports, stops with nothing said, or you decided something in it,
   several at once, and once when the last part is over; never for any other merge. Its card muted, its parts are quiet

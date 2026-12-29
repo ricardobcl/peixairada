@@ -71,7 +71,8 @@ const FISH_TAIL = `<path class="b" d="${fishRuns(21, 26, '#')}"/>`;
 
 const SWIM_FISH =
   `<span class="swimmer" aria-hidden="true"><span class="fw"><svg class="fb" viewBox="0 0 21 11" width="21" height="11" shape-rendering="crispEdges">${FISH_BODY}</svg>` +
-  `<svg class="ft" viewBox="21 0 5 11" width="5" height="11" shape-rendering="crispEdges">${FISH_TAIL}</svg></span></span>`;
+  `<svg class="ft" viewBox="21 0 5 11" width="5" height="11" shape-rendering="crispEdges">${FISH_TAIL}</svg>` +
+  '<svg class="fflag" viewBox="0 0 11 10" width="11" height="10" shape-rendering="crispEdges"><path class="pole" d="M2 0h1v10h-1z"/><path class="b" d="M3 0h7v1h-1v1h-1v1h1v1h1v1h-7z"/></svg></span></span>'; // a goal's flag, up while one is reached (.gold)
 
 const REST_FISH = `<svg class="restfish" viewBox="0 0 26 11" width="52" height="22" shape-rendering="crispEdges" aria-hidden="true">${FISH_BODY}${FISH_TAIL}</svg>`; // the empty list's, still
 
@@ -259,11 +260,20 @@ function swimAt(working, until = 0) {
       ? 'the fish swims at their pace'
       : 'the fish potters at half pace';
 
-  const said = `${atWork} — ${until ? `gone fishing till ${hhmm(until)}, ` : ''}${until && is === 'swim' ? 'so ' : ''}${does}`;
+  // gold, a flag on its back, while a goal is reached whose chat you have not opened since (2026-12-29)
+  const won = goalsWon();
+
+  const reached = won.length
+    ? `Goal reached: ${won[0].aim}${won.length > 1 ? `, and ${won.length - 1} more` : ''}. `
+    : '';
+
+  lane.classList.toggle('gold', !!won.length);
+
+  const said = `${reached}${atWork} — ${until ? `gone fishing till ${hhmm(until)}, ` : ''}${until && is === 'swim' ? 'so ' : ''}${does}`;
 
   if ((lane.dataset.tip ?? lane.title) !== said) lane.title = said; // under the pointer the title is the tip's (tip.js)
   if (lane.getAttribute('aria-label') !== said) lane.setAttribute('aria-label', said);
-  fishHitSays(has?.tip || said);
+  fishHitSays(has ? `${reached}${has.tip}` : said);
   fishBeside(lane, has);
 
   const paced = count !== swim.n;
