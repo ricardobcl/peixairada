@@ -61,9 +61,9 @@ export default async function (ctx) {
 
   await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y });
 
-  // the board's own tooltip has the title while the pointer is on it (tip.js, 2026-12-12)
+  // the fish's button lies over the lane, and the board's own tooltip has the title while the pointer is on it (tip.js, 2026-12-12)
   await ctx.waitFor(
-    `(el => /^09:\\d\\d: \\d at work/.test(el.dataset.tip ?? el.title))(document.querySelector('#sbSwim'))`,
+    `(el => /^09:\\d\\d: \\d at work/.test(el.dataset.tip ?? el.title))(document.querySelector('#sbSwim .fhit'))`,
     {
       what: 'the hour in the tooltip',
     },

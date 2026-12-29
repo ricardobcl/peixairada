@@ -1,5 +1,5 @@
 // The status bar's fish as an agent (2026-12-24, Settings › General › The fish), on the made-up GitHub of scripts/pr-desk.mjs.
-// What this checks: nothing of it till it is switched on; then who has waited on you said once, in the lane, never as you
+// What this checks: nothing of it while it is switched off; on, who has waited on you said once, in the lane, never as you
 // type nor over a dialog, and counted on the bar, not in red. Its box over the list's foot (its rows, 2026-12-27), at the
 // list's narrowest, as it comes and wide, and in a short window: three other chats that ask, the newest first, a button each and one solid at
 // most, one row for the reviews, the rest unfolded in it; a row unfolded by a press on it,
@@ -16,7 +16,11 @@ import { makeFixture, prLinkLine, replyLines } from '../fixture.mjs';
 import { deskBoard, prUrl } from '../pr-desk.mjs';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 
-const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300', REGISTRY_POLL_MS: '500' } });
+const desk = deskBoard({
+  setup: { fish: null },
+  env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300', REGISTRY_POLL_MS: '500' },
+});
+
 const ago = minutes => new Date(Date.now() - minutes * 60_000);
 
 const LONG =

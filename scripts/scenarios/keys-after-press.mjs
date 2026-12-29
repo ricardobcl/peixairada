@@ -25,6 +25,15 @@ writeFileSync(join(repo, 'one.js'), 'two\n');
 export const meta = { server: true, fake: true, fixture: 'auto', prefs: { changesScope: 'uncommitted' } };
 
 export default async function (ctx) {
+  // the fish off: its lane, the bar's middle, is bare ground then
+  await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ fish: null }),
+  });
+
+  await ctx.waitFor(`!document.querySelector('.fhit')`, { what: 'the fish off' });
+
   const now = Date.now();
 
   const { chats } = makeFixture(ctx.fixture.dir, [

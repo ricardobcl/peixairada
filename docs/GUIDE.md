@@ -588,8 +588,8 @@ says how many it holds and offers three ways on, each typed into the chat as you
 
 ### Ask the fish
 
-Off until you turn it on, in **Settings › General › The fish answers questions**. A press on the status bar's fish, or
-*Ask the fish* in the launcher (⌥⌘L), then opens a small box over the list's foot, never over a chat, with the keys in
+On from the start; **Settings › General › The fish answers questions** turns it off. A press on the status bar's fish, or
+*Ask the fish* in the launcher (⌥⌘L), opens a small box over the list's foot, never over a chat, with the keys in
 it: whatever you type goes to its field. Esc, its × or a press anywhere else puts it away, the keys go back where they
 were, and what you were writing stays, over a reload too.
 
@@ -1158,7 +1158,7 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 press in PRs: answers, reviews, a check run again, a merge; the lines each PR changes, while its pond shows), the plan-usage call (while a page shows it, and on its
 own while Settings › Usage keeps it, a loop or a chat's look again waits on it, or the morning brief or the fish asks), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), a Slack thread whose link you click in a chat, where Claude has not read it (asked by that chat's connector), `claude -p` for a Slack draft or an answer you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
-any of your chats' words go), for a question to the fish (once it is on, as you ask: your words and the talk's last ones,
+any of your chats' words go), for a question to the fish (as you ask: your words and the talk's last ones,
 your chats' titles, projects and states, the PRs in the PRs place, your plan's use, the names of the settings and keys)
 and for a plugin's question (when you press what asks it), the
 chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a

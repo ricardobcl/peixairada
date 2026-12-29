@@ -18,7 +18,7 @@ import { APP_ICONS, iconOf } from '../lib/app-icon.mjs';
 import { autoOf, cleanAuto, cleanRule } from './auto.mjs';
 import { CONFIG_FILE } from './env.mjs';
 import { chatReset } from './chat.mjs';
-import { cleanFish } from './fish/model.mjs';
+import { cleanFish, fishOf } from './fish/model.mjs';
 import { folderCache, isDir } from './folders.mjs';
 import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
@@ -432,7 +432,7 @@ export const boardConfig = () => ({
   loopRules: { ...DEFAULT_RULES, ...(setup.loopRules || {}) },
   auto: autoOf(setup), // what the board does by itself (2026-12-23, server/auto.mjs)
   slack: setup.slack ?? null, // null: Slack is off
-  fish: setup.fish ?? null, // null: the bar's fish only swims
+  fish: fishOf(setup), // on till you turn it off; null: the bar's fish only swims
   prs: setup.prs ?? null, // null: Haiku is never asked about a PR (prs/opinion.mjs)
   file: CONFIG_FILE,
   error: configError,

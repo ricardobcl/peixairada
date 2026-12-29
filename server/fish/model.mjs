@@ -20,6 +20,9 @@ export function cleanFish(value) {
   return { fish: { prs: value.prs !== false, back: value.back !== false } };
 }
 
+/** The fish as the board runs it: on, with both its lines, till the setup says otherwise. */
+export const fishOf = setup => (setup.fish === undefined ? cleanFish({}).fish : setup.fish);
+
 /** The working time between two moments, in ms. */
 export function workedMs(from, to) {
   let total = 0;

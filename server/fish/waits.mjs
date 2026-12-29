@@ -7,7 +7,7 @@ import { prStatus } from '../prs/status.mjs';
 import { setup } from '../setup.mjs';
 import { broadcast, overhear } from '../sse.mjs';
 import { indexing } from '../state.mjs';
-import { inHours, WAITED_MS, waitedOn } from './model.mjs';
+import { fishOf, inHours, WAITED_MS, waitedOn } from './model.mjs';
 import { talkMark } from './talk.mjs';
 
 const LEAST_MS = Number(process.env.FISH_WAITED_MS ?? WAITED_MS);
@@ -23,7 +23,7 @@ let from = ''; // a review asked for before this is said already
 let waiting = [];
 let told = '';
 
-export const fishOn = () => !!setup.fish;
+export const fishOn = () => !!fishOf(setup);
 
 const saidKeys = () => {
   if (said) return said;
@@ -82,7 +82,7 @@ export function tell() {
 /** Looked at again: on a clock, and as the PRs place hears of a change. */
 export function fishTick() {
   if (indexing) return;
-  waiting = setup.fish?.prs ? waitedOn(lastRows(), askedAt, Date.now(), LEAST_MS) : [];
+  waiting = fishOf(setup)?.prs ? waitedOn(lastRows(), askedAt, Date.now(), LEAST_MS) : [];
   tell();
 }
 

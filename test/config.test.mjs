@@ -63,7 +63,7 @@ test(
             always: [],
           },
           slack: null,
-          fish: null,
+          fish: { prs: true, back: true }, // on till you turn it off
           prs: null,
           file: join(srv.dir, 'config.json'),
           error: null,
@@ -125,7 +125,7 @@ test(
             always: [],
           },
           slack: null,
-          fish: null,
+          fish: { prs: true, back: true }, // on till you turn it off
           prs: null,
           file: undefined,
           error: undefined,

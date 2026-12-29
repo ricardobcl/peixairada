@@ -8,7 +8,10 @@
 import { writeFileSync } from 'node:fs';
 import { deskBoard } from '../pr-desk.mjs';
 
-const desk = deskBoard({ env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300' } });
+const desk = deskBoard({
+  setup: { fish: null },
+  env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300' },
+});
 
 export const meta = { ...desk.meta, fixture: 'auto', fake: true, gl: true, realMotion: true, size: [1440, 900] };
 

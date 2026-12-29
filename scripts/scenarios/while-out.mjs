@@ -2,7 +2,8 @@
 // that asked you meanwhile. What this checks: a short absence says nothing; a long one says nothing when nothing asked,
 // whatever landed; a reply that ends on a question is a question, named with it, and one more that asks is a `+1`; a press
 // goes to that chat and puts the line away; one on screen is not told of, nor one that asked before you left; and the time
-// you left is kept over a reload, the line said once you are back in front of it. The fish's own line is fish-post.mjs.
+// you left is kept over a reload, the line said once you are back in front of it. The fish is off here: its own line is
+// fish-post.mjs.
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,12 @@ import { makeFixture, replyLines } from '../fixture.mjs';
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
+  await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ fish: null }),
+  });
+
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `window.__posts = []; window.webkit = { messageHandlers: { hub: { postMessage: m => window.__posts.push(m) } } };`,
   });

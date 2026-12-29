@@ -402,13 +402,16 @@ export function deskRepo() {
   return { root, bare, cwd, commit, tip: ref => git(bare, 'rev-parse', ref) };
 }
 
-/** The same with a claude that answers by a plan (fakeloop), for a scenario: `meta`, and `plan(rounds)`. */
-export function deskBoard({ env = {}, prefs = {} } = {}) {
+/** The same with a claude that answers by a plan (fakeloop), for a scenario: `meta`, and `plan(rounds)`. `setup`: what the
+ *  board's setup file says as it starts, in a file beside the desk's. */
+export function deskBoard({ env = {}, prefs = {}, setup = null } = {}) {
   const desk = prDesk({ env });
   const file = join(desk.root, 'plan.json');
+  const config = join(desk.root, 'config.json');
   const plan = rounds => writeFileSync(file, JSON.stringify(rounds));
 
   plan([]);
+  if (setup) writeFileSync(config, JSON.stringify(setup));
 
   return {
     ...desk,
@@ -417,6 +420,7 @@ export function deskBoard({ env = {}, prefs = {} } = {}) {
       server: true,
       prefs,
       env: {
+        ...(setup && { CONFIG_FILE: config }),
         ...desk.env,
         LOOP_BIN: join(import.meta.dirname, 'fakes', 'fakeloop.mjs'),
         FAKELOOP_PLAN: file,

@@ -1,4 +1,4 @@
-// ---- the status bar's fish as an agent: its line and its word (2026-12-24; Settings › General › The fish, off at first) ----
+// ---- the status bar's fish as an agent: its line and its word (2026-12-24; Settings › General › The fish, on at first) ----
 // The server says who has waited on you (server/fish/waits.mjs), and the fish says each once, by name and in your working
 // hours: one line in its own lane, LINE_MS of it, several as one, and never over what you do (fishMay). What it has for you
 // it says itself (2026-12-27, `fishHas`; a chip on the bar's left before, away from the fish): it comes to its post

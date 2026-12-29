@@ -168,7 +168,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges`, `drawTimeline`), and
   every frame while cards move (`follow()`, for any animation that moves them). **A read after a write is a layout.**
 * **The status bar: left what waits on you, right the machine** (`renderBar`); narrow, by `BAR_FIT`'s order. → `status-bar.mjs`, `bar-fit.mjs`
-* **The fish as an agent** (`js/fish/`, `server/fish/`), off at first: a question sends `boardWords`, never a transcript;
+* **The fish as an agent** (`js/fish/`, `server/fish/`), on at first: a question sends `boardWords`, never a transcript;
   what it proposes goes at your press. → `fish-*.mjs`
 * **Every `pre` in the transcript is inside a `.codebox`** (`md()`): style the box.
 

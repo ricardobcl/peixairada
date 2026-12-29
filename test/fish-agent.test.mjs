@@ -12,7 +12,7 @@ import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 import { answerOf, askWords, boardWords, folderNames, onList } from '../server/fish/brief.mjs';
-import { cleanFish, inHours, waitedOn, workedMs } from '../server/fish/model.mjs';
+import { cleanFish, fishOf, inHours, waitedOn, workedMs } from '../server/fish/model.mjs';
 import { unseenOut } from '../server/terminals/typable.mjs';
 
 const at = (day, hour, minute = 0) => new Date(2026, 0, day, hour, minute).getTime(); // the 5th is a Monday
@@ -93,6 +93,8 @@ test('its switch, as the setup keeps it', () => {
   assert.deepEqual(cleanFish(null), { fish: null });
   assert.deepEqual(cleanFish({}), { fish: { prs: true, back: true } });
   assert.deepEqual(cleanFish({ prs: false, model: 'x' }), { fish: { prs: false, back: true } });
+  assert.deepEqual(fishOf({}), { prs: true, back: true }, 'never set: on, with both its lines');
+  assert.equal(fishOf({ fish: null }), null, 'turned off, it stays off');
   assert.ok(cleanFish('on').error);
 });
 
@@ -454,6 +456,7 @@ test('the server: off, nothing; its waits said once; a question at a time; words
     );
 
   try {
+    assert.equal((await send('api/config', { fish: null }, 'PUT')).status, 200);
     assert.equal((await send('api/fish/ask', { text: 'Hi' })).status, 409, 'off');
     assert.equal((await send('api/config', { fish: {} }, 'PUT')).status, 200);
     let seen = await page();

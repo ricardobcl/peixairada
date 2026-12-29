@@ -157,10 +157,11 @@ click to answer, everyone's votes shown by name. See [the guide](docs/GUIDE.md#c
 
 ## 💬 Slack, a fish and plugins
 
-Each is off or absent until you ask for it. **Slack** (Settings › Slack): the thread a chat's link names, read in the
-chat; the messages Claude drafts, sent by your second press; and a catch-up on Home. **The fish** on the status bar
-answers questions about the board — who waits on you, where a setting is. **Plugins** (Settings › Plugins) add your
-workplace's own tools, from a repo or a folder: [how to use one](docs/GUIDE.md#plugins), [how to write one](docs/PLUGINS.md).
+**The fish** on the status bar shows what waits on you at a press, and answers questions about the board, each asked on
+your Claude plan; Settings › General turns it off. The other two are off or absent until you ask for them. **Slack**
+(Settings › Slack): the thread a chat's link names, read in the chat; the messages Claude drafts, sent by your second
+press; and a catch-up on Home. **Plugins** (Settings › Plugins) add your workplace's own tools, from a repo or a folder:
+[how to use one](docs/GUIDE.md#plugins), [how to write one](docs/PLUGINS.md).
 
 ## 🔒 Good to know
 

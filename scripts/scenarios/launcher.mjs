@@ -195,6 +195,14 @@ export default async function (ctx) {
   ctx.assert.match((await first('>quiet hours')).text, /^Quiet hours/);
   ctx.assert.equal((await first('>jira')).text, 'Settings › Jira');
 
+  await ctx.server.api('api/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ fish: null }),
+  });
+
+  await ctx.waitFor(`!document.querySelector('#fishOn').checked`, { what: 'the fish off' });
+
   ctx.assert.match(
     (await first('>it says who waits for your review')).text,
     / — The fish answers no questions$/,

@@ -58,12 +58,6 @@ export default async function (ctx) {
 
   for (const chat of ctx.fixture.chats) await ctx.server.post(`api/sessions/${chat.id}/done`, { done: true });
 
-  await ctx.server.api('api/config', {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ fish: {} }),
-  });
-
   await ctx.waitFor(
     `${JSON.stringify([alpha, bravo, charlie, delta].map(chat => chat.id))}.every(id => peix.session(id)?.foot?.ask) && document.querySelector('.fhit')`,
     { what: 'who asks', timeout: 20_000 },
