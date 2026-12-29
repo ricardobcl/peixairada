@@ -869,7 +869,7 @@ function quietSeg() {
 // The chats asking you, longest wait first (2026-11-01, round XIX's S4): the bar's count and its list, the launcher's
 // too — the ones on the board, as the Dock counts them, so the count and the list cannot disagree.
 const askingNow = () =>
-  [...state.sessions.values()].filter(session => visible(session) && askingLoud(session)).sort(byWait);
+  [...state.sessions.values()].filter(session => heardFrom(session) && askingLoud(session)).sort(byWait);
 
 /** The list a click on the count opens (2026-12-14, the proposal's asking list; it walked to the next before): a row a
  *  chat, longest wait first — its state's glyph, its project and title, how long, and what it asks where the board

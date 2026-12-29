@@ -124,7 +124,7 @@ function renderResume(session) {
   // it went on as another chat (2026-11-04, /bg): that one is the way on, and a resume here a second line from this point
   const on =
     !err &&
-    (id => state.sessions.has(id) && visible(state.sessions.get(id)) && id)(
+    (id => state.sessions.has(id) && onBoard(state.sessions.get(id)) && id)(
       session.links?.find(link => link.k === 'continued' && link.dir === 'out')?.id,
     );
 

@@ -72,17 +72,20 @@ const inWatch = session =>
 const rankOf = session => {
   const group = bucket(session);
 
-  return asking(session)
-    ? 'asking'
-    : asleep(session)
-      ? 'snoozed'
-      : inWatch(session)
-        ? 'watching'
-        : group !== 'ready'
-          ? group
-          : wordAt(session) < idleSince()
-            ? 'idle'
-            : 'ready';
+  return goalRank(
+    session,
+    asking(session)
+      ? 'asking'
+      : asleep(session)
+        ? 'snoozed'
+        : inWatch(session)
+          ? 'watching'
+          : group !== 'ready'
+            ? group
+            : wordAt(session) < idleSince()
+              ? 'idle'
+              : 'ready',
+  );
 };
 
 // What Done would end on a watching chat — the ✓ names it and asks once more (tickGate) —, or ''.

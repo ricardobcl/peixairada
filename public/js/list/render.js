@@ -114,7 +114,7 @@ const quietNow = session => asleep(session);
  *  the most pressing first (`pr`). Never a chat
  *  ticked done, muted or out of sight; nor, but for its question, one snoozed or out of focus. */
 function wantsWhy(session) {
-  if (!session || !visible(session) || session.done || session.muted) return null;
+  if (!session || !heardFrom(session) || session.done || session.muted) return null;
   if (asking(session)) return { k: 'ask', rank: 0, at: new Date(askedAt(session)).toISOString() };
   if (session.runOf?.waits) return { k: 'loop', rank: 1, at: session.lastReplyAt || '' }; // a loop's run that waits on you (2026-12-14)
   if (quietNow(session)) return null;
@@ -131,6 +131,7 @@ function wantsWhy(session) {
     return { k: 'move', rank: 1, at: pr.turn?.movedAt || pr.turn?.at || pr.updated || '', pr, prs };
   }
 
+  if (partOfGoal(session.id)) return null; // a part's plain reply is its goal's to weigh
   if (back(session)) return { k: 'back', rank: 2, at: session.wokeAt };
   if (replied(session)) return { k: 'reply', rank: 3, at: session.lastReplyAt || '' };
   return null;

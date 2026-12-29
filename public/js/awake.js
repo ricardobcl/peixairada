@@ -100,7 +100,7 @@ async function setAwake(body, at) {
 
 // A chat whose claude ended before a first word (2026-11-04: a branch, a new one): no line of it was written, so it has
 // no card and nothing to resume. The column does not stay on it: back to the chat a branch copied, else home.
-const noneLeft = session => !session.alive && !session.file && !termLive(session) && !visible(session);
+const noneLeft = session => !session.alive && !session.file && !termLive(session) && !onBoard(session);
 
 const leaveEmpty = session => {
   const from = session.links?.find(link => link.k === 'branch' && link.dir === 'in' && state.sessions.has(link.id))?.id;

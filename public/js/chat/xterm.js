@@ -787,6 +787,7 @@ window.peix = {
   tipParts, // a title in its parts, for the harness
   loops: () => (lp.on ? lpClose() : lpOpen()), // the page of Loops, open or shut
   loopPage: url => (lpOpenPage(url), lp.page), // a page opened from Loops as a thing's Open it on GitHub opens it (2026-12-16)
+  goals: () => structuredClone(state.goals), // as the stream said them (2026-12-29)
   goat: () => loadGoat().then(() => goat.data), // the goat asked now, as its five minutes would (2026-12-16)
   // `rendering`: a draw still to come — the list's (renderBoardSoon) and the frames queued after one (2026-10-14: the
   // counts' roll, the fades, the list's ends and timeline, the rings' phase), which ctx.settle() missed —, or a drawer's
@@ -1388,8 +1389,9 @@ const endedOf = session => (session?.terminal?.exited && session.terminal.why !=
 function termEnded(tm, code, why = null) {
   const wasNew = !tm.sessionId && !state.current;
   const { id } = tm;
+  const its = tm.kind === 'claude' && tm.sessionId !== state.current && state.sessions.get(tm.sessionId); // a part's, beside the open chat
 
-  dropKept();
+  if (!its) dropKept();
   sayLeft(tm.id, tm.kind === 'shell', true);
   focusView.delete(tm.sessionId); // the view was that process's, not the chat's
   underOf.delete(tm.id);
@@ -1404,7 +1406,10 @@ function termEnded(tm, code, why = null) {
 
   const session = state.sessions.get(state.current);
 
-  if (session) {
+  if (its?.terminal?.id === id) {
+    its.terminal = { ...its.terminal, exited: code, why };
+    syncTerm(session);
+  } else if (session) {
     if (session.terminal?.id === id) session.terminal = { ...session.terminal, exited: code, why }; // the stream's a moment later
     if (why !== null) logEmptySay($('#log'));
     renderTabs(session);

@@ -31,7 +31,7 @@ const isToday = at => new Date(at).toDateString() === new Date().toDateString();
 /** The chat a row's thread is in: one still open first, then the latest. */
 const slackRowChat = row =>
   [...state.sessions.values()]
-    .filter(session => visible(session) && session.slack?.some(thread => thread.key === row.key))
+    .filter(session => onBoard(session) && session.slack?.some(thread => thread.key === row.key))
     .sort((left, right) => Number(!!left.done) - Number(!!right.done) || byWord(left, right))[0] || null;
 
 function slackRow(row, at) {

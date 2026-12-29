@@ -19,7 +19,7 @@ function keepKeys(tm, data) {
   const key = data.replace(SAYS_ITSELF, '');
 
   if (!key) return;
-  const session = state.sessions.get(state.current);
+  const session = state.sessions.get(tm.sessionId); // a part's drawer stands beside another chat (goal/part.js)
 
   const kept = awayKeys.get(tm.id) || {
     keys: [],

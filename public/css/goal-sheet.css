@@ -1,0 +1,500 @@
+/* ---- a goal (js/goal/): its card's row, its sheet beside the main chat, a part over the sheet ---- */
+/* the card: a square a part, by whose move it is, then the most pressing thing in words */
+.card .glrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: calc(100% - 22px);
+  height: 24px;
+  margin: 3px 0 0 16px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.card .glrow:hover {
+  background: var(--g-fill-hi);
+  color: var(--ink);
+}
+.glsqs {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
+.glsqs i {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 34%, transparent);
+}
+.glsqs i[data-k='ask'] {
+  background: var(--needs);
+  box-shadow: none;
+}
+.glsqs i[data-k='yours'] {
+  background: var(--idle);
+  box-shadow: none;
+}
+.glsqs i[data-k='work'] {
+  background: var(--working);
+  box-shadow: none;
+}
+.glsqs i[data-k='others'] {
+  background: color-mix(in srgb, var(--watch) 45%, transparent);
+  box-shadow: none;
+}
+.glsqs i[data-k='over'] {
+  background: var(--pr-merged);
+  box-shadow: none;
+}
+.glsay {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glsay b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.glsay[data-k='ask'] {
+  color: var(--needs);
+}
+
+/* same height, and one line: the row has the place a PR's move is kept, or the last word's (card-rows.css) */
+#sessions[data-even] .card .glrow {
+  height: 16px;
+  margin-top: 4px;
+}
+#sessions[data-even] .card.hasgoal .state.moveslot,
+#sessions[data-line] .card.hasgoal .snip:not(.older) {
+  display: none;
+}
+
+/* the sheet */
+#goalv,
+#goalp {
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+#goalv {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  container: goalv / inline-size;
+}
+#goalv[hidden],
+#goalp[hidden],
+#goalv.none :is(.glfoot, .glbar) {
+  display: none;
+}
+#goalv .glbody {
+  position: relative;
+  isolation: isolate;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px 24px;
+}
+#goalv .glbody > * {
+  max-width: 760px;
+}
+#goalv :is(h2, h3, p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+#goalv :is(ul, ol) {
+  list-style: none;
+}
+#goalv .glaim h2 {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+#goalv .glaim p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+#goalv section {
+  margin-top: 22px;
+}
+#goalv h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+#goalv h3 :is(span, time) {
+  font-weight: 400;
+  color: var(--muted);
+}
+#goalv time {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+#goalv .btn {
+  flex: none;
+  padding: 3px 10px;
+}
+.glnone {
+  color: var(--muted);
+}
+
+/* what moved since you looked */
+#goalv .glsince {
+  padding: 10px 12px;
+  border-radius: var(--r-4);
+  background: var(--g-fill);
+}
+#goalv .glsince li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+}
+#goalv .glsince li > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#goalv .glsince .btn {
+  margin-top: 6px;
+}
+
+/* the plan, before anything runs */
+#goalv .glp {
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+#goalv .glp label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 9px;
+  align-items: baseline;
+  cursor: pointer;
+}
+#goalv .glp input {
+  margin: 0;
+  translate: 0 1px;
+  accent-color: var(--g-primary);
+}
+#goalv .glp b {
+  font-weight: 600;
+}
+#goalv .glp label > span {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+#goalv .glp:has(input:not(:checked)) b {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+#goalv .glp details {
+  margin: 2px 0 0 22px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+#goalv .glp summary {
+  width: fit-content;
+  cursor: pointer;
+}
+#goalv .glp summary:hover {
+  color: var(--ink);
+}
+#goalv .glp details p {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+#goalv .glgo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#goalv .glgo .btn {
+  padding: 5px 14px;
+}
+#goalv .glgo span {
+  flex: 1 1 220px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* the parts, by whose move they are */
+#goalv .glpart {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+#goalv .glpart > .gpst {
+  margin-top: 3px;
+}
+#goalv .glpart > div {
+  flex: 1;
+  min-width: 0;
+}
+#goalv .gltop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+#goalv .glname {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+}
+#goalv button.glname {
+  cursor: pointer;
+}
+#goalv button.glname:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#goalv .glsaid {
+  min-width: 0;
+  color: var(--muted);
+}
+#goalv .glpart .grow {
+  flex: 1;
+}
+#goalv .glq {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+#goalv .glpart[data-k='ask'] .glsaid {
+  color: var(--needs);
+}
+#goalv .gldo {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+/* three things to press: under the words, which need the width */
+#goalv .glpart.many {
+  flex-wrap: wrap;
+}
+#goalv .glpart.many > div {
+  flex-basis: calc(100% - 30px);
+}
+#goalv .many .gldo {
+  margin-left: 23px;
+}
+#goalv .glrep {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px 10px;
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+}
+#goalv .glold {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+#goalv .glold summary {
+  width: fit-content;
+  cursor: pointer;
+}
+#goalv .glold summary:hover {
+  color: var(--ink);
+}
+#goalv .glrep dt {
+  color: var(--muted);
+}
+#goalv .glrep dd {
+  overflow-wrap: anywhere;
+}
+#goalv .glrep small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+/* what was decided, by its number */
+#goalv .gldec li {
+  position: relative;
+  padding: 7px 0 7px 22px;
+  border-top: 1px solid var(--line);
+}
+#goalv .gldec li::before {
+  content: attr(value);
+  position: absolute;
+  left: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#goalv .glwas {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-decoration: line-through;
+}
+#goalv .glmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+#goalv .glmeta span:empty {
+  display: none;
+}
+#goalv :is(.glsaidby, .gllink) {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#goalv :is(.glsaidby, .gllink):hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#goalv .gllate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 5px;
+  color: var(--working-ink);
+  font-size: var(--fs-sm);
+}
+
+/* whom you write to, and what */
+#goalv .glto {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+#goalv .glto label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+}
+#goalv .glto select {
+  min-width: 0;
+  max-width: 170px;
+  text-overflow: ellipsis;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--ctl);
+  color: var(--ink);
+  font: inherit;
+}
+#goalv .glto textarea {
+  min-width: 0;
+  box-sizing: border-box;
+  max-height: 120px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.45;
+  field-sizing: content;
+  resize: none;
+}
+#goalv .glto textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+@container goalv (width < 460px) {
+  #goalv .glto {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #goalv .glto label {
+    grid-column: 1 / -1;
+  }
+  #goalv .glto select {
+    max-width: none;
+  }
+  #goalv .glpart {
+    flex-wrap: wrap;
+  }
+  #goalv .glpart > div {
+    flex-basis: calc(100% - 30px);
+  }
+  #goalv .gldo {
+    margin-left: 23px;
+  }
+}
+
+/* a part over the sheet: its bar, then its drawer; ended, its last words */
+#goalp {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+#goalp.live {
+  align-self: start;
+}
+#goalp.live .glended {
+  display: none;
+}
+#goalp .glended {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px 24px;
+}
+#goalp .glended .btn {
+  margin-left: 8px;
+}
+#goalp .glended .text {
+  margin-top: 12px;
+}
+.gbody.haspart > .gterm {
+  margin-top: 36px; /* its bar (tab-bar.css) */
+}
+
+/* a part's question at the main chat's foot */
+#waitline time {
+  flex: none;
+  color: var(--muted);
+}
+#waitline .btn kbd {
+  font: inherit;
+  color: var(--muted);
+}
+#waitline .wq {
+  flex: none;
+  color: var(--muted);
+}

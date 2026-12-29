@@ -62,7 +62,8 @@ function pinProject(key, name, on, anchor = null) {
 // anything. The card's time and place are the chat's start (`startedAt`, the server's), until a first word lands.
 // Ticked done, an empty chat is gone at once (2026-09-27): Done ends its claude, and there is nothing in it to read
 // or resume. The server's copy, for what the fish is told: onList (server/fish/brief.mjs). Change both.
-function visible(session) {
+/** Whether a chat is on the board: found, asked after, told to the fish. */
+function onBoard(session) {
   if (session.removed) return false; // deleted from the board (2026-11-04): only ⌥⌘K, typed, finds it
   if (session.runOf && !session.runOf.shown) return false; // a loop's run (2026-12-14): its loop's page has it
   if (!session.lastActivity) return session.alive && !session.done && !inVsCode(session);
@@ -73,6 +74,9 @@ function visible(session) {
 
   return true;
 }
+
+/** Whether it has a card of its own (2026-12-29): a goal's part has not, its goal's card stands for it (goal/state.js). */
+const visible = session => onBoard(session) && !partOfGoal(session.id);
 
 // One order everywhere: the chat whose last *word* is newest first — yours or Claude's, whichever came later
 // (2026-09-27; your last touch alone before, so a reply landing did not move a card). Yours is a prompt, an answer to
@@ -94,7 +98,7 @@ const movedAt = session =>
 // Kept per summary (a new object with every update): the sort asked it twice a comparison, a thousand times a render.
 const words = new WeakMap();
 
-const wordAt = session => {
+const ownWordAt = session => {
   let at = words.get(session);
 
   if (at === undefined) {
@@ -110,6 +114,8 @@ const wordAt = session => {
 
   return at;
 }; // an empty chat: its start
+
+const wordAt = session => goalWordAt(session, ownWordAt(session)); // a goal's card: its parts' too, past what is kept
 
 const byWord = (left, right) => {
   const leftAt = wordAt(left);

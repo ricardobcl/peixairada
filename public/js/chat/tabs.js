@@ -669,9 +669,10 @@ function syncTerm(session) {
           ? shellOfTab(session, key)
           : key === 'chat' && termLive(session)
             ? session.terminal
-            : null;
+            : partTerm(session, key);
 
     if (tm.id && tm.id !== want?.id) sayLeft(tm.id, tm.kind === 'shell');
+    $(tm.el.body).classList.toggle('haspart', isPartTab(key)); // room for its bar, before its drawer takes its size
 
     if (want) {
       if (tm.id !== want.id || tm.lost) attachTerm(tm, want);

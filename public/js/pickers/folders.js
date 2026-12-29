@@ -319,7 +319,9 @@ function pickRender(keep = false) {
         : hunt(
             [...state.sessions.values()]
               .filter(
-                session => (visible(session) && (query || bucket(session) !== 'done')) || (query && session.removed),
+                session =>
+                  (query ? onBoard(session) : visible(session) && bucket(session) !== 'done') ||
+                  (query && session.removed),
               )
               .sort(order),
             chatFields,
@@ -355,7 +357,7 @@ function pickRender(keep = false) {
 
     const chats = hunt(
       [...state.sessions.values()]
-        .filter(session => visible(session) && bucket(session) !== 'done' && !ctx.skip?.includes(session.id))
+        .filter(session => onBoard(session) && bucket(session) !== 'done' && !ctx.skip?.includes(session.id))
         .sort((left, right) => RANK[rankOf(left)] - RANK[rankOf(right)] || byWord(left, right)),
       chatFields,
     );

@@ -236,6 +236,7 @@ Element.prototype.animate = function (...args) {
 const state = {
   voiceOver: false,
   sessions: new Map(),
+  goals: [], // the goals under way, each with its parts and decisions (goal/state.js)
   projects: [],
   paneGh: new Map(),
   paneIde: new Map(),

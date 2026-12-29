@@ -157,6 +157,7 @@ async function connect() {
     if ($('#lock').open) $('#lock').close(); // the stream let in: the key holds
     state.sessions = new Map(snapshot.sessions.map(session => [session.id, heldTick(session)]));
     sharesHeld(snapshot.shares);
+    goalsNews(snapshot.goals, true);
     state.projects = snapshot.projects || [];
     state.pins = snapshot.pins || [];
     state.priority = snapshot.priority || [];
@@ -291,7 +292,7 @@ async function connect() {
     if (session.id === state.current && session.removed) {
       if (!was?.removed) moveOn(session.id);
     } // deleted from another page; found by ⌥⌘K, it stays open
-    else if (session.id === state.current && !visible(session) && session.done) {
+    else if (session.id === state.current && !onBoard(session) && session.done) {
       leaveChat();
     } // an empty chat ticked done: its card is gone, and so is the chat
     else if (session.id === state.current && noneLeft(session)) leaveEmpty(session);
@@ -311,6 +312,9 @@ async function connect() {
     } else if (state.sessions.get(state.current)?.links?.some(link => link.id === session.id)) {
       renderResume(state.sessions.get(state.current));
       agsKidsSoon(state.sessions.get(state.current));
+    } else if (partOfGoal(session.id)?.goal.chat === state.current) {
+      syncTerm(state.sessions.get(state.current));
+      renderFoot(state.sessions.get(state.current));
     } // where it went on may have only just come up (2026-11-04); a chat it started moved
 
     // The chats step follows its chats — one ticked there leaves, one that stopped clauding says ready.
@@ -506,6 +510,8 @@ async function connect() {
   });
 
   es.addEventListener('loops', event => loopsNews(JSON.parse(event.data))); // the loops (2026-12-14): every change
+
+  es.addEventListener('goals', event => goalsNews(JSON.parse(event.data).goals)); // the goals, whole (2026-12-29)
 
   es.addEventListener('desk', event => deskNews(JSON.parse(event.data))); // the PRs that wait on you (2026-12-22)
 

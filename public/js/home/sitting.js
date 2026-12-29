@@ -61,7 +61,7 @@ function sitPutOff(key, mark) {
 /** Everything that asks you, put off or not, the longest wait first. `mark` tells one question of a thing from its next. */
 function sitEvery() {
   const chats = [...state.sessions.values()]
-    .filter(session => visible(session) && !session.done && !session.muted && !asleep(session))
+    .filter(session => heardFrom(session) && !session.done && !session.muted && !asleep(session))
     .filter(session => asking(session) || (session.closing && !session.foot?.yes)) // …nor one a standing yes is about to answer
     .map(session => {
       const since = asking(session) ? askedAt(session) : Date.parse(session.closingAt || session.lastReplyAt);
@@ -71,7 +71,13 @@ function sitEvery() {
         session,
         since,
         mark: String(since),
-        from: [projSaid(session), session.title].filter(Boolean).join(' · '),
+        from: [
+          projSaid(session),
+          session.title,
+          partOfGoal(session.id) && `a part of ${partOfGoal(session.id).goal.aim}`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
       };
     });
 

@@ -370,7 +370,7 @@ function fishToldOf(prs) {
 function fishPrRow(session, tolds) {
   const { id, lastReplyAt: at, lastUserAt } = session;
 
-  if (!visible(session) || session.done || session.muted || session.forGood || asleep(session)) return null;
+  if (!onBoard(session) || session.done || session.muted || session.forGood || asleep(session)) return null;
   if (session.status === 'working' || !at || session.foot?.yes || session.foot?.cut) return null;
   if (lastUserAt > at || fbox.went.get(id) === at) return null; // your word is with it already
   if (Date.now() - Date.parse(lastUserAt) < JUST_MS) return null;
@@ -498,7 +498,7 @@ function fishFirst({ rows, here, stuck, items }, waits) {
   if (items) return [`${several(items, 'thing')} wait${items > 1 ? '' : 's'} on Home`, `and no ${chat} asks you`];
 
   const work = [...state.sessions.values()].filter(
-    session => visible(session) && !session.done && !asleep(session) && session.status === 'working',
+    session => onBoard(session) && !session.done && !asleep(session) && session.status === 'working',
   ).length;
 
   return [
@@ -681,7 +681,7 @@ function fishKeep(rows, held) {
   for (const [key, { row }] of fbox.wrong) {
     const session = state.sessions.get(row.id);
 
-    if (!by.has(key) && session && visible(session) && !session.done) by.set(key, { ...row, word: null });
+    if (!by.has(key) && session && onBoard(session) && !session.done) by.set(key, { ...row, word: null });
   }
 
   const most = fbox.all ? Infinity : fbox.most;

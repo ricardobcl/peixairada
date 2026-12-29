@@ -113,7 +113,8 @@ const asks = chat => chat.alive && chat.status === 'needs-input' && !chat.muted;
 const placeOf = chat =>
   asks(chat) ? 0 : chat.closing && !chat.muted && !chat.snooze ? 1 : chat.status === 'working' ? 2 : 3;
 
-/** Whether the list shows a chat: the page's `visible` (list/projects.js), over its summary. Change both. */
+/** Whether a chat is on the board: the page's `onBoard` (list/projects.js), over its summary. Change both. A goal's part
+ *  is too, though its goal's card stands for it on the list: what it asks is told all the same. */
 export const onList = (chat, now = Date.now()) =>
   !chat.removed &&
   (!chat.runOf || chat.runOf.shown) &&
