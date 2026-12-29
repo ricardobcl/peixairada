@@ -316,9 +316,14 @@ function unhold(tm) {
   // repaint's clear took them, on this page alone, until the chat was opened again.
   flushHeld(tm, heldBefore(tm, grid));
   tm.refits = 1;
+  tm.goingIn = performance.now() + REPAINT_MAX_MS;
 
   tm.xt.write('', () => {
-    if (tm.ws !== ws) return unhold(tm); // another drawer since: its own fit sizes it
+    if (tm.ws !== ws) {
+      tm.goingIn = 0;
+      return unhold(tm); // another drawer since: its own fit sizes it
+    }
+
     keepEnd(tm);
     const go = holdFrames(tm);
 
@@ -334,6 +339,7 @@ function unhold(tm) {
         }
       },
       () => {
+        tm.goingIn = 0;
         unhold(tm);
         tm.xt.write('', go); // the repaint parsed: drawn with its grid, in one frame
         keepEnd(tm);
@@ -379,13 +385,16 @@ function holdFrames(tm) {
 // The wait: REPAINT_WAIT_MS for the repaint to start — REPAINT_BYTES since the PTY was told, more than a spinner's tick or
 // the modes the real one says first —, then REPAINT_QUIET_MS past its last byte (the real one answers in 6-23 ms, its 20 KB
 // within a millisecond; a turn's output comes slower than that), REPAINT_MAX_MS at most: a claude that does not answer, or
-// whose output never pauses, is as before, only later.
+// whose output never pauses, is as before, only later. Each size the PTY is told has its own (2026-12-29): counted from the
+// first, a drag with a pause in it had a second size go just before the end, and its grid put on with the drawing for the
+// size before it. Nor does a wait begin while the last grid goes in (`goingIn`): it held back the repaint behind that one.
 // A zsh at its prompt is not one: its lines are xterm's to reflow, at once, as a terminal does.
 const REPAINT_WAIT_MS = 150;
 const REPAINT_QUIET_MS = 16;
 const REPAINT_MAX_MS = 250;
 const REPAINT_BYTES = 200;
 const FIT_STILL_MS = 120;
+const GOING_IN_MS = 8; // a look again at whether the last grid is in
 
 /** The last of what each drawer's fit decided, for the console and the harness (`peix.fits(g)`): a report of a wrong drawer
  *  reads it before anyone guesses (2026-11-05). */
@@ -427,6 +436,12 @@ function awaitRepaint(tm, size, told) {
   hold.rows = size.rows;
   if (told) hold.told = true;
   if (told) hold.got = 0;
+
+  if (told && !fresh) {
+    clearTimeout(hold.cap);
+    hold.cap = setTimeout(() => endHold(tm, hold), REPAINT_MAX_MS);
+  }
+
   if (told) hold.arm(REPAINT_WAIT_MS);
   else if (fresh) hold.arm(0);
   else hold.resume(); // the PTY already that size: nothing more is coming
@@ -611,6 +626,11 @@ function fitTerm(tm, now = false) {
 
   const send = () => {
     tm.sizeTimer = 0;
+
+    if (performance.now() < tm.goingIn && paintsItself(tm)) {
+      tm.sizeTimer = setTimeout(send, GOING_IN_MS);
+      return;
+    }
 
     if (prefs.termSize?.cols !== size.cols || prefs.termSize?.rows !== size.rows) {
       prefs.termSize = { cols: size.cols, rows: size.rows };

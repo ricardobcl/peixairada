@@ -349,8 +349,8 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **The GPU draws the column's terminals (`prefs.termGpu`), never the tiles'**: WebKit keeps 16 WebGL contexts
   (`GPU_MAX`: 8). A resize draws at once. → `term-gpu.mjs`
 * **Nothing reaches a screen while it refits**: the holder waits for `refit`'s `done`; the page draws no frame from a
-  resize to its repaint (`holdFrames`), a TUI's grid waits too (`paintsItself`), what came before `sized` on the old
-  one. → `drawer-{repaint,late-lines}.mjs`
+  resize to its repaint (`holdFrames`), a TUI's grid waits (`paintsItself`), what came before `sized` on the old
+  one. → `drawer-{repaint,pause,late-lines}.mjs`
 * **A half's xterm that stops drawing is put right** (`term-heal.js`). What adds to `refits` takes its own off, or
   leaves what will. → `drawer-stuck.mjs`
 * **An xterm is emptied by `emptyScreen` alone**, never `xt.reset()`, and read by `write('', cb)`: it parses later.
