@@ -31,16 +31,18 @@ const calls = new Map(); // `<drawer> <call>` → what was asked of it, until it
 const OF_THE_BOARD =
   'The board may put a question to the user first, where they type, and answers for them while they are away: call it and it sorts that out. A no is an answer: do not look for another way to the same thing.';
 
-/** The tools as a chat's Claude is offered them. */
+/** The tools as a chat's Claude is offered them: by name, whichever plugin came up first. */
 export const toolsLent = () =>
-  [...lent].flatMap(([plugin, tools]) =>
-    [...tools.values()].map(({ name, title, description, input }) => ({
-      name: `${plugin}_${name}`,
-      title,
-      description: `${description}\n\n${OF_THE_BOARD}`,
-      input,
-    })),
-  );
+  [...lent]
+    .flatMap(([plugin, tools]) =>
+      [...tools.values()].map(({ name, title, description, input }) => ({
+        name: `${plugin}_${name}`,
+        title,
+        description: `${description}\n\n${OF_THE_BOARD}`,
+        input,
+      })),
+    )
+    .sort((one, two) => (one.name < two.name ? -1 : 1));
 
 const oneLine = (text, most) => {
   const line = unseenEach(String(text ?? ''), () => '')
