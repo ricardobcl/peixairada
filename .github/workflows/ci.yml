@@ -75,8 +75,9 @@ jobs:
       # on its second run passes the job, with a warning on the run's page (scripts/scenarios.mjs writes it).
       - name: npm run scenarios -- --shard ${{ matrix.shard }}/4
         run: npm run scenarios -- --shard "${{ matrix.shard }}/4" ${{ github.event_name == 'schedule' && '--no-retry --gpu' || '' }}
-      # a failed run's screenshot and its server's log, a flaky one's first run too (nothing when all passed)
+      # a failed run's screenshot and its server's log, a flaky one's first run too; GitHub not taking them fails no job
       - if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scenarios-${{ matrix.shard }}-failed
