@@ -139,7 +139,7 @@ test('the rest is answered while a long chat is read whole', { timeout: 60_000 }
   }
 });
 
-test('of long chats opened in a row, the one opened last is read next', { timeout: 60_000 }, async context => {
+test('of long chats opened in a row, the one opened last is read next', { timeout: 90_000 }, async context => {
   const names = ['One', 'Two', 'Three', 'Four'];
 
   const fx = makeFixture(
@@ -159,7 +159,10 @@ test('of long chats opened in a row, the one opened last is read next', { timeou
       return context.skip('the first was read before the last was opened: too slow a machine');
     }
 
-    await waitFor(() => feed.of('entries').length === names.length, { what: 'all four read whole' });
+    // 12 MB each, and a slow runner took over 15 s for the four: a wait of its own for each
+    for (const nth of names.keys()) {
+      await waitFor(() => feed.of('entries').length > nth, { what: `${nth + 1} of the four read whole` });
+    }
 
     assert.deepEqual(
       feed.of('entries').map(told => names[fx.chats.findIndex(chat => chat.id === told.sessionId)]),
