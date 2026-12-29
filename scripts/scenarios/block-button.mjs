@@ -189,6 +189,8 @@ export default async function (ctx) {
     what: 'the buttons, with the mouse Claude’s',
   });
 
+  // with room for it the terminal goes under the header a moment after it comes up, and the buttons with it (checkRoom)
+  await ctx.waitFor(`document.querySelector('#term').classList.contains('under')`, { what: 'it under the header' });
   await ctx.settle();
   await mouse(first, 'mousePressed');
   await mouse(first, 'mouseReleased');
