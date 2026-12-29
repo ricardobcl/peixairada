@@ -563,11 +563,9 @@ test(
 
       assert.equal(meta.task, 'production-workload');
 
-      assert.equal(
-        meta.claudePid,
-        session.live.pid,
-        "the holder was told claude's pid, for an adoption after a restart",
-      );
+      await waitFor(() => srv.holders().find(holder => holder.id === term.id)?.claudePid === session.live.pid, {
+        what: "its holder told claude's pid, for an adoption after a restart",
+      });
 
       const output = await attach(srv, term.id, { until: 'fake mode on' });
 
