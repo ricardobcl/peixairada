@@ -66,7 +66,7 @@ function footHeavyHtml(session, { tokens, pr, wrong: undone }) {
   const wrong = foot.wrong.get(session.id) || (undone && `The review was not asked for: ${undone}`);
   const review = pr && `Review ${pr.label} in a sub-agent`;
 
-  return `<span class="t" role="status"><b>${tokens ? `${Math.round(tokens / 1000)}k tokens here` : 'Compacted'}</b> <span${wrong ? ' class="no"' : ''}>${wrong ? esc(wrong) : 'Every turn reads them all again'}</span></span>${tokens ? footBtn('compact', 'Compact', { tip: 'Types /compact into the chat' }) : ''}${pr ? footBtn('review', review, { tip: 'Types it into the chat: a sub-agent that starts fresh, given the PR and none of this' }) : ''}${tokens && pr ? footBtn('both', 'Both', { tip: 'Compacts, then asks for the review' }) : ''}${footBtn('light', 'Not now')}`;
+  return `<span class="t" role="status"><b>${tokens ? `${Math.round(tokens / 1000)}k tokens here` : 'Compacted'}</b> <span${wrong ? ' class="no"' : ''}>${wrong ? esc(wrong) : 'Every turn reads them all again'}</span></span>${tokens ? footBtn('compact', 'Compact', { tip: 'Types /compact into the chat' }) : ''}${pr ? footBtn('review', review, { tip: 'Types it into the chat: a sub-agent that starts fresh, given the PR and none of this' }) : ''}${tokens && pr ? footBtn('both', 'Both', { tip: 'Compacts, then asks for the review' }) : ''}${tokens && goalHeld(session.id) ? footBtn('clear', 'Clear it', { tip: 'Types /clear: it goes on from the goal’s sheet, its past left behind' }) : ''}${footBtn('light', 'Not now')}`;
 }
 
 const CUT = {
@@ -99,6 +99,7 @@ function renderFoot(session) {
   if (box.dataset.id === id && ['waitWords', 'keepMay'].includes(document.activeElement?.id)) return;
   if (foot.row !== id) foot.row = '';
   box.dataset.id = id;
+  footPartRead(session);
   const keeps = !!session?.keep?.on && !session.done;
   const said = session ? footAnswered(session) : null;
   const own = foot.going?.id === id || !session?.saidForYou; // your words, or the board's for you
@@ -107,6 +108,7 @@ function renderFoot(session) {
   const ask = session && said === null ? footAsk(session) : null;
   const always = !!ask?.always && alwaysAt(`chat:${id}`, ask.always);
   const heavy = session && said === null && !yes && !ask ? footHeavy(session) : null;
+  const part = session && !cutOff && !yes && !ask ? footPartHtml(session) : ''; // a part's of its goal, after the chat's own (goal/foot.js)
 
   if (cutOff || ask || yes || heavy) foot.row = id;
   else if (said === null) foot.row = '';
@@ -122,7 +124,8 @@ function renderFoot(session) {
   else if (ask) html = always ? footAlwaysHtml(ask) : footAskHtml(session, ask);
   else if (said !== null && (!(session.wait || keeps) || foot.going?.id === id)) {
     html = `<span class="t" role="status"><b>${own ? 'You said' : 'Said for you'}</b> <span>“${ticks(esc(said))}”</span></span>`;
-  } else if (heavy) html = footHeavyHtml(session, heavy);
+  } else if (part) html = part;
+  else if (heavy) html = footHeavyHtml(session, heavy);
   else if (keeps) {
     bare = true;
     html = keepRowHtml(session.keep);
@@ -135,6 +138,7 @@ function renderFoot(session) {
   box.hidden = !html;
   if (html) setHtml(box, html);
   if (yes || cutOff) fillGoes(box);
+  if (html) fillAges(box);
 
   // the blanks as they are, which is what is given
   if (always) for (const pick of box.querySelectorAll('select')) pick.value = alwaysField(pick.dataset.f);
@@ -247,6 +251,11 @@ $('#waitline').addEventListener('click', event => {
     foot.light.set(session.id, session.foot?.heavy?.tokens || 0);
     foot.wrong.delete(session.id);
     return renderFoot(session);
+  }
+
+  if (act === 'clear') {
+    void goalDo(goalHeld(session.id), 'say', { n: 0, text: '/clear' }, $('#waitline'));
+    return;
   }
 
   if (act === 'bare') {

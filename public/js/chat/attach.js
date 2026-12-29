@@ -21,9 +21,19 @@ function attachPaths(paths) {
 
   const text = `${paths.map(atMention).join(' ')} `;
   const session = state.sessions.get(state.current);
+
   // the drawer in the half with the keys, else the claude one: a zsh holder carries the chat's id too, and a drop
   // on the zsh tab typed an @-mention into the shell (2026-10-03) — a shell gets the path quoted as a shell word
-  const live = terms.filter(term => term.id && term.xt && term.exited === null && term.sessionId === state.current);
+  // …and the drawer of a goal's part, beside the main chat, takes what is dropped while it has the keys
+  const live = terms.filter(
+    term =>
+      term.id &&
+      term.xt &&
+      term.exited === null &&
+      (term.sessionId === state.current ||
+        (term.g === focusG && partOfGoal(term.sessionId)?.goal.chat === state.current)),
+  );
+
   const tm = live.find(term => term.g === focusG) || live.find(term => term.kind === 'claude') || live[0];
 
   if (tm) {

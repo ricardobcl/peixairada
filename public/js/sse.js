@@ -446,7 +446,10 @@ async function connect() {
       term.sessionId = termNews.sessionId;
       if (was) carryChat(was, termNews.sessionId);
       ppcCarry(was, termNews.sessionId); // beside its PR, it stays there
-      if (state.current !== termNews.sessionId) openSession(termNews.sessionId);
+      // a part's drawer beside its goal's main chat goes on where it is (2026-12-29)
+      const beside = !!was && was !== state.current && [was, termNews.sessionId].some(id => goalsIn.get(id)?.part);
+
+      if (state.current !== termNews.sessionId && !beside) openSession(termNews.sessionId);
     }
 
     if (termNews.exited !== null) termEnded(term, termNews.exited, termNews.why);

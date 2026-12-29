@@ -93,7 +93,7 @@ document.addEventListener('keydown', event => {
   keysBack();
   if (!document.activeElement.closest('.xterm')) return;
   event.preventDefault();
-  if (tm !== claudeTm(openChat()) || !asking(openChat())) termSend(tm, event.key);
+  if (tm.kind !== 'claude' || !asking(state.sessions.get(tm.sessionId))) termSend(tm, event.key); // a goal's part too
 });
 
 /** What the box scrolls by for a key, null for one that does not scroll it. */
