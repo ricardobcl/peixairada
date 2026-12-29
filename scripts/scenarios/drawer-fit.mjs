@@ -14,7 +14,17 @@ export default async function (ctx) {
   await ctx.sleep(500);
 
   const fits = async label => {
-    const term = await ctx.peix('term()');
+    // between two sizes the grid waits for the claude's repaint, on purpose: read in there, it is the size before. So it
+    // was a second after an attach, as the drawer goes under the header (`checkRoom`)
+    const term = await waitFor(
+      async () =>
+        JSON.parse(
+          await ctx.evaluate(
+            `(grid => JSON.stringify(grid.hold || grid.refits ? null : window.peix.term()))(window.peix.grid())`,
+          ),
+        ),
+      { what: `${label}: the drawer at its size` },
+    );
 
     ctx.assert.ok(
       term.screen.w <= term.body.w + 0.5 && term.screen.h <= term.body.h + 0.5,
