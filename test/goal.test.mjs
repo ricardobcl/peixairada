@@ -255,8 +255,16 @@ describe('a goal at work', { concurrency: true }, () => {
         );
 
         assert.match((await call(one.chat, 'goal_report', REPORT)).text, /sees for itself: no PR of this chat/);
-        await waitFor(() => heard(main.id).length, { what: 'the main chat woken' });
-        const said = heard(main.id).join('\n');
+
+        // not the first it hears: where a claude is slow to start, its part has stopped before its first word
+        const said = await waitFor(
+          () => {
+            const text = heard(main.id).join('\n');
+
+            return /“One” reports/.test(text) && text;
+          },
+          { what: 'the main chat woken by the report' },
+        );
 
         assert.match(said, /Decided in “One”: Drop the old column/);
 
@@ -264,6 +272,8 @@ describe('a goal at work', { concurrency: true }, () => {
           said,
           /“One” reports\.\n {2}Done: The table\n {2}Checked: npm test: all green \(the board sees: no PR/,
         );
+
+        const before = heard(main.id).length;
 
         // told of it, as your own words
         assert.equal((await press('tell', { decision: 1 })).status, 200);
@@ -277,7 +287,10 @@ describe('a goal at work', { concurrency: true }, () => {
         const two = await waitFor(() => /no report/.test(part('Two').move.said) && part('Two'), { what: 'Two stuck' });
 
         assert.equal(two.move.k, 'yours');
-        await waitFor(() => /“Two” stopped/.test(heard(main.id).join('\n')), { what: 'the main chat told so' });
+
+        await waitFor(() => /“Two” stopped/.test(heard(main.id).slice(before).join('\n')), {
+          what: 'the main chat told so',
+        });
       } finally {
         page.close();
         await srv.stop();
