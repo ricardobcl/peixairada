@@ -565,6 +565,7 @@ export default async function (ctx) {
   // …what waits folds into its sentence, and out of it again
   assert.equal(await text('#fishFirst .fbsays'), '2 reviews wait');
   assert.equal(await run(`document.querySelector('#fishBox .fbwaits').hidden`), true);
+  await ctx.settle(); // the box still grows for the answer, and takes the sentence with it
   await press('#fishFirst .fbsays');
   assert.equal(await run(`document.querySelectorAll('#fishBox .fbone').length`), 2);
   await ctx.settle();
