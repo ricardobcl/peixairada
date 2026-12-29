@@ -24,7 +24,7 @@ node=$!
 guard=$!
 wait "$node" 2>/dev/null
 code=$?
-kill "$guard" 2>/dev/null
+{ kill "$guard" && wait "$guard"; } 2>/dev/null # waited for: the shell would say that it was terminated
 case $code in 0 | 2) exit $code ;; esac
 if [ -n "$kept" ]; then
   case $call in
