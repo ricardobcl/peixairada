@@ -582,6 +582,7 @@ says how many it holds and offers three ways on, each typed into the chat as you
 - **Review widgets#12 in a sub-agent** asks for one that starts with a fresh context, given the PR and none of what the
   chat thinks of it. It is the open PR the chat works on, the last spoken of. Nothing is posted before you say so.
 - **Both** compacts, then asks for the review.
+- **Make it a goal** has Claude lay out what is still open in parts, a chat each (*A goal and its parts*, below).
 - *Not now* puts it aside till the chat holds 100k more.
 
 ### Ask the fish
@@ -705,6 +706,46 @@ PRs is one wait: one look, told which moved.
 - **When it cannot**, the foot says why and the PR calls you as before: the chat runs in VS Code or another terminal, a
   draft of yours is in its prompt, its folder is gone.
 - Turned on for every chat, a turn that ended over two weeks ago looks at nothing until you switch it on there.
+
+## A goal and its parts
+
+Work too large for one chat: one chat holds the whole, and each part is a chat of its own, started by the board on a
+short brief. You talk to the one that holds it.
+
+**To begin one**, say *make this a goal*, or *split this*, in any chat; its menu has it too (**Make it a goal**), and so
+does the foot of a chat that has grown heavy. Claude lays a plan on the **sheet** beside the chat: each part's title, the
+folder it works in, what it is told and what it waits for. **Nothing starts before you press Start**, once for all of
+them; untick a part to leave it out, or say in the chat what to change.
+
+- **Two parts work at once**, the rest wait their turn (··· on the sheet: one to four). One that waits for another's
+  merge starts by itself once it is merged. Nothing starts by itself in the quiet hours, nor once the week's plan is
+  nearly spent, where loops stop too. A part works in a worktree of its own when another chat is in that checkout.
+- **A part is over when every PR it opened is merged.** One with no PR is over when it reports that it is done; if
+  another waits for it, that is yours to say, with *It is done*. One that stopped with nothing said, whose PR was closed
+  or whose chat is gone can **start again**, in a new chat on the same brief, or be left out.
+- **Change the plan** by saying so in the main chat. Parts at work stay as they are; one that waits and is told something
+  else is for you to start again, and one no longer named is left out.
+- **The sheet is the board's**, kept from what it sees: whose move each part is (*Yours, Claude's, Somebody else's,
+  Waiting, Done*), its PRs, and on top what moved **since you looked**. Drawing it costs no tokens. What only Claude
+  knows, it says: a part ends with four lines, what it did, how it checked, what it assumed and what is open, and what
+  the board can see for itself stands beside them.
+- **Decided** keeps what you decided, each linked to your words. Change one, or make a new one, and the sheet names the
+  parts that began before it; *Tell* types it into them.
+- **A part's question comes to the foot of the main chat**, word for word, answered there by its number; *Open it* shows
+  the part over the sheet, beside the main chat, and *‹ The sheet* goes back. **To**, at the sheet's foot, says your
+  words to the main chat or to a part.
+- **One card for the whole goal**: a square for each part, and the most pressing thing in words. The parts have no card;
+  ⌥⌘K and ⇧⌘F find them, a question of theirs counts and calls you as any does. *Into a goal…* in a chat's menu makes
+  a chat you already have a part, its past kept.
+- **Clear the main chat whenever you like** (/clear, or ··· on the sheet): the goal goes on in the next one, which reads
+  the sheet first. The main chat is woken when a part reports, stops with nothing said, or you decided something in it,
+  several at once, and once when the last part is over; never for any other merge. Its card muted, its parts are quiet
+  too.
+- **End the goal…** in the sheet's ··· takes the sheet away and nothing else: every chat stays, a card of its own again.
+  Ticking the main chat done gives the parts their cards back too.
+
+Every part is a chat's worth of your plan. Claude needs the board's tools for it: a chat the board started, on Claude
+Code 2.1.358 or later. The board merges nothing.
 
 ## The rail, the list's bar and the properties
 

@@ -10,6 +10,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 
 ## Open
 
+- (2026-12-29) Goals (`server/goal/`): no real model or PR yet (`goal-real`). On trial for two weeks.
 - (2026-12-27) Left by the audit of 2026-12-26. Words: a page reloaded while the server is away loses the keys it kept,
   quitting the app the chat's unsent ones; a draft whose first line is empty reads as none. Loops: a Slack send is
   believed on Claude's word where it made no call; a clean, level branch in the main checkout is still rebased; a
@@ -42,7 +43,6 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
   installed through Claude's Bash may want `-y`. The skill editor's typing in WebKit (an input method, dictation) is
   untested.
 - (2026-12-12) A disabled button keeps the system's tooltip (it gets no pointer events).
-
 - (2026-12-03) Token counts by day or project are shown nowhere (`/api/tokens/days` has no page); the week's split by
   product isn't kept over time.
 - (2026-12-01) The usage endpoint's own rate limit is unknown; failures are logged to learn it.
@@ -109,7 +109,6 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-12-12) An inbox filter, and home's facts (version, counts, plan, Mac, theme): home is the inbox, and the status
   bar and About have the facts.
 - (2026-12-12) Asking before leaving an unsaved skill edit: it is kept as a draft in this browser.
-- (2026-12-12) CodeMirror 6 or Monaco for the skill editor: one needs a bundler, the other is several MB.
 - (2026-12-11) A game on the board (Zé, and his walk along All caught up): taken out to keep the board simple.
 - (2026-12-07) A per-chat toggle for merged PRs: only chats that pile PRs up need it. Unlinking merged PRs: a
   reviewer's chat would lose its record.
@@ -234,6 +233,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
   what a command wrote. A card has a row each for up to three and one line past that; under the
   chat and in Properties, a count.
 - (2026-12-22) A chat another's Claude started has its own card, a row under its parent's, and calls you only to ask.
+  A goal's part has none (12-29): one card for the whole. Claude says what the parts are, the board how far they are.
 - (2026-12-21) ⌘F has one box and one word for the whole board, and searches where the keys are; a chat and a terminal
   from the end. A chat Claude runs in here is searched in its transcript, its tab turned to it meanwhile: a full-screen
   terminal holds one screen of the talk. ⇧⌘F's index is a second copy of what was said, so it is a file of its own
@@ -251,13 +251,12 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-12-16) Pinned is a filter, never a section of the list: one order for the list, its lanes'. A pinned chat leads
   its lane in your order (2026-12-17), its pin filled over its glyph, no line under the run (tried); the list bar's pin,
   ⌥⌘U and + Filter's *Pinned only* show the pinned alone, in your order, holding nothing. Picked over a section under
-  the live lanes, whose cards moved twice a turn. Its head reads as a lane's, its rows show no number.
+  the live lanes, whose cards moved twice a turn.
 - (2026-12-16) The rail's fish is Home, not About, and has no dot.
 - (2026-12-15) Home's sea is the hour's at the time zone's city: dawn, day, dusk or night (the real moon, boats and
   buoys lit). It changes only as home comes back, never in view. No switch.
 - (2026-12-22) The app's icon is Thinking, Claude Code's spinner as bubbles: plain asterisks, for Claude's own mark needs
-  Anthropic's yes. Terracotta by day, graphite at night; three more in Settings. The menu bar's fish stays plain. Unseen
-  on macOS 13 to 26.
+  Anthropic's yes. The menu bar's fish stays plain. Unseen on macOS 13 to 26.
 - (2026-12-14) Fixed controls stand in the chat header's row, alike in every state: ＋ (every kind of tab) while one
   pane, the layout (a picture of each), ✓ Done (*Bring back* when done, greyed at work; no key), ···, and the
   properties' switch (⌥⌘F; over the chat when narrow). ··· holds the rest in two groups (＋ alone opens a tab), its toggles verbs; the
