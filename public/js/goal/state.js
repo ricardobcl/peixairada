@@ -18,7 +18,9 @@ function goalsNews(goals, first = false) {
   for (const goal of state.goals) {
     goalsIn.set(goal.chat, { goal, part: null });
     for (const part of goal.parts) if (part.chat) goalsIn.set(part.chat, { goal, part });
-    if (!first && goal.planAt !== had.get(goal.id)?.planAt) goalFresh.add(goal.id);
+    if (first) continue;
+    if (goal.planAt !== had.get(goal.id)?.planAt) goalFresh.add(goal.id);
+    goalMoved(goal, had.get(goal.id));
   }
 
   if (first) return;

@@ -73,6 +73,7 @@
   --gold-lo: #dba62a;
   --gold-rim: #a87410;
   --gold-ink: #3a2800;
+  --sheen: rgb(255 255 255 / 0.75);
   --plate-flag: #f2c14a; /* the flag on a goal's plate, whose ground is the ink */
   --term-sel: rgba(173, 80, 48, 0.3); /* the accent at 30 %, as xterm reads a colour: it parses no color-mix() */
   /* Syntax colours — the whole highlight.js palette hangs off these eight. */
@@ -120,6 +121,7 @@
   --gold-lo: #cb962c;
   --gold-rim: #f6d98a;
   --gold-ink: #3a2800;
+  --sheen: rgb(255 255 255 / 0.4);
   --plate-flag: #8f6200;
   --term-sel: rgba(224, 138, 104, 0.3);
   --hl-com: #82827a;

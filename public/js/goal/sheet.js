@@ -285,6 +285,7 @@ function goalPlace(session, place) {
   const goal = half < 0 ? null : goalHeld(session.id);
 
   goalUnseen(session);
+  if (session) goalSeen();
 
   if (half < 0) {
     box.hidden = true;

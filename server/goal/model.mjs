@@ -20,7 +20,8 @@
 
 /** @typedef {{ id: string, chat: string, aim: string, doneWhen: string, at: string, planAt: string, width: number,
  *    parts: Part[], decisions: Decision[], moves: Move[], owed: { k: string, n: number, at: string }[], lookedAt: string,
- *    since: string | null, fresh?: number | null, again?: number, over?: { at: string, by: string } | null, hold?: string | null }} Goal */
+ *    since: string | null, fresh?: number | null, again?: number, over?: { at: string, by: string } | null, hold?: string | null,
+ *    reached?: string | null, seen?: boolean }} Goal `reached`: since when every part is done; `seen`: you opened its chat since */
 
 export const PARTS_MAX = 12;
 export const WIDTH = 2; // parts at work at once, till you say otherwise

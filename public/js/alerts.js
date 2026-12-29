@@ -147,7 +147,7 @@ function onAlert(alert) {
 
   const as = alert.sessionId ? state.sessions.get(alert.sessionId) : null;
 
-  if (fishing.until && (alert.kind === 'reply' || alert.kind === 'pr' || alert.kind === 'back')) {
+  if (fishing.until && ['reply', 'pr', 'back', 'goal'].includes(alert.kind)) {
     alert = { ...alert, quiet: true, held: true };
   } // gone fishing (M4): it counts, and says nothing yet
 

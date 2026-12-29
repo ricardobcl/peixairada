@@ -142,6 +142,29 @@ function driftNotify(session) {
   if (!evt.quiet) nativeNotify(heading, namedTitle(sum), snippet);
 }
 
+/** A goal reached (2026-12-29): every part of it is over, said once, by the chat that holds it. */
+export function goalNotify(session, aim, parts) {
+  const sum = summary(session);
+  const heading = headed('Goal reached', alertProject(sum));
+  const snippet = parts === 1 ? 'Its one part is done' : `All ${parts} parts are done`;
+
+  const evt = {
+    kind: 'goal',
+    sessionId: session.id,
+    project: alertProject(sum),
+    title: aim,
+    heading,
+    name: session.live?.name || null,
+    cwd: session.cwd,
+    snippet,
+    ts: new Date().toISOString(),
+    ...hushOf(session),
+  };
+
+  broadcast('alert', evt);
+  if (!evt.quiet) nativeNotify(heading, aim, snippet);
+}
+
 /** An agent of a chat's failed (2026-11-02): said with a heading of its own, as a moved branch is. */
 function agentFailNotify(session) {
   const failure = session.agentFail;

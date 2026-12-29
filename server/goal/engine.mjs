@@ -20,6 +20,7 @@ import { mergedAtOf } from '../prs/ledger.mjs';
 import { shownPr } from '../prs/refs.mjs';
 import { prStatus, queuePr } from '../prs/status.mjs';
 import { ownWork } from '../prs/ties.mjs';
+import { goalNotify } from '../notify.mjs';
 import { closingOf, homeOf, nameOf, statusOf } from '../sessions.mjs';
 import { expandHome, tildePath } from '../setup.mjs';
 import { endSnooze } from '../snooze.mjs';
@@ -56,6 +57,7 @@ const GOAL_PR_MS = Number(process.env.GOAL_PR_MS || 60_000);
 const AGAIN_MS = 60_000; // after a start or a word that failed
 const LOOK_MS = Number(process.env.GOAL_LOOK_MS || 10 * 60_000); // a sheet left that long is looked at anew
 const FRESH_MS = 10 * 60_000; // how long a cleared chat may still be told the sheet
+const NEWS_MS = 60 * 60_000; // a goal whose last part was done before that is no news: the board has just learnt to say so
 const MOVES_MAX = 120;
 const GOALS = { id: 'goals', do: 'goal' };
 
@@ -218,6 +220,7 @@ export function goalSaid(goal) {
   return {
     ...{ id: goal.id, chat: goal.chat, aim: goal.aim, doneWhen: goal.doneWhen, at: goal.at, planAt: goal.planAt },
     ...{ width: goal.width, since: goal.since, hold: goal.hold || null, still: !mainOf(goal) },
+    ...{ reached: goal.reached || null, seen: !!goal.seen },
     parts: goal.parts.map(part => ({
       ...{ n: part.n, title: part.title, folder: part.folder ? tildePath(part.folder) : null, chat: part.chat || null },
       ...{ brief: part.st === 'on' ? '' : part.brief, doneWhen: part.doneWhen, after: part.after, at: part.at || null },
@@ -625,6 +628,34 @@ function tend(goal, part, now) {
   return JSON.stringify([part.landed, part.stuck, part.was, part.prs]) !== had;
 }
 
+/** A goal is reached once every part of it is over, and said so then, to you: a chat of one at work again does not undo
+ *  it, a part that is not over any more does. Whether that changed. */
+function reach(goal, now) {
+  const parts = goal.parts.filter(part => part.st !== 'cut');
+  const main = mainOf(goal);
+
+  if (goal.reached) {
+    if (parts.length && parts.every(part => part.landed)) return false;
+    goal.reached = null;
+    return true;
+  }
+
+  if (!main || !parts.length || !parts.every(part => moveOf(goal, part).k === 'over')) return false;
+  const last = Math.max(...parts.map(part => msOf(part.landed)));
+
+  Object.assign(goal, { reached: iso(now), seen: now - last > NEWS_MS });
+  if (!goal.seen) goalNotify(main, goal.aim, parts.length);
+  console.log(`[peixairada] goal ${goal.id}: reached, ${parts.length} parts`);
+  return true;
+}
+
+/** Its chat open in front of you, and it reached: seen. */
+export function reachSeen(goal) {
+  if (!goal.reached || goal.seen) return;
+  goal.seen = true;
+  changed(goal);
+}
+
 /** The main chat told what there is to think about, once, when it can take it. */
 async function wake(goal, now) {
   const main = mainOf(goal);
@@ -696,7 +727,9 @@ export async function goalTick(now = Date.now()) {
   try {
     for (const goal of openGoals()) {
       try {
-        if (goal.parts.map(part => tend(goal, part, now)).includes(true)) saveGoal(goal);
+        const moved = goal.parts.map(part => tend(goal, part, now)).includes(true);
+
+        if (reach(goal, now) || moved) saveGoal(goal);
         await freshen(goal, goal, goal.chat, () => freshText(sheetText(goal, part => moveOf(goal, part))));
 
         for (const part of goal.parts) {

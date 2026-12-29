@@ -10,7 +10,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 
 ## Open
 
-- (2026-12-29) Goals (`server/goal/`): no real model or PR yet (`goal-real`). On trial for two weeks.
+- (2026-12-29) Goals (`server/goal/`): no real model or PR yet. On trial for two weeks.
 - (2026-12-27) Left by the audit of 2026-12-26. Words: a page reloaded while the server is away loses the keys it kept,
   quitting the app the chat's unsent ones; a draft whose first line is empty reads as none. Loops: a Slack send is
   believed on Claude's word where it made no call; a clean, level branch in the main checkout is still rebased; a
@@ -233,7 +233,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
   what a command wrote. A card has a row each for up to three and one line past that; under the
   chat and in Properties, a count.
 - (2026-12-22) A chat another's Claude started has its own card, a row under its parent's, and calls you only to ask.
-  A goal's part has none (12-29): one card for the whole. Claude says what the parts are, the board how far they are.
+  A goal's part has none (12-29): one card for the whole, gold what is done alone. Claude says the parts, the board how far they are.
 - (2026-12-21) ⌘F has one box and one word for the whole board, and searches where the keys are; a chat and a terminal
   from the end. A chat Claude runs in here is searched in its transcript, its tab turned to it meanwhile: a full-screen
   terminal holds one screen of the talk. ⇧⌘F's index is a second copy of what was said, so it is a file of its own

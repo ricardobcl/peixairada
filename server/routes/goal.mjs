@@ -10,6 +10,7 @@ import {
   goalSaid,
   lookedAt,
   pressPart,
+  reachSeen,
   setWidth,
   startPlan,
   takeChat,
@@ -24,6 +25,7 @@ const numbers = list => (Array.isArray(list) ? list.filter(Number.isInteger) : [
 /** @type {Record<string, (goal: import('../goal/model.mjs').Goal, body: any) => any>} each answers why it did not, or nothing */
 const PRESSES = {
   look: goal => lookedAt(goal),
+  seen: goal => reachSeen(goal),
   start: (goal, { cut }) => startPlan(goal, numbers(cut)),
   width: (goal, { width }) => setWidth(goal, width),
   over: goal => endGoal(goal),

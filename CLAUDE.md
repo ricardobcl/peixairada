@@ -46,7 +46,7 @@ npm run scenarios  # all; `-- drawer` narrows
   `node_modules` (`check.sh` compares), the editor's (`cm-*`) by the page's import map. Rebuild the app after
   `npm install` or a Node switch.
 * **CI runs the full suites on a push**: run what you touched.
-* **A session in a drawer** finishes its work, notes and recap, then runs `restart --after 20` last.
+* **A session in a drawer** finishes its work and recap, then runs `restart --after 20` last.
 
 ## Layout
 
@@ -157,9 +157,9 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 
 ### Drawing
 
-* **Cards are reconciled, not rebuilt** (`renderSessionList` → `drawCards` keeps each node whose markup is unchanged).
+* **Cards are reconciled, not rebuilt** (`drawCards` keeps each node whose markup is unchanged).
 * **Stream updates draw once a frame** (`renderBoardSoon`); a click at once (`renderBoard`).
-* **A box redrawn on every update is written only when its markup changed** (`setHtml(el, html)`); an edit in place
+* **A box redrawn on every update is written only when its markup changed** (`setHtml`); an edit in place
   clears `el._drawn`.
 * **Nothing that ticks is in the markup**: ages are `data-at` (`fillAges`; `dayOf(ts)` writes a day), counts
   `.rn[data-rk]` (`rn(key, count)`), the live line and agent rows slots filled after render (`fillLive`, `agFresh`).
@@ -180,7 +180,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **A folding card is a `div.leaving` without its `data-id`**, so `#slist > .card` never sees it. No list motion on the
   first draw or under reduced motion; a row's own moves no transform. → `list-motion.mjs`
 * **A press dips by `scale`**: `transform` is the FLIP's.
-* **A closed dialog stays `display: block` for 140 ms** with `open` already off: read `open`, never `display`.
+* **A closed dialog stays `display: block` for 140 ms** with `open` off: read `open`, never `display`.
 * **Every animation has a line in the one `prefers-reduced-motion` block** (→ `reduced-motion.mjs`).
 * **A hidden list is `display: none`**; what narrows it shows it (`showList`).
 
@@ -214,7 +214,8 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   (`/clear` writes lines): test `!s.lastActivity`. → `new-chat-card.mjs`
 * **A goal is one card, its main chat's; its parts are chats with none** (`server/goal/`, `js/goal/`: `visible` is
   `onBoard` less `partOfGoal`; what calls you asks `heardFrom`). Claude names parts and decisions (`lendOwn`), your
-  press starts them (`startPlan`), their merge or your word ends them (`tend`). → `goal*.test.mjs`, `goal-*.mjs`
+  press starts them (`startPlan`), their merge or your word ends them (`tend`).
+  Gold is what is done; reached is said once (`reach`, `goalSeen`). → `goal*.test.mjs`, `goal-*.mjs`
 * **A project is a folder** (the registry's `cwd`; its claude ended, `homeOf`) **or a named set**; a
   chat in `<repo>/.claude/worktrees/<name>` belongs to the repo (`projDir`). → `project-pins.mjs`
 * **A snoozed chat is counted nowhere** (`asleep`); a muted one's alerts go out `quiet` and nothing that calls you
@@ -403,7 +404,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 **Do not claim a UI change works without loading it in a real browser** and looking at the pictures.
 
 * **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`), never `--dump-dom`.
-* **What only the app shows is checked in WebKit** (`npm run webkit`): a locked or sleeping screen stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
+* **What only the app shows is checked in WebKit** (`npm run webkit`): a locked screen stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
   motion, the list or the page's structure `npm run perf` (`--against <ref>`), before it lands.**
 * **`npm run scenario`** for more than one step (`ctx` is in its head; `--no-retry` is the gate). `ctx.reload()`, never a sleep; a
   rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure
@@ -416,5 +417,5 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   a stale chat, ends its terminals.
 * **Claude Code stops drawing while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.
-* Read the page's script through `window.peix` (`state()`, `session(id)`, `goals()`).
+* Read the page through `window.peix` (`state()`, `session(id)`, `goals()`).
 * Logs: `~/Library/Logs/peixairada*.log`.

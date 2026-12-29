@@ -211,7 +211,8 @@ setup file, and how the pictures are made.
 - 🐟 **It moves when something happens** — counts roll to their new value, a ✓ draws itself, an answered question's
   ring closes in, a PR's CI is drawn in as it lands; a clauding card names the tool it is running, a monitor's card
   its newest event; a pixel fish in the status bar swims faster the more agents are at work, and the fish atop the rail
-  floats belly-up while the board has lost its server. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
+  floats belly-up while the board has lost its server; a chat made a goal has its plate stamped on, and each part done
+  pops as it turns gold. In the app the trackpad bumps as a divider snaps; sounds, if you switch them
   on. All of it stills under the system's *reduce motion*.
 - 📊 **A status bar** — along the window's foot. On the left what waits on you: what asks you, the quiet you are in —
   notifications off or gone fishing, one chip whose click ends it —, the chat (if you have one); then the
@@ -741,6 +742,8 @@ out, or say in the chat what to change.
   The plate stands beside the chat's title as well, and a press on it opens the sheet.
   The parts have no card; ⌥⌘K and ⇧⌘F find them, a question of theirs counts and calls you as any does. *Into a
   goal…* in a chat's menu makes a chat you already have a part, its past kept.
+- **Once every part is done the goal is reached**, and says so once: a notification, *Goal reached*, and a light over
+  its card. A goal whose chat is muted or snoozed says nothing. A part more, and it is not reached any longer.
 - **Clear the main chat whenever you like** (/clear, or ··· on the sheet): the goal goes on in the next one, which reads
   the sheet first. The main chat is woken when a part reports, stops with nothing said, or you decided something in it,
   several at once, and once when the last part is over; never for any other merge. Its card muted, its parts are quiet

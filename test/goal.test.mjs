@@ -577,6 +577,57 @@ describe('a goal at work', { concurrency: true }, () => {
     }
   });
 
+  test('reached once every part is over: said once, till a part more', { timeout: 90_000 }, async () => {
+    const { srv, page, main, call, press, part, moved } = await board();
+    let again = null;
+
+    try {
+      await call(main.id, 'goal_plan', { aim: 'Limits per account', parts: [asked('One'), asked('Two')] });
+      await waitFor(() => page.goals.length, { what: 'the goal' });
+      await press('start');
+
+      for (const title of ['One', 'Two']) {
+        await waitFor(() => part(title).chat && page.sessions.get(part(title).chat)?.lastReplyAt, { what: title });
+      }
+
+      const said = () => page.alerts.filter(({ kind }) => kind === 'goal');
+
+      assert.equal((await press('part', { n: 1, does: 'over' })).status, 200);
+      await moved('One', 'over');
+      await new Promise(done => setTimeout(done, 600));
+      assert.deepEqual([page.goals[0].reached, said()], [null, []], 'one is left');
+
+      assert.equal((await press('part', { n: 2, does: 'over' })).status, 200);
+      await waitFor(() => page.goals[0].reached, { what: 'reached' });
+      assert.equal(page.goals[0].seen, false);
+      const [alert] = await waitFor(() => said().length && said(), { what: 'its alert' });
+
+      assert.deepEqual(
+        [alert.sessionId, alert.heading, alert.title, alert.snippet, alert.quiet],
+        [main.id, 'Goal reached · widgets', 'Limits per account', 'All 2 parts are done', false],
+      );
+
+      // seen, and it stands after a restart with nothing said again
+      assert.equal((await press('seen')).status, 200);
+      await waitFor(() => page.goals[0].seen, { what: 'seen' });
+      const { reached } = page.goals[0];
+
+      await srv.restart();
+      again = await listen(srv);
+      await new Promise(done => setTimeout(done, 800));
+      assert.deepEqual([again.goals[0].reached, again.goals[0].seen], [reached, true]);
+      assert.deepEqual([said().length, again.alerts.filter(({ kind }) => kind === 'goal').length], [1, 0]);
+
+      // more of it to do: not there yet
+      await call(main.id, 'goal_plan', { parts: [asked('Three')] });
+      await waitFor(() => !again.goals[0].reached, { what: 'one more to do' });
+    } finally {
+      page.close();
+      again?.close();
+      await srv.stop();
+    }
+  });
+
   test('a PR closed is said, and the part begun again or left out', { timeout: 90_000 }, async () => {
     const { srv, page, main, other, prs, call, press, part, moved, heard } = await board();
 

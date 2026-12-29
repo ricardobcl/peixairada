@@ -95,6 +95,7 @@
 /* its head, a scoreboard: dark in either half (its .palette-dark), edge to edge, its words as wide as the rest; all gold
      once it is reached */
 #goalv .glscore {
+  position: relative;
   max-width: none;
   margin: -16px -18px 4px;
   padding: 18px 18px 16px;
