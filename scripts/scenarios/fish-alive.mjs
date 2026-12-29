@@ -115,12 +115,15 @@ export default async function (ctx) {
   // …nobody there: it dozes off, and wakes as you stir
   await run(`document.hasFocus = () => false`);
 
-  const above = await at();
-
   await ctx.waitFor(stands, { what: 'it dozes off', timeout: 15_000 });
 
   assert.equal(await drawn(600), 0, 'nothing is drawn meanwhile');
-  assert.ok((await at()).y > above.y + 3, 'it lies on the bed');
+
+  // where it hovers is by chance, up to a few px over that
+  const bed = (await box('#fishBox .fbtop')).bottom - 68 * 0.3;
+  const { y: lies } = await at();
+
+  assert.ok(Math.abs(lies - bed) < 2, `it lies on the bed: ${lies} by ${bed}`);
   await ctx.shot('asleep');
 
   // …the other half, and it asleep: drawn once, in its colours
