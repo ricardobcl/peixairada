@@ -186,7 +186,8 @@ export const partOf = (goal, num) => goal.parts.find(part => part.n === num) || 
 export const waitsFor = (goal, part) =>
   part.after.map(num => partOf(goal, num)).filter(other => other && other.st !== 'cut' && !other.landed);
 
-const listed = names => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+export const listed = names =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 export const afterSaid = (goal, part) =>
   listed(waitsFor(goal, part).map(other => other.title)).replace(/^./, 'after $&');

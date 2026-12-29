@@ -126,6 +126,20 @@ export default async function (ctx) {
   await until(`goal.decisions[0]?.text === 'Refused, never queued'`, 'the decision');
   assert.equal((await goal()).decisions[0].said, 'note it');
 
+  await ctx.waitFor(`window.peix.screen(0).join('\\n').includes('Decided: Refused, never queued')`, {
+    what: 'the decision, drawn in the chat',
+    timeout: 15_000,
+  });
+
+  assert.equal(
+    await ctx.evaluate(`/Kept as decision/.test(window.peix.screen(0).join(' '))`),
+    false,
+    'not Claude’s words',
+  );
+
+  await ctx.settle();
+  await ctx.shot('3-decision');
+
   // one opened over the sheet, its real screen there
   const { parts } = await goal();
 
@@ -137,7 +151,26 @@ export default async function (ctx) {
   });
 
   await ctx.settle();
-  await ctx.shot('3-part');
+  await ctx.shot('4-part');
+
+  // …and the one that reported, its report drawn there
+  await ctx.evaluate(`document.querySelector('#goalp [data-bar="sheet"]').click()`);
+  await ctx.waitFor(`document.querySelector('#goalv [data-gl="open"][data-n="1"]')`, { what: 'the sheet again' });
+  await ctx.evaluate(`document.querySelector('#goalv [data-gl="open"][data-n="1"]').click()`);
+
+  await ctx.waitFor(`/“Table” says it is done/.test(window.peix.screen(1).join(' '))`, {
+    what: 'its report, drawn in its chat',
+    timeout: 15_000,
+  });
+
+  assert.equal(
+    await ctx.evaluate(`/End your turn/.test(window.peix.screen(1).join(' '))`),
+    false,
+    'not Claude’s words',
+  );
+
+  await ctx.settle();
+  await ctx.shot('5-report');
 
   // the main chat cleared: the goal in the one that came of it, which is told the sheet
   await ctx.server.post(`api/goal/${(await goal()).id}/say`, { n: 0, text: '/clear' });

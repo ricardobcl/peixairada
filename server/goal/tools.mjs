@@ -5,7 +5,7 @@ import { homeOf } from '../sessions.mjs';
 import { sessions } from '../state.mjs';
 import { lendOwn } from '../plugin-tools.mjs';
 import { changed, folderNamed, moveOf, noted, owe, seenOf } from './engine.mjs';
-import { aimOf, decide, notTold, planned, reported, sheetText } from './model.mjs';
+import { aimOf, decide, listed, notTold, planned, reported, sheetText } from './model.mjs';
 import { goalOf, goalsWhyNot, newGoal } from './store.mjs';
 
 const words = text => ({ text });
@@ -47,6 +47,33 @@ function boxOf(goal) {
   return {
     ...{ aim: goal.aim, so, next, more: Math.max(0, parts.length - BOX_PARTS) },
     parts: parts.slice(0, BOX_PARTS).map(part => ({ n: part.n, title: part.title, right: right(part) })),
+  };
+}
+
+/** A decision as you see it noted, under its call. */
+function decisionBox(decision, late) {
+  const [has, them] = late.length === 1 ? ['has', 'it'] : ['have', 'them'];
+
+  return {
+    head: `Decided: ${decision.text}`,
+    rows: decision.was ? [['Before', decision.was.text]] : [],
+    so: 'On the goal’s sheet.',
+    next: late.length
+      ? `${listed(late)} began before it, and ${has} not been told: the sheet can tell ${them}.`
+      : 'Every part begun from now on is told.',
+  };
+}
+
+const REPORT_ROWS = { done: 'Done', checked: 'Checked', assumed: 'Assumed', open: 'Open' }; // as the sheet names them
+
+/** A part's report as you see it, under its call: its lines but for those that say there is nothing. */
+function reportBox(part, report) {
+  return {
+    head: `“${part.title}” ${report.finished ? 'says it is done' : 'can go no further'}`,
+    rows: Object.entries(REPORT_ROWS)
+      .filter(([key]) => !/^(?:nothing|none)\.?$/i.test(report[key]))
+      .map(([key, word]) => [word, report[key]]),
+    ...{ so: `The board sees ${seenOf(part)}.`, next: 'The goal’s main chat hears of it.' },
   };
 }
 
@@ -188,9 +215,12 @@ const DECIDE = {
     changed(goal);
     const late = notTold(goal, decision).map(one => one.title);
 
-    return words(
-      `Kept as decision ${decision.n}.${late.length ? ` Begun before it, and not told: ${late.join(', ')}. The sheet offers the user to tell them: say so in a line, and do not write to them yourself.` : ''}`,
-    );
+    return {
+      ...words(
+        `Kept as decision ${decision.n}.${late.length ? ` Begun before it, and not told: ${late.join(', ')}. The sheet offers the user to tell them: say so in a line, and do not write to them yourself.` : ''}`,
+      ),
+      goalNote: decisionBox(decision, late),
+    };
   },
 };
 
@@ -232,9 +262,12 @@ const REPORT = {
     owe(goal, 'report', part.n);
     changed(goal);
 
-    return words(
-      `The board has it, and sees for itself: ${seenOf(part)}. End your turn with one line for the user; a question for them, if you have one, goes last.`,
-    );
+    return {
+      ...words(
+        `The board has it, and sees for itself: ${seenOf(part)}. End your turn with one line for the user; a question for them, if you have one, goes last.`,
+      ),
+      goalNote: reportBox(part, report),
+    };
   },
 };
 

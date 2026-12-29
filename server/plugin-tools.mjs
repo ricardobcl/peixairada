@@ -272,7 +272,12 @@ export async function runTool({ term, call, said }) {
   if (one.what.own) {
     const answer = await one.what.own.run(one.what.input, one.what.at);
 
-    return { ...plainAnswer(answer), ...(answer?.goal && { goal: answer.goal }) }; // drawn in place of the words, which are Claude's
+    // drawn in place of the words, which are Claude's
+    return {
+      ...plainAnswer(answer),
+      ...(answer?.goal && { goal: answer.goal }),
+      ...(answer?.goalNote && { goalNote: answer.goalNote }),
+    };
   }
 
   const { plugin, name, input, at } = one.what;

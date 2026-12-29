@@ -267,6 +267,12 @@ describe('a goal at work', { concurrency: true }, () => {
         const noted = await call(one.chat, 'goal_decide', { decision: 'Drop the old column' });
 
         assert.match(noted.text, /Kept as decision 1\. Begun before it, and not told: Two/);
+
+        assert.deepEqual(noted.goalNote, {
+          ...{ head: 'Decided: Drop the old column', rows: [], so: 'On the goal’s sheet.' },
+          next: 'Two began before it, and has not been told: the sheet can tell it.',
+        });
+
         await waitFor(() => page.goals[0].decisions.length, { what: 'the decision' });
         assert.deepEqual(page.goals[0].decisions[0].notTold, [part('Two').n]);
         assert.equal(page.goals[0].decisions[0].by, part('One').n);
@@ -278,7 +284,18 @@ describe('a goal at work', { concurrency: true }, () => {
           /checked, assumed and open are empty/,
         );
 
-        assert.match((await call(one.chat, 'goal_report', REPORT)).text, /sees for itself: no PR of this chat/);
+        const reported = await call(one.chat, 'goal_report', REPORT);
+
+        assert.match(reported.text, /sees for itself: no PR of this chat/);
+
+        assert.deepEqual(reported.goalNote, {
+          head: '“One” says it is done',
+          rows: [
+            ['Done', 'The table'],
+            ['Checked', 'npm test: all green'],
+          ],
+          ...{ so: 'The board sees no PR of this chat.', next: 'The goal’s main chat hears of it.' },
+        });
 
         // not the first it hears: where a claude is slow to start, its part has stopped before its first word
         const said = await waitFor(

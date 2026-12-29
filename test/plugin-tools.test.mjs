@@ -415,6 +415,29 @@ test('a goal of the board’s own is drawn as one, and Claude reads what it is t
   assert.deepEqual(lines.slice(9), ['and 1 more', ' ', '9 parts, none started. Read them on the sheet.']);
 });
 
+test('a decision and a report are drawn as the goal’s, a word and what it says on each row', async () => {
+  const goalNote = {
+    ...{
+      head: '“Table” says it is done',
+      rows: [
+        ['Done', 'The table'],
+        ['Checked', 'npm test: green'],
+      ],
+    },
+    ...{ so: 'The board sees no PR of this chat.', next: 'The goal’s main chat hears of it.' },
+  };
+
+  const { answer, card } = await chat([], { asked: { run: true }, ran: { text: 'End your turn.', goalNote } });
+
+  assert.equal(answer.content[0].text, 'End your turn.');
+
+  assert.deepEqual(await card(), [
+    '⚑ “Table” says it is done',
+    ...['Done', 'The table', 'Checked', 'npm test: green', ' '],
+    'The board sees no PR of this chat. The goal’s main chat hears of it.',
+  ]);
+});
+
 test('“Let me see it first” is seen by you alone, and asked again', async () => {
   const kept = await chat(['Let me see it first', 'No, keep it from Claude']);
 
