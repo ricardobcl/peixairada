@@ -128,7 +128,7 @@
 }
 .shead h2.ag .t {
   flex-grow: 0;
-} /* the agent's name right after the title (2026-11-06) */
+} /* the agent's name right after the title (2026-11-06), a goal's plate too (2026-12-29) */
 .shead h2 .runas {
   flex: none;
   display: inline-flex;

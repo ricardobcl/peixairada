@@ -30,3 +30,23 @@ function goalPlate(session, head = false) {
 
   return `<${tag}${head ? ' type="button"' : ''} class="glplate${head ? ' big' : ''}${goalWon(goal) ? ' won' : ''}" title="${esc(`A goal: ${goal.aim}\nOpen its sheet`)}">${GOAL_FLAG}<span>Goal</span>${count ? `<em>${count}</em>` : ''}</${tag}>`;
 }
+
+const PLATE_TITLE = 90; // the title's room before its goal's plate gives any of its own
+
+/** Beside a title cut short, the plate gives its count, then its place: ··· has a row for the sheet whatever. */
+function fitPlate(plate, title) {
+  if (!title) return; // its box, while you rename the chat
+  const room = title.clientWidth;
+  const lacks = Math.min(title.scrollWidth, PLATE_TITLE) - room;
+
+  if (lacks <= 0) return;
+  const count = plate.querySelector('em')?.offsetWidth || 0;
+
+  plate.dataset.fit = lacks > count ? '2' : '1';
+}
+
+$('#shead').addEventListener('click', event => {
+  const session = /** @type {Element} */ (event.target).closest('.glplate') && state.sessions.get(state.current);
+
+  if (session) goalOpen(session);
+});

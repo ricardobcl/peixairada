@@ -738,6 +738,7 @@ out, or say in the chat what to change.
   words to the main chat or to a part.
 - **One card for the whole goal**, told by the plate with a flag on it: how much is done, a bar along its foot for each
   part, by whose move it is, and the most pressing thing in words. Gold is what is done, all of it once you are there.
+  The plate stands beside the chat's title as well, and a press on it opens the sheet.
   The parts have no card; ⌥⌘K and ⇧⌘F find them, a question of theirs counts and calls you as any does. *Into a
   goal…* in a chat's menu makes a chat you already have a part, its past kept.
 - **Clear the main chat whenever you like** (/clear, or ··· on the sheet): the goal goes on in the next one, which reads

@@ -283,7 +283,8 @@ const HEAD_ROWS = 3;
 // their room. A plugin's mark (2026-12-28, head-mark.js) gives its word before them all, an amber one's after the
 // controls, all but one of its marks before any news folds away, and that one, whose row in ··· is always there, once the
 // title is down to TITLE_MARK. What the row still lacks then the title gives, so nothing is pushed onto a second line: a
-// column under 385 px had ··· and the properties' switch there, mark or no mark.
+// column under 385 px had ··· and the properties' switch there, mark or no mark. A goal's plate stands with the title:
+// the controls give way before it, and it before the title is cut (fitPlate).
 function fitHeadPrs() {
   // no PRs, the row still folds (2026-10-13): the changes' count and the branch's move have no matrix to give way first
   const head = $('#shead');
@@ -292,7 +293,10 @@ function fitHeadPrs() {
   for (const el of head.querySelectorAll(':scope > .hfold')) el.classList.remove('hfold'); // what the last fit put away
   const chips = /** @type {HTMLElement[]} */ ([...head.querySelectorAll(':scope > .pxmway')]);
 
+  const plate = /** @type {HTMLElement} */ (head.querySelector('h2 .glplate'));
+
   for (const chip of chips) delete chip.dataset.fit;
+  if (plate) delete plate.dataset.fit;
   head.classList.remove('hnowhy', 'hnoword', 'hctlfold', 'htight');
   if (!head.querySelector(':scope > #moreBtn')) return $('#hmenu').classList.remove('ctlfold'); // home: nothing to fit
 
@@ -372,7 +376,7 @@ function fitHeadPrs() {
           ? h2.getBoundingClientRect().width - h2pad + (parseFloat(h2.style.marginRight) || 0) // the hole: the title's width is set, and the housing beside it is spent
           : Math.max(
               TITLE_MIN,
-              (head.querySelector('h2 .repo')?.offsetWidth || 0) - h2pad + TITLE_ROOM,
+              (head.querySelector('h2 .repo')?.offsetWidth || 0) - h2pad + TITLE_ROOM + (plate?.offsetWidth || 0),
               (head.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * TITLE_SHARE,
             );
 
@@ -514,6 +518,7 @@ function fitHeadPrs() {
   head.classList.toggle('hctlfold', ctlFold);
   head.classList.toggle('htight', tight);
   $('#hmenu').classList.toggle('ctlfold', ctlFold); // ＋ and the layout, rows of ··· meanwhile
+  if (plate) fitPlate(plate, h2.querySelector('.t'));
   headBoxPlace();
   if (!matrix) return;
   matrix.dataset.rows = rows;

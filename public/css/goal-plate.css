@@ -82,3 +82,20 @@
   background: var(--gold);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--gold-rim) 50%, transparent);
 }
+
+/* …beside its chat's title: as tall as the controls of its row; short of room, its count goes, then it does (fitPlate) */
+.glplate.big {
+  gap: 7px;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border-radius: 7px;
+  font-size: var(--fs-sm);
+}
+.glplate.big .glflag {
+  width: 13px;
+  height: 13px;
+}
+.glplate[data-fit='1'] em,
+.glplate[data-fit='2'] {
+  display: none;
+}

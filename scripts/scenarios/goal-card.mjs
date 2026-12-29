@@ -96,6 +96,45 @@ export default async function (ctx) {
     what: 'the sheet',
   });
 
+  // the plate beside its title, another way to the sheet
+  const sheetIs = (shown, what) => ctx.waitFor(`document.querySelector('#goalv').hidden === ${!shown}`, { what });
+
+  assert.match(await read('#shead h2 .glplate'), /^Goal 0 of 3$/);
+  await ctx.evaluate(`document.querySelector('.ptab[data-tab="goal:sheet"] .x').click()`);
+  await sheetIs(false, 'the sheet shut');
+  await ctx.evaluate(`document.querySelector('#shead .glplate').click()`);
+  await sheetIs(true, 'the sheet, by its plate');
+
+  // the column narrower: its count goes, then the plate, whose row ··· has, before it cuts the title short
+  const fits = [];
+
+  for (const width of [900, 520, 440, 400, 360, 330]) {
+    await ctx.evaluate(
+      `(list => Object.assign(list.style, { width: (list.getBoundingClientRect().width + document.querySelector('#chat').getBoundingClientRect().width - ${width}) + 'px', maxWidth: 'none' }))(document.querySelector('#sessions'))`,
+    );
+
+    await ctx.settle();
+
+    fits.push(
+      await ctx.evaluate(
+        `(({ dataset, offsetWidth }, title) => ({ fit: dataset.fit || '0', plate: offsetWidth, title: title.clientWidth, whole: title.scrollWidth <= title.clientWidth + 1 }))(document.querySelector('#shead h2 .glplate'), document.querySelector('#shead h2 .t'))`,
+      ),
+    );
+  }
+
+  const steps = fits.map(one => one.fit);
+
+  assert.equal(steps[0], '0', JSON.stringify(fits));
+  assert.equal(steps.at(-1), '2', JSON.stringify(fits));
+  assert.deepEqual(steps, steps.toSorted(), `one way: ${JSON.stringify(fits)}`);
+
+  assert.ok(
+    fits.every(one => one.fit === '2' || one.whole || one.title >= 89),
+    `the title before its plate: ${JSON.stringify(fits)}`,
+  );
+
+  assert.ok(await ctx.evaluate(`/Its goal’s sheet/.test(document.querySelector('#goalRow0').textContent)`), 'its row');
+
   // the main chat done: its parts are cards again
   await ctx.server.post(`api/sessions/${main.id}/done`, { done: true });
 

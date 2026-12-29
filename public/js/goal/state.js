@@ -26,6 +26,7 @@ function goalsNews(goals, first = false) {
   const session = state.sessions.get(state.current);
 
   if (!session || !(goalsIn.has(session.id) || [...had.values()].some(goal => goal.chat === session.id))) return;
+  renderHead(session);
   syncTerm(session);
   renderFoot(session);
 }
