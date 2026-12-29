@@ -43,6 +43,8 @@ export function start(ctx) {
 }
 `;
 
+const lentBy = tools => tools.filter(({ name }) => !name.startsWith('goal_'));
+
 /** A board with that plugin, and a chat in a drawer whose last words are yours. */
 async function board() {
   const dir = tmpDir('peix-tools-');
@@ -92,7 +94,8 @@ test('a plugin’s tool is there from a chat’s first prompt, and goes with its
 
   try {
     const mod = holder.args[holder.args.indexOf('--plugin-dir') + 1];
-    const { tools } = JSON.parse(readFileSync(join(dirname(mod), 'board.json'), 'utf8'));
+    const { tools: all } = JSON.parse(readFileSync(join(dirname(mod), 'board.json'), 'utf8'));
+    const tools = lentBy(all); // the board's own aside (goal.test.mjs)
 
     assert.deepEqual(
       tools.map(({ name, title }) => [name, title]),
@@ -110,14 +113,14 @@ test('a plugin’s tool is there from a chat’s first prompt, and goes with its
     const news = seen => srv.api(`api/slack/chat?term=${holder.id}&seen=${seen}`);
     const { body: first } = await news('');
 
-    assert.deepEqual(first.tools, tools);
+    assert.deepEqual(lentBy(first.tools), tools);
     const { call } = await ask({}, { tool: 'example_todos' });
 
     assert.deepEqual((await run(call)).body, { text: '0 so far' });
     const next = news(first.seen);
 
     writeFileSync(config, JSON.stringify({ ...JSON.parse(readFileSync(config, 'utf8')), plugins: [] }));
-    assert.deepEqual((await next).body.tools, []);
+    assert.deepEqual(lentBy((await next).body.tools), []);
     assert.match((await ask({ env: 'production', sql: SQL })).body.no, /its plugin is off/);
   } finally {
     await srv.stop();

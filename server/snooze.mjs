@@ -120,6 +120,15 @@ export function wakeAll() {
   armSnoozes();
 }
 
+/** A snooze ended by a question that comes from beside the chat: a part's of the goal it holds. Its own alert speaks. */
+export function endSnooze(session) {
+  if (!snoozed[session.id]) return;
+  delete snoozed[session.id];
+  saveState();
+  armSnoozes();
+  schedulePush(session);
+}
+
 let snoozeTimer = null;
 
 /** One timer, to the nearest snooze's time (setTimeout's cap at most); a time already past is looked at again a moment on,

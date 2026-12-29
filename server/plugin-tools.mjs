@@ -6,6 +6,9 @@
 // a call, with the input the question was put for and never another. In a turn no word of yours began nothing asks and
 // nothing runs: Claude ends its answer with the question. What a tool answers goes through this server and stays nowhere
 // in it: no log, no state, no index has a row, a query or an error's words.
+//
+// The board lends some of its own the same way (`lendOwn`, 2026-12-29: a goal's, server/goal/tools.mjs), run here and
+// never asked first: each writes nothing but the board's own record.
 import { execFileP, ROOT } from './env.mjs';
 import { newsAgain } from './slack/inchat.mjs';
 import { terms } from './terminals/terms.mjs';
@@ -26,23 +29,35 @@ const KEEP_MS = 24 * 3600_000; // a question may wait a night
 
 /** @type {Map<string, Map<string, any>>} a plugin's name → its tools by their short names */
 const lent = new Map();
+
+/** @typedef {{ name: string, title: string, description: string, input: any,
+ *    run: (input: any, at: { chat: string }) => any }} OwnTool */
+
+/** @type {Map<string, OwnTool>} the board's own, by name */
+const own = new Map();
 const calls = new Map(); // `<drawer> <call>` → what was asked of it, until it runs
 
 const OF_THE_BOARD =
   'The board may put a question to the user first, where they type, and answers for them while they are away: call it and it sorts that out. A no is an answer: do not look for another way to the same thing.';
 
+/** A tool of the board's own. No plugin's takes its name. @param {OwnTool} tool */
+export const lendOwn = tool => own.set(tool.name, tool);
+
 /** The tools as a chat's Claude is offered them: by name, whichever plugin came up first. */
 export const toolsLent = () =>
-  [...lent]
-    .flatMap(([plugin, tools]) =>
-      [...tools.values()].map(({ name, title, description, input }) => ({
-        name: `${plugin}_${name}`,
-        title,
-        description: `${description}\n\n${OF_THE_BOARD}`,
-        input,
-      })),
-    )
-    .sort((one, two) => (one.name < two.name ? -1 : 1));
+  [
+    ...[...own.values()].map(({ name, title, description, input }) => ({ name, title, description, input })),
+    ...[...lent].flatMap(([plugin, tools]) =>
+      [...tools.values()]
+        .filter(({ name }) => !own.has(`${plugin}_${name}`))
+        .map(({ name, title, description, input }) => ({
+          name: `${plugin}_${name}`,
+          title,
+          description: `${description}\n\n${OF_THE_BOARD}`,
+          input,
+        })),
+    ),
+  ].sort((one, two) => (one.name < two.name ? -1 : 1));
 
 const oneLine = (text, most) => {
   const line = unseenEach(String(text ?? ''), () => '')
@@ -179,6 +194,19 @@ export async function askTool({ term, call, tool: full, input, chat, path, promp
   const drawer = terms.get(term);
 
   if (!drawer || drawer.exited !== null || !call) return null;
+
+  if (own.has(String(full))) {
+    // a sub-agent has its own task, and not the chat's word on the whole
+    if (agent) {
+      return { no: 'Only the chat itself calls this: say it in your report.', short: 'an agent’s, not the chat’s' };
+    }
+
+    const does = { own: own.get(String(full)), input: input && typeof input === 'object' ? input : {} };
+
+    calls.set(`${term} ${call}`, { what: { ...does, at: { chat: String(chat || '') } }, asks: false, at: Date.now() });
+    return { run: true };
+  }
+
   const found = toolOf(String(full));
 
   if (!found) return { no: 'the board has no such tool any more: its plugin is off', short: 'its plugin is off' };
@@ -240,6 +268,7 @@ export async function runTool({ term, call, said }) {
 
   if (!one || !terms.has(term) || (one.asks && said !== 'see' && said !== 'yes')) return null;
   calls.delete(key);
+  if (one.what.own) return plainAnswer(await one.what.own.run(one.what.input, one.what.at));
   const { plugin, name, input, at } = one.what;
 
   return plainAnswer(await useTool(plugin, { t: 'use', what: 'run', name, input, at }));

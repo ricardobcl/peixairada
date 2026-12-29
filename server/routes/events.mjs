@@ -14,6 +14,7 @@ import { loopsSummary } from '../loops/engine.mjs';
 import { nativeNotify } from '../notify.mjs';
 import { boardPage, pluginState } from '../plugins.mjs';
 import { fishState } from '../fish/waits.mjs';
+import { goalsSaid } from '../goal/engine.mjs';
 import { deskState } from '../prs/desk.mjs';
 import { repoUrls } from '../repos.mjs';
 import { pageStamp } from './page.mjs';
@@ -73,6 +74,7 @@ export async function eventRoutes(req, res, url, path) {
     const snap = JSON.stringify({
       sessions: sortedSummaries(),
       projects: projectList(),
+      goals: goalsSaid(),
       pins: pinned,
       priority,
       hidden: hiddenProjects,

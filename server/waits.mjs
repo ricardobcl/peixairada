@@ -91,7 +91,7 @@ const worked = session =>
   );
 
 /** Whom a PR waits on, by name, or what. */
-function whom(known) {
+export function whom(known) {
   const { facts, step } = known;
 
   if (!facts) return ['somebody'];

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { PROJECTS_DIR, SESSIONS_DIR } from './env.mjs';
 import { carryOffered } from './files.mjs';
+import { carryGoal } from './goal/engine.mjs';
 import { ownReader } from './lunch.mjs';
 import { ownRun } from './loops/store.mjs';
 import { queueNotify } from './notify.mjs';
@@ -164,6 +165,7 @@ export function tickCleared(session) {
   clearedFrom.delete(session.id);
   if (was.lastActivity && session.clearedAt < was.lastActivity) return;
   carryWakes(was, session); // a /resume leaves them behind
+  carryGoal(was.id, session.id); // …and the goal it holds, or its part of one (2026-12-29)
   if (isDone(was)) return;
   doneMarks[was.id] = new Date().toISOString();
   console.log(`[peixairada] chat ${was.id}: cleared into ${session.id} — done`);

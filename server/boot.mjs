@@ -16,6 +16,9 @@ import { LOOPS_TICK_MS, loopsTick } from './loops/engine.mjs';
 import { loadStore } from './loops/store.mjs';
 import { adoptRounds } from './loops/goals/engine.mjs';
 import { FISH_TICK_MS, fishTick, initFish } from './fish/waits.mjs';
+import { GOAL_TICK_MS, goalsBoot, goalTick } from './goal/engine.mjs';
+import { initGoals } from './goal/store.mjs';
+import { lendGoalTools } from './goal/tools.mjs';
 import { DESK_TICK_MS, deskSoon, deskTick, initDesk } from './prs/desk.mjs';
 import { initPrStore, sweepPrs } from './prs/status.mjs';
 import { settleTies } from './prs/ties.mjs';
@@ -110,6 +113,7 @@ export async function main() {
     initTokenStore,
     initUseStore,
     initPrStore, // the merged PRs' answers, before the transcripts name them (2026-12-07)
+    initGoals, // the goals and their parts (2026-12-29)
     initDesk, // the PRs place's list as it was, and what was known of each in it
     // what each switch off would delete, deleted (2026-12-03): left by a board stopped before its delete, or a state file
     // set by hand; off the disk too
@@ -203,6 +207,7 @@ export async function main() {
   setTimeout(startFind, 2000); // the words of every chat (2026-12-21), on a thread of its own
   pollUsage(); // the plan's windows, polled whether or not a page is open, for the panel's graph (2026-11-29)
   keepsBoot(); // what a chat may do alone, on disk before a claude can ask
+  lendGoalTools(); // …before the first claude is told what it is lent (2026-12-29)
   await adoptHolders(); // before the registry: a drawer's own process is what makes a chat's live process "mine"
   refreshMod(); // the plugin their claudes run, as this server has it (2026-12-27)
   adoptRounds(); // the loops' rounds still at work (2026-12-14): known for the board's own before the registry names their claudes
@@ -239,6 +244,8 @@ export async function main() {
   every(loopsTick, LOOPS_TICK_MS);
   every(countNow, COUNT_NOW_MS); // how many chats ask, work and are ready, while Settings › Usage counts (2026-12-24)
   every(standingTick, WAITS_TICK_MS); // …and those whose question a standing yes answers (2026-12-24)
+  goalsBoot(); // the goals (2026-12-29): what waits starts, who holds one is told
+  every(goalTick, GOAL_TICK_MS);
   every(keepsTick, WAITS_TICK_MS); // the chats that keep going (2026-12-27): begun, over, their repos listed
   every(waitsTick, WAITS_TICK_MS); // the chats that wait on somebody: one whose PR moved looks again (2026-12-23)
   every(watchTick, WATCH_TICK_MS); // the threads your open chats came from (2026-12-24), while Settings › Slack says so

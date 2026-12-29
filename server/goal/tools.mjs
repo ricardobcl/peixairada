@@ -1,0 +1,192 @@
+// What a Claude may do to a goal (2026-12-29): three tools the board lends every chat it starts. It says what the goal is
+// and what its parts are, what you decided, and what a part came to; it cannot start a part, end one or say how far one is.
+import { homeOf } from '../sessions.mjs';
+import { sessions } from '../state.mjs';
+import { lendOwn } from '../plugin-tools.mjs';
+import { changed, folderNamed, moveOf, noted, owe, seenOf } from './engine.mjs';
+import { aimOf, decide, notTold, planned, reported, sheetText } from './model.mjs';
+import { goalOf, goalsWhyNot, newGoal } from './store.mjs';
+
+const words = text => ({ text });
+const now = () => new Date().toISOString();
+
+const PLAN = {
+  name: 'goal_plan',
+  title: 'Plan a goal',
+  description: `Lay a goal of the user's out in parts, or change that plan. Only when they ask to make something a goal, or to split it over several chats. Each part becomes a chat of its own, with none of this one's memory; this chat holds the whole. Without \`parts\`, it returns the goal as the board sees it now.
+
+- A part ends in a PR, or in something the user has to look at. What only reads is no part: use a sub-agent.
+- Few, and as large as one PR is: every part is a whole chat's cost.
+- Call it again with every part not started yet to change the plan; one you do not name is left out.
+
+Nothing starts by this: the user reads the plan, unticks parts and presses Start.`,
+  input: {
+    type: 'object',
+    properties: {
+      aim: { type: 'string', description: 'The goal in one sentence, in the user’s words' },
+      done_when: { type: 'string', description: 'How the user can tell it is reached' },
+      parts: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            title: { type: 'string', description: 'Two to six words' },
+            folder: { type: 'string', description: 'The checkout it works in; this chat’s, when left out' },
+            branch: { type: 'string', description: 'The branch it works on, as this repository names them' },
+            brief: {
+              type: 'string',
+              description:
+                'What it has to know, being new to all this: what to do, the files and links that matter, what was tried, what is another part’s',
+            },
+            done_when: { type: 'string', description: 'What has to be true for it to be done' },
+            after: {
+              type: 'array',
+              items: { type: 'string' },
+              description: 'Titles of the parts that have to be merged first',
+            },
+          },
+          required: ['title', 'brief', 'done_when'],
+        },
+      },
+    },
+  },
+  run(input, { chat }) {
+    const session = sessions.get(chat);
+    const at = goalOf(chat);
+    const no = goalsWhyNot() || (session ? '' : 'the board does not know this chat');
+
+    if (no) throw new Error(no);
+    if (at?.part) throw new Error('this chat is one part of a goal: say in your report what the plan should be');
+    const said = aimOf(input);
+
+    if (!at && !said.aim) throw new Error('this chat has no goal yet: give its `aim`');
+
+    if (at && !input.parts && !said.aim && !said.doneWhen) {
+      return words(sheetText(at.goal, part => moveOf(at.goal, part)));
+    }
+
+    const home = homeOf(session) || '';
+    const draft = at?.goal || { parts: [] };
+
+    /** @type {ReturnType<typeof planned>} */
+    const plan = input.parts
+      ? planned(/** @type {any} */ (draft), input.parts, folder => folderNamed(folder || home))
+      : { parts: draft.parts };
+
+    if (plan.error) throw new Error(`the plan is as it was: ${plan.error}`);
+    const goal = at?.goal || newGoal(chat, { ...said, at: now() });
+
+    if (said.aim) goal.aim = said.aim;
+    if (said.doneWhen) goal.doneWhen = said.doneWhen;
+    if (input.parts) Object.assign(goal, { parts: plan.parts, planAt: now() });
+
+    for (const title of plan.gone || []) {
+      noted(
+        goal,
+        goal.parts.find(part => part.title === title),
+        `${title} is left out of the new plan`,
+      );
+    }
+
+    changed(goal);
+    const waiting = goal.parts.filter(part => part.st === 'plan').length;
+
+    const others = [
+      plan.begun?.length &&
+        ` Begun already, and as they were: ${plan.begun.join(', ')}. More work of that kind is a part with a title of its own.`,
+      plan.gone?.length && ` Left out, being no longer named: ${plan.gone.join(', ')}.`,
+    ].filter(Boolean);
+
+    return words(
+      (waiting
+        ? `The plan is on the goal's sheet beside this chat, ${waiting} ${waiting === 1 ? 'part' : 'parts'} not started. The user unticks what they do not want and presses Start; the board starts the chats. Say in a line or two what you were unsure of, and end your turn. Do no part's work here.`
+        : 'The sheet beside this chat has it.') + others.join(''),
+    );
+  },
+};
+
+const DECIDE = {
+  name: 'goal_decide',
+  title: 'Note a decision',
+  description:
+    'Keep a decision the user made about a goal, on the sheet its parts are briefed from. Only in a chat that holds a goal or is a part of one, only for what the user decided in their own words, and only where another part or a later one has to know. Never your own choices.',
+  input: {
+    type: 'object',
+    properties: {
+      decision: { type: 'string', description: 'What was decided, in one sentence that stands by itself' },
+      instead_of: { type: 'integer', description: 'The number of the decision it takes the place of' },
+    },
+    required: ['decision'],
+  },
+  run(input, { chat }) {
+    const at = goalOf(chat);
+
+    if (!at) throw new Error('this chat is in no goal');
+    const { goal, part } = at;
+    const instead = input.instead_of == null ? null : Number(input.instead_of);
+    const said = sessions.get(chat);
+
+    const { decision, error } = decide(goal, {
+      ...{ text: input.decision, instead, said: said?.lastPrompt || '', saidAt: said?.lastUserAt || '' },
+      ...{ chat, by: part?.n ?? null, at: now() },
+    });
+
+    if (error) throw new Error(error);
+    noted(goal, part, `Decided: ${decision.text}`);
+    if (part) owe(goal, 'decision', decision.n);
+    changed(goal);
+    const late = notTold(goal, decision).map(one => one.title);
+
+    return words(
+      `Kept as decision ${decision.n}.${late.length ? ` Begun before it, and not told: ${late.join(', ')}. The sheet offers the user to tell them: say so in a line, and do not write to them yourself.` : ''}`,
+    );
+  },
+};
+
+const REPORT = {
+  name: 'goal_report',
+  title: 'Report on a part',
+  description:
+    'Report on your part of a goal, once it is done, or can go no further. Only in a chat that was told it has one part of a goal. The board checks what it can see for itself, and gives it to the chat that holds the whole. One or two plain sentences each; “nothing” where there is nothing.',
+  input: {
+    type: 'object',
+    properties: {
+      finished: {
+        type: 'boolean',
+        description: 'Whether the part is done; false when you can go no further, or something of it is left to you',
+      },
+      done: { type: 'string', description: 'What there is now that was not there before' },
+      checked: { type: 'string', description: 'What you ran or looked at, and what it said; what you did not' },
+      assumed: { type: 'string', description: 'What you took for granted that the user did not say' },
+      open: { type: 'string', description: 'What is left, and whose it is' },
+    },
+    required: ['finished', 'done', 'checked', 'assumed', 'open'],
+  },
+  run(input, { chat }) {
+    const at = goalOf(chat);
+
+    if (!at?.part) throw new Error('this chat is no part of a goal');
+    const { goal, part } = at;
+    const { report, error } = reported(input, now());
+
+    if (error) throw new Error(error);
+    part.report = report;
+
+    noted(
+      goal,
+      part,
+      report.finished ? `${part.title} reports: ${report.done}` : `${part.title} can go no further: ${report.open}`,
+    );
+
+    owe(goal, 'report', part.n);
+    changed(goal);
+
+    return words(
+      `The board has it, and sees for itself: ${seenOf(part)}. End your turn with one line for the user; a question for them, if you have one, goes last.`,
+    );
+  },
+};
+
+export function lendGoalTools() {
+  for (const tool of [PLAN, DECIDE, REPORT]) lendOwn(tool);
+}

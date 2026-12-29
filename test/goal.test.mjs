@@ -1,0 +1,602 @@
+// A goal at work (2026-12-29, server/goal/): a Claude lays the plan by the tool it is lent, your press starts it, two parts
+// at once, each a chat of its own on the board's brief, in a worktree when another is in that checkout; what waits starts
+// once what it waits for is merged; a report, a stuck part and a decision wake the main chat, a merge does not; a /clear
+// carries the goal on; it all stands after a restart. The fake claude and the fake GitHub.
+import './env.mjs';
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { makeFixture, prLinkLine } from '../scripts/fixture.mjs';
+
+const PR = 'https://github.com/acme/widgets/pull/12';
+
+const git = (cwd, ...args) =>
+  execFileSync('git', args, {
+    cwd,
+    env: {
+      ...process.env,
+      ...{ GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' },
+      ...{ GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
+    },
+  });
+
+/** The pages' stream: the snapshot, then what each event of it moved. */
+async function listen(srv) {
+  const stop = new AbortController();
+  const res = await fetch(`${srv.url}events?key=${srv.key}`, { signal: stop.signal });
+  const page = { goals: [], sessions: new Map(), alerts: [], close: () => stop.abort() };
+  let rest = '';
+
+  (async () => {
+    const dec = new TextDecoder();
+
+    for await (const chunk of res.body) {
+      rest += dec.decode(chunk, { stream: true });
+
+      for (let end = rest.indexOf('\n\n'); end >= 0; end = rest.indexOf('\n\n')) {
+        const [, event, data] = /^event: (\w+)\ndata: ([\s\S]*)$/.exec(rest.slice(0, end)) || [];
+
+        rest = rest.slice(end + 2);
+        if (!event) continue;
+        const said = JSON.parse(data);
+
+        if (said.goals) page.goals = said.goals;
+        for (const session of said.sessions || []) page.sessions.set(session.id, session);
+        if (event === 'session') page.sessions.set(said.id, said);
+        if (event === 'alert') page.alerts.push(said);
+      }
+    }
+  })().catch(error => {
+    if (error.name !== 'AbortError' && error.message !== 'terminated') throw error; // closed here, or its server stopped
+  });
+
+  await waitFor(() => page.sessions.size, { what: 'the snapshot' });
+  return page;
+}
+
+/** A board with one chat in a checkout, in its drawer, and what its Claude and you do to a goal. */
+async function board(more = {}) {
+  const dir = tmpDir('peix-goal-');
+  const repo = join(realpathSync(tmpDir('peix-goal-repo-')), 'widgets');
+  const look = join(repo, '..', 'look.txt'); // what the fake claude answers to the board's own words
+  const prs = join(repo, '..', 'prs.json');
+
+  mkdirSync(repo);
+  git(repo, 'init', '-q', '-b', 'main');
+  git(repo, 'remote', 'add', 'origin', 'git@github.com:acme/widgets.git');
+  writeFileSync(join(repo, 'a.txt'), 'a\n');
+  git(repo, 'add', '.');
+  git(repo, 'commit', '-qm', 'a');
+  writeFileSync(look, 'It is under way.');
+  writeFileSync(prs, '{}');
+
+  const {
+    chats: [main, other],
+  } = makeFixture(dir, [
+    { cwd: repo, title: 'Limits', prompt: 'limits per account', reply: 'Here is how.' },
+    { cwd: repo, title: 'The old one', prompt: 'an old thing', reply: 'It is all there.' },
+  ]);
+
+  const srv = await startTestServer({
+    claudeDir: dir,
+    fake: true,
+    env: {
+      ...{ FAKE_LOOK: look, FAKEGH_PRS: prs, GOAL_PR_MS: '300', REGISTRY_POLL_MS: '300' },
+      ...{ GOAL_TICK_MS: '200', GOAL_SETTLE_MS: '400', GOAL_STUCK_MS: '60000', ...more },
+    },
+  });
+
+  const page = await listen(srv);
+  const holderOf = id => waitFor(() => srv.holders().find(one => one.sessionId === id), { what: `a drawer of ${id}` });
+
+  assert.equal((await srv.post(`api/sessions/${main.id}/terminal`, { cols: 100, rows: 30 })).status, 201);
+  let calls = 0;
+
+  /** A tool called by a chat's Claude, as the board's plugin in it does. */
+  const call = async (chat, tool, input, agent = false) => {
+    const at = { term: (await holderOf(chat)).id, call: `toolu_${++calls}` };
+    const asked = await srv.post('api/tools/ask', { ...at, tool, chat, input, agent });
+
+    if (asked.body.no) return { error: asked.body.no };
+    assert.deepEqual(asked.body, { run: true }, 'nothing is asked of you');
+    return (await srv.post('api/tools/run', at)).body;
+  };
+
+  const press = (does, body = {}) => srv.post(`api/goal/${page.goals[0].id}/${does}`, body);
+  const part = title => page.goals[0]?.parts.find(one => one.title === title);
+
+  const moved = (title, kind) =>
+    waitFor(() => part(title)?.move.k === kind && part(title), { what: `${title}: ${kind}` });
+
+  const linesOf = id => {
+    const file = page.sessions.get(id)?.file;
+
+    return file
+      ? readFileSync(file, 'utf8')
+          .trim()
+          .split('\n')
+          .map(one => JSON.parse(one))
+      : []; // none before its first word
+  };
+
+  /** What the board typed into a chat. */
+  const heard = id =>
+    linesOf(id)
+      .filter(({ type }) => type === 'user')
+      .map(({ message }) => (typeof message.content === 'string' ? message.content : message.content[0].text))
+      .filter(text => text.includes('[peixAIrada typed this'));
+
+  return { srv, page, main, other, repo, look, prs, call, press, part, moved, heard };
+}
+
+const asked = (title, more = {}) => ({ title, brief: `Do ${title}.`, done_when: 'it is merged', ...more });
+
+const REPORT = {
+  finished: true,
+  done: 'The table',
+  checked: 'npm test: all green',
+  assumed: 'nothing',
+  open: 'nothing',
+};
+
+// a server each, side by side
+describe('a goal at work', { concurrency: true }, () => {
+  test('a plan, started by your press: two at once, then what waited for a merge', { timeout: 90_000 }, async () => {
+    const { srv, page, main, repo, prs, call, press, part, moved, heard } = await board();
+
+    try {
+      assert.match((await call(main.id, 'goal_plan', { parts: [] })).error, /no goal yet: give its `aim`/);
+      assert.match((await call(main.id, 'goal_decide', { decision: 'x' })).error, /in no goal/);
+      assert.match((await call(main.id, 'goal_plan', { aim: 'x' }, true)).error, /Only the chat itself/);
+
+      const planned = await call(main.id, 'goal_plan', {
+        ...{ aim: 'Limits per account', done_when: 'every client asks it' },
+        parts: [
+          asked('One', { branch: 'limits/one' }),
+          asked('Two'),
+          asked('Three', { after: ['One'] }),
+          asked('Four'),
+        ],
+      });
+
+      assert.match(planned.text, /4 parts not started.*presses Start/s);
+      await waitFor(() => page.goals[0]?.parts.length === 4, { what: 'the plan on the page' });
+
+      assert.ok(
+        page.goals[0].parts.every(({ move, chat }) => move.k === 'plan' && !chat),
+        'nothing began',
+      );
+
+      assert.equal((await press('start', { cut: [4] })).status, 200);
+      await waitFor(() => part('One').chat && part('Two').chat, { what: 'both at once' });
+      const [one, two] = [part('One'), part('Two')];
+
+      assert.deepEqual([part('Four').move.k, part('Three').move], ['cut', { k: 'wait', said: 'after One' }]);
+      await waitFor(() => heard(one.chat).length && heard(two.chat).length, { what: 'the briefs' });
+      const [brief] = heard(one.chat);
+
+      assert.match(brief, /The goal: Limits per account\n.*Your part: One\n\nDo One\./s);
+      assert.match(brief, /\[peixAIrada typed this: a part of a goal, you started the plan\.\]$/);
+      await waitFor(() => page.sessions.get(one.chat)?.alive, { what: 'its claude' });
+      assert.equal(page.sessions.get(one.chat).title, 'One');
+
+      assert.equal(
+        page.sessions.get(one.chat).cwd,
+        join(repo, '.claude', 'worktrees', 'limits-one'),
+        'the main chat is in the checkout',
+      );
+
+      assert.equal(git(page.sessions.get(one.chat).cwd, 'branch', '--show-current').toString().trim(), 'limits/one');
+      assert.notEqual(page.sessions.get(two.chat).cwd, page.sessions.get(one.chat).cwd);
+
+      // its PR, open then merged: what waited for it begins, and nobody is woken for that
+      writeFileSync(
+        prs,
+        JSON.stringify({
+          'acme/widgets#12': { state: 'OPEN', title: 'One', author: { login: 'me', __typename: 'User' } },
+        }),
+      );
+
+      appendFileSync(page.sessions.get(one.chat).file, `${JSON.stringify(prLinkLine({ id: one.chat, url: PR }))}\n`);
+      await waitFor(() => part('One').move.prs?.[0]?.state === 'open', { what: 'its PR' });
+      assert.equal(part('Three').chat, null);
+
+      writeFileSync(
+        prs,
+        JSON.stringify({
+          'acme/widgets#12': { state: 'MERGED', title: 'One', author: { login: 'me', __typename: 'User' } },
+        }),
+      );
+
+      await moved('One', 'over');
+      const three = await waitFor(() => part('Three').chat && part('Three'), { what: 'the part that waited' });
+
+      assert.equal(three.why, 'One is merged');
+      await waitFor(() => heard(three.chat).length, { what: 'its brief' });
+      assert.match(heard(three.chat)[0], /- One \(https:\/\/github\.com\/acme\/widgets\/pull\/12\)/);
+      assert.deepEqual(heard(main.id), [], 'a merge wakes nobody');
+    } finally {
+      page.close();
+      await srv.stop();
+    }
+  });
+
+  test(
+    'a report wakes the main chat; so do a decision made in a part and one that stopped',
+    { timeout: 90_000 },
+    async () => {
+      const { srv, page, main, look, call, press, part, moved, heard } = await board({ GOAL_STUCK_MS: '1500' });
+
+      try {
+        await call(main.id, 'goal_plan', { aim: 'Limits', parts: [asked('One'), asked('Two')] });
+        await waitFor(() => page.goals.length, { what: 'the goal' });
+        writeFileSync(look, 'The table is there.\n\nKeep the old column for a release?');
+        await press('start');
+        const one = await moved('One', 'ask');
+
+        await moved('Two', 'ask');
+        assert.match((await call(one.chat, 'goal_plan', { aim: 'mine' })).error, /one part of a goal/);
+
+        const noted = await call(one.chat, 'goal_decide', { decision: 'Drop the old column' });
+
+        assert.match(noted.text, /Kept as decision 1\. Begun before it, and not told: Two/);
+        await waitFor(() => page.goals[0].decisions.length, { what: 'the decision' });
+        assert.deepEqual(page.goals[0].decisions[0].notTold, [part('Two').n]);
+        assert.equal(page.goals[0].decisions[0].by, part('One').n);
+
+        writeFileSync(look, 'Done, nothing more to say.');
+
+        assert.match(
+          (await call(one.chat, 'goal_report', { finished: true, done: 'x' })).error,
+          /checked, assumed and open are empty/,
+        );
+
+        assert.match((await call(one.chat, 'goal_report', REPORT)).text, /sees for itself: no PR of this chat/);
+        await waitFor(() => heard(main.id).length, { what: 'the main chat woken' });
+        const said = heard(main.id).join('\n');
+
+        assert.match(said, /Decided in “One”: Drop the old column/);
+
+        assert.match(
+          said,
+          /“One” reports\.\n {2}Done: The table\n {2}Checked: npm test: all green \(the board sees: no PR/,
+        );
+
+        // told of it, as your own words
+        assert.equal((await press('tell', { decision: 1 })).status, 200);
+        await waitFor(() => !page.goals[0].decisions[0].notTold.length, { what: 'both told' });
+
+        await waitFor(() => /I decided something/.test(page.sessions.get(part('Two').chat).lastPrompt || ''), {
+          what: 'the words in its chat',
+        });
+
+        // Two answers that with neither a question nor a report: it stopped
+        const two = await waitFor(() => /no report/.test(part('Two').move.said) && part('Two'), { what: 'Two stuck' });
+
+        assert.equal(two.move.k, 'yours');
+        await waitFor(() => /“Two” stopped/.test(heard(main.id).join('\n')), { what: 'the main chat told so' });
+      } finally {
+        page.close();
+        await srv.stop();
+      }
+    },
+  );
+
+  test('begun by your press, and a report is not the end while its PR is on its way', { timeout: 90_000 }, async () => {
+    const { srv, page, main, prs, call, press, part, moved } = await board({ GOAL_SETTLE_MS: '4000' });
+    const stop = new AbortController();
+
+    try {
+      // the words typed for you, once its Claude has shown it has the tools
+      assert.match(
+        (await srv.post(`api/sessions/${main.id}/goal`)).body.error,
+        /^not asked: its Claude was started without the board’s tools/,
+      );
+
+      assert.equal((await srv.post('api/sessions/nope/goal')).status, 404);
+
+      // the board's plugin in it asks for its chat's news, held till this ends
+      const { id } = srv.holders().find(one => one.sessionId === main.id);
+
+      fetch(`${srv.url}api/slack/chat?term=${id}&seen=x&key=${srv.key}`, { signal: stop.signal }).catch(() => {});
+
+      await waitFor(async () => (await srv.post(`api/sessions/${main.id}/goal`)).status === 200, {
+        what: 'the words sent',
+      });
+
+      const said = await waitFor(
+        () => (one => /^make this a goal/.test(one.lastPrompt || '') && one)(page.sessions.get(main.id)),
+        { what: 'the words in the chat' },
+      );
+
+      await call(main.id, 'goal_plan', { aim: 'Limits', parts: [asked('One'), asked('Two', { after: ['One'] })] });
+      await call(main.id, 'goal_decide', { decision: 'Per account' });
+      await waitFor(() => page.goals[0]?.decisions.length, { what: 'the decision' });
+      assert.equal(page.goals[0].decisions[0].saidAt, said.lastUserAt, 'it stands on your last words');
+      assert.match((await srv.post(`api/sessions/${main.id}/goal`)).body.error, /it is in a goal already/);
+
+      // One reports, and GitHub answers for its PR after that
+      await press('start');
+      const one = await waitFor(() => part('One').chat && part('One'), { what: 'One' });
+
+      await waitFor(() => page.sessions.get(one.chat)?.lastReplyAt, { what: 'its first turn' });
+      assert.match((await call(one.chat, 'goal_report', REPORT)).text, /no PR of this chat/);
+
+      writeFileSync(
+        prs,
+        JSON.stringify({
+          'acme/widgets#12': { state: 'OPEN', title: 'One', author: { login: 'me', __typename: 'User' } },
+        }),
+      );
+
+      appendFileSync(page.sessions.get(one.chat).file, `${JSON.stringify(prLinkLine({ id: one.chat, url: PR }))}\n`);
+      await waitFor(() => part('One').move.prs?.[0]?.state === 'open', { what: 'its PR' });
+      await new Promise(done => setTimeout(done, 5000));
+      assert.notEqual(part('One').move.k, 'over');
+      assert.equal(part('Two').chat, null, 'nothing began on a report alone');
+
+      // with none, the report is the end
+      assert.equal((await press('part', { n: part('Two').n, does: 'start' })).status, 200);
+      const two = await waitFor(() => part('Two').chat && part('Two'), { what: 'Two' });
+
+      await waitFor(() => page.sessions.get(two.chat)?.lastReplyAt, { what: 'its first turn' });
+      await call(two.chat, 'goal_report', REPORT);
+      await moved('Two', 'over');
+    } finally {
+      stop.abort();
+      page.close();
+      await srv.stop();
+    }
+  });
+
+  test('the goal outlives its chat: a clear, a restart, its end', { timeout: 90_000 }, async () => {
+    const { srv, page, main, call, press, part, heard } = await board();
+    let again = null;
+
+    try {
+      await call(main.id, 'goal_plan', { aim: 'Limits', parts: [asked('One'), asked('Two', { after: ['One'] })] });
+      await call(main.id, 'goal_decide', { decision: 'Per account' });
+      await waitFor(() => page.goals[0]?.decisions.length, { what: 'the goal' });
+      await press('start');
+      await waitFor(() => part('One').chat, { what: 'One' });
+      await waitFor(() => page.sessions.get(part('One').chat)?.alive, { what: 'its claude' });
+
+      assert.equal((await srv.post(`api/goal/${page.goals[0].id}/say`, { n: 0, text: '/clear' })).status, 200);
+
+      const chat = await waitFor(() => page.goals[0].chat !== main.id && page.goals[0].chat, {
+        what: 'the goal carried',
+      });
+
+      await waitFor(() => page.sessions.get(chat)?.file && heard(chat).length, { what: 'the sheet told' });
+      assert.equal(page.sessions.get(chat).title, 'Limits', 'the name it had');
+
+      assert.match(
+        heard(chat)[0],
+        /This chat holds a goal of mine.*The goal: Limits.*1\. Per account.*- One: .*- Two: after One/s,
+      );
+
+      assert.match((await call(chat, 'goal_plan', {})).text, /The parts, as the board sees them now/);
+
+      await srv.restart();
+      again = await listen(srv);
+      assert.deepEqual([again.goals[0].chat, again.goals[0].aim, again.goals[0].parts.length], [chat, 'Limits', 2]);
+
+      assert.equal((await srv.post(`api/goal/${again.goals[0].id}/over`, {})).status, 200);
+      await waitFor(() => !again.goals.length, { what: 'the goal ended' });
+      assert.equal((await srv.post(`api/goal/${page.goals[0].id}/start`, {})).status, 404);
+    } finally {
+      page.close();
+      again?.close();
+      await srv.stop();
+    }
+  });
+
+  test('what ends a part is a merge of its own, or your word', { timeout: 90_000 }, async () => {
+    const { srv, page, main, prs, call, press, part, heard } = await board();
+    let again = null;
+
+    try {
+      const theirs = { state: 'MERGED', title: 'Old', author: { login: 'zoe', __typename: 'User' } };
+      const mine = { title: 'One', author: { login: 'me', __typename: 'User' } };
+      const github = more => writeFileSync(prs, JSON.stringify({ 'acme/widgets#7': theirs, ...more }));
+
+      const opened = (chat, num) =>
+        appendFileSync(
+          page.sessions.get(chat).file,
+          `${JSON.stringify(prLinkLine({ id: chat, url: `https://github.com/acme/widgets/pull/${num}` }))}\n`,
+        );
+
+      github({ 'acme/widgets#5': { ...mine, state: 'MERGED', updatedAt: '2020-01-01T00:00:00Z' } });
+
+      await call(main.id, 'goal_plan', {
+        aim: 'Limits',
+        parts: [asked('One'), asked('Two', { after: ['One'] }), asked('Three', { after: ['Two'] })],
+      });
+
+      await waitFor(() => page.goals.length, { what: 'the goal' });
+      await press('start');
+      const one = await waitFor(() => part('One').chat && part('One'), { what: 'One' });
+
+      await waitFor(() => page.sessions.get(one.chat)?.lastReplyAt, { what: 'its first turn' });
+
+      // a merged PR of somebody else's that you name, and one of its branch merged long before it began
+      await press('say', { n: 1, text: 'do it as https://github.com/acme/widgets/pull/7 did' });
+
+      await waitFor(() => page.sessions.get(one.chat).prs.find(pr => /\/7$/.test(pr.url))?.state === 'merged', {
+        what: 'the PR it was told of',
+      });
+
+      opened(one.chat, 5);
+
+      await waitFor(() => page.sessions.get(one.chat).prs.find(pr => /\/5$/.test(pr.url))?.state === 'merged', {
+        what: 'the old one',
+      });
+
+      // it says it can go no further, then that it is done, and shows nothing: neither begins what waits for it
+      const blocked = { ...REPORT, finished: false, open: 'it wants access, which is yours to give' };
+
+      await call(one.chat, 'goal_report', blocked);
+      await waitFor(() => part('One').move.said === 'can go no further', { what: 'that it is blocked' });
+      await call(one.chat, 'goal_report', REPORT);
+      await waitFor(() => /no PR to see/.test(part('One').move.said), { what: 'your move' });
+      await new Promise(done => setTimeout(done, 1200));
+      assert.deepEqual([part('One').move.k, part('Two').chat], ['yours', null]);
+
+      // cleared with a PR open: the PR is its own still, and it is told how far it came
+      const open = { ...mine, state: 'OPEN' };
+
+      github({ 'acme/widgets#12': open, 'acme/widgets#13': open });
+      opened(one.chat, 12);
+      opened(one.chat, 13);
+      await waitFor(() => part('One').move.prs?.filter(pr => pr.state === 'open').length === 2, { what: 'its PRs' });
+      assert.equal((await press('say', { n: 1, text: '/clear' })).status, 200);
+      const next = await waitFor(() => part('One').chat !== one.chat && part('One').chat, { what: 'carried' });
+
+      await waitFor(() => heard(next).length, { what: 'the cleared one told' });
+      assert.match(heard(next)[0], /You have one part of a goal.*begin nothing anew\..*Done: The table/s);
+      assert.match(heard(next)[0], /Its PR so far: \S+\/pull\/1[23] \S+\/pull\/1[23]\./);
+      assert.equal(part('One').move.prs.length, 2);
+
+      // one merged and one open is not over, right after a restart either
+      const merged = { ...mine, state: 'MERGED', updatedAt: new Date(Date.now() + 60_000).toISOString() };
+
+      github({ 'acme/widgets#12': merged, 'acme/widgets#13': open });
+      await waitFor(() => part('One').move.prs.some(pr => pr.state === 'merged'), { what: 'one merged' });
+      await srv.restart();
+      again = await listen(srv);
+      const partNow = title => again.goals[0].parts.find(({ title: its }) => its === title);
+
+      await waitFor(() => partNow('One').move.prs.filter(pr => pr.state).length === 2, { what: 'both read' });
+      await new Promise(done => setTimeout(done, 1200));
+      assert.deepEqual([partNow('Two').chat, partNow('One').move.k === 'over'], [null, false]);
+
+      github({ 'acme/widgets#12': merged, 'acme/widgets#13': merged });
+      const two = await waitFor(() => partNow('Two').chat && partNow('Two'), { what: 'Two, on the last merge' });
+
+      assert.equal(two.why, 'One is merged');
+
+      // over, and cleared: it is told nothing, or it would begin again
+      const postTo = (does, body) => srv.post(`api/goal/${again.goals[0].id}/${does}`, body);
+
+      await waitFor(() => again.sessions.get(two.chat)?.lastReplyAt, { what: 'its first turn' });
+      assert.equal((await postTo('part', { n: two.n, does: 'over' })).status, 200);
+      await waitFor(() => partNow('Three').chat, { what: 'Three, on your word' });
+      assert.equal(partNow('Three').why, 'Two is done');
+      assert.equal((await postTo('say', { n: two.n, text: '/clear' })).status, 200);
+
+      const last = await waitFor(() => partNow('Two').chat !== two.chat && partNow('Two').chat, {
+        what: 'carried too',
+      });
+
+      await new Promise(done => setTimeout(done, 1500));
+      assert.ok(!again.sessions.get(last)?.lastUserAt, 'nothing typed');
+    } finally {
+      page.close();
+      again?.close();
+      await srv.stop();
+    }
+  });
+
+  test('a start holds to what you did meanwhile, and no two share a tree', { timeout: 90_000 }, async () => {
+    const { srv, page, main, repo, call, press, part } = await board();
+
+    try {
+      const plan = { aim: 'Limits', parts: [asked('One', { branch: 'limits' }), asked('Two', { branch: 'limits' })] };
+
+      await call(main.id, 'goal_plan', plan);
+      await waitFor(() => page.goals.length, { what: 'the goal' });
+
+      // the plan said again while its parts begin
+      const going = press('start');
+
+      for (let turn = 0; turn < 8; turn++) await call(main.id, 'goal_plan', plan);
+      await going;
+      await waitFor(() => part('One').chat && part('Two').chat, { what: 'both' });
+      const where = title => page.sessions.get(part(title).chat)?.cwd;
+
+      await waitFor(() => where('One') && where('Two'), { what: 'where they are' });
+      const trees = join(repo, '.claude', 'worktrees');
+
+      assert.deepEqual([where('One'), where('Two')].sort(), [join(trees, 'limits'), join(trees, 'limits-2')]);
+      await new Promise(done => setTimeout(done, 1000));
+      assert.equal(srv.holders().length, 3, 'the main chat and one of each');
+
+      // ended while two more begin: what had not begun does not
+      await press('width', { width: 4 });
+      await call(main.id, 'goal_plan', { parts: [asked('Three'), asked('Four')] });
+      await waitFor(() => part('Four'), { what: 'two more' });
+      const start = press('start');
+
+      await press('over');
+      await start;
+      await new Promise(done => setTimeout(done, 1000));
+      assert.ok(srv.holders().length <= 4, 'the one on its way at most');
+    } finally {
+      page.close();
+      await srv.stop();
+    }
+  });
+
+  test('a PR closed is said, and the part begun again or left out', { timeout: 90_000 }, async () => {
+    const { srv, page, main, other, prs, call, press, part, moved, heard } = await board();
+
+    try {
+      await call(main.id, 'goal_plan', { aim: 'Limits', parts: [asked('One'), asked('Two', { after: ['One'] })] });
+      await waitFor(() => page.goals.length, { what: 'the goal' });
+
+      // a chat of yours, quiet for long, taken in: nobody is woken over it, and it is there to be told
+      assert.equal((await press('take', { chat: other.id })).status, 200);
+      const old = await waitFor(() => page.goals[0].parts.find(({ chat }) => chat === other.id), { what: 'taken in' });
+
+      assert.equal(old.told, false);
+      await press('start');
+      const one = await waitFor(() => part('One').chat && part('One'), { what: 'One' });
+
+      await waitFor(() => page.sessions.get(one.chat)?.lastReplyAt, { what: 'its first turn' });
+      assert.match((await press('part', { n: one.n, does: 'cut' })).body.error, /a chat has it/);
+
+      writeFileSync(
+        prs,
+        JSON.stringify({
+          'acme/widgets#12': { state: 'CLOSED', title: 'One', author: { login: 'me', __typename: 'User' } },
+        }),
+      );
+
+      appendFileSync(page.sessions.get(one.chat).file, `${JSON.stringify(prLinkLine({ id: one.chat, url: PR }))}\n`);
+      await waitFor(() => part('One').move.lost, { what: 'that it was closed' });
+      assert.equal(part('One').move.said, 'its PR was closed, not merged');
+      await waitFor(() => heard(main.id).length, { what: 'the main chat told' });
+      assert.match(heard(main.id).join('\n'), /“One” stopped: its PR was closed, not merged\./);
+      assert.doesNotMatch(heard(main.id).join('\n'), new RegExp(old.title));
+
+      assert.equal((await press('part', { n: one.n, does: 'start' })).status, 200);
+
+      const anew = await waitFor(() => part('One').chat !== one.chat && part('One').chat && part('One'), {
+        what: 'anew',
+      });
+
+      assert.equal(anew.why, 'you started it again');
+      await moved('One', 'yours').catch(() => {}); // its turn over, or at work: either will do here
+
+      // the goal's card muted: a part's question calls nobody
+      assert.equal((await srv.post(`api/sessions/${main.id}/mute`, { on: true })).status, 200);
+      await waitFor(() => page.sessions.get(main.id).muted, { what: 'muted' });
+      await waitFor(() => page.sessions.get(anew.chat)?.lastReplyAt, { what: 'its first turn' });
+      await press('say', { n: one.n, text: '/permission' });
+      await moved('One', 'ask');
+
+      const alert = await waitFor(() => page.alerts.find(({ kind }) => kind === 'needs-input'), { what: 'its alert' });
+
+      assert.deepEqual([alert.quiet, alert.muted], [true, true]);
+
+      // its chat gone, it can be left out, and what waited for it waits no longer
+      assert.equal((await press('part', { n: 9, does: 'cut' })).status, 409);
+    } finally {
+      page.close();
+      await srv.stop();
+    }
+  });
+});

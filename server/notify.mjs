@@ -2,6 +2,7 @@
 import { execFile } from 'node:child_process';
 import { NOTIFY, SCRATCH_DIR } from './env.mjs';
 import { driftOf } from './drift.mjs';
+import { foldedIn } from './goal/engine.mjs';
 import { startedByClaude } from './links.mjs';
 import { namedTitle } from './looks.mjs';
 import { gathers } from './gather.mjs';
@@ -43,12 +44,13 @@ export function nativeNotify(title, subtitle, body) {
 export const nativeAlert = evt => nativeNotify(evt.heading, evt.title, evt.snippet);
 
 /** What an alert of this chat says of itself (2026-11-02): off for every chat (the cog), or this chat muted — or snoozed
- *  (2026-11-24, round XXX): what does not wake it calls you on nothing. */
-export const hushOf = session => ({
-  quiet: !notificationsOn || !!mutedChats[session.id] || !!snoozed[session.id],
-  muted: !!mutedChats[session.id],
-  ...(snoozed[session.id] && { snoozed: true }),
-});
+ *  (2026-11-24, round XXX): what does not wake it calls you on nothing. A goal's main chat muted mutes its parts. */
+export function hushOf(session) {
+  const muted = !!mutedChats[session.id] || !!mutedChats[foldedIn(session.id)?.chat];
+  const asleep = !!snoozed[session.id];
+
+  return { quiet: !notificationsOn || muted || asleep, muted, ...(asleep && { snoozed: true }) };
+}
 
 export function queueNotify(session, kind) {
   if (indexing || session.silent || isRemoved(session) || hiddenRun(session.id)) return; // the boot's scan, or a chat being re-read (indexFile): nothing in it is news; one deleted from the board, or a loop's run off the list, calls nobody
@@ -90,6 +92,7 @@ function alertOf(session, kind) {
     ...((forYou || (kind === 'reply' && saidForYou(session) && !sum.closing)) && { quiet: true }), // …nor does what came of one
     ...(kind === 'reply' && pickingUp(session) && { quiet: true }), // cut off, and about to go on by itself (2026-12-24)
     ...(kind === 'reply' && startedByClaude(session.id) && { quiet: true }), // the chat that started it hears it; its question is still yours
+    ...(kind === 'reply' && !sum.closing && foldedIn(session.id) && { quiet: true }), // …as a goal's main chat hears its parts' (2026-12-29)
   };
 
   // it only reports: said with the others of its quarter of an hour, if you have them gathered (2026-12-24)

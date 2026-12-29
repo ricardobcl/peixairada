@@ -28,7 +28,11 @@ export function cannotSay(session) {
 }
 
 const STARTS_MS = 20_000; // what a claude has to draw its prompt
-const withWords = term => !!term.args?.includes('--'); // opened with words for the chat: its record says so to the next server too
+// opened with words for this chat, not for the one a /clear left: its record says so to the next server too
+const withWords = (term, id) => !!term.args?.includes('--') && !clearedInto(term, id);
+
+const clearedInto = ({ args }, id) =>
+  ['--session-id', '--resume'].some(flag => args.includes(flag)) && !args.includes(id);
 
 /** Whether the chat heard anything since `at`: a word of yours, one of the board's, which moves no lastUserAt, or a reply. */
 const heardSince = ({ lastUserAt, typed, look, lastReplyAt }, at) =>
@@ -39,7 +43,7 @@ const heardSince = ({ lastUserAt, typed, look, lastReplyAt }, at) =>
 async function comesUp(session, term) {
   const starting = () => term.exited === null && Date.now() - Date.parse(term.startedAt) < STARTS_MS;
 
-  if (starting() && withWords(term) && !heardSince(sessions.get(session.id) || session, term.startedAt)) {
+  if (starting() && withWords(term, session.id) && !heardSince(sessions.get(session.id) || session, term.startedAt)) {
     return 'it was given another answer just now';
   }
 
