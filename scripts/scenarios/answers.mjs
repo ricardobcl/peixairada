@@ -7,6 +7,8 @@
 // none of its words is Claude's: not a block's,
 // not ⌘F's; a selection has no place for a card and goes beside, in a tab that waits for you where you left the chat
 // meanwhile. Over the real Claude Code: answers-real.mjs.
+import { userInfo } from 'node:os';
+import { basename } from 'node:path';
 import { chatLines, makeFixture } from '../fixture.mjs';
 
 const QUERY = `select id, state
@@ -15,6 +17,7 @@ where state = 'pending';`;
 
 const LONG = `select id,\n${Array.from({ length: 30 }, (_, nr) => `  field_${nr},`).join('\n')}\n  state\nfrom ledger.entries;`;
 const PODS = 'kubectl get pods -n acme';
+const LOGIN = basename(userInfo().shell || 'zsh'); // the shell a tab is, as the server reads it (LOGIN_SHELL)
 const fence = text => `\`\`\`sql\n${text}\n\`\`\``;
 
 export const meta = { server: true, fixture: 'auto' };
@@ -194,10 +197,10 @@ export default async function (ctx) {
 
   const pick = nth => ctx.evaluate(`document.querySelectorAll('#ctxm button')[${nth}].click()`);
 
-  assert.deepEqual(await listed(), ['Run on orders · dev', 'Run on orders…', 'Type in zsh']);
+  assert.deepEqual(await listed(), ['Run on orders · dev', 'Run on orders…', `Type in ${LOGIN}`]);
   await pick(0);
   await ran(5);
-  assert.deepEqual(await listed(), ['Stop', 'Run on orders…', 'Type in zsh']);
+  assert.deepEqual(await listed(), ['Stop', 'Run on orders…', `Type in ${LOGIN}`]);
   await pick(0);
   await ctx.waitFor(`!document.querySelector('.ansc')`, { what: 'stopped by its key' });
   assert.deepEqual(await ctx.evaluate(`[window.runs.length, window.runs[4].stopped]`), [5, true], 'and not run again');
@@ -230,9 +233,11 @@ export default async function (ctx) {
   await words('yak 2');
 
   assert.deepEqual(
-    await ctx.evaluate(`[window.told, [...document.querySelectorAll('.ptab')].some(tab => /zsh/.test(tab.innerText))]`),
+    await ctx.evaluate(
+      `[window.told, [...document.querySelectorAll('.ptab')].some(tab => tab.innerText.includes('${LOGIN}'))]`,
+    ),
     [['', 'yak 1'], false],
-    'asked of who answered, and nothing typed in a zsh',
+    'asked of who answered, and nothing typed in a shell',
   );
 
   await under(1, 'Read it');
