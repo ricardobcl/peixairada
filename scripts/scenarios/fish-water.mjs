@@ -145,7 +145,17 @@ export default async function (ctx) {
   assert.match(await text('#fishFirst'), /^Nothing waits on you/);
   assert.equal((await waves()).calm, true);
   assert.deepEqual(await drawn(), { some: true, over: true, tall: 132 });
-  await ctx.sleep(1500);
+
+  // it comes up from under the box, by its own frames: over a second on a slow machine
+  await waitFor(
+    async () => {
+      const [water, at] = [await box('#fishBox .fbtop'), await fish()];
+
+      return at.y < water.bottom - 20 && at.x > water.left + 20;
+    },
+    { what: 'it in its water' },
+  );
+
   const places = [];
 
   const about = () => Math.max(...places) - Math.min(...places) > 60;
@@ -246,7 +256,18 @@ export default async function (ctx) {
   // ---- reduced motion: one picture, and no stars
   await ctx.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await press();
-  const still = (await waves()).frames;
+  let still = -1;
+
+  // drawn once, and once more as the box comes to its size: on a slow machine that is after the first was counted
+  await waitFor(
+    async () => {
+      const last = still;
+
+      still = (await waves()).frames;
+      return still === last;
+    },
+    { what: 'the picture, drawn and left', every: 250 },
+  );
 
   await ctx.sleep(500);
   assert.equal((await waves()).frames, still);
