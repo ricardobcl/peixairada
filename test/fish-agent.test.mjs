@@ -615,6 +615,7 @@ test('the server: off, nothing; its waits said once; a question at a time; words
     assert.equal((await send('api/fish/over', { undo: true })).said.length, whole);
 
     // over a restart: what was said stays said, the talk stays, and a question it cut off is told
+    writeFileSync(srv.env.FAKEREADER_FILE, JSON.stringify({ hold: 'Hold on' })); // the "Break" above is in what it is sent
     await send('api/fish/ask', { text: 'Hold on' });
     seen.close();
     const { port } = srv;
