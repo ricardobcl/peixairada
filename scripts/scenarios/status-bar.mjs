@@ -97,8 +97,8 @@ export default async function (ctx) {
   );
 
   ctx.assert.ok(
-    out.rest.segs.at(-2) === 'week93%Fable42%',
-    `the plan usage, a meter for the week and one for Fable's own week, each named (2026-12-14), before the clock: ${out.rest.segs.at(-2)}`,
+    out.rest.segs.at(-2) === 'W93%F42%',
+    `the plan usage, a meter for the week and one for Fable's own week, a letter each (2026-12-29), before the clock: ${out.rest.segs.at(-2)}`,
   );
 
   ctx.assert.equal(

@@ -219,10 +219,10 @@ setup file, and how the pictures are made.
   chats, and again lets go) and the fish's lane. On the right the machine: a repo being cloned, the board's own
   update, loops held back, Ronaldo's goat — the goals still to go for 1,000, read from Wikipedia, its click the
   statistics there, off from the bar's right-click —, CPU and memory (a tag and a pie, the figure from 80 % up and
-  under the pointer), your plan's limits, a meter per window, each named — 5h, the week, a model's own week (Fable's,
-  on Max), a cap in money —, keeping the Mac awake — one cup whose word says which of three holds and whose click
-  picks one: sleeps as usual, awake while the board runs, or awake with the lid closed too (by Touch ID where sudo
-  takes it) —, and the time.
+  under the pointer), your plan's limits, a meter per window, each named — 5h, the week, a cap in money; on a plan
+  where a model has a week of its own, W the week and F Fable's —, keeping the Mac awake — one cup whose word says
+  which of three holds and whose click picks one: sleeps as usual, awake while the board runs, or awake with the lid
+  closed too (by Touch ID where sudo takes it) —, and the time.
   Narrow, the bar gives way in order — the fish's lane, then words to their glyphs (the faces to GitHub's mark), then
   the meters' figures, then their names, then the faces — and the asking count and the clock never go. A click on the
   usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it away; the launcher's

@@ -21,7 +21,7 @@ export default async function (ctx) {
 
   ctx.assert.equal(
     await ctx.js(`return [...document.querySelectorAll('#sbar .us .m')].map(m => m.textContent).join(' ')`),
-    'week38% Fable23%',
+    'W38% F23%',
     "the week's meter, then Fable's",
   );
 

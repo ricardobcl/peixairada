@@ -344,7 +344,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-12-05) Ticking the last chat to do goes home. Home with nothing to do opens the first chat that wants you,
   never in Space, under a search, behind a dialog, while typing, or with the window hidden.
 - (2026-12-03) At least two minutes between usage polls: every board shares Claude Code's endpoint.
-- (2026-12-14) Every plan's usage windows are status-bar meters, each named (5h, week, Fable, spend); no glyph.
+- (2026-12-29) Usage windows are status-bar meters, each named (5h, week, spend); W and F if a model has its own.
 - (2026-12-03) A settings row that depends on another is greyed with its reason, never hidden.
 - (2026-12-01) No migration code or backward compatibility for a feature that hasn't shipped; main must still not
   break.

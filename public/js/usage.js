@@ -28,12 +28,19 @@ const uTidy = win => ({
 
 // Each window's name on the bar, spelled (2026-12-14, the proposal's named windows; a letter each before — 5H, W, F, $):
 // the session's length, the week, a model's own week by the model's name (Fable), a cap in money by what it is, any
-// other by its label's last word.
+// other by its label's last word. A plan with a model's own week has a letter for each week, W and F (2026-12-29): its
+// meters are the most, and the pair says which is which.
 const U_BAR_NAME = { five_hour: '5h', seven_day: 'week', extra_usage: 'extra' };
+
+// a model's own week: Fable's, Opus's, Sonnet's
+const uModelWeek = win => /^seven_day_(opus|sonnet)$|^limits:weekly_scoped:/.test(win.key || '');
 
 const uBarName = win =>
   U_BAR_NAME[win.key] ||
   (/^spend:/.test(win.key || '') ? 'spend' : String(win.label).split(' · ').pop().trim() || 'usage');
+
+const uBarTag = (win, lettered) =>
+  lettered && (win.key === 'seven_day' || uModelWeek(win)) ? uBarName(win)[0].toUpperCase() : uBarName(win);
 
 /** An amount in the window's currency — whole units from 100 up, cents under. */
 const uMoney = (amount, cur = 'USD', whole = amount >= 100) => {
@@ -142,15 +149,17 @@ const uTip = win => {
 // pace", its bar's tick, the graph's diagonal) —, both known now.
 
 /** The bar's segment: a meter per window — its name, a pie, its percent —, the session first; a credit grant, which
- *  runs out rather than resets, in the tooltip. Every plan alike (2026-12-14): a glyph's two numbers said neither which
- *  window was which nor a model's own week. */
+ *  runs out rather than resets, in the tooltip. A meter each on every plan (2026-12-14): a glyph's two numbers said
+ *  neither which window was which nor a model's own week. */
 function usageSeg(ws) {
+  const lettered = ws.some(uModelWeek);
+
   return [...ws]
     .filter(win => !uGrant(win))
     .sort((one, two) => +(two.key === 'five_hour') - +(one.key === 'five_hour'))
     .map(win =>
       sbMeter(
-        uBarName(win),
+        uBarTag(win, lettered),
         win.percent,
         `${win.percent}%`,
         uColor(win.percent),

@@ -1,13 +1,14 @@
 // The plan usage (2026-09-24; the status bar's since 2026-10-09; the panel 2026-11-29, round one's B1): in the bar a
-// meter per window, each named — 5h, week, Fable, spend — on every plan (2026-12-14; a glyph of the session and the
-// fullest other window on most from 2026-11-29); over it, on a click — the app's pages down under it —, the panel:
-// what is so (a limit reached, else the window furthest ahead of its clock, else the one in force), a row per window
-// with its bar, the tick of its clock, when it resets and how much of it is gone, a window's polled samples against its
-// clock (a gap in the polls a gap in the line), the week by product, this machine's chats' four token counts by
-// project, the usage credits — and for a cap in money what is spent of it. A chat's card carries its tokens this week,
-// in + out, a part Settings can hide. What this checks is the page's half against a faked /api/usage and /api/tokens
-// (the test server runs with USAGE=off, which is the first thing checked: no usage in the bar at all), and a failure —
-// the last numbers kept, dimmed, the error said; with no numbers yet, the error itself.
+// meter per window, each named — 5h, week, spend — on every plan (2026-12-14; a glyph of the session and the fullest
+// other window on most from 2026-11-29), the weeks W and F where a model has its own (2026-12-29); over it, on a
+// click — the app's pages down under it —, the panel: what is so (a limit reached, else the window furthest ahead of
+// its clock, else the one in force), a row per window with its bar, the tick of its clock, when it resets and how
+// much of it is gone, a window's polled samples against its clock (a gap in the polls a gap in the line), the week by
+// product, this machine's chats' four token counts by project, the usage credits — and for a cap in money what is
+// spent of it. A chat's card carries its tokens this week, in + out, a part Settings can hide. What this checks is
+// the page's half against a faked /api/usage and /api/tokens (the test server runs with USAGE=off, which is the first
+// thing checked: no usage in the bar at all), and a failure — the last numbers kept, dimmed, the error said; with no
+// numbers yet, the error itself.
 import { appendFileSync } from 'node:fs';
 
 export const meta = { server: true, fixture: 'auto' };
@@ -144,8 +145,8 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.rest.meters,
-    ['5h32%', 'week75%', 'Fable95%'],
-    "the session's, the week's and Fable's own week's, each named",
+    ['5h32%', 'W75%', 'F95%'],
+    "the session's, the week's and Fable's own week's, a letter for each week",
   );
 
   ctx.assert.match(
@@ -1212,7 +1213,7 @@ export default async function (ctx) {
 
   await click();
   out.stale = await bar(ctx);
-  ctx.assert.deepEqual(out.stale.meters, ['5h32%', 'week75%', 'Fable95%'], 'the last numbers stay');
+  ctx.assert.deepEqual(out.stale.meters, ['5h32%', 'W75%', 'F95%'], 'the last numbers stay');
   ctx.assert.match(out.stale.title, /keychain access refused/, 'the error on hover');
   ctx.assert.match(out.stale.head, /^kept from \d\d:\d\d$/);
   ctx.assert.match(out.stale.err, /keychain access refused/, 'and said in the panel');
@@ -1248,7 +1249,7 @@ export default async function (ctx) {
 
   await click();
   out.limited = await bar(ctx);
-  ctx.assert.deepEqual(out.limited.meters, ['5h32%', 'week75%', 'Fable95%'], 'the numbers, not a sentence');
+  ctx.assert.deepEqual(out.limited.meters, ['5h32%', 'W75%', 'F95%'], 'the numbers, not a sentence');
 
   ctx.assert.match(
     out.limited.title,
@@ -1286,10 +1287,9 @@ export default async function (ctx) {
   await ctx.reload();
   await board();
 
-  await ctx.waitFor(
-    `[...document.querySelectorAll('#sbar .us .m')].map(m => m.textContent).join() === 'week38%,Fable23%'`,
-    { what: "the week's meter and Fable's" },
-  );
+  await ctx.waitFor(`[...document.querySelectorAll('#sbar .us .m')].map(m => m.textContent).join() === 'W38%,F23%'`, {
+    what: "the week's meter and Fable's",
+  });
 
   out.max = await bar(ctx);
 
