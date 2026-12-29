@@ -32,9 +32,9 @@
 .card.active .trow .title {
   font-weight: 650;
 }
-/* the open row's marks in its ink, its words, readings and project muted; what its PRs need keeps its step's colour, and
-     what a plugin says is wrong its own */
-#slist .card.active :not(.ymove, .stc, .stc b, .xwrong) {
+/* the open row's marks in its ink, its words, readings and project muted; what its PRs need keeps its step's colour,
+     what a plugin says is wrong its own, and a goal's plate its two */
+#slist .card.active :not(.ymove, .stc, .stc b, .xwrong, .glplate, .glplate *) {
   color: inherit;
 }
 #slist
@@ -506,7 +506,7 @@
      4.5:1 dimmed (INK_CHECK), nor its pin, which keeps its own (2026-12-17); your word too on one line, where dimmed it
      read 3.4:1 */
 #slist .card.gone:not(.active) > :not(.top, .rg),
-#slist .card.gone:not(.active) > .top > :not(.repo, .act, .vh, .grow, .ax.pin) {
+#slist .card.gone:not(.active) > .top > :not(.repo, .act, .vh, .grow, .ax.pin, .glplate) {
   opacity: 0.8;
 }
 #sessions[data-line] #slist .card.gone:not(.active) > .snip {

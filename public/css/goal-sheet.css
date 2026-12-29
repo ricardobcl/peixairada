@@ -1,9 +1,17 @@
 /* ---- a goal (js/goal/): its card's row, its sheet beside the main chat, a part over the sheet ---- */
-/* the card: a square a part, by whose move it is, then the most pressing thing in words */
+/* the card: the most pressing thing in words, and the track along its foot, in the room it keeps under its last line */
+.card .top .glplate {
+  translate: 0 -1px;
+}
+.card > .gltrack {
+  position: absolute;
+  inset: auto 11px 3px 32px;
+  height: 4px;
+  pointer-events: none;
+}
 .card .glrow {
   display: flex;
   align-items: center;
-  gap: 7px;
   min-width: 0;
   max-width: calc(100% - 22px);
   height: 24px;
@@ -21,38 +29,6 @@
 .card .glrow:hover {
   background: var(--g-fill-hi);
   color: var(--ink);
-}
-.glsqs {
-  flex: none;
-  display: inline-flex;
-  gap: 2px;
-}
-.glsqs i {
-  box-sizing: border-box;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 34%, transparent);
-}
-.glsqs i[data-k='ask'] {
-  background: var(--needs);
-  box-shadow: none;
-}
-.glsqs i[data-k='yours'] {
-  background: var(--idle);
-  box-shadow: none;
-}
-.glsqs i[data-k='work'] {
-  background: var(--working);
-  box-shadow: none;
-}
-.glsqs i[data-k='others'] {
-  background: color-mix(in srgb, var(--watch) 45%, transparent);
-  box-shadow: none;
-}
-.glsqs i[data-k='over'] {
-  background: var(--pr-merged);
-  box-shadow: none;
 }
 .glsay {
   flex: 1;
@@ -73,6 +49,7 @@
 #sessions[data-even] .card .glrow {
   height: 16px;
   margin-top: 4px;
+  translate: 0 -2px;
 }
 #sessions[data-even] .card.hasgoal .state.moveslot,
 #sessions[data-line] .card.hasgoal .snip:not(.older) {

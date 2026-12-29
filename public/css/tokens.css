@@ -69,6 +69,11 @@
   --tk-todo: #4f5b6c;
   --tk-doing: #1556ad;
   --tk-done: #156b48; /* a Jira ticket's status category (2026-10-08), Jira's own blue and green, a shade deeper */
+  --gold-hi: #fbe08a; /* gold (2026-12-29): a goal's, for what is done of it and nothing else; its metal is --gold */
+  --gold-lo: #dba62a;
+  --gold-rim: #a87410;
+  --gold-ink: #3a2800;
+  --plate-flag: #f2c14a; /* the flag on a goal's plate, whose ground is the ink */
   --term-sel: rgba(173, 80, 48, 0.3); /* the accent at 30 %, as xterm reads a colour: it parses no color-mix() */
   /* Syntax colours — the whole highlight.js palette hangs off these eight. */
   --hl-com: #5f5e57;
@@ -111,6 +116,11 @@
   --tk-todo: #8c9bab;
   --tk-doing: #579dff;
   --tk-done: #4bce97;
+  --gold-hi: #f9dc86;
+  --gold-lo: #cb962c;
+  --gold-rim: #f6d98a;
+  --gold-ink: #3a2800;
+  --plate-flag: #8f6200;
   --term-sel: rgba(224, 138, 104, 0.3);
   --hl-com: #82827a;
   --hl-key: #c678dd;
@@ -139,6 +149,11 @@
   --hd-line: var(--line);
   --hd-panel: var(--panel);
   --hd-inline: var(--inline-bg);
+  --gold: linear-gradient(178deg, var(--gold-hi), var(--gold-lo));
+  --gold-edge:
+    inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 0 0 1px color-mix(in srgb, var(--gold-rim) 55%, transparent);
+  --plate: var(--ink);
+  --plate-ink: var(--bg);
 }
 :root {
   --ag-l: 0.7;

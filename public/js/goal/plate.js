@@ -1,0 +1,32 @@
+// ---- what a goal wears (2026-12-29) ----------------------------------------------------------------------------------------
+// A plate in the ink with a flag on it, on its card and beside its title, a press on either its sheet; its parts as one
+// track of bars. A shape and not a colour tells a goal: a metallic gold is Clauding's yellow to the eye. Gold says one
+// thing, what is done, so the plate is gold once every part is.
+const GOAL_FLAG =
+  '<svg class="glflag" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 14.5V2"/><path class="cloth" d="M3.5 2.5h9.5l-2.6 3.2 2.6 3.2H3.5z"/></svg>';
+
+/** Whether every part of a goal is done: what is gold of it all is, then. */
+const goalWon = goal => goalParts(goal).length > 0 && goalDone(goal) === goalParts(goal).length;
+
+/** How much of a goal is done, in the words of its plate; nothing with no parts. */
+const goalCount = goal =>
+  goalWon(goal) ? 'Reached' : goalParts(goal).length ? `${goalDone(goal)} of ${goalParts(goal).length}` : '';
+
+/** Its parts as one track, a bar each by whose move it is; the words are said beside it. */
+const goalTrack = goal =>
+  goalParts(goal).length
+    ? `<span class="gltrack" aria-hidden="true">${goalParts(goal)
+        .map(part => `<i data-k="${part.move.k}"></i>`)
+        .join('')}</span>`
+    : '';
+
+/** The plate of the goal a chat holds, on its card, or beside its title (`head`). */
+function goalPlate(session, head = false) {
+  const goal = goalHeld(session.id);
+
+  if (!goal) return '';
+  const count = goalCount(goal) || (head ? 'no parts yet' : '');
+  const tag = head ? 'button' : 'span';
+
+  return `<${tag}${head ? ' type="button"' : ''} class="glplate${head ? ' big' : ''}${goalWon(goal) ? ' won' : ''}" title="${esc(`A goal: ${goal.aim}\nOpen its sheet`)}">${GOAL_FLAG}<span>Goal</span>${count ? `<em>${count}</em>` : ''}</${tag}>`;
+}

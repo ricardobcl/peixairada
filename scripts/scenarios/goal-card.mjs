@@ -1,5 +1,5 @@
-// One card for a goal (2026-12-29, js/goal/card.js, state.js): its parts have none, a square each on its main chat's by
-// whose move it is, and the most pressing thing in words; the card stands where that part would; a part asks on it and in
+// One card for a goal (2026-12-29, js/goal/card.js, state.js): its parts have none; its main chat's has a plate that says
+// how much is done, a bar for each part by whose move it is, and the most pressing thing in words; the card stands where that part would; a part asks on it and in
 // every count, once; ⌥⌘K finds a part; the main chat done, its parts are cards of their own.
 import { goalBoard, part } from '../goal-board.mjs';
 
@@ -15,7 +15,10 @@ export default async function (ctx) {
   ]);
 
   const cards = () => ctx.evaluate(`[...document.querySelectorAll('#slist > .card')].map(card => card.dataset.id)`);
-  const squares = () => ctx.evaluate(`[...document.querySelectorAll('.glsqs i')].map(one => one.dataset.k).join(' ')`);
+
+  const track = () =>
+    ctx.evaluate(`[...document.querySelectorAll('#slist .gltrack i')].map(one => one.dataset.k).join(' ')`);
+
   const row = `#slist .card[data-id="${main.id}"] .glrow`;
 
   await ctx.openChat(others[0].id);
@@ -46,15 +49,15 @@ export default async function (ctx) {
   await ctx.settle();
   assert.deepEqual((await cards()).toSorted(), before.toSorted(), 'no card for a part');
   assert.equal((await cards())[0], main.id, 'up with its parts’ words');
-  await says(`#slist .card[data-id="${main.id}"] .glm`, '/^Goal · 2 repos$/', 'its repos');
+  await says(`#slist .card[data-id="${main.id}"] .glplate`, '/^Goal 0 of 3$/', 'its plate');
 
   // a PR with its reviewers, one that asks
   await pr(parts[0].chat, 'widgets', 12);
   await ctx.waitFor(`window.peix.goals()[0].parts[0].move.k === 'others'`, { what: 'with its reviewers' });
   await ctx.server.post(`api/goal/${id}/say`, { n: 2, text: '/permission' });
   await says(`${row} .glsay`, '/^Asks you: Wants your permission$/', 'its question');
-  assert.equal(await squares(), 'others ask wait');
-  assert.match(await read(`${row} .vh`), /^1 waits, 1 asks you, 1 with somebody else\.$/, 'the squares, in words');
+  assert.equal(await track(), 'others ask wait');
+  assert.match(await read(`${row} .vh`), /^1 waiting, 1 asking you, 1 with somebody else\.$/, 'the track, in words');
   await says('#sbar', '/1 asking/', 'counted once');
   assert.ok(await ctx.evaluate(`document.querySelector('#slist .card[data-id="${main.id}"]').matches('.asking')`));
   await ctx.settle();
@@ -86,7 +89,7 @@ export default async function (ctx) {
 
   assert.match(await read('#keepline'), /^A part of the goal/);
 
-  // its row opens the sheet
+  // its row opens the sheet, as its plate does
   await ctx.evaluate(`document.querySelector(${JSON.stringify(row)}).click()`);
 
   await ctx.waitFor(`window.peix.state().current === '${main.id}' && !document.querySelector('#goalv').hidden`, {

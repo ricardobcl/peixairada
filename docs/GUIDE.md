@@ -736,9 +736,10 @@ out, or say in the chat what to change.
 - **A part's question comes to the foot of the main chat**, word for word, answered there by its number; *Open it* shows
   the part over the sheet, beside the main chat, and *‹ The sheet* goes back. **To**, at the sheet's foot, says your
   words to the main chat or to a part.
-- **One card for the whole goal**: a square for each part, and the most pressing thing in words. The parts have no card;
-  ⌥⌘K and ⇧⌘F find them, a question of theirs counts and calls you as any does. *Into a goal…* in a chat's menu makes
-  a chat you already have a part, its past kept.
+- **One card for the whole goal**, told by the plate with a flag on it: how much is done, a bar along its foot for each
+  part, by whose move it is, and the most pressing thing in words. Gold is what is done, all of it once you are there.
+  The parts have no card; ⌥⌘K and ⇧⌘F find them, a question of theirs counts and calls you as any does. *Into a
+  goal…* in a chat's menu makes a chat you already have a part, its past kept.
 - **Clear the main chat whenever you like** (/clear, or ··· on the sheet): the goal goes on in the next one, which reads
   the sheet first. The main chat is woken when a part reports, stops with nothing said, or you decided something in it,
   several at once, and once when the last part is over; never for any other merge. Its card muted, its parts are quiet
