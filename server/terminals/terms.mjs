@@ -147,6 +147,7 @@ export const BOARD_ENV = new Set([
   'OPEN_BIN',
   'SLACK_LOOK_MS',
   'SLACK_WATCH_MS',
+  'MOD_PROOF_MS',
   'WT_ASK_MS',
   'PS_BIN',
   'UNDO_CLOSE_MS',
