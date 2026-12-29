@@ -63,13 +63,14 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('1-asks');
 
-  // small, it is as tall as the others
+  // small, the others are of one height, and it has a foot more, its bars clear of the words over them
   for (const line of [false, true]) {
-    const heights = await ctx.evaluate(
-      `(() => { const list = document.querySelector('#sessions'), was = list.dataset.cards; list.dataset.cards = 'compact'; list.toggleAttribute('data-even', true); list.toggleAttribute('data-line', ${line}); const all = [...new Set([...document.querySelectorAll('#slist > .card')].map(card => card.offsetHeight))]; list.dataset.cards = was; list.removeAttribute('data-even'); list.removeAttribute('data-line'); return all; })()`,
+    const { heights, foot, clear } = await ctx.evaluate(
+      `(() => { const list = document.querySelector('#sessions'), was = list.dataset.cards; list.dataset.cards = 'compact'; list.toggleAttribute('data-even', true); list.toggleAttribute('data-line', ${line}); const cards = [...document.querySelectorAll('#slist > .card')], goal = cards.find(card => card.matches('.hasgoal')), heights = [...new Set(cards.filter(card => card !== goal).map(card => card.offsetHeight))]; const all = { heights, foot: goal.offsetHeight - heights[0], clear: goal.querySelector('.gltrack').getBoundingClientRect().top - goal.querySelector('.glrow').getBoundingClientRect().bottom }; list.dataset.cards = was; list.removeAttribute('data-even'); list.removeAttribute('data-line'); return all; })()`,
     );
 
     assert.equal(heights.length, 1, `one height${line ? ', on one line' : ''}: ${heights}`);
+    assert.ok(foot > 0 && foot <= 10 && clear >= 3, `its foot ${foot}, its bars ${clear} under its words`);
   }
 
   // found by its name; its goal's card is the one you are in

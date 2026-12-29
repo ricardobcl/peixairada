@@ -1,11 +1,22 @@
 /* ---- a goal (js/goal/): its card's row, its sheet beside the main chat, a part over the sheet ---- */
-/* the card: the most pressing thing in words, and the track along its foot, in the room it keeps under its last line */
+/* the card: the most pressing thing in words, and under it the track, in a foot of its own: 10 px more than a card has,
+     under Same height too (2026-12-29: in the room under the last line, the words stood on the bars) */
+#sessions .card.hasgoal {
+  padding-bottom: 17px;
+}
+#sessions[data-cards='compact'] .card.hasgoal {
+  padding-bottom: 15px;
+}
 .card .top .glplate {
   translate: 0 -1px;
 }
+#sessions[data-cards='compact'] .card .top .glplate {
+  height: 16px;
+  translate: none;
+}
 .card > .gltrack {
   position: absolute;
-  inset: auto 11px 3px 32px;
+  inset: auto 11px 7px 32px;
   height: 4px;
   pointer-events: none;
 }
@@ -48,8 +59,7 @@
 /* same height, and one line: the row has the place a PR's move is kept, or the last word's (card-rows.css) */
 #sessions[data-even] .card .glrow {
   height: 16px;
-  margin-top: 4px;
-  translate: 0 -2px;
+  margin-top: 2px;
 }
 #sessions[data-even] .card.hasgoal .state.moveslot,
 #sessions[data-line] .card.hasgoal .snip:not(.older) {
