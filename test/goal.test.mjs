@@ -176,6 +176,17 @@ describe('a goal at work', { concurrency: true }, () => {
       });
 
       assert.match(planned.text, /4 parts not started.*presses Start/s);
+
+      // what you see of it in the chat: the goal, and none of what Claude is told
+      assert.deepEqual(planned.goal, {
+        ...{ aim: 'Limits per account', more: 0 },
+        ...{ so: '4 parts, none started.', next: 'Read them on the sheet, then press Start.' },
+        parts: ['One', 'Two', 'Three', 'Four'].map((title, index) => ({
+          ...{ n: index + 1, title },
+          right: title === 'Three' ? 'widgets, after 1' : 'widgets',
+        })),
+      });
+
       await waitFor(() => page.goals[0]?.parts.length === 4, { what: 'the plan on the page' });
 
       assert.ok(

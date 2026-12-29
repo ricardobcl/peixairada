@@ -391,6 +391,30 @@ test('a yes gives Claude the rows, and you see them as a table', async () => {
   assert.deepEqual(await card({ isExpanded: true }), ['own'], 'ctrl+o shows Claude Code’s own');
 });
 
+test('a goal of the board’s own is drawn as one, and Claude reads what it is told of it', async () => {
+  const goal = {
+    ...{ aim: 'Limits per account', so: '9 parts, none started.', next: 'Read them on the sheet.', more: 1 },
+    parts: Array.from({ length: 8 }, (_, index) => ({
+      ...{
+        n: index + 1,
+        title: index ? `Part ${index + 1}` : 'A title that is far longer than a line of the box has room for',
+      },
+      right: index === 7 ? 'widgets, after 1 and 3' : 'widgets',
+    })),
+  };
+
+  const { answer, card, questions } = await chat([], { asked: { run: true }, ran: { text: 'End your turn.', goal } });
+
+  assert.deepEqual([questions, answer.content[0].text], [[], 'End your turn.']);
+  const lines = await card();
+
+  assert.equal(lines[0], '⚑ Goal: Limits per account');
+  assert.match(lines[1], /^1 A title that is far longer than .*…  +widgets$/);
+  assert.match(lines[8], /^8 Part 8 +widgets, after 1 and 3$/);
+  assert.deepEqual([...new Set(lines.slice(1, 9).map(line => line.length))], [80], 'one right edge');
+  assert.deepEqual(lines.slice(9), ['and 1 more', ' ', '9 parts, none started. Read them on the sheet.']);
+});
+
 test('“Let me see it first” is seen by you alone, and asked again', async () => {
   const kept = await chat(['Let me see it first', 'No, keep it from Claude']);
 

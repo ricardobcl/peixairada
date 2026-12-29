@@ -268,7 +268,13 @@ export async function runTool({ term, call, said }) {
 
   if (!one || !terms.has(term) || (one.asks && said !== 'see' && said !== 'yes')) return null;
   calls.delete(key);
-  if (one.what.own) return plainAnswer(await one.what.own.run(one.what.input, one.what.at));
+
+  if (one.what.own) {
+    const answer = await one.what.own.run(one.what.input, one.what.at);
+
+    return { ...plainAnswer(answer), ...(answer?.goal && { goal: answer.goal }) }; // drawn in place of the words, which are Claude's
+  }
+
   const { plugin, name, input, at } = one.what;
 
   return plainAnswer(await useTool(plugin, { t: 'use', what: 'run', name, input, at }));

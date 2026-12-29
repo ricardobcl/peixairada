@@ -1,5 +1,6 @@
 // What a Claude may do to a goal (2026-12-29): three tools the board lends every chat it starts. It says what the goal is
 // and what its parts are, what you decided, and what a part came to; it cannot start a part, end one or say how far one is.
+import { basename } from 'node:path';
 import { homeOf } from '../sessions.mjs';
 import { sessions } from '../state.mjs';
 import { lendOwn } from '../plugin-tools.mjs';
@@ -9,6 +10,45 @@ import { goalOf, goalsWhyNot, newGoal } from './store.mjs';
 
 const words = text => ({ text });
 const now = () => new Date().toISOString();
+
+const BOX_PARTS = 8;
+
+/** A goal as you see it under the call, in the chat's own screen (lib/claude-mod): what Claude is told to do next is for
+ *  it alone. The parts by their numbers, the repo of each at its right, and what is next for you.
+ *  @param {import('./model.mjs').Goal} goal */
+function boxOf(goal) {
+  const parts = goal.parts.filter(part => part.st !== 'cut');
+  const waiting = parts.filter(part => part.st === 'plan').length;
+  const done = parts.filter(part => moveOf(goal, part).k === 'over').length;
+
+  const right = part => {
+    const { k: kind, said } = moveOf(goal, part);
+    const after = part.after.filter(num => parts.some(one => one.n === num));
+
+    return [
+      part.folder && basename(part.folder),
+      kind === 'plan' ? after.length && `after ${after.join(' and ')}` : kind === 'wait' ? 'waits' : said,
+    ]
+      .filter(Boolean)
+      .join(', ');
+  };
+
+  const count = `${parts.length} ${parts.length === 1 ? 'part' : 'parts'}`;
+
+  const [so, next] = !parts.length
+    ? ['No parts yet.', 'The plan comes to the sheet once Claude has read enough to lay it out.']
+    : waiting
+      ? [
+          waiting === parts.length ? `${count}, none started.` : `${count}, ${waiting} not started.`,
+          'Read them on the sheet, then press Start.',
+        ]
+      : [`${count}, ${done} done.`, 'The sheet has how each stands.'];
+
+  return {
+    ...{ aim: goal.aim, so, next, more: Math.max(0, parts.length - BOX_PARTS) },
+    parts: parts.slice(0, BOX_PARTS).map(part => ({ n: part.n, title: part.title, right: right(part) })),
+  };
+}
 
 const NONE_YET =
   'This chat holds no goal yet. If the user asked for one, call this again now with its `aim`, before any other work; the parts can come later.';
@@ -69,7 +109,7 @@ Nothing starts by this: the user reads the plan, unticks parts and presses Start
     if (!at && !said.aim) throw new Error('this chat has no goal yet: give its `aim`');
 
     if (at && !input.parts && !said.aim && !said.doneWhen) {
-      return words(sheetText(at.goal, part => moveOf(at.goal, part)));
+      return { ...words(sheetText(at.goal, part => moveOf(at.goal, part))), goal: boxOf(at.goal) };
     }
 
     const home = homeOf(session) || '';
@@ -104,14 +144,15 @@ Nothing starts by this: the user reads the plan, unticks parts and presses Start
       plan.gone?.length && ` Left out, being no longer named: ${plan.gone.join(', ')}.`,
     ].filter(Boolean);
 
-    return words(
+    const told =
       (waiting
         ? `The plan is on the goal's sheet beside this chat, ${waiting} ${waiting === 1 ? 'part' : 'parts'} not started. The user unticks what they do not want and presses Start; the board starts the chats. Say in a line or two what you were unsure of, and end your turn. Do no part's work here.`
         : goal.parts.length
           ? 'The sheet beside this chat has it.'
           : 'The goal is on its sheet beside this chat, with no parts yet. Find out what it takes, by sub-agents where there is much to read, and call this again with the parts.') +
-        others.join(''),
-    );
+      others.join('');
+
+    return { ...words(told), goal: boxOf(goal) };
   },
 };
 

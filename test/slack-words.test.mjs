@@ -160,6 +160,8 @@ test('every ink of the cards reads at 4.5:1 on what it stands on', () => {
       ['you', 'youOn'],
       ['ok', 'card'],
       ['warn', 'card'],
+      ['plateInk', 'plate'],
+      ['flag', 'plate'],
       ['bad', 'card'],
       ['goInk', 'go'],
     ]) {
