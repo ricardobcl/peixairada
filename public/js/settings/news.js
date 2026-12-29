@@ -137,6 +137,7 @@ function relPending() {
     })
     .finally(() => {
       relNews.asking = false;
+      if (state.update?.running !== run) newsSoon(); // another release said meanwhile: its notes were not asked
     });
 
   return null;
