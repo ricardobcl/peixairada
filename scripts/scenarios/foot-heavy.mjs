@@ -56,7 +56,7 @@ export default async function (ctx) {
   const idle = what => ctx.waitFor(`window.peix.session('${chat.id}').status === 'idle'`, { what });
 
   const HEAVY =
-    '/^240k tokens here Every turn reads them all again Compact Review repo-a#12 in a sub-agent Both Not now$/';
+    '/^240k tokens here Every turn reads them all again Compact Review repo-a#12 in a sub-agent Both Make it a goal Not now$/';
 
   await ctx.openChat(chat.id);
   await ctx.key('KeyC');

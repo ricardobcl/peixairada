@@ -66,7 +66,7 @@ function footHeavyHtml(session, { tokens, pr, wrong: undone }) {
   const wrong = foot.wrong.get(session.id) || (undone && `The review was not asked for: ${undone}`);
   const review = pr && `Review ${pr.label} in a sub-agent`;
 
-  return `<span class="t" role="status"><b>${tokens ? `${Math.round(tokens / 1000)}k tokens here` : 'Compacted'}</b> <span${wrong ? ' class="no"' : ''}>${wrong ? esc(wrong) : 'Every turn reads them all again'}</span></span>${tokens ? footBtn('compact', 'Compact', { tip: 'Types /compact into the chat' }) : ''}${pr ? footBtn('review', review, { tip: 'Types it into the chat: a sub-agent that starts fresh, given the PR and none of this' }) : ''}${tokens && pr ? footBtn('both', 'Both', { tip: 'Compacts, then asks for the review' }) : ''}${tokens && goalHeld(session.id) ? footBtn('clear', 'Clear it', { tip: 'Types /clear: it goes on from the goal’s sheet, its past left behind' }) : ''}${footBtn('light', 'Not now')}`;
+  return `<span class="t" role="status"><b>${tokens ? `${Math.round(tokens / 1000)}k tokens here` : 'Compacted'}</b> <span${wrong ? ' class="no"' : ''}>${wrong ? esc(wrong) : 'Every turn reads them all again'}</span></span>${tokens ? footBtn('compact', 'Compact', { tip: 'Types /compact into the chat' }) : ''}${pr ? footBtn('review', review, { tip: 'Types it into the chat: a sub-agent that starts fresh, given the PR and none of this' }) : ''}${tokens && pr ? footBtn('both', 'Both', { tip: 'Compacts, then asks for the review' }) : ''}${tokens && !goalsIn.has(session.id) ? footBtn('goal', 'Make it a goal', { tip: 'Its Claude lays out what is still open as parts, each a chat that starts light; you read the plan first' }) : ''}${tokens && goalHeld(session.id) ? footBtn('clear', 'Clear it', { tip: 'Types /clear: it goes on from the goal’s sheet, its past left behind' }) : ''}${footBtn('light', 'Not now')}`;
 }
 
 const CUT = {
@@ -251,6 +251,20 @@ $('#waitline').addEventListener('click', event => {
     foot.light.set(session.id, session.foot?.heavy?.tokens || 0);
     foot.wrong.delete(session.id);
     return renderFoot(session);
+  }
+
+  if (act === 'goal') {
+    const { id, lastReplyAt: at } = session;
+
+    foot.going = { id, at, words: 'make this a goal' };
+    renderFoot(session);
+
+    void goalBegin(session, $('#waitline')).then(went => {
+      if (!went) foot.going = null;
+      renderFoot(state.sessions.get(state.current));
+    });
+
+    return;
   }
 
   if (act === 'clear') {

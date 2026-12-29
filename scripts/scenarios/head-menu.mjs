@@ -75,6 +75,7 @@ export default async function (ctx) {
       'muteBtn',
       'forGoodBtn',
       'delBtn',
+      'goalRow0', // make it a goal (2026-12-29)
       'branchBtn',
       'skillFromBtn',
       'detailsBtn',
@@ -96,7 +97,7 @@ export default async function (ctx) {
       'Mute',
       'Done for good',
       'Delete from the board⌥-click ✓',
-      'Branch from here',
+      'Make it a goal',
     ],
     'each row says what a click does, its key at the right',
   );

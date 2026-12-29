@@ -311,6 +311,14 @@ function renderHead(session) {
     ]), // the marks' (2026-12-28), then a plugin's rows (2026-12-19, the chat:rows slot's `head`)
     group('Make', [
       session.file
+        ? goalMenuRows(session)
+            .map(
+              (row, index) =>
+                `<button class="hmi" id="goalRow${index}" data-goalrow="${index}"${row.off ? ' disabled' : ''} title="${esc(row.sub)}">${GOAL_ICON}<span class="lbl">${esc(row.t)}</span><span class="k"></span></button>`,
+            )
+            .join('')
+        : '',
+      session.file
         ? `<button class="hmi" id="branchBtn" title="A copy of this chat in a drawer of its own — claude --resume --fork-session; this one goes on as it is">${ICON.branch}<span class="lbl">Branch from here</span><span class="k"></span></button>`
         : '',
       session.file
@@ -535,6 +543,16 @@ function renderHead(session) {
       openSession(button.dataset.lnk, { locate: true });
     };
   }
+
+  for (const button of /** @type {NodeListOf<HTMLElement>} */ (menu.querySelectorAll('[data-goalrow]'))) {
+    button.onclick = () => {
+      const { left, bottom } = $('#moreBtn').getBoundingClientRect();
+
+      menu.close();
+      $('#ctxm')._at = [left, bottom]; // where a menu of its own comes up
+      goalMenuRows(state.sessions.get(session.id) || session)[Number(button.dataset.goalrow)]?.fn();
+    };
+  } // a goal of it, or its goal (goal/begin.js, 2026-12-29)
 
   const bb = $('#branchBtn');
 
