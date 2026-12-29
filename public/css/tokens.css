@@ -74,7 +74,12 @@
   --gold-rim: #a87410;
   --gold-ink: #3a2800;
   --sheen: rgb(255 255 255 / 0.75);
-  --plate-flag: #f2c14a; /* the flag on a goal's plate, whose ground is the ink */
+  --plate: var(
+    --ink
+  ); /* a goal's plate: dark in either half, its flag gold; by night lifted off the list, with a rim */
+  --plate-ink: var(--bg);
+  --plate-rim: transparent;
+  --plate-open: var(--ink); /* …on the open row, whose ground is as light as it is */
   --term-sel: rgba(173, 80, 48, 0.3); /* the accent at 30 %, as xterm reads a colour: it parses no color-mix() */
   /* Syntax colours — the whole highlight.js palette hangs off these eight. */
   --hl-com: #5f5e57;
@@ -122,7 +127,10 @@
   --gold-rim: #f6d98a;
   --gold-ink: #3a2800;
   --sheen: rgb(255 255 255 / 0.4);
-  --plate-flag: #8f6200;
+  --plate: color-mix(in oklab, var(--ink) 21%, var(--bg));
+  --plate-ink: var(--ink);
+  --plate-rim: color-mix(in srgb, var(--ink) 17%, transparent);
+  --plate-open: var(--bg);
   --term-sel: rgba(224, 138, 104, 0.3);
   --hl-com: #82827a;
   --hl-key: #c678dd;
@@ -156,8 +164,6 @@
   --gold: linear-gradient(178deg, var(--gold-hi), var(--gold-lo));
   --gold-edge:
     inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 0 0 1px color-mix(in srgb, var(--gold-rim) 55%, transparent);
-  --plate: var(--ink);
-  --plate-ink: var(--bg);
 }
 :root {
   --ag-l: 0.7;

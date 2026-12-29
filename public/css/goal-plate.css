@@ -1,5 +1,5 @@
 /* ---- what a goal wears (js/goal/plate.js) ---- */
-/* A goal is told by its shape (2026-12-29): a plate in the ink, a flag on it, wherever a chat is drawn; gold is what is
+/* A goal is told by its shape (2026-12-29): a dark plate, a flag on it, wherever a chat is drawn; gold is what is
      done, so all of it once the goal is reached. A part at work is grey here: beside gold, Clauding's yellow is the same
      colour. */
 .glplate {
@@ -13,6 +13,7 @@
   border: 0;
   border-radius: 5px;
   background: var(--plate);
+  box-shadow: inset 0 0 0 1px var(--plate-rim);
   color: var(--plate-ink);
   font: inherit;
   font-size: var(--fs-xs);
@@ -41,9 +42,13 @@
   fill: currentColor;
 }
 .glplate .glflag {
-  color: var(--plate-flag);
+  color: var(--score-gold);
 }
-.glplate.won {
+.card.active .glplate {
+  background: var(--plate-open);
+}
+.glplate.won,
+.card.active .glplate.won {
   background: var(--gold);
   box-shadow: var(--gold-edge);
   color: var(--gold-ink);
