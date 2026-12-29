@@ -84,6 +84,13 @@
   color: var(--muted);
   opacity: 1;
 }
+/* how far what is on it has come, a goal's (2026-12-29) */
+.ptab > .tcount {
+  margin-left: -2px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 /* …its mark in the chat's colour in the pane with the keys alone (2026-12-14), the other panes' grey */
 .grp.on .ptab.on > .ic:not(.burst) {
   color: var(--tablit);

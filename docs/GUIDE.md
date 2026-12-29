@@ -727,10 +727,10 @@ out, or say in the chat what to change.
   or whose chat is gone can **start again**, in a new chat on the same brief, or be left out.
 - **Change the plan** by saying so in the main chat. Parts at work stay as they are; one that waits and is told something
   else is for you to start again, and one no longer named is left out.
-- **The sheet is the board's**, kept from what it sees: whose move each part is (*Yours, Claude's, Somebody else's,
-  Waiting, Done*), its PRs, and on top what moved **since you looked**. Drawing it costs no tokens. What only Claude
-  knows, it says: a part ends with four lines, what it did, how it checked, what it assumed and what is open, and what
-  the board can see for itself stands beside them.
+- **The sheet is the board's**, kept from what it sees: how much is done, at its head and on its tab, whose move each
+  part is (*Yours, Claude's, Somebody else's, Waiting, Done*), its PRs, and what moved **since you looked**. Drawing it
+  costs no tokens. What only Claude knows, it says: a part ends with four lines, what it did, how it checked, what it
+  assumed and what is open, and what the board can see for itself stands beside them.
 - **Decided** keeps what you decided, each linked to your words. Change one, or make a new one, and the sheet names the
   parts that began before it; *Tell* types it into them.
 - **A part's question comes to the foot of the main chat**, word for word, answered there by its number; *Open it* shows

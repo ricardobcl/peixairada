@@ -99,3 +99,13 @@
 .glplate[data-fit='2'] {
   display: none;
 }
+
+/* its sheet's tab, once it is reached */
+.ptabs .ptab.glwon {
+  background: var(--gold);
+  box-shadow: var(--gold-edge);
+  color: var(--gold-ink);
+}
+.grp .ptab.glwon > :is(.ic.st, .x, .tcount) {
+  color: inherit;
+}

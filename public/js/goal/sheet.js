@@ -199,22 +199,16 @@ function goalDraw(goal) {
   }
 
   const parts = goalParts(goal);
-  const count = kind => parts.filter(part => part.move.k === kind).length;
+  const work = parts.filter(part => part.move.k === 'work').length;
+  const repos = goalRepos(goal);
 
   gsh.bar.set({
-    sub: [
-      count('work') && `${count('work')} at work`,
-      parts.length && `${goalDone(goal)} of ${parts.length} done`,
-      goal.hold && esc(goal.hold),
-    ].filter(Boolean),
+    sub: [work && `${work} at work`, repos > 1 && `${repos} repos`, goal.hold && esc(goal.hold)].filter(Boolean),
     more: () => goalRows(goal),
   });
 
   const html = [
-    [
-      'aim',
-      `<header class="glaim"><h2>${ticks(esc(goal.aim))}</h2>${goal.doneWhen ? `<p>Reached when ${ticks(esc(goal.doneWhen))}</p>` : ''}</header>`,
-    ],
+    ['score', goalScore(goal)],
     ['since', sinceHtml(goal)],
     ['plan', planHtml(goal)],
     ...GOAL_SECTIONS.map(([title, kinds]) => [title, sectionHtml(goal, title, kinds)]),
@@ -329,12 +323,17 @@ function goalPlace(session, place) {
 tabKind({
   prefix: 'goal:',
   id: 'goal',
-  label: session => ({
-    t: 'Goal',
-    tip: goalHeld(session.id)?.aim || 'The goal this chat held',
-    icon: GOAL_ICON,
-    close: 'Close the sheet: the goal goes on',
-  }),
+  label: session => {
+    const goal = goalHeld(session.id);
+    const won = !!goal && goalWon(goal);
+    const all = goal ? goalParts(goal).length : 0;
+
+    return {
+      ...{ t: 'Goal', tip: goal?.aim || 'The goal this chat held', icon: goalFlag('ic st glflag') },
+      ...{ count: won ? 'Reached' : all ? `${goalDone(goal)}/${all}` : '', cls: won ? 'glwon' : '' },
+      close: 'Close the sheet: the goal goes on',
+    };
+  },
   place: goalPlace,
   close: () => {},
   plus: session => (goalHeld(session.id) ? [{ t: 'Its goal', ic: GOAL_ICON, fn: () => goalOpen(session) }] : []),

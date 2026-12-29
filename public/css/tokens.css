@@ -149,6 +149,8 @@
   --hd-line: var(--line);
   --hd-panel: var(--panel);
   --hd-inline: var(--inline-bg);
+  --score: #26231d; /* the head of a goal's sheet, dark in either half, and its number */
+  --score-gold: #f2c14a;
   --gold: linear-gradient(178deg, var(--gold-hi), var(--gold-lo));
   --gold-edge:
     inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 0 0 1px color-mix(in srgb, var(--gold-rim) 55%, transparent);

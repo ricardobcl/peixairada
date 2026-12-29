@@ -1,7 +1,8 @@
 // A goal's sheet beside its main chat (2026-12-29, js/goal/sheet.js): it comes up by itself with the goal, before it has
-// parts, and says whose turn it is; again with the plan, the keys left in the chat; a part unticked is left out and Start starts the rest; the parts stand by whose move they are, with what each
-// says of itself; a decision stands with your words, and those that began before it are told at a press; what you write
-// goes to the part picked; after a while away, what moved is on top; its menu sets how many at once, and ends the goal.
+// parts, and says whose turn it is; again with the plan, the keys left in the chat; a part unticked is left out and Start
+// starts the rest; its head and its tab say how much is done; the parts stand by whose move they are, with what each says
+// of itself; a decision stands with your words, and those that began before it are told at a press; what you write goes to
+// the part picked; after a while away, what moved is on top; its menu sets how many at once, and ends the goal.
 import { goalBoard, part } from '../goal-board.mjs';
 
 const board = goalBoard({ env: { GOAL_LOOK_MS: '1' } });
@@ -28,6 +29,7 @@ export default async function (ctx) {
     'whose turn it is',
   );
 
+  assert.match(await read('#goalv .glscore'), /^0 parts Limits per account$/);
   await drawn();
   await ctx.shot('0-no-parts');
   await rests(main.id);
@@ -147,6 +149,9 @@ export default async function (ctx) {
   await ctx.fill('#goalv select', String(two.n));
   await click(`#goalv [data-gl="over"][data-n="${two.n}"]`);
   await says('#goalv .glbody', '/Done 1 One check in the gateway done/', 'done, on your word');
+  await says('#goalv .glscore', '/^1 of 3 parts done Limits per account, one check/', 'how much, at its head');
+  await says('.ptab[data-tab="goal:sheet"]', '/^Goal ?1\\/3$/', 'and on its tab');
+  assert.match(await read('#goalv .tbs'), /2 repos/);
 
   assert.equal(
     await ctx.evaluate(`document.querySelector('#goalv select').value`),

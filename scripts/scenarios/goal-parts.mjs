@@ -156,7 +156,7 @@ export default async function (ctx) {
 
   assert.deepEqual(
     await ctx.evaluate(`[...document.querySelectorAll('#ptabsB .ptab')].map(tab => tab.innerText.trim())`),
-    ['Goal', 'The limits table'],
+    ['Goal\n0/2', 'The limits table'],
     'one part at a time',
   );
 

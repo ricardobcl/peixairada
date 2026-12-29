@@ -92,15 +92,67 @@
 #goalv :is(ul, ol) {
   list-style: none;
 }
-#goalv .glaim h2 {
-  font-size: var(--fs-xl);
-  font-weight: 600;
+/* its head, a scoreboard: dark in either half (its .palette-dark), edge to edge, its words as wide as the rest; all gold
+     once it is reached */
+#goalv .glscore {
+  max-width: none;
+  margin: -16px -18px 4px;
+  padding: 18px 18px 16px;
+  background: var(--score);
+  color: var(--ink);
+}
+.glscore > * {
+  max-width: 760px;
+}
+.glscore > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 16px;
+}
+.glscore .glnum {
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+.glscore .glnum b {
+  font-size: 50px;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  color: var(--score-gold);
+}
+#goalv .glscore h2 {
+  font-size: var(--fs-lg);
+  font-weight: 620;
   line-height: 1.3;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
-#goalv .glaim p {
-  margin-top: 4px;
-  color: var(--muted);
+#goalv .glscore h2 + p {
+  margin-top: 3px;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+  overflow-wrap: anywhere;
+}
+.glscore .gltrack {
+  height: 8px;
+  margin-top: 14px;
+}
+#goalv .glscore.won {
+  --ink: var(--gold-ink);
+  background: var(--gold);
+}
+#goalv .glscore.won :is(.glnum, .glnum b, h2 + p) {
+  color: inherit;
+}
+.glscore.won .gltrack i {
+  background: var(--ink);
+  box-shadow: none;
 }
 #goalv section {
   margin-top: 22px;
@@ -129,6 +181,9 @@
 }
 .glnone {
   color: var(--muted);
+}
+.glscore ~ .glnone {
+  margin-top: 16px;
 }
 
 /* what moved since you looked */
@@ -416,6 +471,15 @@
   outline: none;
 }
 @container goalv (width < 460px) {
+  .glscore > div {
+    gap: 0 12px;
+  }
+  .glscore .glnum {
+    font-size: var(--fs-lg);
+  }
+  .glscore .glnum b {
+    font-size: 34px;
+  }
   #goalv .glto {
     grid-template-columns: minmax(0, 1fr) auto;
   }
