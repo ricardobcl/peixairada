@@ -74,7 +74,7 @@ already say them this way; [the guide](GUIDE.md#keys) lists the Mac's, which rea
 | ⌥⌘ and an arrow | Alt+Shift and it |
 | ⌥⌘⇧ and an arrow | Ctrl+Shift and it (outside a text box) |
 | ⌘T · ⌘W | Ctrl+Alt+Shift+T · Ctrl+Alt+W: the plain ones are the browser's. ⌥⌘⇧T is Ctrl+Alt+Shift+H, and ⌥⌘W has no key |
-| ⌃⌘← ⌃⌘→ · ⌃⌥⌘T | Ctrl+Alt+[ and ] · Ctrl+Alt+Shift+⏎ |
+| ⌃⌘← ⌃⌘→ · ⌃⌥⌘T | Ctrl+Alt+[ and ] · Ctrl+Alt+Shift+O |
 | ⌘⏎ · ⌘-click · ⌃⌘F | Ctrl+⏎ · Ctrl-click · F11 |
 
 But for F11, the browser's own full screen, none of these is a key Firefox or Chrome keeps for itself, nor one of GNOME's

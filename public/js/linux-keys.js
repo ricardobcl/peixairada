@@ -2,11 +2,11 @@
 // The server says which system it is on the page's root (data-os; lib/page-linux.mjs, which rewrites what the page says of
 // its keys by the same table), and here a press becomes the Mac's it stands for — [mods, code] as runHotkey takes them:
 //   Ctrl+Alt          ⌥⌘        the chat, the places
-//   Ctrl+Alt+Shift    ⌥⌘⇧       and its T is ⌘T's too, whose own a browser keeps
+//   Ctrl+Alt+Shift    ⌥⌘⇧       but T is ⌘T's, whose own a browser keeps, H ⌥⌘⇧T's and O ⌃⌥⌘T's: the tab out into a pane
 //   Ctrl+Shift        ⌘         but T and W, a browser's: Ctrl+Alt+W closes a tab
 //   Alt+Shift         ⇧⌘
 //   Alt+Shift+arrows  ⌥⌘ arrows, and Ctrl+Shift+arrows ⌥⌘⇧'s: GNOME moves between workspaces by Ctrl+Alt and those
-//   Ctrl+Alt+[ ]      ⌃⌘←→      Ctrl+Alt+Shift+⏎  ⌃⌥⌘T
+//   Ctrl+Alt+[ ]      ⌃⌘←→
 // Ctrl and a digit alone is ⌃'s, as it is. AltGr is no Alt here: a layout that composes with it types as ever.
 const onLinux = document.documentElement.dataset.os === 'linux';
 
@@ -21,7 +21,7 @@ const LINUX_CTRLALT = {
   BracketRight: ['ctrlcmd', 'ArrowRight'],
 };
 
-const LINUX_CTRLALTSHIFT = { Enter: ['ctrlalt', 'KeyT'], KeyT: ['cmd', 'KeyT'], KeyH: ['shift', 'KeyT'] };
+const LINUX_CTRLALTSHIFT = { KeyO: ['ctrlalt', 'KeyT'], KeyT: ['cmd', 'KeyT'], KeyH: ['shift', 'KeyT'] };
 
 /** keyOf's, with Shift held as ⌘'s keys have it here: a letter is the one the layout types, and < its comma. What else
  *  Shift types ('+' for =) says less than the key's place, but at a letter's place it is no letter. */
