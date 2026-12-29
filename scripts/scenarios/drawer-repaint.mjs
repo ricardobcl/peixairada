@@ -14,6 +14,10 @@ export const meta = {
   env: { FAKE_TUI: 'fullscreen', FAKE_SIZE_MARK: '1', FAKE_ANSWER: 'real', FAKE_ANSWER_GAP_MS: '2' },
 };
 
+// A drag's resizes: one, or one more for each pause past FIT_STILL_MS a loaded machine makes in it, on either half. CI's
+// runner makes many (five, 2026-12-29): there it is only not one a move.
+const DRAG_MAX = process.env.GITHUB_ACTIONS ? 8 : 3;
+
 const vp = (ctx, width, height = 1000) =>
   ctx.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 0, mobile: false });
 
@@ -154,16 +158,20 @@ export default async function (ctx) {
   };
 
   await change('split ⌘2', () => ctx.cmd('Digit2'));
-  // a drag: one resize, or one more for a pause past FIT_STILL_MS a loaded machine makes in it
-  await change('the halves’ divider, dragged', () => holdBar(ctx, '#gsplit', -200, 0), { ms: 0, pty: 3 });
+  await change('the halves’ divider, dragged', () => holdBar(ctx, '#gsplit', -200, 0), { ms: 0, pty: DRAG_MAX });
   await change('turned ⌥⌘1', () => ctx.key('Digit1'));
-  await change('the divider, dragged, one over the other', () => holdBar(ctx, '#gsplit', 0, 120), { ms: 0, pty: 3 });
+
+  await change('the divider, dragged, one over the other', () => holdBar(ctx, '#gsplit', 0, 120), {
+    ms: 0,
+    pty: DRAG_MAX,
+  });
+
   await change('turned back ⌘1', () => ctx.cmd('Digit1'));
   await ctx.cmd('Digit2');
   await change('the half closed ⌘W', () => ctx.cmd('KeyW'));
   await change('list hidden ⌥⌘B', () => ctx.key('KeyB'));
   await change('list shown ⌥⌘B', () => ctx.key('KeyB'));
-  await change('list’s splitter, dragged', () => holdBar(ctx, '#splitter', 160, 0), { ms: 0, pty: 3 });
+  await change('list’s splitter, dragged', () => holdBar(ctx, '#splitter', 160, 0), { ms: 0, pty: DRAG_MAX });
 
   await change('chat’s size ⌘+', () =>
     ctx.evaluate(
@@ -187,7 +195,7 @@ export default async function (ctx) {
         await ctx.sleep(16);
       }
     },
-    { ms: 0, pty: 3 },
+    { ms: 0, pty: DRAG_MAX },
   );
 
   await change(
@@ -215,7 +223,7 @@ export default async function (ctx) {
   check(widths.size >= 5, `the zsh reflowed under the drag: ${[...widths]}`);
 
   check(
-    recorded.sends.length <= 4,
+    recorded.sends.length <= DRAG_MAX + 1,
     `a resize or two a half for the whole drag, not one a column: ${JSON.stringify(recorded.sends)}`,
   );
 
