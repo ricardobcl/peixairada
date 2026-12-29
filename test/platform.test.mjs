@@ -1,6 +1,6 @@
 // What each system gives the board (lib/platform.mjs): a process's start as Claude Code writes it there, a shell, a folder.
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -83,4 +83,31 @@ test('lib/testserver.mjs imports nothing of the board’s: an update’s pre-fli
     from.filter(name => !name.startsWith('node:')),
     [],
   );
+});
+
+test('the gate of a chat ends its node that hangs, with perl or without', () => {
+  const gate = readFileSync(new URL('../lib/keepgate/gate.sh', import.meta.url), 'utf8').replaceAll(
+    'sleep 20',
+    'sleep 1',
+  );
+
+  for (const [name, text] of [
+    ['with', gate],
+    ['without', gate.replaceAll('/usr/bin/perl', '/no/such/perl')],
+  ]) {
+    const dir = tmpDir('peix-gate-');
+    const kept = join(dir, 'keeps.json');
+
+    writeFileSync(join(dir, 'gate.sh'), text);
+    writeFileSync(join(dir, 'gate.mjs'), 'setInterval(() => {}, 1000);\n');
+    writeFileSync(kept, '{"chat-1":{"may":"all"}}');
+
+    const { status, stderr } = spawnSync('/bin/sh', [join(dir, 'gate.sh'), process.execPath, kept], {
+      input: '{"session_id":"chat-1","tool_input":{"command":"gh pr merge 5"}}',
+      encoding: 'utf8',
+      timeout: 10_000,
+    });
+
+    assert.deepEqual([status, /could not check this/.test(stderr)], [2, true], `${name} perl: ${stderr}`);
+  }
 });
