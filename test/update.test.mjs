@@ -57,7 +57,7 @@ test('why git failed: the line that says it, not the advice it ends on over ssh'
 
 test(
   'a pull, asked for: fast-forwarded, what it touched started again, a commit that does not start held back, and over a change here only when asked',
-  { timeout: 60_000 },
+  { timeout: 120_000 }, // some twenty pulls, most with a server started to try it: 20 s here, 40 to 60 on CI's Macs
   async () => {
     const testProject = project();
     const dir = tmpDir('peix-');
