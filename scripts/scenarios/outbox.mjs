@@ -156,7 +156,11 @@ export default async function (ctx) {
     },
   );
 
-  assert.match(await text(`${row(THIRD)} small`), /goes in/);
+  // the list hears of it by a message of its own, a moment after the PR that is open
+  await ctx.waitFor(`/goes in/.test(document.querySelector(${JSON.stringify(`${row(THIRD)} small`)})?.textContent)`, {
+    what: 'the row too',
+  });
+
   await ctx.settle();
   await ctx.shot('prs-out');
   await click('#ppfoot [data-out-act="send"]');
