@@ -24,9 +24,11 @@ export default async function (ctx) {
     return (await ctx.win()).panes[key];
   };
 
+  // with nothing waiting it goes about under the words, off the water's middle (2026-12-28)
   const swims = `(() => {
     const [fish, water] = ['.fishcv', '#fishBox .fbtop'].map(part => document.querySelector(part)?.getBoundingClientRect());
-    return !!fish?.height && Math.abs(fish.y + fish.height / 2 - water.y - water.height / 2) < 12;
+    const middle = fish?.y + fish?.height / 2;
+    return !!fish?.height && middle > water.top && middle < water.bottom;
   })()`;
 
   const press = selector => ctx.js(`document.querySelector(${JSON.stringify(selector)}).click(); return true`);
