@@ -149,8 +149,21 @@ describe('a goal at work', { concurrency: true }, () => {
 
     try {
       assert.match((await call(main.id, 'goal_plan', { parts: [] })).error, /no goal yet: give its `aim`/);
+
+      assert.match(
+        (await call(main.id, 'goal_plan', {})).text,
+        /holds no goal yet.*now with its `aim`/s,
+        'a look is no error',
+      );
+
       assert.match((await call(main.id, 'goal_decide', { decision: 'x' })).error, /in no goal/);
       assert.match((await call(main.id, 'goal_plan', { aim: 'x' }, true)).error, /Only the chat itself/);
+
+      assert.equal(page.goals.length, 0);
+
+      // the goal at once, its parts when they are known
+      assert.match((await call(main.id, 'goal_plan', { aim: 'Limits' })).text, /no parts yet.*again with the parts/s);
+      await waitFor(() => page.goals[0]?.aim === 'Limits', { what: 'the goal, with no parts' });
 
       const planned = await call(main.id, 'goal_plan', {
         ...{ aim: 'Limits per account', done_when: 'every client asks it' },

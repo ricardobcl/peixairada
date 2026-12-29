@@ -1,5 +1,5 @@
-// A goal's sheet beside its main chat (2026-12-29, js/goal/sheet.js): it comes up by itself with the plan, the keys left in
-// the chat; a part unticked is left out and Start starts the rest; the parts stand by whose move they are, with what each
+// A goal's sheet beside its main chat (2026-12-29, js/goal/sheet.js): it comes up by itself with the goal, before it has
+// parts, and says whose turn it is; again with the plan, the keys left in the chat; a part unticked is left out and Start starts the rest; the parts stand by whose move they are, with what each
 // says of itself; a decision stands with your words, and those that began before it are told at a press; what you write
 // goes to the part picked; after a while away, what moved is on top; its menu sets how many at once, and ends the goal.
 import { goalBoard, part } from '../goal-board.mjs';
@@ -16,6 +16,21 @@ export default async function (ctx) {
   await ctx.openChat(main.id);
   await ctx.waitPrompt();
   assert.equal(await ctx.evaluate(`document.querySelector('#goalv').hidden`), true);
+
+  // the goal alone, as a Claude says it before it has read a thing
+  await call(main.id, 'goal_plan', { aim: 'Limits per account' });
+  await says('#goalv .glnone', '/^No parts yet. Say in the chat how you would split it.$/', 'the sheet, by itself');
+  await ctx.server.post(`api/goal/${(await goal()).id}/say`, { n: 0, text: 'slow 3: refuse it over the limit' });
+
+  await says(
+    '#goalv .glnone',
+    '/^No parts yet. Claude is at work in the chat; its plan comes here/',
+    'whose turn it is',
+  );
+
+  await drawn();
+  await ctx.shot('0-no-parts');
+  await rests(main.id);
 
   await call(main.id, 'goal_plan', {
     aim: 'Limits per account, one check for every client',
@@ -92,7 +107,7 @@ export default async function (ctx) {
 
   await says(
     '#goalv .gldec',
-    '/^Decided .*“limits per account, one check”.*The limits table and One check in the gateway began before this Tell both$/',
+    '/^Decided .*“slow 3: refuse it over the limit”.*The limits table and One check in the gateway began before this Tell both$/',
     'the decision',
   );
 

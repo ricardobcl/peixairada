@@ -714,9 +714,10 @@ Work too large for one chat: one chat holds the whole, and each part is a chat o
 short brief. You talk to the one that holds it.
 
 **To begin one**, say *make this a goal*, or *split this*, in any chat; its menu has it too (**Make it a goal**), and so
-does the foot of a chat that has grown heavy. Claude lays a plan on the **sheet** beside the chat: each part's title, the
-folder it works in, what it is told and what it waits for. **Nothing starts before you press Start**, once for all of
-them; untick a part to leave it out, or say in the chat what to change.
+does the foot of a chat that has grown heavy. The goal's **sheet** opens beside the chat at once; the plan comes to it
+when Claude knows the parts, which may take some reading first: each part's title, the folder it works in, what it is
+told and what it waits for. **Nothing starts before you press Start**, once for all of them; untick a part to leave it
+out, or say in the chat what to change.
 
 - **Two parts work at once**, the rest wait their turn (··· on the sheet: one to four). One that waits for another's
   merge starts by itself once it is merged. Nothing starts by itself in the quiet hours, nor once the week's plan is

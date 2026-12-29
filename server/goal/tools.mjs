@@ -10,11 +10,16 @@ import { goalOf, goalsWhyNot, newGoal } from './store.mjs';
 const words = text => ({ text });
 const now = () => new Date().toISOString();
 
+const NONE_YET =
+  'This chat holds no goal yet. If the user asked for one, call this again now with its `aim`, before any other work; the parts can come later.';
+
 const PLAN = {
   name: 'goal_plan',
   title: 'Plan a goal',
-  description: `Lay a goal of the user's out in parts, or change that plan. Only when they ask to make something a goal, or to split it over several chats. Each part becomes a chat of its own, with none of this one's memory; this chat holds the whole. Without \`parts\`, it returns the goal as the board sees it now.
+  description: `Lay a goal of the user's out in parts, or change that plan. Only when they ask to make something a goal, or to split it over several chats. Each part becomes a chat of its own, with none of this one's memory; this chat holds the whole.
 
+- Asked for a goal, call this before anything else, with \`aim\` alone if the parts take reading first: its sheet opens beside the chat at once, and the user sees that you have it. Call it again with the parts once you know them.
+- With nothing given, it returns the goal as the board sees it now.
 - A part ends in a PR, or in something the user has to look at. What only reads is no part: use a sub-agent.
 - Few, and as large as one PR is: every part is a whole chat's cost.
 - Call it again with every part not started yet to change the plan; one you do not name is left out.
@@ -59,6 +64,8 @@ Nothing starts by this: the user reads the plan, unticks parts and presses Start
     if (at?.part) throw new Error('this chat is one part of a goal: say in your report what the plan should be');
     const said = aimOf(input);
 
+    // a look before the first plan, which is how a Claude may begin: told what to do, not refused
+    if (!at && !input.parts && !said.aim && !said.doneWhen) return words(NONE_YET);
     if (!at && !said.aim) throw new Error('this chat has no goal yet: give its `aim`');
 
     if (at && !input.parts && !said.aim && !said.doneWhen) {
@@ -100,7 +107,10 @@ Nothing starts by this: the user reads the plan, unticks parts and presses Start
     return words(
       (waiting
         ? `The plan is on the goal's sheet beside this chat, ${waiting} ${waiting === 1 ? 'part' : 'parts'} not started. The user unticks what they do not want and presses Start; the board starts the chats. Say in a line or two what you were unsure of, and end your turn. Do no part's work here.`
-        : 'The sheet beside this chat has it.') + others.join(''),
+        : goal.parts.length
+          ? 'The sheet beside this chat has it.'
+          : 'The goal is on its sheet beside this chat, with no parts yet. Find out what it takes, by sub-agents where there is much to read, and call this again with the parts.') +
+        others.join(''),
     );
   },
 };

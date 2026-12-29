@@ -181,6 +181,12 @@ const goalField = (key, value) => {
   return gsh.words.get(id) ?? (key === 'goal:to' ? '0' : '');
 };
 
+/** What a goal with no parts waits for: its Claude, while that is at work, else your word. */
+const goalNone = goal =>
+  state.sessions.get(goal.chat)?.status === 'working'
+    ? 'Claude is at work in the chat; its plan comes here for you to read.'
+    : 'Say in the chat how you would split it.';
+
 function goalDraw(goal) {
   const box = $('#goalv');
   const other = gsh.id !== goal.id;
@@ -212,7 +218,7 @@ function goalDraw(goal) {
     ['since', sinceHtml(goal)],
     ['plan', planHtml(goal)],
     ...GOAL_SECTIONS.map(([title, kinds]) => [title, sectionHtml(goal, title, kinds)]),
-    ['none', parts.length ? '' : '<p class="glnone">No parts yet. Say in the chat how you would split it.</p>'],
+    ['none', parts.length ? '' : `<p class="glnone">No parts yet. ${goalNone(goal)}</p>`],
     ['decided', decidedHtml(goal)],
   ];
 
