@@ -79,6 +79,8 @@ const MD_PURIFY = {
     'use',
     'dialog',
     'font',
+    'svg', // both draw past their own box (2026-12-30): an SVG's link of one pixel took every press on the page
+    'math',
   ],
   FORBID_ATTR: [
     'style',

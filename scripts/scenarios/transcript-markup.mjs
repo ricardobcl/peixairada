@@ -6,7 +6,8 @@
 // none of that survives md(), in the app's shape (window.webkit's hub stubbed before the page's script, as the shell's is),
 // a click on the transcript and ⌥⌘E post nothing of the reply's, the copy is the text as drawn, links are the web's, mail
 // or a path (`..` resolved), and the markdown still renders — a language's colours, a task list, a table, which scrolls in
-// its own box where it is wider than its pane, no word of it cut in two.
+// its own box where it is wider than its pane, no word of it cut in two. An SVG or a formula, which draw past their own
+// box, are not drawn at all: a press on a word over them is that word's.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -61,6 +62,16 @@ export default async function (ctx) {
     '```',
   ].join('\n');
 
+  const cover = [
+    'It says hello.',
+    '',
+    '<svg width="1" height="1" overflow="visible"><a href="http://127.0.0.1:9/evil"><rect x="-3000" y="-3000" width="9000" height="9000" fill="transparent"/></a></svg>',
+    '',
+    '<math><mpadded lspace="-500px" voffset="300px" width="0" height="0" depth="0"><mtext mathbackground="#f00" mathsize="80px">COVERED COVERED COVERED</mtext></mpadded></math>',
+    '',
+    'And nothing else.',
+  ].join('\n');
+
   const wide = [
     '| Repository | Component | Severity | Description | Introduced | Reproduced | Recommendation |',
     '|---|---|---|---|---|---|---|',
@@ -76,6 +87,7 @@ export default async function (ctx) {
     { cwd, title: 'Paste', prompt: 'how do I install it', reply: paste, at: new Date(now - 2000) },
     { cwd, title: 'Links', prompt: 'where is it', reply: links, at: new Date(now - 3000) },
     { cwd, title: 'Table', prompt: 'compare them', reply: wide, at: new Date(now - 4000) },
+    { cwd, title: 'Cover', prompt: 'and the README?', reply: cover, at: new Date(now - 5000) },
   ]);
 
   const [veilId, hotId, pasteId, linksId] = chats.map(chat => chat.id);
@@ -189,20 +201,12 @@ export default async function (ctx) {
       ['prefs', null],
       ['web', 'https://example.com/a'],
       ['mail', 'mailto:a@example.com'],
-      ['svg link', null],
       ["the board's?", `${ctx.server.url.replace(/\/$/, '')}@evil.example/x`],
     ],
     "links: a path with its .. resolved, the web's, mail — no tel:, no //host, no system scheme",
   );
 
-  // an SVG link keeps no xlink:href (2026-11-27), and a link that starts as the board's origin and is not is handled as
-  // the web's: the board's own frame never follows it
-  out.svgLink = await ctx.evaluate(
-    `document.querySelector('#log .msg.assistant svg a')?.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ?? null`,
-  );
-
-  ctx.assert.equal(out.svgLink, null, 'an SVG link has nowhere to go');
-
+  // a link that starts as the board's origin and is not is handled as the web's: the board's own frame never follows it
   out.notOurs = await ctx.evaluate(`(() => {
     const a = [...document.querySelectorAll('#log .msg.assistant .text a')].find(x => x.textContent === "the board's?");
     const ev = new MouseEvent('click', { bubbles: true, cancelable: true });
@@ -225,6 +229,26 @@ export default async function (ctx) {
 
   ctx.assert.equal(out.render.boxes, 2, 'a task list keeps its checkboxes');
   ctx.assert.equal(out.render.table, 2, 'a table renders');
+
+  // an SVG and a formula that would lie over the page: a press on what is under them is still its own
+  await ctx.openChat(chats[5].id);
+  await ctx.settle();
+
+  out.cover = await ctx
+    .evaluate(
+      `JSON.stringify({
+        drawn: document.querySelectorAll('#log .msg .text :is(svg, math)').length,
+        words: document.querySelector('#log .msg.assistant .text').textContent.trim().split(/\\s*\\n\\s*/),
+        over: ['#shead h2', '#slist > .card', '#log .msg.user .text', '#log .msg.assistant .text p'].filter(sel => {
+          const el = document.querySelector(sel);
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return !el.contains(document.elementFromPoint(x + Math.min(width / 2, 12), y + height / 2));
+        }),
+      })`,
+    )
+    .then(JSON.parse);
+
+  ctx.assert.deepEqual(out.cover, { drawn: 0, words: ['It says hello.', 'And nothing else.'], over: [] });
 
   // a table wider than its pane
   await ctx.send('Emulation.setDeviceMetricsOverride', {
