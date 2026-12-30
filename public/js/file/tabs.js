@@ -89,6 +89,7 @@ function fileSet(tab, spec) {
     end: isLog(path),
     sel: null,
     place: null,
+    endHigh: 0, // the pane's height as a log was last seen at its end
   });
 
   Object.assign(tab, { file: null, text: null, base: null, wordAt: null, lookAt: 0, asking: 0 });
@@ -210,7 +211,10 @@ function fileBox(tab) {
       const { scrollTop, clientHeight, scrollHeight } = tab.body;
 
       if (!clientHeight) return;
+      // a log at its end, its pane another height since: no scroll of yours, and its view goes to the end again (toEnd)
+      if (tab.place === LOG_END && tab.endHigh !== clientHeight) return;
       tab.place = isLog(tab.path) && scrollTop + clientHeight >= scrollHeight - 36 ? LOG_END : scrollTop;
+      tab.endHigh = clientHeight;
     },
     { passive: true },
   );

@@ -186,6 +186,13 @@ function codeView(tab) {
 
   const ends = () => body.scrollTop + body.clientHeight >= body.scrollHeight - view.high * 2;
   const pad = () => parseFloat(getComputedStyle(code).paddingTop) || 0;
+
+  /** A log at its end, and followed there: said now, its scroll event comes later. */
+  const toEnd = () => {
+    body.scrollTop = body.scrollHeight;
+    Object.assign(tab, { place: LOG_END, endHigh: body.clientHeight });
+  };
+
   const topOf = line => pad() + (line - 1) * view.high;
   const lineAt = top => Math.max(1, Math.min(view.lines.length, Math.floor((top - pad()) / view.high) + 1));
 
@@ -427,14 +434,19 @@ function codeView(tab) {
   document.addEventListener('selectionchange', selected);
   body.addEventListener('scroll', inkSoon, { passive: true });
 
-  const sight = new ResizeObserver(inkSoon);
+  const sight = new ResizeObserver(() => {
+    if (log && tab.place === LOG_END) toEnd(); // a pane grown shorter hides it
+    inkSoon();
+  });
 
   sight.observe(body);
   lay();
   marks();
-  if (tab.top !== null && tab.top !== undefined) body.scrollTop = tab.top;
+  const top = tab.top ?? null;
+
+  if (log && (top === LOG_END || (top === null && !tab.line))) toEnd();
+  else if (top !== null) body.scrollTop = top;
   else if (tab.line) go();
-  else if (log) body.scrollTop = body.scrollHeight;
   tab.top = null;
 
   /** The lines picked, where they stand now that `was` is the text before; none once they were edited themselves. */
@@ -472,7 +484,7 @@ function codeView(tab) {
         getSelection().setBaseAndExtent(base, from, end, to);
       }
 
-      if (stuck) body.scrollTop = body.scrollHeight;
+      if (stuck) toEnd();
       else body.scrollTop = topOf(lineMoved(was, view.lines, top)) + rest;
 
       marks();

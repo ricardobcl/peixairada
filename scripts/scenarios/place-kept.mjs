@@ -1,5 +1,5 @@
 // Where you were reading a file or a diff is where you are after its pane goes (⌘0), after a reload of the board, and,
-// for a file, after ⇧⌘T; a log that was followed at its end is at its new end.
+// for a file, after ⇧⌘T; a log that was followed at its end is at its new end, and stays at it as its pane grows shorter.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -107,5 +107,17 @@ export default async function (ctx) {
   await ctx.reload();
   await there(FILE, `at.textContent.includes('again(600)')`);
   await there(FILE, 'at.scrollTop + at.clientHeight >= at.scrollHeight - 2');
+
+  const height = px =>
+    ctx.send('Emulation.setDeviceMetricsOverride', { width: 1700, height: px, deviceScaleFactor: 0, mobile: false });
+
+  await height(820);
+  await there(FILE, 'at.clientHeight < 700');
+  await there(FILE, 'at.scrollTop + at.clientHeight >= at.scrollHeight - 2');
+  await readAt(FILE, 3000); // off its end, it is followed no more
+  await height(700);
+  await there(FILE, 'at.clientHeight < 580');
+  await ctx.settle();
+  ctx.assert.equal(await topOf(FILE), 3000, 'a log you scrolled up, in a shorter pane');
   return { ok: true };
 }
