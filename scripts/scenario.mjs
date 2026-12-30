@@ -6,7 +6,7 @@
 // A scenario is an ES module: `export const meta = { server: true, fake: true, fixture: 'auto', env: {…} }` (its
 // needs, so no flags are required — `env` goes to the throwaway server, for the ones it reads from its environment)
 // and `export default async function (ctx) { … return result }`. `ctx` carries the page
-// (evaluate, waitFor, send, on(event, fn), sleep, shot(name), key(code), openChat(id), reload(), screen(), type(text), fill(sel, text), settle(), watchFrames(g), frames()), the throwaway server when there
+// (evaluate, waitFor, send, on(event, fn), sleep, shot(name), key(code), openChat(id), reload(), screen(), fitted(half), type(text), fill(sel, text), settle(), watchFrames(g), frames()), the throwaway server when there
 // is one (api, terminals, restart, holders, logText), the fixture's chats, `args`, `log` and node:assert as `assert`.
 // Everything is cleaned up on exit — Chrome, the server, its terminals and holders, the temp dirs — unless --keep.
 // The clock reads noon (2026-10-14): this process, the server and the page run in the Etc/GMT±N zone where it is about
@@ -281,6 +281,17 @@ const ctx = {
   /** The drawer's rows as text, trailing blanks trimmed, empty rows dropped. `half` is which half of the chat column:
       0 — the whole of it while nothing is split — or 1. */
   screen: (half = 0) => cdp.evaluate(`${ROWS(half)}.filter(Boolean)`),
+  /** A half's drawer (peix.term) at its size, once the page is still. Read in the same breath as `rendering`: about a
+      second after an attach it goes under the header, and until the claude's repaint its grid is the size before. */
+  fitted: async (half = 0) => {
+    await cdp.settle();
+
+    const drawer = await cdp.waitFor(`window.peix.state().rendering ? '' : JSON.stringify(window.peix.term(${half}))`, {
+      what: `half ${half}'s drawer at its size`,
+    });
+
+    return JSON.parse(drawer);
+  },
   /** Type into a half's drawer as a hand would: the text as an InputEvent on xterm's textarea, then Enter as a keydown —
       what the drawer sends on as keystrokes (four scenarios each spelled this out until 2026-09-27). */
   type: async (text, half = 0) => {

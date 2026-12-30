@@ -25,12 +25,9 @@ const layout = ctx =>
 
 const ids = ctx => Promise.all([0, 1].map(half => ctx.peix(`term(${half}).id`)));
 
-// settled first: a claude's grid waits for its repaint (2026-11-05)
 const fits = async ctx => {
-  await ctx.settle();
-
   for (const half of [0, 1]) {
-    const term = await ctx.peix(`term(${half})`);
+    const term = await ctx.fitted(half);
 
     ctx.assert.ok(
       term.screen.w <= term.body.w + 0.5 && term.screen.h <= term.body.h + 0.5,

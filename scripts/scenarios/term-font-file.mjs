@@ -31,8 +31,7 @@ export default async function (ctx) {
   });
 
   const cell = async () => {
-    await ctx.settle();
-    const term = await ctx.peix('term(1)');
+    const term = await ctx.fitted(1);
 
     ctx.assert.ok(term.screen.w <= term.body.w + 0.5, `the screen (${term.screen.w}) fits the body (${term.body.w})`);
     return { width: term.screen.w / term.cols, cols: term.cols };

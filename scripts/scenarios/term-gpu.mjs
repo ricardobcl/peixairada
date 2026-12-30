@@ -24,8 +24,7 @@ export default async function (ctx) {
 
   /** A half fitted to its body, its text in the page or not, and how many pixels its canvas draws that are not ground. */
   const look = async (half, what) => {
-    await ctx.settle();
-    const term = await ctx.peix(`term(${half})`);
+    const term = await ctx.fitted(half);
 
     ctx.assert.deepEqual(
       [term.cols, term.rows],

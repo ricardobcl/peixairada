@@ -75,7 +75,7 @@ export default async function (ctx) {
   await ctx.settle();
 
   await ctx.waitFor(`window.peix.term().rows < ${before.rows}`, { what: 'the screen refitted' });
-  const term = await ctx.peix('term()');
+  const term = await ctx.fitted();
   const [groups, line] = await rows();
 
   assert.equal(groups[1], line[0], 'right under the drawer');

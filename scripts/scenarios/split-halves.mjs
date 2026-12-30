@@ -208,7 +208,7 @@ export default async function (ctx) {
 
   // the fit is each half's own: neither terminal runs past its body
   for (const half of [0, 1]) {
-    const term = await ctx.peix(`term(${half})`);
+    const term = await ctx.fitted(half);
 
     ctx.assert.ok(
       term.screen.w <= term.body.w + 0.5 && term.screen.h <= term.body.h + 0.5,

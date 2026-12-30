@@ -15,8 +15,7 @@ export default async function (ctx) {
   const rowsFont = () => ctx.evaluate(`getComputedStyle(document.querySelector('#termBodyB .xterm-rows')).fontFamily`);
 
   const fits = async what => {
-    await ctx.settle();
-    const term = await ctx.peix('term(1)');
+    const term = await ctx.fitted(1);
 
     ctx.assert.ok(
       term.screen.w <= term.body.w + 0.5 && term.screen.h <= term.body.h + 0.5,

@@ -20,10 +20,8 @@ const leaves = node => (!node ? [] : 'g' in node ? [node.g] : [...leaves(node.a)
 const tiles = ctx => ctx.peix('state().tiles');
 
 const fits = async (ctx, gs) => {
-  await ctx.settle();
-
   for (const tile of gs) {
-    const term = await ctx.peix(`term(${tile})`);
+    const term = await ctx.fitted(tile);
 
     ctx.assert.ok(
       term.screen.w <= term.body.w + 0.5 && term.screen.h <= term.body.h + 0.5 && term.screen.w > 100,
