@@ -38,6 +38,20 @@ export default async function (ctx) {
   assert.equal(await ctx.evaluate(`document.querySelector('#goalv').hidden`), true, 'no sheet over another chat');
   const before = await cards();
 
+  // the main chat's own PR, one that needs you: no square of it, and no line while the goal waits on you
+  const card = `#slist .card[data-id="${main.id}"]`;
+
+  const ownPr = () =>
+    ctx.evaluate(
+      `(card => ({ squares: !!card.querySelector('.tmx, .prpips'), line: card.querySelector('.prmove')?.innerText.replace(/\\s+/g, ' ') || '' }))(document.querySelector('${card}'))`,
+    );
+
+  await pr(main.id, 'widgets', 40, 'OPEN', { reviewDecision: 'APPROVED' });
+  await ctx.waitFor(`window.peix.session('${main.id}').prs[0]?.step?.k === 'merge'`, { what: 'its own PR, to merge' });
+  await ctx.settle();
+  assert.deepEqual(await ownPr(), { squares: false, line: '' }, 'none of it on the card');
+  await says(`${row} .glsay`, '/^A plan of 3 parts waits for your Start$/', 'the plan alone');
+
   await ctx.server.post(`api/goal/${(await goal()).id}/start`, { cut: [] });
   await ctx.waitFor(`window.peix.goals()[0].parts.filter(one => one.chat).length === 2`, { what: 'two chats' });
   const { id, parts } = await goal();
@@ -54,10 +68,36 @@ export default async function (ctx) {
   // a PR with its reviewers, one that asks
   await pr(parts[0].chat, 'widgets', 12);
   await ctx.waitFor(`window.peix.goals()[0].parts[0].move.k === 'others'`, { what: 'with its reviewers' });
+
+  // every part with somebody else: the PR of its own has the line now, the one line under Same height
+  await pr(parts[1].chat, 'gateway', 7);
+  await ctx.waitFor(`document.querySelector('${card} .prmove')`, { what: 'its own PR’s line' });
+
+  assert.deepEqual(
+    await ownPr(),
+    { squares: false, line: 'MERGE #40 · approved by a reviewer' },
+    'the line, and still no square',
+  );
+
+  const lines = await ctx.evaluate(
+    `(list => { const card = document.querySelector('${card}'), was = list.dataset.cards, wide = card.querySelector('.glrow').checkVisibility(); list.dataset.cards = 'compact'; list.toggleAttribute('data-even', true); const shown = [...card.querySelectorAll('.glrow, .prmove')].filter(one => one.checkVisibility()).map(one => one.className); const foot = card.offsetHeight - document.querySelector('#slist > .card:not(.hasgoal)').offsetHeight; list.dataset.cards = was; list.removeAttribute('data-even'); return { wide, shown, foot }; })(document.querySelector('#sessions'))`,
+  );
+
+  assert.deepEqual(lines.shown, ['state prmove'], 'one line');
+  assert.ok(lines.wide && lines.foot === 8, `both where there is room, its foot ${lines.foot}`);
+  await ctx.settle();
+  await ctx.shot('0-own-pr');
+
   await ctx.server.post(`api/goal/${id}/say`, { n: 2, text: '/permission' });
   await says(`${row} .glsay`, '/^Asks you: Wants your permission$/', 'its question');
   assert.equal(await track(), 'others ask wait');
-  assert.match(await read(`${row} .vh`), /^1 waiting, 1 asking you, 1 with somebody else\.$/, 'the track, in words');
+
+  assert.match(
+    await read(`${card} .vh:has(+ .glrow)`),
+    /^1 waiting, 1 asking you, 1 with somebody else\.$/,
+    'the track, in words',
+  );
+
   await says('#sbar', '/1 asking/', 'counted once');
   assert.ok(await ctx.evaluate(`document.querySelector('#slist .card[data-id="${main.id}"]').matches('.asking')`));
   await ctx.settle();

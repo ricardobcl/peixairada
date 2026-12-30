@@ -102,11 +102,15 @@ export function goalBoard({ env = {}, prefs = {} } = {}) {
       const goal = () => ctx.evaluate('window.peix.goals()[0]');
       const prs = {};
 
-      /** A PR a part's chat says it opened. */
-      const pr = async (chat, repo, number, state = 'OPEN') => {
+      /** A PR a chat says it opened; `more`: what else GitHub says of it. */
+      const pr = async (chat, repo, number, state = 'OPEN', more = {}) => {
         const url = `https://github.com/acme/${repo}/pull/${number}`;
 
-        prs[`acme/${repo}#${number}`] = { state, title: `PR ${number}`, author: { login: 'me', __typename: 'User' } };
+        prs[`acme/${repo}#${number}`] = {
+          ...{ state, title: `PR ${number}`, author: { login: 'me', __typename: 'User' } },
+          ...more,
+        };
+
         writeFileSync(files.prs, JSON.stringify(prs));
 
         if (state === 'OPEN') {

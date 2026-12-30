@@ -740,7 +740,9 @@ out, or say in the chat what to change.
 - **One card for the whole goal**, told by the plate with a flag on it: how much is done, a bar along its foot for each
   part, by whose move it is, and the most pressing thing in words. Gold is what is done, all of it once you are there.
   The plate stands beside the chat's title as well, and a press on it opens the sheet. Under *Same height* a goal's
-  card is still a little taller than the rest, for its bars.
+  card is still a little taller than the rest, for its bars. The main chat's own PRs are not on it: the chat's header
+  has them, and so does the card with the pointer at rest on it. One of them that needs you has the card's line once
+  nothing in the goal waits on you.
   The parts have no card; ⌥⌘K and ⇧⌘F find them, a question of theirs counts and calls you as any does. *Into a
   goal…* in a chat's menu makes a chat you already have a part, its past kept.
 - **Once every part is done the goal is reached**, and says so once: a notification, *Goal reached*, a light over its

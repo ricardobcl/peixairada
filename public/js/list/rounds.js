@@ -417,7 +417,7 @@ function rpopHtml(session) {
   const named = session.prTitle && session.title === session.prTitle && prs.find(pr => pr.title === session.prTitle);
   const own = named && (session.aiTitle || session.lastPrompt); // titled by its PR: which, and the chat's own (titleTip's)
 
-  return `${named ? `<div class="rtt">titled by ${pchip(session, named)}${own ? ` · the chat’s own: <span>${esc(own)}</span>` : ''}</div>` : ''}<div class="rph">this chat’s PRs · ${prs.length + gone.length}</div><div class="rnow">${now}</div>${lat ? `<div class="rph">latest</div><div class="rlat">${lat}</div>` : ''}<div class="rpf">click a square: its PR · a reply or a review: its timeline, at the move (⌥⌘J) · a count: the PRs at that step · ⌥-click a reply: let every round go</div>`;
+  return `${named ? `<div class="rtt">titled by ${pchip(session, named)}${own ? ` · the chat’s own: <span>${esc(own)}</span>` : ''}</div>` : ''}<div class="rph">this chat’s PRs · ${prs.length + gone.length}</div><div class="rnow">${now}</div>${lat ? `<div class="rph">latest</div><div class="rlat">${lat}</div>` : ''}${goalHeld(session.id) ? '' : '<div class="rpf">click a square: its PR · a reply or a review: its timeline, at the move (⌥⌘J) · a count: the PRs at that step · ⌥-click a reply: let every round go</div>'}`; // no squares on a goal's card
 }
 
 const rpop = { el: null, sid: null, anchor: null, timer: 0 };

@@ -61,7 +61,11 @@
   height: 16px;
   margin-top: 2px;
 }
+#sessions[data-even] .card.hasgoal .state {
+  margin-top: 2px;
+}
 #sessions[data-even] .card.hasgoal .state.moveslot,
+#sessions[data-even]:not([data-hide~='move']) .card.hasgoal.rowmove:not(.calls) .glrow,
 #sessions[data-line] .card.hasgoal .snip:not(.older) {
   display: none;
 }

@@ -50,7 +50,7 @@ function goalRow(session) {
   const said = kinds.flatMap(([kind, count]) => (count ? [`${count} ${PART_SAID[kind]}`] : [])).join(', ');
   const tip = parts.map(part => `${part.title}: ${part.move.said || PART_SAID[part.move.k]}`).join('\n');
 
-  return `<button type="button" class="glrow" data-goal title="${esc(`${tip || 'A goal with no parts yet'}\nOpen its sheet`)}"><span class="vh">${said ? `${esc(said)}. ` : ''}</span><span class="glsay" data-k="${press.k}">${press.html}</span></button>${goalTrack(goal)}`;
+  return `<span class="vh">${said ? `${esc(said)}. ` : ''}</span><button type="button" class="glrow" data-goal title="${esc(`${tip || 'A goal with no parts yet'}\nOpen its sheet`)}"><span class="glsay" data-k="${press.k}">${press.html}</span></button>${goalTrack(goal)}`;
 }
 
 cardSlot('under', goalRow);
@@ -64,7 +64,7 @@ cardSlot('class', session => {
   if (!goal) return '';
   const asks = !asking(session) && !session.muted && goal.parts.some(part => part.move.k === 'ask');
 
-  return ` hasgoal${asks ? ' asking' : ''}${goal.parts.some(part => part.chat && part.chat === state.current) ? ' active' : ''}`;
+  return ` hasgoal${goalCalls(goal) ? ' calls' : ''}${asks ? ' asking' : ''}${goal.parts.some(part => part.chat && part.chat === state.current) ? ' active' : ''}`;
 });
 
 document.getElementById('slist').addEventListener(

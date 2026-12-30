@@ -73,6 +73,9 @@ function goalWordAt(session, own) {
 const goalDone = goal => goal.parts.filter(part => part.move.k === 'over').length;
 const goalParts = goal => goal.parts.filter(part => part.move.k !== 'cut');
 
+/** Whether something in a goal waits on you: a part that asks, one at your move, a plan not started. */
+const goalCalls = goal => goalParts(goal).some(part => ['ask', 'yours', 'plan'].includes(part.move.k));
+
 /** What a part asks you, to the letter as far as the board has it. */
 function partAsks(part) {
   const chat = state.sessions.get(part.chat);
