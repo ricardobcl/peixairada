@@ -171,7 +171,17 @@ export default async function (ctx) {
     await ctx.settle();
 
     for (const half of [0, 1]) {
-      const term = await ctx.peix(`term(${half})`);
+      const sizes = async () => {
+        const drawer = await ctx.fitted(half);
+        const kept = (await ctx.server.terminals()).find(entry => entry.id === drawer.id);
+
+        return [drawer, kept, kept?.cols === Math.max(20, drawer.cols) && kept?.rows === drawer.rows];
+      };
+
+      let [term, holder, same] = await sizes();
+
+      // about a second after an attach it goes under the header, once: that may come between the two
+      if (!same) [term, holder] = await sizes();
 
       const shown = await ctx.evaluate(
         `!document.querySelector('${half ? '#termB' : '#term'}').hidden && !document.querySelector('${half ? '#grpB' : '#grp'}').hidden`,
@@ -189,8 +199,6 @@ export default async function (ctx) {
         [term.propose.cols, term.propose.rows],
         `the grid is what the body holds: ${at}`,
       );
-
-      const holder = (await ctx.server.terminals()).find(entry => entry.id === term.id);
 
       assert.deepEqual(
         [holder.cols, holder.rows],
