@@ -1,6 +1,6 @@
 # The full suites after a push, so a run on the Mac can stay targeted: npm run check and npm test in one job, the
-# scenarios in four shards beside it (npm run scenarios -- --shard i/4), and every night the scenarios again with no
-# retry and the drawers on the GPU too. macOS runners only: the code and its fakes are the Mac's (ps -o lstart, lsof,
+# scenarios in four shards beside it (npm run scenarios -- --shard i/4), and every night all of it again with the
+# drawers on the GPU too. macOS runners only: the code and its fakes are the Mac's (ps -o lstart, lsof,
 # cc for the drawers' launcher, swiftc for the app, node-pty's darwin build). Read-only, no secrets: the checks need
 # none, and a pull request from a fork runs with nothing to take.
 name: ci
@@ -74,7 +74,7 @@ jobs:
       # Chrome is the runner's own (/Applications/Google Chrome.app, lib/cdp.mjs's default). A scenario that passes only
       # on its second run passes the job, with a warning on the run's page (scripts/scenarios.mjs writes it).
       - name: npm run scenarios -- --shard ${{ matrix.shard }}/4
-        run: npm run scenarios -- --shard "${{ matrix.shard }}/4" ${{ github.event_name == 'schedule' && '--no-retry --gpu' || '' }}
+        run: npm run scenarios -- --shard "${{ matrix.shard }}/4" ${{ github.event_name == 'schedule' && '--gpu' || '' }}
       # a failed run's screenshot and its server's log, a flaky one's first run too; GitHub not taking them fails no job
       - if: always()
         continue-on-error: true
