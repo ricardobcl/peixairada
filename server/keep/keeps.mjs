@@ -49,7 +49,7 @@ export const keepOn = session => (keeps[session?.id]?.on ? keeps[session.id] : n
 /** Whether you stopped it: it looks at nothing by itself, Look again neither. */
 export const keepStopped = session => ['words', 'button'].includes(keeps[session.id]?.off?.by || '');
 
-function kept(session) {
+const tellGate = () =>
   writeGate(
     Object.fromEntries(
       Object.entries(keeps)
@@ -58,17 +58,22 @@ function kept(session) {
     ),
   );
 
+function kept(session) {
+  tellGate();
   saveState();
   schedulePush(session);
 }
 
-/** The gate's file as the state has it: at boot, before a drawer is started. */
-export const keepsBoot = () => {
-  const [first] = Object.keys(keeps);
-
-  if (first) kept(sessions.get(first) || { id: first });
-  else writeGate({});
-};
+/** The gate's file as the state has it: at boot, before a drawer is started, and the file alone. A chat the state still
+ *  names may be gone, its transcript deleted, and there is nothing of it to push. */
+export function keepsBoot() {
+  try {
+    tellGate();
+  } catch (error) {
+    // the file from before stands, and the board comes up
+    console.error(`[peixairada] what the chats that keep going may do alone is not written: ${error.message}`);
+  }
+}
 
 // ---- what it keeps at --------------------------------------------------------------------------------------------------
 const repoOf = url => {

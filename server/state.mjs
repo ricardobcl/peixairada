@@ -668,15 +668,20 @@ export function putBackOnBoard(session) {
 
 /** The top-priority slot, and snoozes and marks, of chats the board no longer has; true when any went. */
 export function pruneChatMarks() {
-  const before = priority.length + Object.keys(snoozed).length + Object.keys(woke).length;
+  const here = priority.filter(id => sessions.has(id));
+  let gone = here.length < priority.length;
 
-  priority = priority.filter(id => sessions.has(id));
+  priority = here;
 
   for (const marks of [snoozed, woke, waits, wakesKept, keeps]) {
-    for (const id of Object.keys(marks)) if (!sessions.has(id)) delete marks[id];
+    for (const id of Object.keys(marks)) {
+      if (sessions.has(id)) continue;
+      delete marks[id];
+      gone = true;
+    }
   }
 
-  return before !== priority.length + Object.keys(snoozed).length + Object.keys(woke).length;
+  return gone;
 }
 
 /** A /clear or /resume in the same claude: the chat it left had a top-priority slot, the chat it went on in takes it. */

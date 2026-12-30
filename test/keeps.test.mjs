@@ -2,9 +2,10 @@
 // at which repos —, its rounds off the transcript, and a server with the fake claude and the fake GitHub: words of yours
 // begin it, a PR pushed to and one just opened are one look, told what it may do and what is new; a question of its own
 // stops nothing; what it does is on its rounds; the gate's file has it while it goes on; "stop" ends it, "continue" goes on.
+// The board comes up with a chat of it gone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import './env.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
@@ -267,14 +268,14 @@ async function board({ reply = 'Reading it.', env = {} } = {}) {
       waitFor(async () => (one => test(one) && one)(await summary()), { what, timeout }),
     say: text => write(replyLines({ id: chat.id, cwd, text, at: new Date() })),
     tool: (name, input, result) => write(toolLines({ id: chat.id, cwd, name, input, result, at: new Date() })),
-    you: text =>
+    you: (text, at = Date.now()) =>
       write([
         {
           type: 'user',
-          uuid: `you-${Date.now()}`,
+          uuid: `you-${at}`,
           sessionId: chat.id,
           cwd,
-          timestamp: new Date().toISOString(),
+          timestamp: new Date(at).toISOString(),
           message: { role: 'user', content: text },
         },
       ]),
@@ -285,6 +286,7 @@ async function board({ reply = 'Reading it.', env = {} } = {}) {
         .map(line => JSON.parse(line).message.content[0].text),
     look: text => writeFileSync(files.look, text),
     gate: () => (existsSync(join(dir, 'keeps.json')) ? JSON.parse(readFileSync(join(dir, 'keeps.json'), 'utf8')) : {}),
+    state: () => JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')),
   };
 }
 
@@ -420,6 +422,24 @@ test('its Claude’s own watch begins it, its button sets what it may do, and St
       await srv.api(`api/terminals/${term.id}`, { method: 'DELETE' });
     }
 
+    await srv.stop();
+  }
+});
+
+test('a board comes up with the transcript of a chat that kept going gone, and forgets it', async () => {
+  const { srv, chat, until, you, state } = await board();
+
+  try {
+    await until('GitHub said', session => session.prs[0]?.step);
+    you('keep reviewing all PRs in widgets');
+    await until('it keeps going', session => session.keep?.on);
+    assert.ok(state().keeps[chat.id]);
+
+    await srv.restart(() => rmSync(chat.file));
+    await waitFor(() => !state().keeps[chat.id], { what: 'the state without it' });
+    await sleep(500); // what a boot leaves for a moment later
+    assert.equal((await srv.api('api/sessions')).status, 200, 'still up');
+  } finally {
     await srv.stop();
   }
 });
