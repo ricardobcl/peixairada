@@ -1,6 +1,6 @@
 // A drawer whose claude sits idle with no page on it is ended after DRAWER_IDLE_MS (2026-09-27: a week of chats had
 // left 72 of them at 13 GB); one with a page attached stays, its window from when the page leaves, and so does one whose
-// chat set itself to wake. Fake claudes on a throwaway server with the window at 3 s and the registry poll at 1.2 s.
+// chat set itself to wake, or whose prompt holds words not sent. Fake claudes on a throwaway server with the window at 3 s and the registry poll at 1.2 s.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, readdirSync } from 'node:fs';
@@ -133,6 +133,51 @@ test('a chat that set itself to wake keeps its drawer', { timeout: 40_000 }, asy
     await waitFor(async () => (await plain.now())?.exited != null, { what: 'the other, left later, to be ended' });
     await new Promise(done => setTimeout(done, 1500)); // a look more
     assert.equal((await waking.now()).exited, null, 'the one that will wake runs on');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('words typed and not sent keep a drawer, and go with none', { timeout: 40_000 }, async () => {
+  const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
+  const srv = await startTestServer({ claudeDir: fx.dir, fake: true, env: { DRAWER_IDLE_MS: '3000' } });
+
+  try {
+    const start = async () => {
+      const { id } = (await srv.post('api/terminals', { cwd: process.cwd(), cols: 90, rows: 24 })).body.terminal;
+      const ws = await pageOn(srv, id);
+      const now = async () => (await srv.terminals()).find(term => term.id === id);
+
+      await waitFor(async () => (await now()).sessionId, { what: 'its chat' });
+      return { ws, now };
+    };
+
+    const [drafted, cleared] = await Promise.all([start(), start()]);
+
+    const type = async (ws, keys) => {
+      ws.send(JSON.stringify({ t: 'in', d: keys }));
+      await new Promise(done => setTimeout(done, 200));
+    };
+
+    await Promise.all([type(drafted.ws, 'and then the two of'), type(cleared.ws, 'ab')]);
+    await type(cleared.ws, '\x7f\x7f');
+    drafted.ws.close();
+    await new Promise(done => setTimeout(done, 1500));
+    cleared.ws.close();
+
+    await waitFor(async () => (await cleared.now())?.exited != null, {
+      what: 'the one with nothing left in its prompt, left later, to be ended',
+    });
+
+    assert.equal((await drafted.now()).exited, null, 'the one with words in it runs on');
+    await new Promise(done => setTimeout(done, 4000)); // a window more
+    assert.equal((await drafted.now()).exited, null);
+
+    const back = await pageOn(srv, (await drafted.now()).id);
+
+    await type(back, '\r');
+    back.close();
+    await waitFor(async () => (await drafted.now())?.exited != null, { what: 'sent and answered, it is ended too' });
   } finally {
     await srv.stop();
   }
