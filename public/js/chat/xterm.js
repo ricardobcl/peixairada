@@ -261,7 +261,7 @@ function ptySized(tm, { cols, rows }) {
   tm.held.push(SIZED);
   if (!tm.hold) return;
   tm.hold.got = 0;
-  if (!tm.sizeTimer) tm.hold.arm(REPAINT_WAIT_MS);
+  if (!tm.sizeTimer) tm.hold.arm(paintsItself(tm) ? REPAINT_WAIT_MS : 0); // a shell repaints nothing to wait for
 }
 
 /** How many of the held pieces are the old grid's: those before the PTY's new size, all of them while it has not taken one
@@ -412,6 +412,20 @@ const paintsItself = tm =>
     tm.exited === null &&
     (tm.kind === 'claude' || tm.xt.buffer.active.type === 'alternate')
   );
+
+/** Nothing printed yet: a shell still on its way to its first prompt. */
+const unwritten = ({ xt }) => {
+  const { baseY, cursorX, cursorY } = xt.buffer.active;
+
+  return !baseY && !cursorX && !cursorY;
+};
+
+// A shell that has printed nothing has no line to reflow, and its first is as wide as its PTY: zsh fills a row with
+// blanks before its prompt. On a grid already narrower, the PTY not told yet, that row wrapped and the prompt stood a row
+// lower than in the holder, on this page alone, until the chat was opened again (2026-12-30). So until then its grid goes
+// in where the PTY took the size, as a TUI's.
+const followsPty = tm =>
+  paintsItself(tm) || !!(tm.snapped && tm.saysSized && tm.ws?.readyState === 1 && tm.exited === null && unwritten(tm));
 
 function awaitRepaint(tm, size, told) {
   let hold = tm.hold;
@@ -620,14 +634,14 @@ function fitTerm(tm, now = false) {
   }
 
   keepEnd(tm); // the body moved: whatever comes next, a drawer at its end stays there
-  if (!paintsItself(tm)) fitLocal(tm, size);
+  if (!followsPty(tm)) fitLocal(tm, size);
   clearTimeout(tm.sizeTimer);
   tm.sizeTimer = 0;
 
   const send = () => {
     tm.sizeTimer = 0;
 
-    if (performance.now() < tm.goingIn && paintsItself(tm)) {
+    if (performance.now() < tm.goingIn && followsPty(tm)) {
       tm.sizeTimer = setTimeout(send, GOING_IN_MS);
       return;
     }
@@ -648,7 +662,7 @@ function fitTerm(tm, now = false) {
     }
 
     fitNote(tm, 'send', { d: `${size.cols}x${size.rows}`, told, paints: paintsItself(tm) });
-    if (paintsItself(tm)) awaitRepaint(tm, size, told);
+    if (followsPty(tm)) awaitRepaint(tm, size, told);
     else fitLocal(tm, size);
   };
 
