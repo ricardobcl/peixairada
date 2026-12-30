@@ -359,6 +359,57 @@ test('a fix pressed for: made in the PR’s worktree, told each comment that wai
   }
 });
 
+test('a fix is for a PR of yours: on another’s none is made, and one made before is not pushed', async () => {
+  const { root, cwd, commit, tip } = deskRepo();
+
+  git(cwd, 'checkout', '-q', '-b', 'joels-branch');
+  commit({ 'pages.js': 'const size = 0;\n' }, 'Pages');
+  git(cwd, 'push', '-q', 'origin', 'joels-branch');
+  git(cwd, 'checkout', '-q', 'main');
+  const before = tip('joels-branch');
+  const THEIRS = 'acme/widgets#58';
+
+  const bd = await board(
+    [
+      {
+        match: 'cannot go on as it is',
+        sh: 'echo more >> pages.js && git add . && git commit -qm "More"',
+        answer: { state: 'fixed', said: 'Fixed.', answers: [] },
+      },
+    ],
+    { ORG_DIR: root },
+  );
+
+  const author = login =>
+    bd.write(prs => {
+      Object.assign(prs[THEIRS], { headRefName: 'joels-branch', headRefOid: before });
+      prs[THEIRS].author = { login, __typename: 'User' };
+    });
+
+  try {
+    author('joel');
+    const no = await bd.act('fix', THEIRS);
+
+    assert.equal(no.status, 409);
+    assert.match(no.body.error, /^This PR is joel’s: Claude fixes yours alone\./);
+    assert.deepEqual(bd.rounds(), []);
+
+    // made while the board let one be: the push is refused all the same
+    author('me');
+    assert.equal((await bd.act('fix', THEIRS)).status, 200);
+    await bd.inState(THEIRS, 'ready');
+    author('joel');
+    await bd.look(THEIRS); // …and GitHub read again
+    const push = await bd.act('push', THEIRS, { answers: [] });
+
+    assert.equal(push.status, 409);
+    assert.match(push.body.error, /^This PR is joel’s/);
+    assert.equal(tip('joels-branch'), before);
+  } finally {
+    await bd.srv.stop();
+  }
+});
+
 test('since a commit you read: what the author did, not what their base did', async () => {
   const { root, bare, cwd, commit, tip } = deskRepo();
 

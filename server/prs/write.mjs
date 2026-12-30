@@ -13,7 +13,7 @@ import { claudeLetGo, claudeWaits } from '../loops/goals/desk.mjs';
 import { deskSoon } from './desk.mjs';
 import { ghQuery, ghSend } from './gh.mjs';
 import { checksOf, mergeWhy, methodOf, parts, pusherOf, signedOnly } from './look.mjs';
-import { queuePr } from './status.mjs';
+import { prStatus, queuePr } from './status.mjs';
 import { PR_MORE } from './turn.mjs';
 
 const OID = /^[0-9a-f]{40}$/;
@@ -34,6 +34,10 @@ const at = new Set(); // a PR something is being done to
 
 /** A refusal the page says its own way: `moved`, and who pushed. */
 const refuse = (message, more = {}) => Object.assign(new Error(message), { refused: true, ...more });
+
+/** No commit of the board's goes on a branch that is someone else's, whoever pressed or said Always. */
+export const notYours = author =>
+  refuse(`This PR is ${author || 'someone else'}’s: Claude fixes yours alone. Answer it, or have it reviewed.`);
 
 /** One thing done to a PR at a time; its row read again after, whatever came of it. */
 async function once(url, work) {
@@ -185,6 +189,9 @@ export const pushClaude = (url, { head, answers }, alone = false) =>
 
     if (kind !== 'push' && kind !== 'answers') throw refuse('Claude has no fix waiting on this PR.');
     await fresh(url, head);
+    const { facts } = prStatus.get(url) || {};
+
+    if (kind === 'push' && facts && !facts.mine) throw notYours(facts.author);
     const said = new Map((Array.isArray(answers) ? answers : []).map(one => [String(one?.id), one]));
 
     const left = (item.ask.answers || [])

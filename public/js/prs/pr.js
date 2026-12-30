@@ -661,21 +661,44 @@ const ppApproveBtn = (row, text, main = false) =>
     title: `Approves ${row.repo}#${row.number} on GitHub as you see it here`,
   });
 
+/** Your last review of it approved it, whatever became of that since. */
+const ppHadYes = look => /^(?:APPROVED|DISMISSED)$/.test(look.reviewed?.state || '');
+
+/** What there is to do on someone else's PR: Claude's review of it, and your approval, the first of them after a yes. */
+function ppReviewFoot(row, look, since) {
+  return since && ppHadYes(look)
+    ? ppApproveBtn(row, `Approve ${ppShort(row)} again`, true) + ppReviewBtn(row, 'Review with Claude', false)
+    : ppReviewBtn(row, 'Review with Claude') + ppApproveBtn(row, `Approve ${ppShort(row)}`);
+}
+
 function ppReply(row, look) {
   const talks = ppWaiting(look);
   const why = `${esc(ppCap(row.why))}.`;
+  const since = !row.mine && ppSince(row.url, look);
+  const reading = pp.since.has(row.url);
 
   return {
     body: [
       ppLead(talks.length ? `${why} ${ppMany(talks.length, 'comment waits', 'comments wait')} on you.` : why),
       ...talks.map(talk => ({ key: talk.id, html: ppTalkHtml(row, talk) })),
+      ...(since
+        ? [
+            {
+              key: 'since',
+              html: `<p class="ppquiet">${reading ? ppChanged(look) : 'All that changed since your review:'}</p>`,
+            },
+            ppDiffPart(row.url, since),
+          ]
+        : []),
+      ...(row.mine ? [] : [ppFacts(look), ...(reading ? [] : ppCamePart(row.url, look))]),
       ...ppRestPart(row, look),
     ],
-    foot: ppFixBtn(
-      row,
-      `Have Claude fix ${talks.length === 2 ? 'both' : talks.length > 2 ? `all ${talks.length}` : 'it'}`,
-      row.mine,
-    ),
+    foot: row.mine
+      ? ppFixBtn(
+          row,
+          `Have Claude fix ${talks.length === 2 ? 'both' : talks.length > 2 ? `all ${talks.length}` : 'it'}`,
+        )
+      : ppReviewFoot(row, look, since),
   };
 }
 
@@ -722,14 +745,13 @@ function ppFix(row, look) {
 function ppReview(row, look) {
   const since = ppSince(row.url, look);
   const author = esc(row.author);
-  const yes = /^(?:APPROVED|DISMISSED)$/.test(look.reviewed?.state || '');
 
   if (since) {
     const reading = pp.since.has(row.url);
 
     const lead = reading
       ? ppChanged(look)
-      : yes
+      : ppHadYes(look)
         ? `${author} pushed after you approved${look.reviewed.state === 'DISMISSED' ? ', so GitHub took your approval back' : ''}. This is all that changed since:`
         : `${author} pushed after your review. This is all that changed since:`;
 
@@ -742,9 +764,7 @@ function ppReview(row, look) {
         ppFacts(look),
         ...ppRestPart(row, look),
       ],
-      foot: yes
-        ? ppApproveBtn(row, `Approve ${ppShort(row)} again`, true) + ppReviewBtn(row, 'Review with Claude', false)
-        : ppReviewBtn(row, 'Review with Claude') + ppApproveBtn(row, `Approve ${ppShort(row)}`),
+      foot: ppReviewFoot(row, look, since),
     };
   }
 
@@ -770,7 +790,7 @@ function ppReview(row, look) {
         html: `<p class="ppquiet">Claude reads it and writes the review here. ${ppYeses(row, 'review') || 'Nothing is posted before you press Post'}.</p>`,
       },
     ],
-    foot: ppReviewBtn(row, 'Review with Claude') + ppApproveBtn(row, `Approve ${ppShort(row)}`),
+    foot: ppReviewFoot(row, look, since),
   };
 }
 

@@ -8,7 +8,7 @@ import { askDesk, bringBack, deskList, deskRows, putAway, rowOf, teamList } from
 import { linesOf } from '../prs/lines.mjs';
 import { checkLog, checksOf, lookPr, parts, prDiff, readPr, signedHere, sinceDiff, talksOf } from '../prs/look.mjs';
 import { prKey } from '../prs/mentions.mjs';
-import { answer, approve, merge, postClaude, pushClaude, rerun } from '../prs/write.mjs';
+import { answer, approve, merge, notYours, postClaude, pushClaude, rerun } from '../prs/write.mjs';
 
 const oneLine = error => String(error.message).trim().split('\n')[0].slice(0, 400);
 
@@ -56,6 +56,8 @@ const ACTS = {
   fix: async url => {
     const { pr, me, said } = await readPr(url);
     const row = rowOf(url);
+
+    if (pr.author?.login !== me) throw notYours(pr.author?.login);
 
     askFix(url, {
       why: row?.why || 'see its checks and its comments',
