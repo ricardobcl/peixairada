@@ -32,7 +32,8 @@ import { keepSaid as saidIn, LEVELS, mayIn, onlyPrs, scopeIn, watchesPrs } from 
 /** @typedef {{ at: string, end: string, by: string, out: string, why?: string, did?: { approved: string[], changes: string[], said: number } }} Round
  *  @typedef {{ on: boolean, at: string, by: string, repos: string[], drafts: boolean, may: string, over: boolean,
  *    known: Record<string, string[]>, rounds: Round[], off?: { at: string, by: string } | null,
- *    loop?: string }} Keep `loop`: the board's, whose clock wakes it (loops/chat.mjs) */
+ *    upTo?: string, loop?: string }} Keep `upTo`: your last word or press it took (heardKeep); `loop`: the board's,
+ *    whose clock wakes it (loops/chat.mjs) */
 
 const REPO_MS = Number(process.env.KEEP_REPO_MS || 2 * 60_000); // between two looks at a repo's open PRs
 const GRACE_MS = Number(process.env.KEEP_GRACE_MS || 10 * 60_000); // before one with nothing open is over: its PRs are still to come
@@ -42,6 +43,7 @@ const DID_MS = 10 * 60_000; // GitHub shows what a round did a while after it
 
 const iso = ms => new Date(ms).toISOString();
 const msOf = time => Date.parse(time || '') || 0;
+const later = (one, other) => (msOf(other) > msOf(one) ? other : one);
 
 /** The chat's keep while it goes on, or null. @returns {Keep | null} */
 export const keepOn = session => (keeps[session?.id]?.on ? keeps[session.id] : null);
@@ -67,6 +69,8 @@ function kept(session) {
 /** The gate's file as the state has it: at boot, before a drawer is started, and the file alone. A chat the state still
  *  names may be gone, its transcript deleted, and there is nothing of it to push. */
 export function keepsBoot() {
+  for (const keep of Object.values(keeps)) keep.upTo ??= iso(Date.now()); // from before `upTo`: this boot's words were old
+
   try {
     tellGate();
   } catch (error) {
@@ -255,6 +259,7 @@ export function startKeep(session, how) {
     known: was?.known || {},
     rounds: was?.rounds || [],
     off: null,
+    upTo: later(at, was?.upTo),
     ...(was?.loop && { loop: was.loop }),
   };
 
@@ -267,16 +272,19 @@ export function startKeep(session, how) {
   kept(session);
 }
 
-/** It keeps going no more. `by`: words, button, done, over (nothing left open), clock (its own is gone). */
-export function stopKeep(session, by) {
+/** It keeps going no more. `by`: words, button, done, over (nothing left open), clock (its own is gone). `said`: when,
+ *  if by your word, which may be from before the server was up: the word after it is still to be heard. */
+export function stopKeep(session, by, said = iso(Date.now())) {
   const keep = keepOn(session);
 
   if (!keep) return;
   const { clock, watch } = ownRun(session);
-  const at = Math.max(Date.now(), msOf(clock?.from), msOf(watch?.at)); // what runs now does not begin it again
+  const now = indexing ? msOf(said) : Date.now();
+  const at = Math.max(now, msOf(clock?.from), msOf(watch?.at)); // what runs now does not begin it again
+  const yours = by === 'words' || by === 'button';
 
-  Object.assign(keep, { on: false, off: { at: iso(at), by } });
-  if (keep.loop && (by === 'words' || by === 'button')) switchLoop(keep.loop, false);
+  Object.assign(keep, { on: false, off: { at: iso(at), by }, ...(yours && { upTo: later(said, keep.upTo) }) });
+  if (keep.loop && yours) switchLoop(keep.loop, false);
   console.log(`[peixairada] chat ${session.id}: keeps going no more, by ${by}`);
   kept(session);
 }
@@ -289,6 +297,7 @@ export function keepLoop(session, loop) {
 
   keeps[session.id] = {
     ...{ at: iso(Date.now()), by: 'clock', repos: [], drafts: false, may: 'ask', over: false, known: {}, rounds: [] },
+    upTo: iso(Date.now()),
     ...was,
     on: true,
     off: null,
@@ -300,9 +309,13 @@ export function keepLoop(session, loop) {
 
 const STANDING = /\b(?:from now on|always|by yourself|without asking|automatically|every time|each time)\b/i;
 
-/** Your words, as they come into the chat (the fold): begun, gone on with, stopped, or its limits changed. */
+/** Your words, as they come into the chat (the fold): begun, gone on with, stopped, or its limits changed. A boot folds
+ *  every chat's again: one no later than what it took last (`upTo`) is old, whatever you pressed since, and one said
+ *  while the server was down is not. A chat that never kept going begins by no word of a boot's. */
 export function heardKeep(session, text, at) {
   const keep = keeps[session.id];
+
+  if (keep?.upTo ? msOf(at) <= msOf(keep.upTo) : indexing) return;
 
   const said = /^\/loop\b/.test(text)
     ? /^\/loop\s+(?:stop|cancel|end)\b/.test(text)
@@ -310,7 +323,7 @@ export function heardKeep(session, text, at) {
       : 'loops'
     : saidIn(text);
 
-  if (said === 'stops') return void (keep?.on && stopKeep(session, 'words'));
+  if (said === 'stops') return void (keep?.on && stopKeep(session, 'words', at));
 
   if (said === 'goes on') {
     const other = (session.said.at(-2)?.at || 0) > msOf(keep?.off?.at) + 1000; // …of something you said since
@@ -331,7 +344,7 @@ export function heardKeep(session, text, at) {
   const may = keep?.on && STANDING.test(text) ? mayIn(text) : null;
 
   if (may && may !== keep.may) {
-    keep.may = may;
+    Object.assign(keep, { may, upTo: at });
     kept(session);
   }
 }
@@ -528,14 +541,15 @@ export function keepSaid(session, wait) {
  *  Answers why its own watch was not told. */
 export async function setKeep(session, body) {
   const mine = keeps[session.id];
+  const upTo = iso(Date.now()); // over any word before it
 
   if (Array.isArray(body.repos) && mine) {
-    mine.repos = mine.repos.filter(repo => body.repos.includes(repo));
+    Object.assign(mine, { repos: mine.repos.filter(repo => body.repos.includes(repo)), upTo });
     kept(session);
   }
 
-  if (LEVELS.includes(body.may) && keeps[session.id]) {
-    keeps[session.id].may = body.may;
+  if (LEVELS.includes(body.may) && mine) {
+    Object.assign(mine, { may: body.may, upTo });
     kept(session);
   }
 

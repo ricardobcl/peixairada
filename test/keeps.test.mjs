@@ -2,7 +2,7 @@
 // at which repos —, its rounds off the transcript, and a server with the fake claude and the fake GitHub: words of yours
 // begin it, a PR pushed to and one just opened are one look, told what it may do and what is new; a question of its own
 // stops nothing; what it does is on its rounds; the gate's file has it while it goes on; "stop" ends it, "continue" goes on.
-// The board comes up with a chat of it gone.
+// A restart hears no old word again, and comes up with a chat of it gone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -422,6 +422,61 @@ test('its Claude’s own watch begins it, its button sets what it may do, and St
       await srv.api(`api/terminals/${term.id}`, { method: 'DELETE' });
     }
 
+    await srv.stop();
+  }
+});
+
+test('a restart hears no old word again: Stop and a lower level hold, and what you said meanwhile is heard', async () => {
+  const { srv, chat, summary, until, you, gate, state } = await board();
+  const words = 'keep reviewing all PRs in widgets, and approve when all good';
+  const press = body => srv.post(`api/sessions/${chat.id}/keep`, body);
+  const now = async () => (({ on, may } = {}) => ({ on, may }))((await summary()).keep || undefined);
+
+  try {
+    await srv.restart(() => you(words));
+    await until('GitHub said', session => session.prs[0]?.step);
+    assert.equal((await summary()).keep, undefined, 'words the board first reads at its start begin nothing');
+
+    you(words);
+    await until('it keeps going', session => session.keep?.on);
+    assert.deepEqual(await now(), { on: true, may: 'all' });
+
+    await press({ may: 'ask' });
+    await srv.restart();
+    assert.deepEqual(await now(), { on: true, may: 'ask' }, 'a lower level');
+    assert.deepEqual(gate(), { [chat.id]: { may: 'ask', over: true } });
+
+    await srv.restart(() => {
+      const kept = state();
+
+      delete kept.keeps[chat.id].upTo;
+      writeFileSync(join(srv.dir, 'state.json'), JSON.stringify(kept));
+    });
+
+    assert.deepEqual(await now(), { on: true, may: 'ask' }, 'the same, kept by a board from before `upTo`');
+
+    await press({ on: false });
+    await srv.restart();
+    assert.deepEqual(await now(), { on: false, may: 'ask' }, 'Stop');
+    assert.deepEqual(gate(), {});
+
+    await srv.restart(() => you('continue'));
+    assert.deepEqual(await now(), { on: true, may: 'ask' }, '“continue”, said while the server was down');
+
+    await srv.restart(() => you('stop'));
+    assert.deepEqual(await now(), { on: false, may: 'ask' }, '“stop”, the same');
+
+    await press({ on: true });
+    await srv.restart();
+    assert.deepEqual(await now(), { on: true, may: 'ask' }, 'begun by its button after a word stopped it');
+
+    await srv.restart(() => {
+      you('stop', Date.now() - 5000);
+      you('continue', Date.now());
+    });
+
+    assert.deepEqual(await now(), { on: true, may: 'ask' }, 'both, one after the other');
+  } finally {
     await srv.stop();
   }
 });
