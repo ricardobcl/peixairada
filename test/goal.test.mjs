@@ -89,6 +89,11 @@ async function board(more = {}) {
     },
   });
 
+  // by night a part begins, and the main chat is woken, once the quiet hours are over
+  const headers = { 'content-type': 'application/json' };
+  const rules = await srv.api('api/loops/rules', { method: 'PUT', headers, body: JSON.stringify({ quiet: null }) });
+
+  assert.equal(rules.status, 200);
   const page = await listen(srv);
   const holderOf = id => waitFor(() => srv.holders().find(one => one.sessionId === id), { what: `a drawer of ${id}` });
 
