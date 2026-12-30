@@ -505,7 +505,7 @@ export default async function (ctx) {
 
     out.forGood = await ctx
       .evaluate(
-        `JSON.stringify({ cls: ${card}.className, undo: ${card}.querySelector('.act[data-act="reopen"]').title, filter: getComputedStyle(${card}.querySelector('.tmx')).filter })`,
+        `JSON.stringify({ cls: ${card}.className, undo: (button => button.dataset.tip ?? button.title)(${card}.querySelector('.act[data-act="reopen"]')), filter: getComputedStyle(${card}.querySelector('.tmx')).filter })`,
       )
       .then(JSON.parse);
 
