@@ -276,9 +276,10 @@ function ppTalkHtml(row, talk, within = '') {
   return `<article class="ppcard" data-talk="${esc(talk.id)}">${talk.path ? `<header><code>${esc(`${talk.path}${talk.line ? `:${talk.line}` : ''}`)}</code></header>` : ''}${ppCodeHtml(talk.code, talk.path)}${older ? `<button type="button" class="pptxt" data-pp="older" data-arg="${esc(talk.id)}">${ppMany(talk.words.length - 2, 'earlier word')}</button>` : ''}${words.map(ppWordHtml).join('')}${box}</article>`;
 }
 
-/** Everything said on it that asks nothing of you, folded. */
-function ppRestPart(row, look) {
-  const rest = look.talks.filter(talk => !talk.waits);
+/** Everything said on it that asks nothing of you, folded; `all`: what waits on you too, on a page that draws it nowhere
+ *  else. */
+function ppRestPart(row, look, all = false) {
+  const rest = look.talks.filter(talk => all || !talk.waits);
 
   if (!rest.length) return [];
   const open = pp.shows.has(`${row.url}|rest`);
@@ -762,7 +763,7 @@ function ppReview(row, look) {
         ppDiffPart(row.url, since),
         ...(reading && !look.reviewed && look.body.trim() ? [ppText('body', look.body)] : []), // you may not have read it all
         ppFacts(look),
-        ...ppRestPart(row, look),
+        ...ppRestPart(row, look, true),
       ],
       foot: ppReviewFoot(row, look, since),
     };
@@ -784,7 +785,7 @@ function ppReview(row, look) {
         ? [ppText('body', look.body)]
         : [{ key: 'body', html: '<p class="ppquiet">Its author wrote nothing about it.</p>' }]),
       ppFacts(look),
-      ...ppRestPart(row, look),
+      ...ppRestPart(row, look, true),
       {
         key: 'promise',
         html: `<p class="ppquiet">Claude reads it and writes the review here. ${ppYeses(row, 'review') || 'Nothing is posted before you press Post'}.</p>`,

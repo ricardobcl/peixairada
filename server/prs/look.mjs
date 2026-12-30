@@ -92,8 +92,8 @@ const hunkEnd = text =>
 /**
  * What was said on a PR, as conversations (pure): each a thread on the code or a word under the PR, with its words,
  * where it is, and whether it waits on you — the last word in a thread is someone else's (on your PR any, on another's
- * the ones you began), or a word came after your last one (`said`). `to` is the comment an answer goes under, none for
- * a word under the PR.
+ * the ones you began), or a word came after your last one (`said`; on another's PR with none of yours, no word does).
+ * `to` is the comment an answer goes under, none for a word under the PR.
  */
 export function talksOf(pr, me, said = '') {
   const mine = pr.author?.login === me;
@@ -147,7 +147,7 @@ export function talksOf(pr, me, said = '') {
       state: node.state || null,
       resolved: false,
       outdated: false,
-      waits: !who.me && !who.bot && at > said && node.state !== 'APPROVED',
+      waits: !who.me && !who.bot && (mine || !!said) && at > said && node.state !== 'APPROVED',
       words: [{ ...who, at, body: node.body }],
     });
   }
@@ -312,9 +312,7 @@ export async function readPr(url) {
   });
 
   keepTurns();
-  const { facts } = prStatus.get(url);
-
-  return { pr, me, said: facts?.mine || facts?.reviewed ? prTurns[url]?.said || '' : '' };
+  return { pr, me, said: prTurns[url]?.said || '' };
 }
 
 /** Everything the open PR draws. */

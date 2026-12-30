@@ -187,6 +187,21 @@ test('what was said on a PR: a thread waits by who spoke last, a word under it b
   const theirs = talksOf({ ...pr, author: by('joel') }, 'me', '4').filter(talk => talk.waits && talk.path);
 
   assert.deepEqual(theirs, [], 'on another’s PR, only a thread you began');
+
+  const words = said =>
+    talksOf({ ...pr, author: by('joel') }, 'me', said).flatMap(talk => (talk.path ? [] : [[talk.id, talk.waits]]));
+
+  assert.deepEqual(
+    words('4').filter(([, waits]) => waits),
+    [['c5', true]],
+    'on another’s, a word after your last one',
+  );
+
+  assert.deepEqual(
+    words('').map(([, waits]) => waits),
+    [false, false, false, false],
+    'where you never said a word none waits, and all are there to read',
+  );
 });
 
 test('what you read a PR up to: your last review that read it, not an answer in a thread', () => {
