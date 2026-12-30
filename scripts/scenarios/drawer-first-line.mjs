@@ -2,24 +2,36 @@
 // as its PTY, before its first prompt. The page's grid was narrower at once and the PTY told only once the window had
 // stopped, so that row wrapped: the prompt stood a row lower than in the holder, on the page alone, until the chat was
 // opened again. drawer-soak met it about one run in six on a loaded Mac. Here the shell starts at a word of ours, as one
-// with a long .zshrc would, with the window on the move.
+// with a long .zshrc would, with the window on the move. It stands on the tab vim would (VIM_BIN): ⌥⌘T's is the login
+// shell, and a runner's is bash, which says a few lines of its own first and fills no row.
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { holderRows } from '../../lib/framewatch.mjs';
+import { tmpDir } from '../../lib/testserver.mjs';
 
-export const meta = { realMotion: true, server: true, fake: true, fixture: 'auto' };
+const dir = tmpDir('peix-first-line-');
+const word = join(dir, 'start');
+const lateZsh = join(dir, 'late-zsh');
+
+writeFileSync(lateZsh, `#!/bin/sh\nwhile [ ! -e '${word}' ]; do sleep 0.01; done\nexec /bin/zsh -i\n`, { mode: 0o755 });
+writeFileSync(join(dir, '.zshrc'), "PROMPT='%# '\n"); // the Mac's own name in it wraps on a runner
+
+export const meta = {
+  realMotion: true,
+  server: true,
+  fake: true,
+  fixture: 'auto',
+  env: { VIM_BIN: lateZsh, ZDOTDIR: dir },
+};
 
 export default async function (ctx) {
-  const { ZDOTDIR } = ctx.server.env;
-  const word = join(ZDOTDIR, 'start');
-
   const width = px =>
     ctx.send('Emulation.setDeviceMetricsOverride', { width: px, height: 900, deviceScaleFactor: 0, mobile: false });
 
-  writeFileSync(join(ZDOTDIR, '.zshrc'), `while [[ ! -e ${JSON.stringify(word)} ]]; do sleep 0.01; done\n`);
   await width(1500);
   await ctx.openChat(ctx.fixture.chats[1].id);
-  await ctx.key('KeyT');
+  await ctx.evaluate(`document.querySelector('#inEdPick [data-ined="vim"]').click()`);
+  await ctx.key('KeyE');
 
   await ctx.waitFor(`/^shell:/.test(window.peix.state().tab) && window.peix.term().ws === 1`, { what: 'a zsh' });
   const half = await ctx.peix('state().focusG');
@@ -43,7 +55,7 @@ export default async function (ctx) {
 
   await ctx.shot('first-line');
   ctx.assert.ok(narrow.cols < wide.cols, `narrower: ${narrow.cols} columns, ${wide.cols} before`);
-  ctx.assert.match(page[0], /%$/, 'its prompt is on the first row');
+  ctx.assert.equal(page[0], '%', 'its prompt is on the first row');
   ctx.assert.deepEqual(page, held, 'the page’s screen is the holder’s');
   return { wide: wide.cols, narrow: narrow.cols, first: page[0] };
 }
