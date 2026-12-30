@@ -28,9 +28,9 @@ export default async function (ctx) {
             .map(term => `${term.cols}x${term.rows}`)[0],
       );
 
-  out.sizeBefore = await size();
   await ctx.openChat(one.id); // another chat in front: the drawer's chat is not the page's
   await ctx.sleep(400);
+  out.sizeBefore = await size(); // with no page on it: on one it goes under the header about a second after its attach
 
   ctx.assert.equal(
     await ctx.evaluate(`window.peixReply(${JSON.stringify(two.id)}, 'hello from a banner')`),
