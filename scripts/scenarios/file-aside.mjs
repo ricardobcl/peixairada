@@ -51,8 +51,10 @@ const tries = {
   await new Promise(done => setTimeout(done, 700));
   new Image().src = '${out}/said?' + encodeURIComponent(said.join());
   document.body.style.background = window.acmeModule && getComputedStyle(document.body).fontWeight === '700' ? 'rgb(0, 170, 68)' : 'rgb(200, 0, 0)';
-  setTimeout(() => document.querySelector('#form').submit(), 1500); // the last two leave the page, where they may
-  setTimeout(() => { location = '${out}/away'; }, 2000);
+  setTimeout(() => {
+    document.querySelector('#form').submit(); // the last two leave the page, where they may
+    setTimeout(() => { location = '${out}/away'; }, 500); // from here: due at once on a page held up, it called the form off
+  }, 1500);
 })();
 </script>`;
 
@@ -266,7 +268,7 @@ export default async function (ctx) {
     const mint = async net =>
       (await ctx.server.post(`api/sessions/${id}/aside`, { path: join(cwd, 'report/index.html'), net })).body.url;
 
-    const run = async url => {
+    const run = async (url, last = '') => {
       heard.length = 0;
       await ctx.send('Page.navigate', { url });
 
@@ -286,13 +288,15 @@ export default async function (ctx) {
         ctx.assert.ok(tries < 80, `the page never turned green (${red}, ${green}): its style and its module beside it`);
       }
 
-      await ctx.sleep(2600); // the last way out: going there
+      // the last two leave the page: until the one that can has, else for as long as they would take
+      for (let tries = 0; tries < (last ? 100 : 26) && !heard.includes(last); tries++) await ctx.sleep(100);
+
       return [...heard].sort();
     };
 
     out.shut = await run(await mint(false));
     ctx.assert.deepEqual(out.shut, [], 'nothing reached');
-    out.open = await run(await mint(true));
+    out.open = await run(await mint(true), '/form');
 
     for (const way of ['/img', '/css', '/script', '/fetch', '/xhr', '/late', '/form', '/stun']) {
       ctx.assert.ok(out.open.includes(way), `${way}, once allowed`);
