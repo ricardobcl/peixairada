@@ -39,6 +39,7 @@ const REPO_MS = Number(process.env.KEEP_REPO_MS || 2 * 60_000); // between two l
 const GRACE_MS = Number(process.env.KEEP_GRACE_MS || 10 * 60_000); // before one with nothing open is over: its PRs are still to come
 const STOPPED_MS = 3 * 86_400_000; // how long a stopped one says so at its foot
 const ROUNDS_MAX = 60;
+const COPIED_MS = 60_000; // a word this much older than its file was copied into it: a branch's (a new chat's first is seconds older)
 const DID_MS = 10 * 60_000; // GitHub shows what a round did a while after it
 
 const iso = ms => new Date(ms).toISOString();
@@ -311,11 +312,13 @@ const STANDING = /\b(?:from now on|always|by yourself|without asking|automatical
 
 /** Your words, as they come into the chat (the fold): begun, gone on with, stopped, or its limits changed. A boot folds
  *  every chat's again: one no later than what it took last (`upTo`) is old, whatever you pressed since, and one said
- *  while the server was down is not. A chat that never kept going begins by no word of a boot's. */
+ *  while the server was down is not. A chat that never kept going begins by no word of a boot's, nor by one it was copied
+ *  with: that is the word of the chat it is a branch of. */
 export function heardKeep(session, text, at) {
   const keep = keeps[session.id];
+  const copied = msOf(at) < (session.bornAt || 0) - COPIED_MS;
 
-  if (keep?.upTo ? msOf(at) <= msOf(keep.upTo) : indexing) return;
+  if (keep?.upTo ? msOf(at) <= msOf(keep.upTo) : indexing || copied) return;
 
   const said = /^\/loop\b/.test(text)
     ? /^\/loop\s+(?:stop|cancel|end)\b/.test(text)
