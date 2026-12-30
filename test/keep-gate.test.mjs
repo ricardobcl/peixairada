@@ -12,14 +12,14 @@ import { keepWhy } from '../lib/keepgate/rules.mjs';
 import { aloneIn } from '../lib/keepgate/turn.mjs';
 import { lookText, typedText } from '../server/transcript/text.mjs';
 
-/** A command's answer, the same whichever of the two tools runs it. */
-function why(command, { may = 'all', alone = true, files = {}, branch = 'fix', over = true } = {}) {
+/** A command's answer, the same whichever of the two tools runs it. `there`: a branch by its folder, `branch` elsewhere. */
+function why(command, { may = 'all', alone = true, files = {}, branch = 'fix', there = {}, over = true } = {}) {
   const [bash, monitor] = ['Bash', 'Monitor'].map(tool =>
     keepWhy(
       tool,
       { command },
       { may, over },
-      { alone: () => alone, read: name => files[name] || '', branch: () => branch },
+      { alone: () => alone, read: name => files[name] || '', branch: folder => there[folder] || branch },
     ),
   );
 
@@ -124,8 +124,45 @@ test('alone, it never pushes to the main branch, asks in a dialog, nor sets a cl
     assert.equal(why(command, { alone: false }), null, 'yours to ask for');
   }
 
-  assert.match(why('git push', { branch: 'main' }), /main branch/);
   assert.equal(why('git push -u origin fix/main-menu'), null);
+
+  for (const command of ['git push', 'git push origin HEAD', 'git push -u origin HEAD', 'git push origin @']) {
+    assert.match(why(command, { branch: 'main' }) || '', /main branch/, `on main: ${command}`);
+    assert.equal(why(command), null, `on a branch: ${command}`);
+  }
+
+  // the branch the line itself goes to, which is not the one it begins on
+  for (const command of [
+    'git checkout main && git merge --no-ff fix && git push',
+    'git switch main && git merge fix && git push -u origin HEAD',
+    'git checkout main && cd web && git merge fix && git push',
+    'git checkout -b other && git checkout main && git merge other && git push',
+    'git checkout main && git checkout -b other && git checkout - && git push origin HEAD',
+    'git push --all origin',
+    'git push origin --mirror',
+  ]) {
+    assert.match(why(command) || '', /main branch/, command);
+  }
+
+  for (const command of [
+    'git checkout main && git pull && git checkout -b other && git push -u origin HEAD',
+    'git switch -c other && git commit -am "x" && git push -u origin HEAD',
+    'git checkout fix && git push',
+    'git checkout main && git pull && git checkout - && git push',
+    'gh pr checkout 5 && git push origin HEAD',
+    'git push origin HEAD:fix',
+  ]) {
+    assert.equal(why(command, { branch: command.includes('- &&') ? 'fix' : 'main' }), null, command);
+  }
+
+  assert.match(why('git checkout README.md && git push', { branch: 'main' }), /main branch/, 'a file put back');
+  assert.match(why('git checkout -- src && git push', { branch: 'main' }), /main branch/);
+
+  const there = { '/x/tree': 'fix', '../main': 'main' };
+
+  assert.equal(why('cd /x/tree && git push -u origin HEAD', { branch: 'main', there }), null, 'another checkout');
+  assert.equal(why('git -C /x/tree push origin HEAD', { branch: 'main', there }), null);
+  assert.match(why('cd ../main && git push', { there }), /main branch/);
 
   const ask = { alone: () => true, read: () => '', branch: () => '' };
   const clock = (tool, input, over = true) => keepWhy(tool, input, { may: 'all', over }, ask);
