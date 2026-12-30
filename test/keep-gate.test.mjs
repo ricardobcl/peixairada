@@ -12,13 +12,20 @@ import { keepWhy } from '../lib/keepgate/rules.mjs';
 import { aloneIn } from '../lib/keepgate/turn.mjs';
 import { lookText, typedText } from '../server/transcript/text.mjs';
 
-const why = (command, { may = 'all', alone = true, files = {}, branch = 'fix', over = true } = {}) =>
-  keepWhy(
-    'Bash',
-    { command },
-    { may, over },
-    { alone: () => alone, read: name => files[name] || '', branch: () => branch },
+/** A command's answer, the same whichever of the two tools runs it. */
+function why(command, { may = 'all', alone = true, files = {}, branch = 'fix', over = true } = {}) {
+  const [bash, monitor] = ['Bash', 'Monitor'].map(tool =>
+    keepWhy(
+      tool,
+      { command },
+      { may, over },
+      { alone: () => alone, read: name => files[name] || '', branch: () => branch },
+    ),
   );
+
+  assert.equal(monitor, bash, `a watch's command as any: ${command}`);
+  return bash;
+}
 
 test('a merge is refused by every name it has, whoever asked', () => {
   for (const command of [
@@ -42,6 +49,7 @@ test('a merge is refused by every name it has, whoever asked', () => {
     "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'",
     'curl -X PUT https://api.github.com/repos/acme/widgets/pulls/5/merge',
     "bash <<'EOF'\ngh pr merge 5\nEOF",
+    'until gh pr checks 5; do sleep 30; done; gh pr merge 5 --squash',
   ]) {
     assert.match(why(command, { alone: false }) || '', /^Merging is the user’s/, command);
   }
