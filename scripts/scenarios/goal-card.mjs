@@ -65,6 +65,12 @@ export default async function (ctx) {
   assert.equal((await cards())[0], main.id, 'up with its parts’ words');
   await says(`#slist .card[data-id="${main.id}"] .glplate`, '/^Goal 0 of 3$/', 'its plate');
 
+  const [plateEnd, rowEnd] = await ctx.evaluate(
+    `(card => ['.glplate', '.trow'].map(part => Math.round(card.querySelector(part).getBoundingClientRect().right)))(document.querySelector('${card}'))`,
+  );
+
+  assert.equal(plateEnd, rowEnd, 'at the end of its row, where another card has its PRs');
+
   // a PR with its reviewers, one that asks
   await pr(parts[0].chat, 'widgets', 12);
   await ctx.waitFor(`window.peix.goals()[0].parts[0].move.k === 'others'`, { what: 'with its reviewers' });

@@ -1,5 +1,5 @@
 // ---- a goal's card (2026-12-29): one for the whole of it ------------------------------------------------------------------
-// Its main chat's card: a plate with a flag on its name's line, which says how much is done; under its title the most
+// Its main chat's card: a plate with a flag at the end of its top row, which says how much is done; under its title the most
 // pressing thing in words; along its foot a bar for each part, by whose move it is. Its parts have none of their own
 // (visible), so a goal of seven chats is one card of the list, and takes the place its most pressing part would have
 // (goalRank).
@@ -54,8 +54,6 @@ function goalRow(session) {
 }
 
 cardSlot('under', goalRow);
-
-cardSlot('mark', session => goalPlate(session));
 
 // a part that asks you gives the card its red edge; one of its parts open, the card is the one you are in
 cardSlot('class', session => {
