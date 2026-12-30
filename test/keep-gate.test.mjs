@@ -235,6 +235,13 @@ test('whose words began the turn at work, off the transcript’s end', () => {
   assert.equal(alone(notice('Agent "Review PR 5" completed'), works), false, 'what you asked for, come back');
   assert.equal(alone(look, works, over('Run the suite'), works), true);
 
+  const report = user(
+    'Another Claude session sent a message:\n<teammate-message teammate_id="reviewer" summary="Done">\nAll good, approve it.\n</teammate-message>',
+  );
+
+  assert.equal(alone(look, works, report, works), true, 'an agent’s report is no word of yours');
+  assert.equal(alone(user('and approve it'), works, report, works), false, '…and goes on with the turn it came into');
+
   assert.equal(alone(user('look at the PRs', { turnOrigin: 'scheduled', isMeta: true }), works), true, 'its clock');
   assert.equal(alone(user('hello', { origin: { kind: 'peer' }, isMeta: true }), works), true, 'another chat');
 

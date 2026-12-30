@@ -34,6 +34,7 @@ import {
   cleanPrompt,
   CLEAR_RE,
   cut,
+  FROM_AGENT_RE,
   lookIn,
   nothingNew,
   plainSnippet,
@@ -589,8 +590,8 @@ export function fold(session, line) {
       session.firstPrompt ??= plainSnippet(text, 400);
       branchHeard(session);
 
-      if (line.turnOrigin !== 'scheduled') {
-        // a cron's prompt comes as yours does, and is none of your words
+      if (line.turnOrigin !== 'scheduled' && !FROM_AGENT_RE.test(text)) {
+        // a cron's prompt comes as yours does, and an agent's report, and neither is your words
         noteWords(session, text, ts);
         begunBy(session, 'you', ts);
         if (!session.silent) heardKeep(session, text, ts);

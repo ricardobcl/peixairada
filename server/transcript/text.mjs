@@ -15,6 +15,10 @@ export function textOf(content) {
     .join('\n');
 }
 
+/** A word of an agent of the chat's to it, a teammate's or a sub-agent's: a prompt as yours is, with nothing on its line that
+ *  says so, and none of yours (2026-12-30). */
+export const FROM_AGENT_RE = /^\s*Another Claude session sent a message:\s*<(?:teammate|agent)-message\b/;
+
 /** Your words taken in while Claude worked, as the `user` line they would have been between turns, or null: Claude Code
  *  writes them as a `queued_command` attachment, at the time you typed them (2.1.358, read in the sealed lab). */
 export function takenIn(line) {
