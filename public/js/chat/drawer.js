@@ -316,6 +316,15 @@ const typable = text =>
 
 /** For Claude's prompt: its newlines as Claude Code's own (ESC CR), so nothing is sent before the ⏎ the caller adds. */
 const forClaude = text => typable(text).replace(/\n/g, '\x1b\r');
+
+/** What you paste into a terminal, as text (2026-12-30): the end-of-paste mark in a page's copied words ended the paste, and
+ *  the line after it ran; a ⌃C in them did too. Its lines and tabs stay, every other control goes; bidi marks are yours. */
+const pasted = text =>
+  text
+    .replace(/\r\n?/g, '\n')
+    .replace(/\x1b\[20[01]~/g, '')
+    .replace(CTL, '');
+
 const hasCtl = text => /[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\u2028\u2029]/.test(text);
 
 // ⌘K clears the terminal, as Terminal.app and iTerm do — a key xterm.js does not ship and zsh cannot bind

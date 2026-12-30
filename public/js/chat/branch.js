@@ -218,13 +218,15 @@ onGroup(tm =>
   $(tm.el.tbody).addEventListener(
     'paste',
     event => {
-      // capture, so xterm's own paste (the text, a file's name) does not run
+      // capture, so xterm's own paste (the text as it is, a file's name) does not run
       const files = pastedFiles(event);
+      const text = files.length ? '' : event.clipboardData?.getData('text/plain') || '';
 
-      if (!files.length) return;
+      if (!files.length && !(text && tm.xt?.element?.contains(event.target))) return; // a box over the terminal has its own
       event.preventDefault();
       event.stopPropagation();
-      if (inApp) termSend(tm, '\x16');
+      if (text) tm.xt.paste(pasted(text));
+      else if (inApp) termSend(tm, '\x16');
       else uploadFiles(files).then(attachPaths);
     },
     true,
