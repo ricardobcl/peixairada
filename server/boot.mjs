@@ -11,7 +11,7 @@ import { sweepHeads } from './drift.mjs';
 import { booted, server } from './http.mjs';
 import { sweepTickets } from './jira.mjs';
 import { KEY_FILE, keyFile, keyRequired, privateDir, requireKey, setBoardKey } from './key.mjs';
-import { LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
+import { endReadersWithUs, LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
 import { LOOPS_TICK_MS, loopsTick } from './loops/engine.mjs';
 import { loadStore } from './loops/store.mjs';
 import { adoptRounds } from './loops/goals/engine.mjs';
@@ -72,6 +72,7 @@ const READ_TRIES = 10; // of a state file that could not be read
 
 export async function main() {
   endVsWebWithUs();
+  endReadersWithUs();
 
   // A test's server goes with its test (2026-10-14): lib/testserver.mjs hands it a pipe for stdin and PEIX_TEST_PARENT,
   // and the pipe's end is that process gone — killed, timed out, crashed before its stop() — so the server ends its

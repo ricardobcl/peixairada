@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { execFileSync } from 'node:child_process';
+import { alive, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, replyLines } from '../scripts/fixture.mjs';
 import { prDesk, prUrl } from '../scripts/pr-desk.mjs';
 import { answerOf, askWords, boardWords, folderNames, onList } from '../server/fish/brief.mjs';
@@ -620,7 +621,21 @@ test('the server: off, nothing; its waits said once; a question at a time; words
     seen.close();
     const { port } = srv;
 
+    const reader = await waitFor(
+      () => {
+        const all = execFileSync('ps', ['-Ao', 'pid=,ppid=,command='], { encoding: 'utf8' }).split('\n');
+
+        const its = all
+          .map(row => row.trim().split(/\s+/))
+          .find(row => row[1] === String(srv.proc.pid) && /fakereader/.test(row.join(' ')));
+
+        return its && Number(its[0]);
+      },
+      { what: 'its reader at work' },
+    );
+
     await srv.stop();
+    await waitFor(() => !alive(reader), { what: 'the reader ended with its server: nobody is there to hear it' });
     srv = await boot(port);
     assert.match((await talk()).said.at(-1).text, /restarted/);
     seen = await page();

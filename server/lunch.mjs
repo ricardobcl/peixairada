@@ -48,7 +48,7 @@ const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MENU_WORDS =
   /menu|ementa|almo[cç]o|prato|sugest|semana|di[aá]ria|executiv|buffet|encerrad|fechad|f[eé]rias|closed/i;
 
-const lunch = { busy: null, again: null, error: null, said: '', workReal: null, readers: new Set(), reads: null };
+const lunch = { busy: null, again: null, error: null, said: '', workReal: null, readers: new Map(), reads: null };
 const IG_HANDLE = /^[A-Za-z0-9._]{1,30}$/;
 
 /** The setup's lunch, shaped: {on, at 'HH:MM', days [0–6], places [{name, instagram?, color?}], slack '#name'?, model?}
@@ -536,7 +536,7 @@ export function runReader({
       return reject(error);
     }
 
-    lunch.readers.add(child.pid);
+    lunch.readers.set(child.pid, child);
 
     let out = '';
     let err = '';
@@ -621,6 +621,13 @@ export function runReader({
         ),
       );
     });
+  });
+}
+
+/** At the boot: a reader still at work as this server ends goes with it. Its answer would reach nobody, and be paid for. */
+export function endReadersWithUs() {
+  process.on('exit', () => {
+    for (const child of lunch.readers.values()) child.kill();
   });
 }
 
