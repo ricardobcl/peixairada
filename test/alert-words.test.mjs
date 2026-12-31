@@ -112,3 +112,39 @@ test('a plan and a permission are asked for in words', { timeout: 30_000 }, asyn
     for (const child of claudes) child.kill();
   }
 });
+
+test('a question calls you under a status word the board does not know, and the log has the word once', async () => {
+  const dir = tmpDir('peix-fx-');
+  const cwd = tmpDir('peix-alert-');
+  const claude = spawn('sleep', ['60'], { stdio: 'ignore' });
+
+  const {
+    chats: [chat],
+  } = makeFixture(dir, [{ cwd, title: 'It runs', prompt: 'go', reply: 'On it.', live: { pid: claude.pid } }]);
+
+  const file = join(dir, 'sessions', `${chat.pid}.json`);
+
+  const is = more =>
+    writeFileSync(
+      file,
+      JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), statusUpdatedAt: Date.now(), ...more }),
+    );
+
+  const srv = await startTestServer({ claudeDir: dir });
+  const said = await alerts(srv);
+  const now = async () => (await srv.api('api/sessions')).body.sessions.find(({ id }) => id === chat.id);
+
+  try {
+    is({ status: 'needs-approval', waitingFor: 'permission prompt' });
+    assert.deepEqual(await said.of(chat), ['needs-input', 'Wants your permission', false]);
+    assert.equal((await now()).ask.waitingFor, 'permission prompt');
+
+    is({ status: 'needs-approval', waitingFor: 'dialog open' }); // a menu you opened there yourself
+    await waitFor(async () => (await now()).status === 'idle', { what: 'answered' });
+    assert.equal(srv.logText().match(/does not know, "needs-approval", by Claude Code/g)?.length, 1);
+  } finally {
+    await said.stop();
+    await srv.stop();
+    claude.kill();
+  }
+});

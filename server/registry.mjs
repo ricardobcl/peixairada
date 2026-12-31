@@ -173,6 +173,24 @@ export function tickCleared(session) {
   schedulePush(was);
 }
 
+// The words Claude Code has had for what a process is at. It updates itself, and one it renamed would silence every
+// question (2026-12-31): an entry that says what it waits for waits, whatever its word, and a word not known here is
+// logged once, with the version that wrote it.
+const STATUS_WORDS = new Set(['busy', 'idle', 'waiting', 'shell']);
+const oddWords = new Set();
+
+function statusWord({ status, waitingFor, version }) {
+  if (status == null || STATUS_WORDS.has(status)) return status;
+  const word = JSON.stringify(status).slice(0, 60);
+
+  if (!oddWords.has(word)) {
+    oddWords.add(word);
+    console.error(`[peixairada] registry: a status this board does not know, ${word}, by Claude Code ${version}`);
+  }
+
+  return typeof waitingFor === 'string' && waitingFor ? 'waiting' : status;
+}
+
 export function loadRegistry() {
   if (!existsSync(SESSIONS_DIR)) return;
   // which chat each process was on at the last look, to see one move (/clear, /resume)
@@ -204,6 +222,7 @@ export function loadRegistry() {
     if (!Number.isInteger(reg.pid) || reg.pid <= 1 || (Number.isInteger(named) && reg.pid !== named)) continue;
     if (!reg.sessionId || reg.spare || ownReader(reg) || ownRun(reg)) continue; // a lunch menu's reader (2026-10-18) or a loop's run (2026-12-14): the board's own claude, no chat; a spare (2026-11-04): the daemon's, waiting to be given one
     if (!found.has(reg.sessionId)) found.set(reg.sessionId, []);
+    const status = statusWord(reg);
 
     found.get(reg.sessionId).push({
       pid: reg.pid,
@@ -215,9 +234,9 @@ export function loadRegistry() {
       cwd: reg.cwd,
       startedAt: reg.startedAt,
       version: reg.version,
-      status: reg.status,
+      status,
       statusAt: reg.statusUpdatedAt,
-      waitingFor: reg.status === 'waiting' ? reg.waitingFor : undefined,
+      waitingFor: status === 'waiting' ? reg.waitingFor : undefined,
       agent: typeof reg.agent === 'string' && reg.agent ? reg.agent : undefined,
     }); // what it is doing, since when, and what it waits on (waitingOn)
   }
