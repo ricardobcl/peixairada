@@ -1,6 +1,7 @@
 // Cutting a release (2026-11-27, scripts/release.mjs) against a throwaway repo signed by its own key: what the notes are
 // drafted from, the release commit and its signed tag — the notes at the top of CHANGELOG.md as the board reads them —,
-// and the push and GitHub release that publish it, refused for a release no trusted key signed.
+// and the push and GitHub release that publish it, refused for a release no trusted key signed; and both the cut and the
+// publish refused for code ci has not found green, unless told to go on without.
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,8 +58,28 @@ test(
       git(repo, 'commit', '-q', '-m', msg);
     };
 
-    writeFileSync(gh, `#!/bin/sh\necho "$@" >> "${ghLog}"\ncat "$(eval echo \\$$#)" >> "${ghLog}"\n`);
+    // GitHub's CLI: ci's runs of a commit as `ci` left them, and what else it is asked in its log
+    writeFileSync(
+      gh,
+      `#!/bin/sh\nif [ "$1 $2 $3 $4 $5" = "run list --workflow ci.yml --commit" ]; then cat "${root}/ci-$6" 2>/dev/null || echo "[]"; exit; fi\n` +
+        `echo "$@" >> "${ghLog}"\ncat "$(eval echo \\$$#)" >> "${ghLog}"\n`,
+    );
+
     chmodSync(gh, 0o755);
+
+    /** ci's runs of HEAD, newest first: [event, status, conclusion] each. */
+    const ci = (...runs) =>
+      writeFileSync(
+        join(root, `ci-${git(repo, 'rev-parse', 'HEAD')}`),
+        JSON.stringify(
+          runs.map(([event, status, conclusion]) => ({
+            event,
+            status,
+            conclusion,
+            url: `https://ci.example/${event}`,
+          })),
+        ),
+      );
 
     mkdirSync(repo);
     git(repo, 'init', '-q', '-b', 'main');
@@ -110,6 +131,40 @@ test(
 
     writeFileSync(notes, '### New\n\n- **Space** shows every chat as a node.\n');
     write({ 'scratch.txt': 'not mine to commit\n' });
+
+    // code ci has not found green is not cut: the night's run and a pull request's are not the ones asked about
+    const before = git(repo, 'rev-parse', 'HEAD');
+
+    for (const { runs, why } of [
+      { runs: [], why: /^not cut: ci has not looked at [0-9a-f]{7} — push it/ },
+      {
+        runs: [
+          ['schedule', 'completed', 'success'],
+          ['pull_request', 'completed', 'success'],
+          ['push', 'completed', 'cancelled'],
+        ],
+        why: /ci has not looked at/,
+      },
+      { runs: [['push', 'in_progress', '']], why: /^not cut: ci is still at [0-9a-f]{7}, https:\/\/ci\.example\/push/ },
+      {
+        runs: [
+          ['workflow_dispatch', 'completed', 'failure'],
+          ['push', 'completed', 'success'],
+        ],
+        why: /ended in failure, https:/,
+      },
+    ]) {
+      ci(...runs);
+      result = await run('cut', notes);
+      assert.equal(result.code, 1, result.out);
+      assert.match(result.out, why);
+      assert.match(result.out, /--without-ci$/m, 'the way past it is said');
+    }
+
+    writeFileSync(join(root, `ci-${before}`), 'no JSON');
+    assert.match((await run('cut', notes)).out, /^not cut: GitHub was not asked/);
+    assert.equal(git(repo, 'status', '--porcelain', '--untracked-files=no'), '', 'nothing written');
+    ci(['push', 'queued', ''], ['schedule', 'completed', 'failure'], ['push', 'completed', 'success']);
     result = await run('cut', notes, '--date', '27 November 2026');
     assert.equal(result.code, 0, result.out);
     assert.match(result.out, /^cut 0\.2: [0-9a-f]{7} Release 0\.2, tagged v0\.2\.0$/m);
@@ -148,7 +203,15 @@ test(
     assert.match(result.out, /^not cut: 1 of package\.json, package-lock\.json, CHANGELOG\.md changed here$/m);
     git(repo, 'checkout', '--', 'package.json');
 
-    // publish: main and the tag on origin, the release made from the same notes
+    // publish: main and the tag on origin, the release made from the same notes, once the commit under it is green
+    const green = readFileSync(join(root, `ci-${before}`), 'utf8');
+
+    writeFileSync(join(root, `ci-${before}`), '[]');
+    result = await run('publish');
+    assert.equal(result.code, 1, result.out);
+    assert.match(result.out, new RegExp(`^not published: ci has not looked at ${before.slice(0, 7)}`));
+    assert.notEqual(git(origin, 'rev-parse', 'main'), git(repo, 'rev-parse', 'HEAD'), 'nothing pushed');
+    writeFileSync(join(root, `ci-${before}`), green);
     result = await run('publish');
     assert.equal(result.code, 0, result.out);
     assert.equal(git(origin, 'rev-parse', 'main'), git(repo, 'rev-parse', 'HEAD'));
@@ -179,6 +242,7 @@ test(
     result = await run('--major');
     assert.match(result.out, /^peixAIrada: the last release 0\.2 .*; the next 1\.0$/m);
     assert.match(result.out, /cut <notes\.md> --major$/m);
+    ci(['push', 'completed', 'success']);
     result = await run('cut', notes, '--major');
     assert.equal(result.code, 0, result.out);
     assert.match(result.out, /^cut 1\.0: [0-9a-f]{7} Release 1\.0, tagged v1\.0\.0$/m);
@@ -196,9 +260,10 @@ test(
     // a release no trusted key signed is not pushed: no board would take it
     git(repo, 'config', 'commit.gpgsign', 'false');
     writeFileSync(notes, '- three\n');
-    result = await run('cut', notes);
+    result = await run('cut', notes, '--without-ci');
     assert.equal(result.code, 0, result.out);
-    result = await run('publish');
+    assert.match(result.out, /release\.mjs publish --without-ci /, 'publish asks too, and is told so');
+    result = await run('publish', '--without-ci');
     assert.equal(result.code, 1, result.out);
     assert.match(result.out, /^not published: [0-9a-f]{7} is not signed by a key in \.github\/allowed_signers/m);
     assert.notEqual(git(origin, 'rev-parse', 'main'), git(repo, 'rev-parse', 'HEAD'), 'nothing pushed');

@@ -63,7 +63,7 @@ On the commit to be released, the screen awake, one after the other. What fails 
 Ricardo with what it means for a user; none is passed over in silence.
 
 ```sh
-gh run list --branch main --limit 6       # ci green on that very commit, and the last night's `real`
+gh run list --branch main --limit 6       # ci green on that very commit, which `cut` asks for, and the last night's `real`
 npm run shell                             # the app's window, every check: 0 passed, 3 could not look
 npm run perf -- --runs 3                  # what the board costs in WebKit, against its ceilings
 npm run scenarios -- -real --no-skip      # on the newest Claude Code: run `claude update` before
@@ -86,6 +86,9 @@ node scripts/release.mjs publish          # pushes main and the tag to origin, t
 ```
 
 `cut` refuses a staged change or a change to the three files it writes; the release commit holds the release alone.
+Both refuse code without a green `ci` run (`cut` asks for HEAD's, `publish` for that of the commit under the release's): push
+first, leave main alone and wait for the run, since a push cancels the one before it. `--without-ci`, on each, goes on
+with none: only when Ricardo says so.
 `publish` refuses a release commit no key in `.github/allowed_signers` signed (no board would take it), and pushes
 `main` as it is: every commit on it until the release goes out with it. Say what was published and link the GitHub
 release (`gh release view v0.N.0 --web` opens it; its URL is in `gh release view v0.N.0 --json url`).

@@ -9,6 +9,9 @@
 //   node scripts/release.mjs cut <notes.md> [--date <d>] [--major]   the release commit and its tag, the notes the file's
 //   node scripts/release.mjs publish                                 main and the tag to origin, the GitHub release made
 //
+// Both want a green ci run of the code that goes out (2026-12-31, `greenCi`): `cut` one of HEAD, which is pushed and waited
+// for first, and `publish` one of the commit under the release's, the same but for the version and the notes. --without-ci,
+// said to each, goes on with none.
 // A word it does not know is refused: a version given to `cut` was passed over, and the next minor cut in its place.
 // Run in the checkout, on main. `cut` takes nothing but the release: a staged change, or one to the three files it
 // writes, is refused; `publish` only a release commit signed by a key in .github/allowed_signers — a board takes no
@@ -61,6 +64,39 @@ const MONTHS = [
 ];
 
 const longDate = (date = new Date()) => `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+
+/** Ends it unless ci's newest finished run of `sha` is green: a push's or one started by hand. The night's is another
+ *  look, every drawer on the GPU, and a pull request's is of a merge; a cancelled one, a newer push's doing, says nothing.
+ *  @param {string} sha @param {string} not what is not done, `not cut` or `not published` */
+function greenCi(sha, not) {
+  const at = sha.slice(0, 7);
+  const anyway = 'or go on without: --without-ci';
+  let runs;
+
+  try {
+    runs = JSON.parse(
+      execFileSync(
+        process.env.GH_BIN || 'gh',
+        ['run', 'list', '--workflow', 'ci.yml', '--commit', sha, '--json', 'status,conclusion,event,url'],
+        { cwd: DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      ),
+    );
+  } catch (error) {
+    return die(
+      `${not}: GitHub was not asked for ci's run of ${at}, ${String(error.stderr || error.message).trim()} — ${anyway}`,
+    );
+  }
+
+  const ours = runs.filter(run => run.event === 'push' || run.event === 'workflow_dispatch'); // newest first
+  const ended = ours.find(run => run.status === 'completed' && run.conclusion !== 'cancelled');
+
+  if (ended?.conclusion === 'success') return;
+  if (ended) die(`${not}: ci's run of ${at} ended in ${ended.conclusion}, ${ended.url} — mend it, ${anyway}`);
+  const going = ours.find(run => run.status !== 'completed');
+
+  if (going) die(`${not}: ci is still at ${at}, ${going.url} — wait for it, ${anyway}`);
+  die(`${not}: ci has not looked at ${at} — push it and wait for its run, ${anyway}`);
+}
 
 const HEAD_CHANGELOG = `# Changelog
 
@@ -125,7 +161,7 @@ function decisionsSince(since) {
     .map(match => ({ date: match[1], title: match[2].trim() }));
 }
 
-/** @param {{ since?: string, major?: boolean }} opts */
+/** @param {Flags} opts */
 function draft({ since: sinceArg, major }) {
   const last = lastRelease();
   const next = nextVersion(last.version, major);
@@ -168,8 +204,8 @@ function draft({ since: sinceArg, major }) {
   node scripts/release.mjs cut <notes.md>${major ? ' --major' : ''}`);
 }
 
-/** @param {string} file @param {{ date?: string, major?: boolean }} opts */
-function cut(file, { date, major }) {
+/** @param {string} file @param {Flags} opts */
+function cut(file, { date, major, 'without-ci': withoutCi }) {
   if (!file || !existsSync(file)) die('cut <notes.md>: the notes, as a markdown file');
   const notes = readFileSync(file, 'utf8').trim();
 
@@ -200,6 +236,7 @@ function cut(file, { date, major }) {
   const tag = `v${next}`;
 
   if (tryGit('rev-parse', '--verify', '--quiet', `refs/tags/${tag}`)) die(`not cut: the tag ${tag} is here already`);
+  if (!withoutCi) greenCi(git('rev-parse', 'HEAD'), 'not cut');
 
   // the notes at the top: under the file's own head, before the newest release
   const path = join(DIR, CHANGELOG);
@@ -233,10 +270,11 @@ function cut(file, { date, major }) {
   git('tag', '-s', tag, '-m', `peixAIrada ${name}`);
 
   console.log(`cut ${name}: ${git('rev-parse', '--short', 'HEAD')} Release ${name}, tagged ${tag}
-  node scripts/release.mjs publish     pushes main and ${tag}, and makes the GitHub release`);
+  node scripts/release.mjs publish${withoutCi ? ' --without-ci' : ''}     pushes main and ${tag}, and makes the GitHub release`);
 }
 
-function publish() {
+/** @param {Flags} opts */
+function publish({ 'without-ci': withoutCi }) {
   const version = writtenAt('HEAD');
   const tag = `v${version}`;
   const name = relName(version);
@@ -261,6 +299,7 @@ function publish() {
   const notes = changelogSections(git('show', `${at}:${CHANGELOG}`)).find(section => section.version === name);
 
   if (!notes) die(`not published: ${CHANGELOG} has no ${name} at ${tag}`);
+  if (!withoutCi) greenCi(git('rev-parse', `${at}^`), 'not published');
   git('push', '-q', 'origin', 'main');
   git('push', '-q', 'origin', `refs/tags/${tag}`);
   const tmp = mkdtempSync(join(tmpdir(), 'peixairada-release-'));
@@ -290,10 +329,12 @@ function publish() {
 }
 
 const USAGE =
-  'node scripts/release.mjs [--since <date | ref>] [--major] | cut <notes.md> [--date <d>] [--major] | publish';
+  'node scripts/release.mjs [--since <date | ref>] [--major] | cut <notes.md> [--date <d>] [--major] [--without-ci] | publish [--without-ci]';
+
+/** @typedef {{ since?: string, date?: string, major?: boolean, 'without-ci'?: boolean }} Flags */
 
 /** The words after the command: its flags, and the rest by place. One it does not take, or a flag with no value, ends it.
- *  @returns {{ opts: { since?: string, date?: string, major?: boolean }, rest: string[] }} */
+ *  @returns {{ opts: Flags, rest: string[] }} */
 function wordsOf(args, takes, places) {
   const opts = {};
   const rest = [];
@@ -304,7 +345,7 @@ function wordsOf(args, takes, places) {
 
     if (flag === null && rest.length < places) rest.push(word);
     else if (flag === null || !takes.includes(flag)) die(`${word}: not known here\n${USAGE}`);
-    else if (flag === 'major') opts.major = true;
+    else if (flag === 'major' || flag === 'without-ci') opts[flag] = true;
     else {
       opts[flag] = args[++index];
       if (!opts[flag] || opts[flag].startsWith('--')) die(`${word}: with nothing after it\n${USAGE}`);
@@ -319,10 +360,9 @@ const cmd = args[0]?.startsWith('--') ? undefined : args.shift();
 
 if (cmd === undefined) draft(wordsOf(args, ['since', 'major'], 0).opts);
 else if (cmd === 'cut') {
-  const { opts, rest } = wordsOf(args, ['date', 'major'], 1);
+  const { opts, rest } = wordsOf(args, ['date', 'major', 'without-ci'], 1);
 
   cut(rest[0], opts);
 } else if (cmd === 'publish') {
-  wordsOf(args, [], 0);
-  publish();
+  publish(wordsOf(args, ['without-ci'], 0).opts);
 } else die(USAGE);
