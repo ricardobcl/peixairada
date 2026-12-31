@@ -31,10 +31,14 @@ export default async function (ctx) {
   const count = step => waits.filter(row => row.group === step).length;
 
   assert.deepEqual([count('review'), count('fix'), count('merge')], [2, 1, 1]);
-  const [head, said] = await brief();
 
-  assert.equal(head, 'Your chats are all caught up');
-  assert.match(said, /2 reviews and 1 fix wait on you in PRs\./);
+  // the fix's checks may be read after the reviews
+  await until(
+    `/2 reviews and 1 fix wait on you in PRs\\./.test(document.querySelector('#home .hbrief').innerText.replace(/\\s+/g, ' '))`,
+    'both, in the line',
+  );
+
+  assert.equal((await brief())[0], 'Your chats are all caught up');
   await ctx.settle();
   await ctx.shot('home');
 
