@@ -60,11 +60,14 @@ const LANE_CAP = 30;
 const CAPPED = new Set(['idle', 'done']);
 const laneMore = new Set();
 
+/** What a lane's head says of its chats: "1 chat ticked done". */
+const laneSays = (lane, count) => (count === 1 ? LANES[lane][1].replace('chats', 'chat') : LANES[lane][1]);
+
 const moreHtml = (lane, count) =>
-  `<div class="gsep more" data-more="${lane}" role="button" tabindex="0" title="Show the other ${count} ${LANES[lane][1]}"><span class="mn">${count} more ${LANES[lane][0].toLowerCase()} chat${count === 1 ? '' : 's'}</span><span class="ms">+${count}</span></div>`;
+  `<div class="gsep more" data-more="${lane}" role="button" tabindex="0" title="Show the other ${count === 1 ? '' : `${count} `}${laneSays(lane, count)}"><span class="mn">${count} more ${LANES[lane][0].toLowerCase()} chat${count === 1 ? '' : 's'}</span><span class="ms">+${count}</span></div>`;
 
 const laneHtml = (lane, count, shut = false, still = false, extra = '') =>
-  `<div class="gsep lane ${lane}${shut ? ' shut' : ''}${still ? ' still' : ''}" data-lane="${lane}"${still ? '' : ` role="button" tabindex="0" aria-expanded="${!shut}"`} title="${count} ${LANES[lane][1]}${still ? '' : ` — click to ${shut ? 'show' : 'fold'} them`}"><i${lane === 'prio' ? '' : ` data-rank="${lane}"`} aria-hidden="true"></i><span class="ln">${LANES[lane][0]}</span><b>${rn(`lane:${lane}`, count)}</b>${extra}<span class="lc" aria-hidden="true"></span></div>`;
+  `<div class="gsep lane ${lane}${shut ? ' shut' : ''}${still ? ' still' : ''}" data-lane="${lane}"${still ? '' : ` role="button" tabindex="0" aria-expanded="${!shut}"`} title="${count} ${laneSays(lane, count)}${still ? '' : ` — click to ${shut ? 'show' : 'fold'} ${count === 1 ? 'it' : 'them'}`}"><i${lane === 'prio' ? '' : ` data-rank="${lane}"`} aria-hidden="true"></i><span class="ln">${LANES[lane][0]}</span><b>${rn(`lane:${lane}`, count)}</b>${extra}<span class="lc" aria-hidden="true"></span></div>`;
 
 // …and how many of its chats hold a new reply, in the unread colour after its count; a click shows only those (setFilter)
 const newHtml = (count, lane) =>

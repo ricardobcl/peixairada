@@ -51,6 +51,12 @@ export default async function (ctx) {
     'the ticked card out of sight, counted on its folded head, Done last',
   );
 
+  ctx.assert.equal(
+    await ctx.evaluate(`(el => el.dataset.tip ?? el.title)(document.querySelector('#slist > .gsep.lane.done'))`),
+    '1 chat ticked done — click to show it',
+    'one chat, said as one',
+  );
+
   // a click opens Done; another folds Ready
   const click = lane => ctx.evaluate(`document.querySelector('#slist > .gsep.lane[data-lane="${lane}"]').click()`);
 
