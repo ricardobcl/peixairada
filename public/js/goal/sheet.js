@@ -196,6 +196,9 @@ const goalNone = goal =>
     ? 'Claude is at work in the chat; its plan comes here for you to read.'
     : 'Say in the chat how you would split it.';
 
+// till real goals have gone from their plan to merged parts (2026-12-31)
+const GOAL_TRIAL = '<span title="Goals are on trial: look at what each part did">experimental</span>';
+
 function goalDraw(goal) {
   const box = $('#goalv');
   const other = gsh.id !== goal.id;
@@ -212,7 +215,9 @@ function goalDraw(goal) {
   const repos = goalRepos(goal);
 
   gsh.bar.set({
-    sub: [work && `${work} at work`, repos > 1 && `${repos} repos`, goal.hold && esc(goal.hold)].filter(Boolean),
+    sub: [GOAL_TRIAL, work && `${work} at work`, repos > 1 && `${repos} repos`, goal.hold && esc(goal.hold)].filter(
+      Boolean,
+    ),
     more: () => goalRows(goal),
   });
 

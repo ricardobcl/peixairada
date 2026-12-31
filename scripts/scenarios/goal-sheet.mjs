@@ -30,6 +30,7 @@ export default async function (ctx) {
   );
 
   assert.match(await read('#goalv .glscore'), /^0 parts Limits per account$/);
+  assert.match(await read('#goalv .tbs'), /^experimental/);
   await drawn();
   await ctx.shot('0-no-parts');
   await rests(main.id);

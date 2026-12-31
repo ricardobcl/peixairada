@@ -726,7 +726,8 @@ out, or say in the chat what to change.
 - **The sheet is the board's**, kept from what it sees: how much is done, at its head and on its tab, whose move each
   part is (*Yours, Claude's, Somebody else's, Waiting, Done*), its PRs, and what moved **since you looked**. Drawing it
   costs no tokens. What only Claude knows, it says: a part ends with four lines, what it did, how it checked, what it
-  assumed and what is open, and what the board can see for itself stands beside them.
+  assumed and what is open, and what the board can see for itself stands beside them. Its bar says *experimental* while
+  goals are on trial.
 - **Decided** keeps what you decided, each linked to your words. A Claude can note one only in a turn where you said
   something, or answered its question: on the board's words alone, a part's brief among them, it is refused. Change one,
   or make a new one, and the sheet names the parts that began before it; *Tell* types it into them.
