@@ -30,8 +30,8 @@ setup file, and how the pictures are made.
   keeps a light round it; a question is a red edge round the row.
 - 🔔 **Alerts** — a notification when a chat finishes or needs you, answered where it shows in the app: *Reply…*
   (straight into the chat's Claude, when it runs here; not over a draft of yours in its prompt, and what you wrote is
-  said back to you if it could not go), *Yes* when the reply ends on a question a yes answers, *Done*, or
-  *In an hour*, which snoozes the chat (a question's keeps
+  said back to you if it could not go), *Yes* when the reply ends on a question a yes answers, which the banner then shows
+  in place of the reply's start, *Done*, or *In an hour*, which snoozes the chat (a question's keeps
   *In 15 minutes*: a question wakes a snooze). The Dock badge counts the chats asking
   you and those with a new reply. The fish in the menu bar is dim when nothing wants you and full when something does, and
   its number is the questions alone; it floats belly-up if the server dies. Its menu lists the chats asking you, then

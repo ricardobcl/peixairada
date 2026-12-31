@@ -78,6 +78,8 @@ function alertOf(session, kind) {
   const asked =
     sum.ask?.text || (sum.ask?.waitingFor ? `Waiting on you: ${sum.ask.waitingFor}` : 'Waiting for your input');
 
+  const yes = kind === 'reply' && !!sum.foot?.ask; // it ends on a question a yes answers: the banner has one, under that question
+
   const evt = {
     kind,
     sessionId: session.id,
@@ -85,9 +87,9 @@ function alertOf(session, kind) {
     title: namedTitle(sum),
     name: session.live?.name || null,
     cwd: session.cwd,
-    snippet: kind === 'reply' ? sum.lastReply : asked,
+    snippet: kind !== 'reply' ? asked : yes ? sum.closing : sum.lastReply,
     ts: new Date().toISOString(),
-    ...(kind === 'reply' && sum.foot?.ask && { yes: true }), // it ends on a question a yes answers: the banner has one
+    ...(yes && { yes }),
     ...hushOf(session),
     ...((forYou || (kind === 'reply' && saidForYou(session) && !sum.closing)) && { quiet: true }), // …nor does what came of one
     ...(kind === 'reply' && pickingUp(session) && { quiet: true }), // cut off, and about to go on by itself (2026-12-24)
