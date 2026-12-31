@@ -373,6 +373,47 @@ export default async function (ctx) {
 
     await key('Escape', 'Escape', 27);
 
+    // …one longer than its drawer scrolls within the dialog: what shows of it, and that it is not all
+    const scrolled = (rows, { top = false, end = false }) => [
+      '  ⎿  an earlier line of the chat',
+      '▔'.repeat(100),
+      ...(top ? ['   Ready to code?', '', `  ${'╌'.repeat(96)}`] : []),
+      ...rows,
+      ...(end ? [`  ${'╌'.repeat(96)}`, ''] : []),
+      `  ${'─'.repeat(96)}`,
+      '   Would you like to proceed?',
+      '',
+      '   ❯ 1. Yes, and use auto mode',
+      '     2. Yes, manually approve edits',
+      '     3. Tell Claude what to change',
+    ];
+
+    const arrow = (line, which) => `${line.padEnd(97)}${which}`;
+
+    out.long = [];
+
+    for (const [where, rows, ends] of /** @type {[string, string[], { top?: boolean, end?: boolean }][]} */ ([
+      ['its top', ['   1. Do it', arrow('   2. Do more', '↓')], { top: true }],
+      ['its middle', [arrow('   3. And that', '↑'), arrow('   4. Do the rest', '↓')], {}],
+      ['its end', [arrow('   5. Last', '↑'), '   6. Drop the table'], { end: true }],
+    ])) {
+      out.long.push((await read(scrolled(rows, ends), where)).about);
+      if (ends.top) await ctx.shot('space-answer-plan');
+      await key('Escape', 'Escape', 27);
+    }
+
+    const rest = 'what its drawer shows: open the chat to read it whole.';
+
+    ctx.assert.deepEqual(out.long, [
+      ['Ready to code?', '1. Do it\n2. Do more', `It goes on below ${rest}`],
+      [
+        `It starts above and goes on below ${rest}`,
+        '3. And that\n4. Do the rest',
+        `It starts above and goes on below ${rest}`,
+      ],
+      [`It starts above ${rest}`, '5. Last\n6. Drop the table', `It starts above ${rest}`],
+    ]);
+
     out.own = await read(
       [
         '─'.repeat(100),

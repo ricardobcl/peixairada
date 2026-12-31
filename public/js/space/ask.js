@@ -14,6 +14,8 @@ const SP_HINT = /enter to|esc to|↑\/↓|to navigate|to select|tab to|ctrl\+/i;
 const SP_RULE = /^[─━═╌┄╭╮╰╯┌┐└┘-]{4,}$/;
 const SP_DASH = /^╌{4,}$/;
 const SP_EDGE = /^[─▔]{4,}$/;
+const SP_TOP = /^▔{4,}$/; // a plan's dialog, which scrolls within it: an arrow ends its first or last row
+const SP_ARROW = /\s{2,}[↑↓]$/;
 const SP_TICKED = /^\[.\]\s/u;
 const SP_WORDS = /type something|tell claude|chat about/i;
 
@@ -35,20 +37,32 @@ const spScreen = xt => {
 
 /** What a question is about, from the rule over it up: the block Claude Code draws between two ╌ lines — the command, the
  *  diff, the address, the plan — line for line, and its title, down from the dialog's edge. `cut`: its start is off the
- *  screen. Null where there is none, as over a question of Claude's own. */
+ *  screen; `more`: its end is, as a plan's longer than the drawer is till it is scrolled. Null where there is none, as over
+ *  a question of Claude's own. */
 function spAboutOf(lines, over) {
   let end = over;
 
   while (end >= 0 && (!lines[end].trim() || /^─+$/.test(lines[end].trim()))) end--; // a plan's question has a rule of its own
-  if (end < 0 || !SP_DASH.test(lines[end].trim())) return null;
-  const start = lines.slice(0, end).lastIndexOf(lines[end]);
+  if (end < 0) return null;
+  const more = !SP_DASH.test(lines[end].trim());
+  const edge = lines.slice(0, end).findLastIndex(line => SP_TOP.test(line.trim()));
+
+  if (more && edge < 0) return null;
+
+  const start = more
+    ? lines.findIndex((line, row) => row > edge && row <= end && SP_DASH.test(line.trim()))
+    : lines.slice(0, end).lastIndexOf(lines[end]);
+
   const title = [];
 
   for (let row = start - 1; row >= 0 && title.length < 4 && !SP_EDGE.test(lines[row].trim()); row--) {
     if (lines[row].trim()) title.unshift(lines[row].trim());
   }
 
-  const block = lines.slice(start + 1, end).map(line => line.trimEnd());
+  const block = lines
+    .slice((start < 0 ? edge : start) + 1, more ? end + 1 : end)
+    .map(line => line.replace(SP_ARROW, '').trimEnd());
+
   const indent = Math.min(...block.filter(Boolean).map(line => line.search(/\S/)));
 
   return {
@@ -58,13 +72,20 @@ function spAboutOf(lines, over) {
       .join('\n')
       .replace(/^\n+|\n+$/g, ''),
     cut: start < 0,
+    more,
   };
 }
+
+/** Where the rest of it is, when its drawer's screen has not all of it. */
+const askCutSaid = ({ cut, more }) =>
+  cut || more
+    ? `It ${[cut && 'starts above', more && 'goes on below'].filter(Boolean).join(' and ')} what its drawer shows: open the chat to read it whole.`
+    : '';
 
 /** What it is about, drawn over the question wherever it is answered from: to the letter, or that some of it is not here. */
 const askAboutHtml = ({ about }) =>
   about
-    ? `<div class="askon">${about.title ? `<p>${esc(about.title)}</p>` : ''}<pre tabindex="0" aria-label="What it asks about">${esc(about.text)}</pre>${about.cut ? '<p>It starts above what its drawer shows: open the chat to read it whole.</p>' : ''}</div>`
+    ? `<div class="askon">${about.title ? `<p>${esc(about.title)}</p>` : ''}<pre tabindex="0" aria-label="What it asks about">${esc(about.text)}</pre>${askCutSaid(about) && `<p>${askCutSaid(about)}</p>`}</div>`
     : '';
 
 /** Claude Code's question as its screen has it: { q, about, opts: [{ k, t, d }] }, or null. The last run of answers 1, 2,

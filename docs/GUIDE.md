@@ -535,7 +535,8 @@ its **Edit** — and the next waits for tomorrow; what you answer still goes. Lo
 
 **Answer the 4 that ask you**, on Home, opens them one at a time, the longest wait first, wherever each is from: a chat
 stopped on a question, a chat whose last reply ends on one, a loop, a review or a fix Claude has ready in the PRs
-place. Each is there to the letter, with its answers numbered.
+place. Each is there to the letter, with its answers numbered; a plan or a command longer than its chat's drawer shows
+says that it goes on.
 
 - **1 to 9 answer, J and K move, esc leaves.** An answer goes while the next question is already up; one that did not
   go comes back with why, once you are not writing to another. After the last you are where you were.
