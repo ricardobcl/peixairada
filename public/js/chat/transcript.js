@@ -674,6 +674,7 @@ function renderLog() {
 
   if (stick) {
     log.scrollTop = log.scrollHeight;
+    logView.atEnd = true; // no scroll says so of a chat the column holds whole
     logNew(0);
   } else if (keep !== null) log.scrollTop = log.scrollHeight - keep;
   else if (arrived && !resetting) {
@@ -785,11 +786,11 @@ $('#log').addEventListener(
 );
 
 // Its lines wrap anew as a tab opens beside it or the window narrows, and no scroll is said of that: read at its end, its
-// end stays in sight (2026-12-26)
+// end stays in sight (2026-12-26). A chat's: Home, drawn in the same box, is read from its top
 new ResizeObserver(() => {
   const log = $('#log');
 
-  if (logView.atEnd && log.clientWidth && !findsLog(state.sessions.get(state.current))) {
+  if (state.current && logView.atEnd && log.clientWidth && !findsLog(state.sessions.get(state.current))) {
     log.scrollTop = log.scrollHeight;
   }
 }).observe($('#log'));

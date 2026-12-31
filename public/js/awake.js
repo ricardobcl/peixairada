@@ -131,6 +131,7 @@ function leaveChat(head = NO_CHAT.head, log = NO_CHAT.log, color = null) {
   $('#shead').innerHTML = head;
   delete $('#shead').dataset.sid;
   $('#log').innerHTML = log;
+  $('#log').scrollTop = 0; // what comes in its place is read from its top, not where the chat was
   drawn.head = drawn.menu = drawn.prs = null;
   postChat(null);
   layoutNotch();
