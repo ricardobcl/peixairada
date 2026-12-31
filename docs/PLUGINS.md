@@ -55,7 +55,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `roots()`, `home(path)` | the setup's roots; a path with `~` as the home folder |
 | `findBin(name)` | where a command is, as the board finds its own (the app's server has a bare `PATH`) |
 | `launchers(cwd)` | a folder's Taskfile tasks that launch claude |
-| `chat(id)` | a chat as the page sees it |
+| `chat(id)` | a chat as the page sees it ([its fields](#a-chat)) |
 | `chats()`, `onChats(fn)` | every chat, briefly (below); `fn(chats, {changed, gone})` with all of them, again on each change, no page open |
 | `route(fn)` | its JSON calls, `/api/x/<name>/…`: `fn({method, path, query, body})` → `{status?, body}`, nothing for none of its own; 75 s to answer |
 | `onText(fn)`, `summarize(fn)` | every word of yours and Claude's, `fn(bag, text, {ts, by})`, `bag` its own per chat; what a chat's summary carries as `x.<name>`, small and plain |
@@ -221,7 +221,7 @@ promise it returns, says so in its box.
 | `url(sub)`, `wsUrl(sub)` | its socket's addresses, keyed |
 | `menu(rows, at)`, `note(text, bad)` | a menu of its own at `[left, top]` (`[left, bottom, true]` above that point); a word under the chat header |
 | `store.get(field)`, `store.set(field, value)` | its corner of the browser's storage |
-| `chat(id)`, `chats()`, `current()`, `open(id)` | the chats as the page has them (a chat's `x.<name>` is what its server part said of it) |
+| `chat(id)`, `chats()`, `current()`, `open(id)` | the chats as the page has them ([their fields](#a-chat); a chat's `x.<name>` is what its server part said of it) |
 | `startChat({cwd, task, prompt, send})` | a new chat, through a launcher when `task`; its words typed once its claude is up, sent only with `send` — and not even so when you have typed in its prompt by then: they go after your words, unsent, and a note says so |
 | `typeInShell(chat, command)` | a command typed into the chat's zsh, its tab opened, its lines kept — **never run**: ⏎ is yours (several lines are refused by a shell with no paste mode, as macOS's bash); a fresh zsh when that one's line has keys typed unrun or a program running (the board sees keys, not zsh's line: a continuation prompt, `pipe>` or `dquote>`, after a ⏎ counts as free); a rejection when nothing took it |
 | `runInTab(chat, command, {title})` | a command **run** in a tab of its own on the chat, in front — a place over the chat's column is shut once it started, and stays when it could not —, its title the tab's: the press that asked for it is the go, so keep `typeInShell` for what a person should read before ⏎. Through the shell a drawer's claude goes through (your login shell's PATH), the command in its environment, never its argv. A promise of `{code}` once it ends: 0, or 130 for ⌃C, and its tab goes with it; any other, and a zsh stays on its output, yours, the code on its tab; `null` when the tab was closed first. The same title and command while it runs are shown, never started twice; a rejection when it could not start |
@@ -239,6 +239,15 @@ promise it returns, says so in its box.
 | `ask('<plugin>:<offer>', args)` | another plugin's offer (below) |
 | `redraw()` | what it draws on the board changed (a count, a line, a tab's `label`): the board drawn again |
 | `relink()`, `config()`, `esc(text)` | the transcript's links again; the setup's roots; escaping |
+
+### A chat
+
+The `chat` a hook is given, and what the handle's `chat(id)` and `chats()` and a server part's `ctx.chat(id)` give, is the
+board's own, the object the page draws from: read it, and change nothing in it. Count on these fields alone: `id`,
+`title`, `cwd`, `project`, `gitBranch`, `model`, `status`, `alive`, `startedAt`, `lastActivity`, `lastUserAt`,
+`lastReplyAt`, `lastPrompt`, `lastReply`, `prs` (each with its `url`), `tickets` (each with its `key` and `url`), `done`,
+`forGood`, `removed`, `muted`, `snooze` and `x`. The rest of what is on it is the board's, and is renamed or gone as it
+needs. [`PageChat`](../lib/plugin-api.d.ts) says what each is; one a chat has nothing for is null, or not there.
 
 ### A block of a reply
 

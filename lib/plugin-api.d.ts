@@ -94,7 +94,7 @@ export interface PluginContext {
   /** a folder's Taskfile tasks that launch claude */
   launchers(cwd: string): Promise<{ name: string; desc?: string }[]>;
   /** a chat as the page sees it */
-  chat(id: string): Promise<Record<string, any> | null>;
+  chat(id: string): Promise<PageChat | null>;
   /** every chat on the board, briefly */
   chats(): Promise<ChatBrief[]>;
   /** every chat, and again each time one changes or goes (their ids), no page open */
@@ -197,8 +197,42 @@ export interface ToolAnswer {
 
 // ---- the page part -------------------------------------------------------------------------------------------------
 
-/** A chat as the page has it: its id, title, folder, branch, PRs, tickets, `x.<name>` — the board's summary. */
-export type PageChat = Record<string, any> & { id: string; title: string; cwd?: string; gitBranch?: string };
+/** A chat as the page has it, and as `ctx.chat(id)` gives it: the board's own, the very object the page draws, so read it
+ *  and change nothing. **What is named here is what a plugin may count on** (test/plugin-chat.test.mjs); the rest is the
+ *  board's, renamed or gone as it needs. A time is an ISO string; what a chat has none of is null or not there. */
+export type PageChat = Record<string, any> & {
+  id: string;
+  title: string;
+  cwd?: string;
+  /** its repo's folder, by its name */
+  project?: string;
+  gitBranch?: string;
+  model?: string;
+  /** `working`, `needs-input` (Claude asks you) or `idle`; `stale` once its claude has ended, `unknown` for one with no
+   *  word that says */
+  status?: string;
+  /** its claude runs, here or elsewhere */
+  alive?: boolean;
+  /** when it came to be, for one the board saw begin with no word in it yet; null for the rest */
+  startedAt?: string | null;
+  lastActivity?: string | null;
+  lastUserAt?: string | null;
+  lastReplyAt?: string | null;
+  /** your last words, and Claude's, cut short */
+  lastPrompt?: string | null;
+  lastReply?: string | null;
+  prs?: ({ url: string } & Record<string, any>)[];
+  tickets?: ({ key: string; url: string } & Record<string, any>)[];
+  /** ticked, and ticked for good; taken off the board, which `chats()` still has */
+  done?: boolean;
+  forGood?: boolean;
+  removed?: boolean;
+  muted?: boolean;
+  /** put away till a time or an event: something while it is, null else */
+  snooze?: Record<string, any> | null;
+  /** what each plugin's server part said of it, `x.<name>` */
+  x?: Record<string, any>;
+};
 
 export interface PluginRow {
   t: string;
