@@ -13,6 +13,7 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -250,6 +251,82 @@ test('node_modules: nothing installed, nothing linked, and whether the lockfiles
   // one made before 2026-12-31 may have the board's link to the main tree's: the sweep below takes the link alone
   symlinkSync(join(real, 'node_modules'), join(wt('feat-a'), 'node_modules'));
   worktreesMade[wt('feat-a')].linked = true;
+});
+
+test("a PR's branch here already, pushed to since: its tree is made at the PR's head, or what it lacks is said", async () => {
+  const push = (name, file) => {
+    git(seed, 'checkout', '-q', name);
+    writeFileSync(join(seed, file), `${name}\n`);
+    git(seed, 'add', '.');
+    git(seed, 'commit', '-qm', file);
+    git(seed, 'push', '-q', origin, name);
+    return git(seed, 'rev-parse', 'HEAD');
+  };
+
+  const ask = (number, name, oid = null) => {
+    setPrInfo(url(number), 'open', name, null, Date.now(), undefined, false, null, null, refs(name, false, oid));
+    return ensureWorktree({ cwd: co, pr: url(number) });
+  };
+
+  for (const [index, name] of ['push/on', 'push/apart', 'push/held'].entries()) {
+    branch(name, 41 + index, 'one.js');
+    git(co, 'fetch', '-q', 'origin');
+    git(co, 'branch', '-q', '--track', name, `origin/${name}`);
+  }
+
+  // only behind: the tree is the PR as it is now, still tracking it
+  const on = push('push/on', 'two.js');
+  const made = await ask(41, 'push/on');
+
+  assert.deepEqual([made.made, made.behind], [true, undefined]);
+  assert.equal(git(made.path, 'rev-parse', 'HEAD'), on, 'the PR’s head');
+  assert.equal(git(made.path, 'rev-parse', '--abbrev-ref', '@{u}'), 'origin/push/on');
+  assert.equal(git(made.path, 'status', '--porcelain'), '');
+
+  // commits here that were never pushed, and others there: the branch stays, and that is said
+  const mine = git(co, 'commit-tree', '-p', 'push/apart', '-m', 'mine', 'push/apart^{tree}');
+
+  git(co, 'branch', '-f', 'push/apart', mine);
+  push('push/apart', 'two.js');
+  const apart = await ask(42, 'push/apart');
+
+  assert.equal(apart.behind, 'push/apart here and the PR went different ways: 1 commit only here, 1 commit only there');
+
+  assert.equal(git(apart.path, 'rev-parse', 'HEAD'), mine);
+
+  // out in a tree already: told of, never moved
+  const held = await ask(43, 'push/held', git(co, 'rev-parse', 'push/held'));
+
+  assert.deepEqual([held.made, held.behind], [true, undefined], 'nothing to say yet');
+  const was = git(held.path, 'rev-parse', 'HEAD');
+
+  push('push/held', 'two.js');
+  const again = await ask(43, 'push/held', push('push/held', 'three.js'));
+
+  assert.deepEqual(again, {
+    path: held.path,
+    branch: 'push/held',
+    made: false,
+    here: false,
+    behind: 'push/held here is 2 commits behind the PR: pull to have them',
+  });
+
+  assert.equal(git(held.path, 'rev-parse', 'HEAD'), was);
+
+  // origin away: GitHub's word of a head that never came here is enough to say so, the tree opened all the same
+  const last = push('push/held', 'four.js');
+
+  renameSync(origin, `${origin}.away`);
+
+  try {
+    const alone = await ask(43, 'push/held', last);
+
+    assert.equal(alone.path, held.path);
+    assert.match(alone.behind, /^The PR has commits push\/held here has not, and they could not be fetched: /);
+    assert.equal((await ask(43, 'push/held', was)).behind, undefined, 'nor is a head it has said to be missing');
+  } finally {
+    renameSync(`${origin}.away`, origin);
+  }
 });
 
 test('the sweep removes a tree it made once its PR is merged or closed and nothing holds it — never by force', async () => {

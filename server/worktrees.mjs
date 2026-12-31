@@ -95,6 +95,46 @@ async function defaultStart(repo, dflt) {
   return ahead ? here : there;
 }
 
+/** What a PR's branch as it is here lacks of the PR's, said for the page, or null: somebody pushed to it since. With
+ *  `forward`, a branch out in no tree is brought up to origin's where it is only behind (git refuses any other). One out
+ *  in a tree is only told of, and origin asked only when GitHub's last answer is not in it. */
+async function prBehind(main, branch, refs, forward = false) {
+  const tip = `refs/heads/${branch}`;
+  const there = `refs/remotes/origin/${branch}`;
+  const known = refs?.headOid;
+  const quiet = ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head'];
+  const has = async oid => (await gitOr(main, ['merge-base', '--is-ancestor', oid, tip], false)) !== false;
+
+  if (!forward && known && (await has(known))) return null;
+
+  const theirs = await gitOut(main, ['ls-remote', '--heads', 'origin', tip], { ...GIT_NET, timeout: WT_ASK_MS }).then(
+    listing =>
+      listing
+        .split('\n')
+        .find(line => line.endsWith(`\t${tip}`))
+        ?.split('\t')[0],
+    // no answer: GitHub's own, which says something only of a commit that never came here
+    async () => ((await gitOr(main, ['cat-file', '-e', `${known}^{commit}`], false)) === false ? known : null),
+  );
+
+  if (!theirs || (await has(theirs))) return null;
+
+  try {
+    await gitOut(main, [...quiet, 'origin', `+${tip}:${there}`], GIT_NET);
+  } catch (error) {
+    return `The PR has commits ${branch} here has not, and they could not be fetched: ${gitSaid(error)}`;
+  }
+
+  if (forward && (await gitOr(main, [...quiet, '.', `${there}:${tip}`], false)) !== false) return null;
+  const [here, away] = (await gitOut(main, ['rev-list', '--left-right', '--count', `${tip}...${there}`])).split('\t');
+  const commits = count => `${Number(count)} commit${Number(count) === 1 ? '' : 's'}`;
+
+  if (!Number(away)) return null;
+  return Number(here)
+    ? `${branch} here and the PR went different ways: ${commits(here)} only here, ${commits(away)} only there`
+    : `${branch} here is ${commits(away)} behind the PR: pull to have ${Number(away) === 1 ? 'it' : 'them'}`;
+}
+
 const wtAsking = new Map(); // one making per repo and branch at a time: a second ask waits for the first's tree
 
 export async function ensureWorktree({
@@ -150,7 +190,18 @@ export async function ensureWorktree({
       };
     }
 
-    if (existing) return { path: existing.path, branch, made: false, here: existing.path === trees.here };
+    if (existing) {
+      const behind = want && (await prBehind(trees.main, branch, refs));
+
+      return {
+        path: existing.path,
+        branch,
+        made: false,
+        here: existing.path === trees.here,
+        ...(behind && { behind }),
+      };
+    }
+
     const gone = goneSay(branch, trees);
 
     if (gone) return { code: 409, error: gone };
@@ -183,6 +234,7 @@ async function makeWorktree(trees, { want, refs, branch, detach, fresh, base = n
   let oid = null;
   let start = [];
   let unasked = false;
+  let behind = null;
 
   if (detach) {
     oid = refs?.headOid;
@@ -224,6 +276,7 @@ async function makeWorktree(trees, { want, refs, branch, detach, fresh, base = n
     start = ['--detach', null, oid];
   } else if (await gitOr(main, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])) {
     start = [null, branch]; // a branch of this repo's, checked out nowhere
+    if (want) behind = await prBehind(main, branch, refs, true);
   } else {
     // A new chat's branch (2026-11-04): origin is asked only whether it has the name, WT_ASK_MS at most. One that does not
     // answer costs that and no more, and the branch is new, from what is here; one that does keeps its minute for a fetch.
@@ -330,6 +383,7 @@ async function makeWorktree(trees, { want, refs, branch, detach, fresh, base = n
     made: true,
     detached: !!detach,
     here: false,
+    ...(behind && { behind }),
     ...(unasked && { unasked: true, from: start.at(-1) }),
   };
 }

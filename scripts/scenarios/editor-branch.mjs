@@ -6,7 +6,8 @@
 // "a worktree for it" makes .claude/worktrees/feat-tax-rounding, opens VS Code Web on it as the tab "widgets @
 // feat/tax-rounding", and the row then says where it is — the folder's branch and tree untouched; with the other chat
 // gone and the edit undone, "Switch this folder…" types `git switch feat/tax-rounding` into the chat's zsh, unrun. The
-// external editor is a row beside the tree's own, and Vim picked opens the tree in vim on a tab (2026-10-21).
+// external editor is a row beside the tree's own, and Vim picked opens the tree in vim on a tab (2026-10-21). #16's
+// branch, here already and gone its own way since, opens as it is, that said by its editor button.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
@@ -332,5 +333,42 @@ export default async function (ctx) {
   ctx.assert.equal(out.tab, 'widgets @ feat/tax-rounding');
   await ctx.settle();
   await ctx.shot('2-worktree-tab');
+
+  // #16's branch here already with a commit of its own, and another pushed to the PR since: said by its editor button
+  git(repo, 'branch', '-q', 'fix/empty-cart', 'origin/fix/empty-cart');
+
+  git(
+    repo,
+    'branch',
+    '-f',
+    'fix/empty-cart',
+    git(repo, 'commit-tree', '-p', 'fix/empty-cart', '-m', 'mine', 'main^{tree}'),
+  );
+
+  git(seed, 'checkout', '-q', 'fix/empty-cart');
+  put(seed, 'src/more.js', 'export {};\n');
+  git(seed, 'add', '.');
+  git(seed, 'commit', '-q', '-m', 'more');
+  git(seed, 'push', '-q', origin, 'fix/empty-cart');
+  await openMenu(16);
+  await pick('A worktree for it');
+
+  await ctx.waitFor(`document.querySelector('.note')?.textContent.startsWith('fix/empty-cart here and the PR went')`, {
+    what: 'that the two went different ways',
+    timeout: 20000,
+  });
+
+  await ctx.waitFor(`document.querySelector('#prlist .prrow[data-url="${prUrl(16)}"]')`, { what: '#16’s row' });
+  await ctx.settle();
+
+  out.word = await ctx.evaluate(
+    `(() => { const word = document.querySelector('.note').getBoundingClientRect(), by = document.querySelector('${ed(16)}').getBoundingClientRect(); return { below: Math.round(word.top - by.bottom), high: Math.round(word.height) }; })()`,
+  );
+
+  ctx.assert.equal(out.word.below, 6, 'right under the button');
+  await ctx.shot('3-went-apart');
+  await ctx.evaluate(`document.documentElement.dataset.theme = 'dark'`);
+  await ctx.settle();
+  await ctx.shot('3-went-apart-dark');
   return out;
 }

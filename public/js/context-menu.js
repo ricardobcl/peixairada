@@ -965,6 +965,7 @@ async function chatOnPr(session, url, at, agent) {
     wtData.delete(session.cwd);
     $('#pick').open && $('#pick').close();
     await newChat(tree.path, null, withAgent(agent));
+    if (tree.behind) note($('#shead'), tree.behind, true);
   } finally {
     prChatting.delete(url);
   }

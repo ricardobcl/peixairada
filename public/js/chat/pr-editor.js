@@ -99,6 +99,17 @@ const treeName = (checkout, path) =>
     ? repoName(checkout) + path.slice(checkout.main.length)
     : path.split('/').slice(-2).join('/');
 
+/** That a branch here is not what the PR is now, by its editor button, or the header once another chat is up. */
+async function treeBehind(session, url, words) {
+  await wtNow(session.cwd); // the button is back with its row's tree
+  const here = state.current === session.id;
+
+  if (here) renderHead(state.sessions.get(session.id));
+  const button = here && $(`#prlist .pract[data-pract="editor"][data-url="${CSS.escape(url)}"]`);
+
+  note(button || $('#shead'), words, true);
+}
+
 /** A PR's branch in the editor, its worktree found or made first: the tab waits for both. */
 async function worktreeFor(session, ask, label, at) {
   const find = async () => {
@@ -106,6 +117,7 @@ async function worktreeFor(session, ask, label, at) {
 
     wtData.delete(session.cwd);
     renderHead(state.sessions.get(session.id)); // where its branch lives, again
+    if (tree.behind) treeBehind(session, ask.pr, tree.behind);
     return tree;
   };
 
