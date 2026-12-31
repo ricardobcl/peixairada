@@ -81,7 +81,7 @@ export default async function (ctx) {
   const list = await ctx.evaluate(`[...document.querySelectorAll('#usesList tr')].map(row => row.innerText)`);
 
   ctx.assert.ok(
-    list.some(row => /A PR opened/.test(row)) && list.some(row => /^⌥⌘D /.test(row)),
+    list.some(row => /A PR opened/.test(row)) && list.some(row => /^⇧⌘C /.test(row)),
     `said in words: ${JSON.stringify(list)}`,
   );
 

@@ -1,5 +1,5 @@
 // ---- the changes tab: what this chat changed in its folder (2026-10-10) -------------------------------------------
-// Conductor's review pane, as a tab beside claude and the zsh (⌥⌘D, the header's +n −n): the branch, how far from its
+// Conductor's review pane, as a tab beside claude and the zsh (⇧⌘C, the header's +n −n): the branch, how far from its
 // upstream, the files with their counts and the diff, in the theme's syntax colours — scoped to the last turn's edits,
 // the uncommitted tree or the branch against its base (GET …/changes, git on the server when asked; nothing polled).
 // Commit… and Push type the command into the chat's zsh, unrun; a note on a line is a prompt typed into its claude.
@@ -60,7 +60,7 @@ function openPrDiff(session, url) {
 
 /**
  * One commit in the changes tab, only read: its message, who wrote it and when, its diff. A scope of that chat's tab
- * and no preference: ⌥⌘D, or another scope picked, and the tab is on the changes again.
+ * and no preference: ⇧⌘C, or another scope picked, and the tab is on the changes again.
  * @param {string} sessionId
  * @param {string} sha its hash, seven characters of it or more
  * @param {{ where?: 'here' }} [how] `here`: on the keys' strip, as a strip's ＋ opens; else beside the chat

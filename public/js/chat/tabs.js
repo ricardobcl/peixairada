@@ -884,7 +884,7 @@ function renderTabs(session, place = placeOf(session)) {
                 ? tab(
                     key,
                     'changes',
-                    `What this chat changed in ${session.cwd || 'its folder'} · ⌥⌘D`,
+                    `What this chat changed in ${session.cwd || 'its folder'} · ⇧⌘C`,
                     'Close the changes',
                     ICON.diff,
                   )

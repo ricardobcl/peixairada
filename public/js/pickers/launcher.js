@@ -843,7 +843,7 @@ const KEYS = [
   ['⌥⌘G', 'This chat', 'its PR on GitHub, on a tab', 'the repo when it has none · a picker with several — from one of them, the next selected, and ⌥⌘G once more fills the column · a tab followed elsewhere leaves it a new one · again from its page: its pane fills the column, and back', ['alt:KeyG']],
   ['⌥⌘J', 'This chat', 'its timeline, on a tab — the chat and its PRs in one order', 'your prompts, each of Claude\'s turns as a line, the PRs\' events between them, a lane per PR · the Now bar says each one\'s round · a turn clicked shows it in the transcript · again from it: its pane fills the column, and back', ['alt:KeyJ']],
   ['⇧⌘A', 'This chat', 'its sub-agents, on a tab', 'every agent it has run: its team, then its rounds, the newest first, beside the one picked · or their reports, one after another · Tell it… and Stop type into its Claude, unsent · again from it: its pane fills the column, and back', ['cmdshift:KeyA']],
-  ['⌥⌘D', 'This chat', 'what it changed, on a tab', 'its last turn\'s edits, the uncommitted tree or the branch against its base · Commit… and Push type into its shell · + on a line sends Claude a note · again from it: its pane fills the column, and back', ['alt:KeyD']],
+  ['⇧⌘C', 'This chat', 'what it changed, on a tab', 'its last turn\'s edits, the uncommitted tree or the branch against its base · Commit… and Push type into its shell · + on a line sends Claude a note · again from it: its pane fills the column, and back · ⌥⌘D too, once macOS\'s own shortcut for the Dock is off', ['cmdshift:KeyC', 'alt:KeyD']],
   ['⌥⌘I', 'This chat', 'pin it, or unpin it', 'its pin shows on its card · the list bar\'s pin or ⌥⌘U shows the pinned alone, in your order · a card\'s pin, its right-click and the header\'s ··· too', ['alt:KeyI']],
   ['⌥⌘⇧↑↓', 'This chat', 'its card a place up / down among the pinned', 'a card\'s right-click: to the top, to the bottom · or, the pinned alone, drag it between two of them · in a chat split by ⌘D, ⇧⌘D or Auto-tiling: the pane moved up / down', ['shift:ArrowUp', 'shift:ArrowDown']],
   ['⌥⌘S', 'This chat', 'snooze it — till a time, or till something happens', '1–9 pick · it waits in Snoozed, counted nowhere, and comes back at the top of its lane, marked back · a question from it or a word of yours wakes it · Settings › Chat list says when mornings start', ['alt:KeyS']],
@@ -973,6 +973,7 @@ document.addEventListener('keydown', event => {
 // modifier the layout, and a key pressed on the other layout turns it (hotGroup). A modal up (the picker, the project
 // editor) swallows them all. In the app the pane is a native view with its own web views, so a key pressed there
 // never reaches this page: the shell forwards ⌥⌘ + these keys through peixKey (the same list, kept by hand there).
+// ⌥⌘D is macOS's own at first, the Dock's: the changes' key is ⇧⌘C, and this one theirs where that is off (2026-12-31).
 const HOTKEYS = {
   KeyM: lunchToggle,
   KeyJ: hotTimelineKey,
@@ -1031,6 +1032,7 @@ const CMDKEYS = {
 // keys are in fills the column, and back.
 const CMDSHIFTKEYS = {
   KeyA: hotAgentsKey,
+  KeyC: hotDiffKey,
   KeyD: () => hotSplitTile('col'),
   KeyF: () => everyOpen(),
   KeyG: () => hotFindStep(-1),
@@ -1123,7 +1125,7 @@ const CHATS_KEYS = new Set(
 for (const own of ['cmd:KeyW', 'alt:KeyW', 'alt:KeyV', 'alt:KeyB']) CHATS_KEYS.delete(own);
 
 const OPENS_IN_CHAT = new Set(
-  'alt:KeyC alt:KeyT alt:KeyE alt:KeyG alt:KeyJ alt:KeyD cmdshift:KeyA cmd:KeyT cmdshift:KeyT shift:KeyT cmd:KeyD cmdshift:KeyD cmd:KeyL'.split(
+  'alt:KeyC alt:KeyT alt:KeyE alt:KeyG alt:KeyJ alt:KeyD cmdshift:KeyC cmdshift:KeyA cmd:KeyT cmdshift:KeyT shift:KeyT cmd:KeyD cmdshift:KeyD cmd:KeyL'.split(
     ' ',
   ),
 );
@@ -1358,7 +1360,7 @@ const noChat = () => note($('#shead'), 'Open a chat first');
 // A chat's own key pressed again from the tab it brings up, the keys in it (2026-10-13): that half fills the column,
 // the other kept behind it, and again the two come back — a ⌘0 that undoes itself (toggleZoom). ⌥⌘C on a claude that
 // runs here, ⌥⌘T on a zsh, ⌥⌘G on a page at the chat's PR (its repo with none: a page followed elsewhere is not what ⌥⌘G
-// brings up), ⌥⌘E on the editor, ⌥⌘D on the changes; with one half, what it always did.
+// brings up), ⌥⌘E on the editor, ⇧⌘C on the changes; with one half, what it always did.
 function zoomAgain(on) {
   if (placeLeft) return false;
   const session = state.sessions.get(state.current);

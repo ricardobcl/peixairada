@@ -63,7 +63,7 @@ function tabKinds(session, group = null) {
             k: here ? '⌥⌘⇧T' : zsh ? '⌘T' : '⌥⌘T',
             fn: at(() => (here ? startShell(session, true, 'here') : zsh ? startShell(session, true) : hotShell())),
           },
-          { t: 'Changes', ic: ICON.diff, k: '⌥⌘D', fn: at(() => hotDiff()) },
+          { t: 'Changes', ic: ICON.diff, k: '⇧⌘C', fn: at(() => hotDiff()) },
         ]
       : []),
     { t: 'Timeline', ic: ICON.timeline, k: '⌥⌘J', fn: at(hotTimeline) },

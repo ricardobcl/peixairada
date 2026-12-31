@@ -61,5 +61,11 @@ export default async function (ctx) {
   ctx.assert.equal(await maxKey(true), null, 'from VS Code Web: ⇧⌘⏎ its own');
   ctx.assert.deepEqual(await awayKey(false), ['Enter', 'shift'], '⌥⌘⇧⏎ the board’s, an answer put away');
   ctx.assert.equal(await awayKey(true), null, 'from VS Code Web: ⌥⌘⇧⏎ its own');
+  // the changes (2026-12-31): ⇧⌘C, and ⌥⌘D for who turned the Dock's off
+  const changesKey = editor => ctx.ask('hotkey', { code: 8, chars: 'c', mods: ['cmd', 'shift'], editor });
+
+  ctx.assert.deepEqual(await changesKey(false), ['KeyC', 'cmdshift'], '⇧⌘C the board’s, the changes');
+  ctx.assert.equal(await changesKey(true), null, 'from VS Code Web: ⇧⌘C its own');
+  ctx.assert.deepEqual(await key(2, 'd', ['cmd', 'alt']), ['KeyD', 'altcmd'], '⌥⌘D goes on, where macOS lets it');
   return { ok: true };
 }

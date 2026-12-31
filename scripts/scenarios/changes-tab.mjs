@@ -1,7 +1,7 @@
 // The changes tab (2026-10-10). A chat whose folder is a git repo with a branch, an edited file, another edited file
 // and an untracked one; its last turn edited the first. What this checks: the header's +n −n says the uncommitted size
 // and a click on it opens the tab on just that, beside the chat, the column split, the scope you picked last left as it
-// is; ⌥⌘D opens it on that one: the turn's scope shows the one file it edited, uncommitted, picked in the menu and
+// is; ⇧⌘C (⌥⌘D too, the Dock's on most Macs) opens it on that one: the turn's scope shows the one file it edited, uncommitted, picked in the menu and
 // remembered, all three (the new one as added); the files list scrolls to a file; a note on a line goes
 // into the chat's claude in its drawer as a prompt; Commit… types `git commit -v` into the chat's zsh, unrun; and the
 // tab's ⌥⌘W closes it.
@@ -107,8 +107,12 @@ export default async function (ctx) {
   // closed, then by its key, in the scope of every chat — this turn: the one file it edited
   await ctx.evaluate(`document.querySelector('#ptabsB .ptab[data-tab="changes"] .x').click()`);
   await ctx.waitFor(`document.querySelector('#chg').hidden`, { what: 'the tab closed' });
-  await ctx.key('KeyD');
-  await ctx.waitFor(`document.querySelectorAll('#chg .cf').length === 1`, { what: 'the changes by ⌥⌘D' });
+
+  await ctx.evaluate(
+    `document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC', key: 'c', metaKey: true, shiftKey: true, bubbles: true, cancelable: true }))`,
+  );
+
+  await ctx.waitFor(`document.querySelectorAll('#chg .cf').length === 1`, { what: 'the changes by ⇧⌘C' });
   ctx.assert.equal(await scope(), 'this turn');
   ctx.assert.deepEqual(await files(), ['src/cart.js'], 'the turn’s own edit');
   ctx.assert.match(await ctx.evaluate(`document.querySelector('#chg .tbt').textContent`), /feat\/tax/);

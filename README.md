@@ -52,11 +52,11 @@ until something new happens in it. The Dock badge and a notification say when on
 
 ## 💬 One pane per chat
 
-A chat opens into one pane: its transcript, and on tabs beside it whatever it needs — its changes (⌥⌘D), a shell in
+A chat opens into one pane: its transcript, and on tabs beside it whatever it needs — its changes (⇧⌘C), a shell in
 its folder (⌥⌘T), its PR (⌥⌘G), its editor (⌥⌘E). The column splits in two halves when there's more than one thing
 to look at (⌘2, or ⌥⌘2 one over the other); press a tab's key again from it and its half fills the column.
 
-<img src="docs/shots/clip-pane.webp" alt="A card clicked open; ⌥⌘D puts the chat's uncommitted diff in a second half, ⌥⌘T a zsh in its folder running git status">
+<img src="docs/shots/clip-pane.webp" alt="A card clicked open; ⇧⌘C puts the chat's uncommitted diff in a second half, ⌥⌘T a zsh in its folder running git status">
 
 ## 🖥️ Claude Code itself, in the pane
 

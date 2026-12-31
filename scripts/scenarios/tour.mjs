@@ -233,7 +233,7 @@ export default async function (ctx) {
 
   ctx.assert.ok(
     by('panes').shut &&
-      (by('panes').pic.match(/<kbd>⌥⌘[CTGED]<\/kbd>/g) || []).length === 5 &&
+      (by('panes').pic.match(/<kbd>(?:⌥⌘[CTGE]|⇧⌘C)<\/kbd>/g) || []).length === 5 &&
       by('panes').pic.includes('<kbd>⇧⌘⏎</kbd>'),
     'no chat open: the keys to its tabs and its panes, as rows',
   );

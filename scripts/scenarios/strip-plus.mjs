@@ -66,7 +66,7 @@ export default async function (ctx) {
     [
       '# A new tab in this pane',
       `Another ${LOGIN} ⌥⌘⇧T`,
-      'Changes ⌥⌘D',
+      'Changes ⇧⌘C',
       'Timeline ⌥⌘J',
       'Its files ',
       '—',

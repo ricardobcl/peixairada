@@ -221,6 +221,16 @@ if (file.endsWith('public/index.html')) {
       if (!rows.includes(`ctrlonly:${code}`)) fail(`⌃ ${code} is in CHOICEKEYS but has no row in KEYS`);
     } // (2026-12-22) a place's row of choices
 
+    // (2026-12-31) A key the board says is none that macOS takes before any app sees it, as it comes: ⌥⌘D, the Dock's,
+    // was the changes' and never reached them. Another key of the same row may be one, for who turned macOS's off.
+    const MACS = ['⌥⌘D', '⌘H', '⌥⌘H', '⌘Q', '⇧⌘Q', '⌃⌘Q', '⇧⌘3', '⇧⌘4', '⇧⌘5', '⌘space', '⌥⌘space', '⌃⌘space', '⌥⌘esc'];
+
+    for (const [, shown] of table[1].matchAll(/^\s*\[\s*'([^']+)'/gm)) {
+      for (const key of shown.split(' ')) {
+        if (MACS.includes(key)) fail(`KEYS says ${key}, which macOS keeps for itself`);
+      }
+    }
+
     for (const row of rows) {
       const [modifiers, code] = row.split(':');
 
@@ -246,7 +256,7 @@ if (file.endsWith('public/index.html')) {
     }
 
     // (2026-10-14) A row that promises the key "again from" its tab fills the column is answered by a hot…Key handler
-    // (zoomAgain before the plain one), and every hot…Key the page defines is in HOTKEYS or CMDSHIFTKEYS — ⌥⌘D's sat
+    // (zoomAgain before the plain one), and every hot…Key the page defines is in HOTKEYS or CMDSHIFTKEYS — the changes' sat
     // unbound, its plain hotDiff in the map, and the promise was the row's alone.
     const handler = (code, map = 'HOTKEYS') =>
       html

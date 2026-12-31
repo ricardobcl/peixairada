@@ -66,7 +66,7 @@ export default async function (ctx) {
 
   ctx.assert.deepEqual(
     out.kinds,
-    [`A ${LOGIN} ⌥⌘⇧T`, 'Changes ⌥⌘D', 'Timeline ⌥⌘J', 'Its files'],
+    [`A ${LOGIN} ⌥⌘⇧T`, 'Changes ⇧⌘C', 'Timeline ⌥⌘J', 'Its files'],
     'the kinds, each with its key',
   );
 

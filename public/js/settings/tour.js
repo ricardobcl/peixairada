@@ -135,7 +135,7 @@ const TOUR = [
         ['⌥⌘T', 'a shell in its folder · <kbd>⌘T</kbd> another'],
         ['⌥⌘G', 'its PR on GitHub, or the repo'],
         ['⌥⌘E', `its folder in ${inEdName()} · <kbd>⌥⌘V</kbd> in ${editor().name} itself`],
-        ['⌥⌘D', 'what it changed: the last turn, the uncommitted tree, the branch, a PR'],
+        ['⇧⌘C', 'what it changed: the last turn, the uncommitted tree, the branch, a PR'],
         ['⌘2', 'side by side · <kbd>⌥⌘2</kbd> stacked · <kbd>⌘0</kbd> one pane · <kbd>⇧⌘⏎</kbd> fills the column'],
       ]),
   },

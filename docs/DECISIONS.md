@@ -221,6 +221,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 
 - (2026-12-31) What is on trial is off until Settings › Experimental has it on, and nowhere while off: no key, row or
   work. A board from before kept what it had used (`USED`). The fish's box and the loops on a clock are no trial.
+- (2026-12-31) A chat's changes are on ⇧⌘C: ⌥⌘D is the Dock's.
 - (2026-12-24) What opens beside a chat opens at your press, there and not in another app; what it holds reaches Claude
   as text you saw whole, typed, never sent. A press runs only a read it names; a command is typed, never run. A file
   that holds secrets is covered until Show; Claude Code's and the board's own are shown to nobody. Tabs, panes and an

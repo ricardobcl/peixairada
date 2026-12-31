@@ -329,13 +329,13 @@ To split by hand, as in iTerm, ⌘D opens a zsh in a new pane beside the one you
 | ⌥⌘T · ⌘T | 🐚 **A shell** in the chat's folder, on a tab of its own — ⌘T opens another, or on a web page or a file a blank tab, its address ready to type into. ⌘W closes the tab you are in. |
 | ⌥⌘G | 🐙 **The PR on GitHub** — its page on a tab (a square in the header opens it too); its state, its CI and what it needs in the properties. With several, ⌥⌘G again from one picks another. |
 | ⌥⌘E · ⌥⌘V | 🧩 **The in-app editor** on the chat's folder, on a tab: VS Code Web, or vim in a terminal (Settings › General › In-app editor) — or ⌥⌘V, the folder in the external editor: VS Code, or Zed (Settings › General › External editor), in its own window. A file path clicked in a chat opens there at its line, in the terminal too, where it is broken over two rows or has a name of its own. |
-| ⌥⌘D | 🔀 **The chat's changes** — this turn's edits, committed or not, everything uncommitted, the branch against its base, or a PR's, as a diff, the scope picked from the bar over it. Commit… and Push type into its shell; a note on a line goes to Claude. |
-| ⌘2 · ⌥⌘2 | ◫ **Split** the column side by side, or stacked; drag a tab across, ⌘0 keeps the pane you are in alone. Press a tab's key again from it (⌥⌘C, ⌥⌘T, ⌥⌘G, ⌥⌘E, ⌥⌘D) and its pane fills the column (⌥⌘G with several PRs: their picker first); once more, all are back. |
+| ⇧⌘C | 🔀 **The chat's changes** — this turn's edits, committed or not, everything uncommitted, the branch against its base, or a PR's, as a diff, the scope picked from the bar over it. Commit… and Push type into its shell; a note on a line goes to Claude. ⌥⌘D, its key until 1.0, is macOS's own for the Dock: it works here too once you turn that off (System Settings › Keyboard › Keyboard Shortcuts). |
+| ⌘2 · ⌥⌘2 | ◫ **Split** the column side by side, or stacked; drag a tab across, ⌘0 keeps the pane you are in alone. Press a tab's key again from it (⌥⌘C, ⌥⌘T, ⌥⌘G, ⌥⌘E, ⇧⌘C) and its pane fills the column (⌥⌘G with several PRs: their picker first); once more, all are back. |
 | ⇧⌘⏎ | ⛶ **The pane you are in fills the column**, as iTerm's Maximize Active Pane: the rest wait behind it and the chat list stays; again, all are back. Split, each strip has a fill button too; a pane filling the column says *1 of 3 · Show all* on its strip, and a click there brings the rest back. In a drawer it never sends your draft, and neither does ⌘⏎. |
 
 Changes, the timeline and the sub-agents have the same bar over them, one row of it. What it has no room for in a narrow
 pane is the first thing in its ···, never gone. The files of a diff are a list beside it in a wide pane, a menu of the bar's
-in a narrow one. One commit opens in the changes too, only to be read: its message, who wrote it and when, its diff; ⌥⌘D
+in a narrow one. One commit opens in the changes too, only to be read: its message, who wrote it and when, its diff; ⇧⌘C
 is the folder's changes again.
 
 What you open has the keys: arrows and space scroll the changes and the timeline, and Esc gives the keys back to Claude. So does
@@ -371,7 +371,7 @@ and a click on one flips it. The words beside the project are parts too: the lau
 first word (`production` for `task production-workload`, whole in its tooltip), a worktree's mark (its branch in the
 tooltip), the agent it runs as, *muted*, a message from another chat and the Slack thread it came from. The PR list under the header is as tall as you drag its foot.
 
-<p align="center"><img width="420" src="shots/changes-dark.webp" alt="The chat's changes beside Claude: the uncommitted diff of the file it edited, Commit… and Push above it"><br><sub>⌥⌘D — the diff of what Claude just did, the list hidden for the room (⌥⌘B)</sub></p>
+<p align="center"><img width="420" src="shots/changes-dark.webp" alt="The chat's changes beside Claude: the uncommitted diff of the file it edited, Commit… and Push above it"><br><sub>⇧⌘C — the diff of what Claude just did, the list hidden for the room (⌥⌘B)</sub></p>
 
 ## Find
 
@@ -998,7 +998,7 @@ with the question. It is answered in the chat alone, never from Space or Home.
 | ⌥⌘F | the open chat's properties, shown or hidden (the switch at the header's right end too); in a narrow window, over the chat |
 | ⌥⌘L | the launcher: chats, projects, skills, PRs, tickets, actions, switches — and whatever a new tab's box opens (above) |
 | ⌘L | the address of the page in front, to type another; ⏎ goes there, esc puts it back (VS Code Web keeps its own) |
-| ⌥⌘D · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order: a lane per stack or loose PR, a chip per PR with its step (the ones with nothing to do folded into one, a menu of links), and at its foot what is needed now, a line a step |
+| ⇧⌘C · ⌥⌘J | this chat's changes · its timeline, the chat and its PRs in one order: a lane per stack or loose PR, a chip per PR with its step (the ones with nothing to do folded into one, a menu of links), and at its foot what is needed now, a line a step |
 | ⇧⌘A | this chat's sub-agents, on a tab: the list beside the agent picked, or their reports · again from it, its pane fills the column |
 | ⌥⌘0 | home: what wants you, and why |
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |

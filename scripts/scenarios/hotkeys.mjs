@@ -546,7 +546,7 @@ export default async function (ctx) {
     '⌥⌘G',
     '⌥⌘J',
     '⇧⌘A',
-    '⌥⌘D',
+    '⇧⌘C',
   ]);
 
   ctx.assert.ok(

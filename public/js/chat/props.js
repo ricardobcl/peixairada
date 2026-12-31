@@ -408,7 +408,7 @@ function propsMenu(key, session, anchor) {
       { t: 'Copy its path', fn: () => gpCopy(session.cwd || '', anchor) },
     ],
     branch: () => [
-      { t: 'Its changes', n: '⌥⌘D', fn: () => runHotkey('KeyD', 'altcmd') },
+      { t: 'Its changes', n: '⇧⌘C', fn: () => runHotkey('KeyC', 'cmdshift') },
       { t: 'Copy its name', fn: () => gpCopy(session.worktree?.branch || session.gitBranch || '', anchor) },
     ],
   }[key];

@@ -1,5 +1,5 @@
 // ---- the keys in a tab the board draws -------------------------------------------------
-// The keys go where the active line is: what you open has them, and Esc gives them back to Claude. ⌥⌘D, the timeline and
+// The keys go where the active line is: what you open has them, and Esc gives them back to Claude. ⇧⌘C, the timeline and
 // the sub-agents lit their pane and left the keyboard in Claude's terminal, so what you typed at the diff went into the
 // prompt. Now the tab's own box has the focus (focusTerm): the arrows, space, ⇞ and ⇟ scroll it. A letter is a word to
 // Claude all the same — you glanced at the diff and typed on — and goes back to its terminal with the keys, unless Claude
