@@ -5,7 +5,8 @@
 // changes the page is said — the status bar's *1 new commit*, *update now* in the settings — and taken, the page
 // reloaded at once, only when asked; switched on, one pulled by the server on its own waits for the page to be left be
 // — not under a dialog, not while keys are pressed — and then reloads it; one that changes the server too waits for the
-// new server before the page reloads; the switch is the server's. The status bar says it all as it goes: a page waiting
+// new server before the page reloads, and for what you were writing meanwhile — a dialog's box, keys typed at a Claude
+// that asks something by then —; the switch is the server's. The status bar says it all as it goes: a page waiting
 // to be reloaded, the restart, a step under way with its bar (the packages, slowed down here), new commits not taken
 // and why — a click opening Settings › Updates, or, on news *update now* would take, taking it (2026-10-14: *1 new commit
 // · update*), over a file changed here too unless the commits change it (2026-10-15). Last (2026-10-14): a commit made
@@ -14,7 +15,7 @@
 // .github/allowed_signers names, and one that is not is never taken, said as such; a rewritten history whose tip names
 // every commit here is followed (2026-11-06).
 import { execFileSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readPage } from '../../lib/page.mjs';
@@ -130,6 +131,8 @@ const push = (files = { 'public/index.html': `${PAGE}<!-- ${++pushCount} -->\n` 
 
 export const meta = {
   server: true,
+  fake: true,
+  fixture: 'auto',
   env: {
     UPDATE_DIR: co,
     UPDATE_RESTART_BIN: restart,
@@ -364,6 +367,67 @@ export default async function (ctx) {
     ctx.assert.equal(await ctx.evaluate(`window.__mark`), 1, 'not before the server is back');
     await ctx.server.restart(); // as launchd would
     await reloaded('the page reloaded from the new server');
+
+    // the same with words begun while it restarts: the page waits for the box, then for the keys
+    const chat = ctx.fixture.chats[1].id;
+    const card = `document.querySelector('#slist > .card[data-id="${chat}"] .title')`;
+
+    await ctx.openChat(chat);
+    await ctx.key('KeyC');
+    await ctx.waitPrompt();
+    await mark();
+
+    push({
+      'server.mjs': `${TINY}// ${++pushCount}\n`,
+      'public/index.html': `${PAGE}<!-- ${pushCount} -->\n`,
+    });
+
+    rmSync(marks);
+    await ctx.evaluate(`document.querySelector('#updBtn').click()`);
+    for (let attempt = 0; attempt < 100 && !existsSync(marks); attempt++) await ctx.sleep(100);
+    const { proc } = ctx.server;
+    const ended = new Promise(resolve => proc.once('exit', resolve));
+
+    proc.kill('SIGTERM');
+    await ended;
+    await ctx.waitFor(`window.peix.term(0).ws !== 1`, { what: 'the drawer lost' });
+
+    for (const key of 'no, wait') {
+      await ctx.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
+      await ctx.send('Input.dispatchKeyEvent', { type: 'keyUp', key });
+    }
+
+    const [entry] = readdirSync(join(ctx.fixture.dir, 'sessions')).filter(name => /^\d+\.json$/.test(name));
+    const registry = join(ctx.fixture.dir, 'sessions', entry);
+
+    writeFileSync(registry, JSON.stringify({ ...JSON.parse(readFileSync(registry, 'utf8')), status: 'waiting' }));
+
+    await ctx.evaluate(
+      `(el => { const r = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 8, clientY: r.top + 8 })); })(${card})`,
+    );
+
+    await ctx.evaluate(
+      `[...document.querySelectorAll('#ctxm button')].find(b => /Send to this chat/.test(b.innerText)).click()`,
+    );
+
+    await ctx.waitFor(`document.querySelector('#handoff').open`, { what: 'the Send to… box' });
+    await ctx.fill('#hoText', 'half a message');
+    await ctx.server.restart();
+    await ctx.waitFor(`window.peix.state().reload?.why === 'words'`, { what: 'the reload waiting on the box' });
+    await ctx.sleep(1500);
+    ctx.assert.equal(await ctx.evaluate(`document.querySelector('#hoText').value`), 'half a message');
+    await ctx.evaluate(`document.querySelector('#hoCancel').click()`);
+    await ctx.waitFor(`document.querySelector('.taway button')`, { what: 'the keys, not typed' });
+    await ctx.waitFor(`window.peix.state().reload?.why === 'keys'`, { what: 'the reload waiting on them' });
+    await ctx.sleep(1500);
+
+    ctx.assert.match(
+      await ctx.evaluate(`document.querySelector('.taway').innerText`),
+      /^Not typed “no, wait”: it is asking you something/,
+    );
+
+    await ctx.evaluate(`document.querySelector('.taway [data-kept="drop"]').click()`);
+    await reloaded('the page, once they are dropped');
 
     // a step that takes a while — the packages — said with its bar as it runs
     push({ 'package.json': `{ "name": "tiny", "version": "${++pushCount}.0.0" }\n` });
