@@ -107,7 +107,11 @@ case "${1:-}" in
     else echo "the board did not open one — not answering on $PORT, or a tab was opened a moment ago (see $LOG)" >&2; exit 1; fi;;
   uninstall)
     launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-    rm -f "$PLIST"; echo "removed $LABEL";;
+    rm -f "$PLIST"; echo "removed $LABEL"
+    # the cup's *lid closed* is the Mac's own setting, and outlives the board (2026-12-31)
+    if pmset -g 2>/dev/null | grep -Eq '^ *SleepDisabled[[:space:]]+1'; then
+      echo "› this Mac is set to stay awake with its lid closed, which the board may have done. To let it sleep: sudo pmset -a disablesleep 0"
+    fi;;
   status)
     launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -E '^\s*(state|pid|last exit code)' || echo "$LABEL is not loaded";;
   logs) tail -n 50 -f "$LOG";;

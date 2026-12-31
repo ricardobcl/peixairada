@@ -1135,7 +1135,8 @@ Your chats, pins, titles and settings stay; what 0.3 has no place for is gone fr
 update comes while the checkout stands on a release: `git checkout main`, then the last three lines again, is the way back.
 
 **Removing**: `scripts/launchd.sh uninstall`, then delete `/Applications/peixAIrada.app` — and `~/.config/peixairada`
-and `~/Library/Application Support/peixAIrada` to forget your setup and the board's state.
+and `~/Library/Application Support/peixAIrada` to forget your setup and the board's state. Awake with the lid closed is
+the Mac's own setting and stays on without the board: `sudo pmset -a disablesleep 0` turns it off.
 
 ## Settings and setup
 
