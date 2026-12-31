@@ -175,6 +175,42 @@ test('the chat on the PR’s branch owns it, in its own repo', () => {
   assert.equal(tieOf(here, url)[0], 'mentioned', 'nor a branch of that name in another repo');
 });
 
+test('all of them settled in one pass over the chats, each as it is settled by itself', () => {
+  const others = [...sessions];
+
+  sessions.clear();
+  const reads = { count: 0 };
+
+  const chats = Array.from({ length: 40 }, (_, index) => {
+    const session = chat(`many-${index}`);
+
+    // two of its own, one the chat before it has too, one everybody names
+    notePr(session, pull(9000 + index), isoAt(9, index), null);
+    notePr(session, pull(9100 + index), isoAt(9, index), 'claude');
+    if (index) notePr(session, pull(9000 + index - 1), isoAt(10, index), 'user');
+    notePr(session, pull(9999), isoAt(11, index % 7), index % 2 ? 'user' : 'claude');
+    const { prs } = session;
+
+    Object.defineProperty(session, 'prs', { get: () => (reads.count++, prs), configurable: true });
+    return session;
+  });
+
+  settleTies();
+  assert.ok(reads.count <= 3 * chats.length, `${reads.count} looks at the PRs of ${chats.length} chats`);
+  const held = () => chats.map(session => session.prs.map(pr => [pr.url, pr.tie, pr.home]));
+  const together = held();
+
+  for (const session of chats) for (const pr of session.prs) Object.assign(pr, { tie: null, home: null });
+  for (const url of new Set(chats.flatMap(session => session.prs.map(pr => pr.url)))) settleTie(url);
+  assert.deepEqual(held(), together);
+  assert.deepEqual(tieOf(chats[3], pull(9002)), ['named', false], 'the one before it opened it');
+  assert.equal(chats.filter(session => tieOf(session, pull(9999))[1]).length, 1, 'one home');
+
+  for (const { id } of chats) dropTies(id);
+  sessions.clear();
+  for (const [id, session] of others) sessions.set(id, session);
+});
+
 test('a chat done for good is no home; yours by hand is, over all', () => {
   const url = pull(6);
   const first = chat('first');

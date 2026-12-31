@@ -151,20 +151,35 @@ const touchedPr = (session, pr) =>
     ...session.prActs.filter(act => act.url === pr.url).map(act => Date.parse(act.at) || 0),
   );
 
+/** Each PR's entry on each chat that holds it, both in the board's order: url → [chat, entry]s. */
+function heldBy() {
+  /** @type {Map<string, [any, any][]>} */
+  const held = new Map();
+
+  for (const session of sessions.values()) {
+    for (const pr of session.prs) {
+      const holders = held.get(pr.url);
+
+      if (!holders) held.set(pr.url, [[session, pr]]);
+      else if (holders.at(-1)[0] !== session) holders.push([session, pr]); // a chat's first entry of a PR is the one read
+    }
+  }
+
+  return held;
+}
+
 /**
- * One PR's ties and its home, onto every chat that holds it (`refs`: a look's, before it is on the entries): each
+ * One PR's ties and its home, onto every chat that holds it (`refs`: a look's, before it is on the entries; `held`:
+ * those chats' entries, where all of them are being settled): each
  * chat's evidence — what its transcript says now, or the stronger tie kept from before —, `named` made `works` unless
  * another chat owns the PR, then the home: yours by hand (`prHomes`) while that chat still holds it, else the
  * strongest tie's, the last to touch it between equals. A chat done for good is no home, nor one whose short reference
  * GitHub has not found a PR for. True when anything changed; the chats it changed are pushed.
  */
-export function settleTie(url, refs = undefined, repoOf = ghRepoOf) {
+export function settleTie(url, refs = undefined, repoOf = ghRepoOf, held = heldBy().get(url) || []) {
   const holds = [];
 
-  for (const session of sessions.values()) {
-    const pr = session.prs.find(entry => entry.url === url);
-
-    if (!pr) continue;
+  for (const [session, pr] of held) {
     let tie = tieEvidence(session, pr, refs ?? pr.refs, repoOf);
     const was = kept.get(keyOf(session.id, url));
 
@@ -238,14 +253,13 @@ export function settleTie(url, refs = undefined, repoOf = ghRepoOf) {
 /** Every PR's, in one pass over the chats: after the boot's read, on the poll, and whenever something that ties a chat
  *  to a PR changed (tiesSoon). */
 export function settleTies() {
-  const urls = new Set();
+  const held = heldBy(); // once: each PR looking for its chats took half a second of the server's thread at 1,200 of them
 
-  for (const session of sessions.values()) for (const pr of session.prs) urls.add(pr.url);
-  for (const url of urls) settleTie(url);
+  for (const [url, holders] of held) settleTie(url, undefined, undefined, holders);
 
   if (indexing) return; // not every chat is read yet
 
-  for (const url of Object.keys(prHomes)) if (!urls.has(url)) delete prHomes[url]; // a home by hand for a PR no chat holds any more
+  for (const url of Object.keys(prHomes)) if (!held.has(url)) delete prHomes[url]; // a home by hand for a PR no chat holds any more
 
   for (const id of new Set([...kept.keys()].map(key => key.slice(0, key.indexOf('\n'))))) {
     if (!sessions.has(id)) dropTies(id); // a chat the board no longer has
