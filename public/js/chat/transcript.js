@@ -186,6 +186,17 @@ function md(text, cwd) {
     img.replaceWith(link);
   }
 
+  // A block is its words and nothing else: what HTML in it would hide (a closed details, a datalist) was typed by its
+  // button and drawn nowhere. What is read, copied and typed is one text.
+  for (const pre of tpl.content.querySelectorAll('pre')) {
+    for (const br of pre.querySelectorAll('br')) br.replaceWith('\n');
+    const code = pre.querySelector('code');
+    const words = pre.textContent;
+
+    (code || pre).textContent = words;
+    if (code) pre.replaceChildren(code);
+  }
+
   // the language as written, before the highlighter's guess at one that has none (blocks.js)
   for (const code of tpl.content.querySelectorAll('pre > code')) {
     code.parentElement.dataset.lang = (code.className.match(/language-([\w+#.-]+)/) || [])[1] || '';
