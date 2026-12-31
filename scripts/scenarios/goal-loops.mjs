@@ -408,7 +408,7 @@ export default async function (ctx) {
     what: 'its foot, saying that it keeps going',
   });
 
-  assert.ok(await ctx.evaluate(`${sel('#keepline')}.hidden`), 'the offer taken');
+  await ctx.waitFor(`${sel('#keepline')}.hidden`, { what: 'the offer taken' }); // drawn a moment after the foot
 
   assert.ok(
     await ctx.evaluate(`!!document.querySelector('#slist > .card[data-id="${id}"] .kept')`),
