@@ -952,6 +952,10 @@ main.skills > #skpage {
 .skradio button {
   border: 1px solid var(--line);
 }
+.skradio button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .skradio button[aria-checked='true'] {
   border-color: var(--accent);
   color: var(--ink);

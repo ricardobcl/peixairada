@@ -37,10 +37,14 @@ const SKN_KIND = {
 
 const skNewWhere = () => (skn.where === 'yours' ? 'yours' : skn.dir);
 
-function skNewHtml() {
-  const folders = projectList()
+/** The projects one can be made in. */
+const skNewDirs = () =>
+  projectList()
     .filter(project => !project.custom && project.key.startsWith('/'))
     .map(project => project.key);
+
+function skNewHtml() {
+  const folders = skNewDirs();
 
   if (skn.dir && !folders.includes(skn.dir)) folders.unshift(skn.dir); // taken off the list: still where it goes
 
@@ -65,8 +69,8 @@ function skNewHtml() {
           `<button type="button" role="tab" data-mode="${mode}" aria-selected="${skn.mode === mode}">${label}</button>`,
       )
       .join('')}</div>
-    <div class="skfield"><span class="skl">Where</span><div class="skradio" role="radiogroup" aria-label="Where it lives"><button type="button" role="radio" data-where="project" aria-checked="${skn.where === 'project'}">This project</button><button type="button" role="radio" data-where="yours" aria-checked="${skn.where === 'yours'}">Yours, every project</button></div>
-      ${skn.where === 'project' ? `<select id="sknewdir" aria-label="The project">${folders.map(cwd => `<option value="${esc(cwd)}"${cwd === skn.dir ? ' selected' : ''} title="${esc(homePath(cwd))}">${esc(skFolderName(cwd))}</option>`).join('')}</select>` : ''}</div>
+    <div class="skfield"><span class="skl">Where</span><div class="skradio" role="radiogroup" aria-label="Where it lives"><button type="button" role="radio" data-where="project" aria-checked="${skn.where === 'project'}"${folders.length ? '' : ' disabled'}>This project</button><button type="button" role="radio" data-where="yours" aria-checked="${skn.where === 'yours'}">Yours, every project</button></div>
+      ${skn.where === 'project' ? `<select id="sknewdir" aria-label="The project">${folders.map(cwd => `<option value="${esc(cwd)}"${cwd === skn.dir ? ' selected' : ''} title="${esc(homePath(cwd))}">${esc(skFolderName(cwd))}</option>`).join('')}</select>` : folders.length ? '' : '<span class="skmute">No project on the board yet: one is there from its first chat.</span>'}</div>
     ${
       skn.mode === 'describe'
         ? `<label class="skfield"><span class="skl">${esc(kind.words)}</span><textarea id="sknewwords" rows="5" placeholder="${esc(kind.wordsEg)}"></textarea></label>`
@@ -102,7 +106,6 @@ function skNewOpen({ mode = 'describe', chat = null, kind = sk.on && skaOn() ? '
   skn.kind = kind;
   skn.mode = mode;
   skn.chat = chat || state.current || null;
-  skn.where = 'project';
   skn.name = '';
   $('#sknewname')?.remove(); // the last one's
 
@@ -110,8 +113,9 @@ function skNewOpen({ mode = 'describe', chat = null, kind = sk.on && skaOn() ? '
     ? projDir(from.cwd)
     : sk.cwds.length === 1
       ? sk.cwds[0]
-      : projDir(state.sessions.get(state.current)?.cwd || '') || sk.cwds[0] || null;
+      : projDir(state.sessions.get(state.current)?.cwd || '') || sk.cwds[0] || skNewDirs()[0] || null;
 
+  skn.where = skn.dir ? 'project' : 'yours'; // a board with no project yet (2026-12-31): the chat was told "null/.claude"
   skNewDraw();
   $('#sknew').setAttribute('aria-label', kind === 'agent' ? 'A new agent' : 'A new skill');
   $('#sknew').showModal();
