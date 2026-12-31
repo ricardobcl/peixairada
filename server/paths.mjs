@@ -107,6 +107,22 @@ function repoOf(cwd) {
   return { top, main, placeIn };
 }
 
+/** Which of these files and folders git lists in the chat's repo, or in the checkout that was made from: its code, more
+ *  than something made for you. None known in time is none. */
+export async function inRepo(session, paths) {
+  const repo = session.cwd && repoOf(session.cwd);
+  const list = repo && (await inTime(repoList(repo.top), Date.now() + WAIT_MS));
+
+  const listed = path => {
+    const place = repo.placeIn(path);
+    const under = names => names.get(basename(place))?.includes(place);
+
+    return place === '' || (!!place && !!(under(list.files) || under(list.folders)));
+  };
+
+  return new Set(list ? paths.filter(listed) : []);
+}
+
 /** The files a chat read or wrote, the last first (noteFile, transcript/fold.mjs). */
 const touchedBy = session => [...session.touched.keys()].reverse();
 

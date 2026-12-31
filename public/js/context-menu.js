@@ -221,6 +221,15 @@ function ctxRows(event) {
     return session && url ? prMenuRows(session, url, chip) : null;
   }
 
+  const named = event.target.closest('#props .gprow[data-ln]');
+
+  if (named) {
+    const session = state.sessions.get(state.current);
+    const link = session && lnFind(session, named.dataset.ln);
+
+    return link ? lnMenu(session, link, named) : null;
+  }
+
   const hm = event.target.closest('#shead .hmove');
 
   if (hm) {

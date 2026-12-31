@@ -2,7 +2,7 @@
 
 One board for every Claude Code chat on this Mac, read off what it writes to `~/.claude`: no private API.
 
-README.md and docs/GUIDE.md are for the user; docs/DECISIONS.md holds what is open and decided. A bullet here is a
+README.md and docs/GUIDE.md are for the user; docs/DECISIONS.md, what is open and decided. A bullet here is a
 rule, the names to grep for and its test (after →). **The why of a change goes in its commit body** (`git log -S <name>`). The app's
 shell has its own: mac/CLAUDE.md.
 
@@ -77,7 +77,8 @@ npm run scenarios  # all; `-- drawer` narrows
 | Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
 | PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`), not Claude's listings (`LIST_MIN`); a short ref shows once GitHub finds it (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`); a bare key only in the site's projects, shown once Jira answers (`shownTickets`). → `jira.test.mjs` |
-| Slack threads | The links in its words, what its Claude's connector answered (`hooks/read.mjs`): in memory alone, drawn by `slackHtml`, never `md()`. → `slack*.test.mjs`, `slack-*.mjs` |
+| Slack threads | The links in its words, what its Claude's connector answered: in memory alone, drawn by `slackHtml`, never `md()`. → `slack*.test.mjs`, `slack-*.mjs` |
+| Links | What its words name, once read whole. → `said-links*` |
 | Branch drift | `gitBranch` against each live checkout's HEAD (`sweepHeads`); a move the chat's own git doesn't explain (`ownMove`) waits `MOVE_SLACK_MS`. → `drift.test.mjs` |
 | Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept per Settings › Usage, off at first (`tracking`). → `tracking.test.mjs` |
 | Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`; `shadowed`). → `skills.test.mjs`, `agents-library.test.mjs` |
@@ -401,7 +402,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 
 ## Verifying changes
 
-**Do not claim a UI change works without loading it in a real browser** and looking at the pictures.
+**No UI change works till it is loaded in a real browser** and its pictures looked at.
 
 * **`npm run verify -- "<js>"`** (`--hash`, `--shot`, `URL=`), never `--dump-dom`.
 * **What only the app shows is checked in WebKit** (`npm run webkit`): a locked screen stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
@@ -417,5 +418,5 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   a stale chat, ends its terminals.
 * **Claude Code stops drawing while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.
-* Read the page through `window.peix` (`state()`, `session(id)`, `goals()`).
+* Read the page through `window.peix`.
 * Logs: `~/Library/Logs/peixairada*.log`.

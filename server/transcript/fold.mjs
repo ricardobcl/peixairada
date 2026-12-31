@@ -18,6 +18,7 @@ import { noteOpened, noteOpening, notePr, notePrs } from '../prs/mentions.mjs';
 import { tickCleared } from '../registry.mjs';
 import { noteTaskCall, noteTaskEvent, startTask, TASK_NOTE_RE } from '../tasks.mjs';
 import { noteDraftCall, noteDraftResult } from '../slack/drafts.mjs';
+import { noteLinkCall, noteLinkResult, noteLinks } from '../said-links.mjs';
 import { noteSlackCall, noteSlackResult, noteSlackWords } from '../slack/threads.mjs';
 import { doneMarks } from '../state.mjs';
 import { noteSpan } from '../today.mjs';
@@ -437,6 +438,7 @@ export function fold(session, line) {
         for (const result of toolResults) {
           startTask(session, result, ts);
           if (session.slack?.calls.size) noteSlackResult(session, result, resultText(result), ts);
+          if (session.named?.calls.size) noteLinkResult(session, result, resultText(result), ts);
           const draftTo = session.slack && noteDraftResult(session, result, resultText(result), ts);
 
           if (session.wakeCalls?.size) startWake(session, result, line.toolUseResult, ts);
@@ -585,6 +587,7 @@ export function fold(session, line) {
       notePrs(session, text, ts, 'user');
       noteTickets(session, text, ts, 'user');
       noteSlackWords(session, text, ts, 'user');
+      noteLinks(session, text, ts);
       noteText(session, text, ts, 'user'); // the plugins' (2026-11-27)
       session.lastPrompt = plainSnippet(text, 200);
       session.firstPrompt ??= plainSnippet(text, 400);
@@ -656,6 +659,7 @@ export function fold(session, line) {
           notePrs(session, block.text, ts, 'claude');
           noteTickets(session, block.text, ts, 'claude');
           noteSlackWords(session, block.text, ts, 'claude');
+          noteLinks(session, block.text, ts);
           noteText(session, block.text, ts, 'claude');
         } else if (block.type === 'tool_use') {
           const entry = {
@@ -711,6 +715,7 @@ export function fold(session, line) {
 
           noteOpening(session, block, ts); // a `gh pr create`, or a GitHub server's own tool
           noteSlackCall(session, block);
+          noteLinkCall(session, block);
 
           if (block.name === 'TaskStop' && session.tasks?.size) {
             const inputJson = JSON.stringify(block.input || '');

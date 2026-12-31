@@ -12,6 +12,7 @@ import { peerInOf, peerQueueOf } from './peers.mjs';
 import { outSummary, pluginSummary } from './plugins.mjs';
 import { prTitle, shownPr } from './prs/refs.mjs';
 import { expandHome } from './setup.mjs';
+import { linksCount } from './said-links.mjs';
 import { answersSaid } from './slack/answers.mjs';
 import { draftsSaid } from './slack/drafts.mjs';
 import { lastSaid } from './slack/lastword.mjs';
@@ -99,6 +100,7 @@ export function newSession(id, file) {
     prs: [],
     tickets: [],
     slack: null, // its Slack threads (slack/threads.mjs), once it names one
+    named: null, // the pages and files its words name (said-links.mjs), once it is read whole
     ticketBranch: null,
     prSeq: 0,
     prsGone: null,
@@ -394,6 +396,7 @@ export function summary(session, ti = null) {
     shells: mine.shells.map(termSummary),
     entryCount: session.entryCount,
     loaded: session.loaded,
+    ...(count => count && { linked: count })(linksCount(session)), // …and what it names, asked for by this number (2026-12-31)
     file: session.file,
     env: envs[session.id] || mine.term?.task || null, // the launcher it was started with (⌥⌘O groups oracle's chats by it)
     // the other live processes on this chat, and who wrote its last turn — the page's "VS Code too" warning

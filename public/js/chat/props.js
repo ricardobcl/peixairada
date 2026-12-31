@@ -1,6 +1,6 @@
 // ---- the properties (2026-12-12): the open chat's facts in a column at its right ------------------------------------
 // #props: state, whether it is pinned and where, project, folder, branch, model, where it runs and its times; its checklist; its PRs by what each
-// needs (gpPrs); tickets, agents, the skills it used and what runs behind the turn — from the summary,
+// needs (gpPrs); tickets, Slack threads, every other link it names (gpLinks), agents, the skills it used and what runs behind the turn — from the summary,
 // by drawProps (from drawSides, rail.js). A row that opens something says so in data-open (openExternal); a value that
 // can change is a button with its own menu (data-val, propsMenu), the context menu's rows. The switch at the chat
 // header's right end, over the column, puts it away and brings it back (prefs.gProps, propsCtl; the rail's foot and
@@ -286,6 +286,7 @@ function propsHtml(session) {
         : ''
     }
     ${slackProps(session)}
+    ${gpLinks(session)}
     ${gpSkills(session)}
     ${
       tasks.length
@@ -490,13 +491,35 @@ document.getElementById('props').addEventListener('click', event => {
   const skill = /** @type {Element} */ (event.target).closest('[data-skill]');
 
   if (skill && session) return skillsAt(skill.dataset.skd || null, skill.dataset.skill, session.cwd);
+
+  const link =
+    session &&
+    lnFind(
+      session,
+      /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-ln]'))?.dataset.ln,
+    );
+
+  if (link && act === 'link') return lnGo(session, link, /** @type {Element} */ (event.target).closest('.gpitem'));
+
+  if (link && act === 'linkmenu') {
+    const at = /** @type {Element} */ (event.target).closest('.gpdo');
+    const box = at.getBoundingClientRect();
+
+    return ctxShow(lnMenu(session, link, at), box.left, box.bottom + 4, 'link');
+  }
+
   if (value && session) return propsMenu(value.dataset.val, session, value);
   if (!act) return;
 
   if (act === 'timeline') hotTimeline();
   else if (act === 'agents') hotAgents();
   else if (act === 'skills') skOpen('budget');
-  else if (act === 'prdone') {
+  else if (act === 'linkfold') {
+    lnFold(
+      session,
+      /** @type {HTMLElement} */ (/** @type {Element} */ (event.target).closest('[data-kind]')).dataset.kind,
+    );
+  } else if (act === 'prdone') {
     prefs.gpDone = !prefs.gpDone;
     savePrefs();
   }

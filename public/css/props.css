@@ -196,6 +196,21 @@
   padding: 0 8px 6px 26px;
   margin-top: -2px;
 }
+/* a link: its name on two lines at most, when and where from on one */
+#props .gpitem .gpln {
+  flex: 1 1 0;
+}
+#props .gpln b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+#props .gpln small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* a PR the chat only names: where it lives, under its line */
 #props .gphome {
   display: inline-flex;

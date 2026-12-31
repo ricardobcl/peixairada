@@ -4,6 +4,7 @@ import { asideOf } from '../aside.mjs';
 import { fileOf, pictureOf } from '../files.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { pathsOf } from '../paths.mjs';
+import { linksOf } from '../said-links.mjs';
 import { wholeChat } from '../transcript/open.mjs';
 
 export async function fileRoutes(req, res, url, path) {
@@ -16,6 +17,14 @@ export async function fileRoutes(req, res, url, path) {
     if (!session) return json(res, 404, { error: 'unknown session' });
     if (!Array.isArray(words)) return json(res, 400, { error: 'which paths?' });
     return json(res, 200, await pathsOf(session, words));
+  }
+
+  if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/links$/))) {
+    // every page, artifact and file its words name (2026-12-31)
+    const session = await wholeChat(match[1]);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    return json(res, 200, await linksOf(session));
   }
 
   if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/(file|picture)$/))) {
