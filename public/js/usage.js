@@ -136,7 +136,7 @@ const untilReset = iso => {
 const uTip = win => {
   const gone = uPace(win);
 
-  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${whenSay(win.resetsAt)}` : ''}`; // the reset as the panel and the clock say it (2026-12-14): Fri 14:08
+  return `${win.label}: ${win.percent}% used${win.limit != null ? ` — ${uSpent(win)}` : ''}${win.off ? ' · off now' : ''}${gone != null ? ` · even pace ${Math.round(gone * 100)}% by now` : ''}${win.resetsAt ? ` · resets ${whenSay(win.resetsAt)}` : ''}`; // the reset as the panel and the clock say it (2026-12-14): Fri 14:08
 };
 
 // ---- the bar's meters and the panel (2026-11-29): every number the endpoint's or the clock's ---------------------------
@@ -200,9 +200,12 @@ const uLimitName = win =>
         ? 'spend cap'
         : `${win.label.replace(/^week · (.+)$/, '$1’s week')} limit`;
 
-/** What is so, in a sentence: a limit reached, else the window furthest ahead of its clock, else the one in force. */
+/** What is so, in a sentence: a limit reached, else the window furthest ahead of its clock, else the one in force. Usage
+ *  credits that are off (2026-12-07) keep their row till the month is over, and are what is so only with no other
+ *  window: the session and the week are what Claude goes by. */
 function uVerdict(ws) {
-  const timed = ws.filter(win => uPace(win) != null);
+  const on = ws.filter(win => !win.off);
+  const timed = (on.length ? on : ws).filter(win => uPace(win) != null);
 
   if (!timed.length) return null;
   const full = timed.find(win => win.percent >= 100);
@@ -881,7 +884,10 @@ function uCreditsHtml() {
   const credits = usage.data?.credits;
 
   if (!credits) return '';
-  return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : 'Claude waits at a limit'}</span></div>`;
+  const row = usage.data.windows.some(win => win.key === 'extra_usage');
+  const spent = !row && credits.used > 0 ? `${esc(uMoney(credits.used, credits.currency))} used · ` : ''; // off, no cap to have a row (2026-12-07)
+
+  return `<div class="ucred"><span>Usage credits ${credits.enabled ? '<b>on</b>' : 'off'}</span><span>${credits.enabled ? (credits.used != null ? `${esc(uMoney(credits.used, credits.currency))} used${credits.limit != null ? ` of ${esc(uMoney(credits.limit, credits.currency))}` : ''}` : '') : `${spent}Claude waits at a limit`}</span></div>`;
 }
 
 /** The status bar's usage panel (drawBarPanel). */

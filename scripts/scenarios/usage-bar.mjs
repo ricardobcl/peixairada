@@ -61,6 +61,14 @@ const STUB = chatId => `(() => {
       { key: 'five_hour', label: 'session', percent: 32, resetsAt: soon(1), severity: 'normal', active: false },
       { key: 'seven_day', label: 'week · all models', percent: 75, resetsAt: soon(84), severity: 'normal', active: true },
     ], other: [], products: null, credits: null, fetchedAt: new Date().toISOString(), samples: {} });
+    // the credits run out (2026-12-07): off, their month's window still there — with no cap, none
+    const gone = /^gone/.test(sessionStorage.getItem('usageMode') || '') && sessionStorage.getItem('usageMode');
+    if (gone) return answer({ windows: [
+      ...(gone === 'goneAlone' ? [] : [
+        { key: 'five_hour', label: 'session', percent: 0, resetsAt: null, severity: 'normal', active: false },
+        { key: 'seven_day', label: 'week · all models', percent: 20, resetsAt: soon(84), severity: 'normal', active: true }]),
+      ...(gone === 'goneNoCap' ? [] : [{ key: 'extra_usage', label: 'extra usage · this month', percent: 100, startsAt: new Date(Date.now() - 6 * 864e5).toISOString(), resetsAt: soon(24 * 24), period: 'monthly', used: 5.01, limit: 5, currency: 'USD', off: true }]),
+    ], other: [], products: null, credits: { enabled: false, used: 5.01, limit: gone === 'goneNoCap' ? null : 5, balance: null, currency: 'USD' }, fetchedAt: new Date().toISOString() });
     // a Max plan between sessions (2026-12-03): no session, the week the fuller window, Fable's own week beside it
     if (sessionStorage.getItem('usageMode') === 'max') return answer({ windows: [
       { key: 'seven_day', label: 'week · all models', percent: 38, resetsAt: soon(84), severity: 'normal', active: true },
@@ -1299,6 +1307,40 @@ export default async function (ctx) {
       `(r => ({ x: Math.max(0, r.right - 520), y: Math.max(0, r.top - 6), width: 520, height: r.height + 12 }))(document.querySelector('#sbar').getBoundingClientRect())`,
     ),
   );
+
+  // the credits run out (2026-12-07): their meter and row stay till the month is over, the foot says they are off, and
+  // what is so is the session's and the week's — theirs with no other window, what was spent at the foot with no cap
+  for (const [mode, meters, verdict, foot] of [
+    ['gone', ['5h0%', 'week20%', 'extra100%'], 'On pace.', 'Usage credits offClaude waits at a limit'],
+    ['goneAlone', ['extra100%'], 'Spend cap reached.', 'Usage credits offClaude waits at a limit'],
+    ['goneNoCap', ['5h0%', 'week20%'], 'On pace.', 'Usage credits off$5.01 used · Claude waits at a limit'],
+  ]) {
+    await ctx.evaluate(`sessionStorage.setItem('usageMode', '${mode}')`);
+    await ctx.reload();
+    await board();
+
+    await ctx.waitFor(`document.querySelectorAll('#sbar .us .m').length === ${meters.length}`, {
+      what: `${mode}: the meters`,
+    });
+
+    await click();
+    await ctx.waitFor(`!!document.querySelector('#sbar .upan')`, { what: 'the panel' });
+    out[mode] = await bar(ctx);
+    ctx.assert.deepEqual(out[mode].meters, meters, mode);
+    ctx.assert.deepEqual([out[mode].verdict[0], out[mode].credits], [verdict, foot], mode);
+    if (mode !== 'gone') continue;
+    ctx.assert.match(out.gone.title, /extra usage · this month: 100% used — \$5\.01 of \$5\.00 · off now/);
+    await ctx.settle();
+
+    await ctx.shot(
+      '3-credits-gone',
+      await ctx.evaluate(
+        `(r => ({ x: r.left - 8, y: r.top - 8, width: r.width + 16, height: r.height + 48 }))(document.querySelector('#sbar .upan').getBoundingClientRect())`,
+      ),
+    );
+  }
+
+  await ctx.evaluate(`sessionStorage.setItem('usageMode', 'max')`);
 
   // In the app (2026-12-03): a page of the pane is a native view over the chat column, and a split puts it at the column's
   // right end, where the panel rises — so the panel up is the pages down, as a dialog's, and put away they are back
