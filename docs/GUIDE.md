@@ -1062,7 +1062,9 @@ your own changes as they are — and restarts only what changed: the packages, t
 the page, the app, which opens again as it was: behind the app you are in, or not at all if you had closed it. When a file you changed is one the commits change too, or your branch has commits of its own,
 Settings › Updates & access says so, with the command that clears the way under Details. *Update automatically* pulls on its own once you've left the
 board be for two minutes, no loop is running and no plugin is at work — the pane says what it waits for —, and never
-while a file is changed here. **Only signed commits are taken**: the newest one
+while a file is changed here. **A new server is tried first**, on a copy of your state and setup (`$TMPDIR`, gone right
+after) with every outside call off: one that does not start on them, or stops a moment later, is not kept, and Settings
+says why. **Only signed commits are taken**: the newest one
 must be signed by a key in `.github/allowed_signers`, as your checkout has it — anything else is said (*not signed*)
 and left, *Update now* too. **From a terminal**, `make update` in the checkout is *Update now*: the same checks and
 restarts, each step said as it comes, the server's restart and the app's rebuild waited out, and why not when it takes

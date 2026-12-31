@@ -124,10 +124,10 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **VS Code Web's token goes only to the serve-web this server started or this user's VS Code** (`vswebWhyNot`); a
   build is asked for by name, never serve-web's root. → `vsweb.test.mjs`
 * **Self-update** (`checkUpdate`) fast-forwards **only to a tip signed by a key in `.github/allowed_signers`**
-  (`signedBy`), never over a tracked change; the new page and server must start first (`preflight`).
-  → `update*.test.mjs`
+  (`signedBy`), never over a tracked change; the new page and server must start first, on a copy of yours
+  (`preflight`, `tryoutFolder`). → `update*.test.mjs`
 * **A PR's turn and step are pure** (`prTurn`). A PR lives on one chat, its home (`pr.home`): only the home is
-  raised (`callsChat`). A failed poll changes nothing. `MERGED_STEPS` grows at its end alone. →
+  raised (`callsChat`). `MERGED_STEPS` grows at its end alone. →
   `pr-turn.test.mjs`, `pr-ties.test.mjs`
 * **PRs (`prs/desk.mjs`) writes to GitHub only at your press or yes** (`prs/write.mjs`): bodies on stdin, no branch rule
   passed, a yes for the commit on screen alone (`ppHeld`). → `pr-{desk,claude}.test.mjs`, `prs-*.mjs`

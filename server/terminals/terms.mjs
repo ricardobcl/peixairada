@@ -226,6 +226,7 @@ export const BOARD_ENV = new Set([
   'TICKET_TTL_MS',
   'UPDATE_EVERY_MS',
   'UPDATE_QUIET_MS',
+  'TRYOUT_MS',
   'APP_LOOK_MS',
   'VSWEB_FRESH_MS',
   'WT_SWEEP_MS',

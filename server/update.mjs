@@ -18,6 +18,7 @@ import {
 import { basename, dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { CHANGELOG, notesBetween, verCmp } from '../lib/changelog.mjs';
 import { RANGE_FILE, rangeOf } from '../lib/plugin-range.mjs';
@@ -43,6 +44,7 @@ import {
   updateLast,
 } from './state.mjs';
 import { cleanEnv } from './terminals/terms.mjs';
+import { tryoutFolder } from './tryout.mjs';
 
 // The login agent runs the board from a git checkout (scripts/launchd.sh), so an update is a pull. Every UPDATE_EVERY_MS
 // the agent fetches its branch's upstream and says what came (the status bar's *N new commits*); with the switch on
@@ -54,7 +56,7 @@ import { cleanEnv } from './terminals/terms.mjs';
 // `update` event), the app rebuilt (`mac/build.sh install`, detached: it quits and reopens the app) — whenever it is behind
 // the checkout's mac/, not only when a pull touched it (2026-10-14, readApp): commits made here, which no pull ever sees,
 // leave it as far behind, and that is said and rebuilt alone. Before any of that the new page is compiled and the new
-// server started on a spare port (lib/testserver.mjs): one that does not come up is undone (`git reset --keep`) and its
+// server started on a spare port, on a copy of your state (lib/testserver.mjs, tryout.mjs): one that does not stay up is undone (`git reset --keep`) and its
 // commit held back until a newer one comes. Only the agent looks by itself; a server run by hand, or a test's, looks when
 // asked (`POST /api/update`). What it follows (2026-11-27, Settings › Updates' *Follow*): `releases`, the default — the
 // newest release past the one HEAD is on, a release being the signed commit that sets package.json's version, its notes in
@@ -66,6 +68,7 @@ export const UNDER_AGENT = process.env.XPC_SERVICE_NAME === 'net.peixairada.serv
 
 export const UPDATE_EVERY_MS = Number(process.env.UPDATE_EVERY_MS ?? (UNDER_AGENT ? 30 * 60_000 : 0));
 const UPDATE_QUIET_MS = Number(process.env.UPDATE_QUIET_MS ?? 2 * 60_000);
+const TRYOUT_MS = Number(process.env.TRYOUT_MS ?? 3000); // how long a new server has to stay up before it is kept
 const UPDATE_DIR = process.env.UPDATE_DIR || ROOT;
 
 export const CHANNELS = ['releases', 'main'];
@@ -1098,8 +1101,12 @@ async function npmInstall() {
   }
 }
 
-/** The new code, tried before it is kept: the page's script compiled, the server started on a spare port with a state
- *  of its own (the tests' throwaway server, imported fresh from the checkout) and its page asked for.
+/** The last error a server's log has, on one line. */
+const lastError = text => (text.match(/^.*(Error|error).*$/gm) || [text.split('\n')[0]]).pop().trim().slice(0, 200);
+
+/** The new code, tried before it is kept: the page's script compiled, the server started on a spare port (the tests'
+ *  throwaway server, imported fresh from the checkout) with a copy of your state and setup (tryout.mjs), left up a
+ *  moment — one that falls over them does it once it is up — and its page asked for.
  *  @param {(name: string) => void} [step] told each step's name as it starts */
 async function preflight(parts, to, step = () => {}) {
   const check = join(UPDATE_DIR, 'scripts', 'check-page.mjs');
@@ -1127,24 +1134,33 @@ async function preflight(parts, to, step = () => {}) {
   if (!parts.includes('server')) return;
   step('server');
   const { startTestServer } = await import(`${pathToFileURL(join(UPDATE_DIR, 'lib', 'testserver.mjs')).href}?${to}`);
+  const dir = tryoutFolder();
   let srv;
 
   try {
-    srv = await startTestServer({ env: { UPDATE_EVERY_MS: '0' } });
+    srv = await startTestServer({ dir, env: { UPDATE_EVERY_MS: '0' } });
   } catch (error) {
+    if (dir) rmSync(dir, { recursive: true, force: true });
     console.error(`[peixairada] update: ${to.slice(0, 7)}'s server did not start —\n${error.message}`);
-    throw new Error(
-      `its server did not start (${(error.message.match(/^.*(Error|error).*$/gm) || [error.message.split('\n')[0]]).pop().trim().slice(0, 200)})`,
-      { cause: error },
-    );
+    throw new Error(`its server did not start (${lastError(error.message)})`, { cause: error });
   }
 
   try {
+    const ended = () => srv.proc.exitCode !== null || srv.proc.signalCode !== null;
+
+    for (const until = Date.now() + TRYOUT_MS; Date.now() < until && !ended();) await sleep(50);
+
+    if (ended()) {
+      console.error(`[peixairada] update: ${to.slice(0, 7)}'s server did not stay up —\n${srv.logText().slice(-2000)}`);
+      throw new Error(`its server started and did not stay up (${lastError(srv.logText())})`);
+    }
+
     const response = await srv.api('/');
 
     if (!response.ok) throw new Error(`its server answered ${response.status} for the page`);
   } finally {
     await srv.stop();
+    if (dir) rmSync(dir, { recursive: true, force: true });
   }
 
   // the drawers' screen (2026-12-19): the new checkout's libghostty-vt loads, its bytes the ones it names, and parses. A

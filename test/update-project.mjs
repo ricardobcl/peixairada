@@ -133,6 +133,7 @@ export function project() {
     NPM_BIN: stand('npm'),
     BOARD_APP: app,
     UPDATE_CHANNEL: 'main',
+    TRYOUT_MS: '300',
   };
 
   /** a commit on origin, as from someone else's machine; its sha
