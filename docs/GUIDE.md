@@ -709,7 +709,8 @@ out, or say in the chat what to change.
 
 - **Two parts work at once**, the rest wait their turn (··· on the sheet: one to four). One that waits for another's
   merge starts by itself once it is merged. Nothing starts by itself in the quiet hours, nor once the week's plan is
-  nearly spent, where loops stop too. A part works in a worktree of its own when another chat is in that checkout.
+  nearly spent, where loops stop too. In a git checkout a part works in a worktree of its own, on its own branch: the
+  checkout, with what you have not committed there, stays yours.
 - **A part that stops on your plan's limit holds the goal** till the limit is back: the sheet says when, and no other
   part begins to stop on it too. One stopped on that, or on an error, calls you, keeps its place and has **Go on**, which
   types *continue* into the same chat; the board never does that by itself.

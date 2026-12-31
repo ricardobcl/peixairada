@@ -5,7 +5,7 @@
 //     place comes free and what they wait for is merged. What starts by itself obeys the limits every loop does (holdOf);
 //     what your press starts does not. A part whose turn stopped short keeps its place, and is yours to tell to go on; one
 //     stopped on the plan's limit holds the whole goal till that is back (limitOf).
-//   · Where: the folder its plan names, in a worktree of its own when another chat is in that checkout.
+//   · Where: the folder its plan names; in a git checkout, a worktree of its own there, on its own branch.
 //   · What wakes the main chat: a report, a part that stopped without one, a decision made in a part's chat, once
 //     SETTLE_MS passed with none more; never a merge, a check or a part that started. Marked as the board's (lookText).
 //   · Cleared, the chat goes on under a new id, and the goal with it: the new one is told the sheet (carryGoal).
@@ -325,24 +325,13 @@ const real = path => {
   }
 };
 
-/** Whether another chat is in a checkout: one with a claude, or a part of the goal that is not over. */
-const shared = (goal, top) =>
-  [...sessions.values()].some(
-    session =>
-      (session.alive ||
-        goal.parts.some(part => part.chat === session.id && !part.landed) ||
-        goal.chat === session.id) &&
-      !isRemoved(session) &&
-      real(gitTopOf(homeOf(session) || '') || '') === top,
-  );
-
-/** The folder a part's chat starts in: its own, or a worktree beside whoever else is in that checkout. One made for a start
- *  that came to nothing is taken again (`place`). */
-async function placeFor(goal, part) {
+/** The folder a part's chat starts in: a worktree of its own, never the checkout, whose branch and edits are yours; with no
+ *  git there, the folder itself. One made for a start that came to nothing is taken again (`place`). */
+async function placeFor(part) {
   if (part.place && isDir(part.place.cwd)) return part.place;
   const top = checkoutOf(part.folder) && real(gitTopOf(part.folder) || part.folder);
 
-  if (!top || !shared(goal, top)) return { cwd: part.folder, tree: null };
+  if (!top) return { cwd: part.folder, tree: null };
 
   for (let suffix = 1; suffix < 6; suffix++) {
     const branch = suffix === 1 ? part.branch : `${part.branch}-${suffix}`;
@@ -372,7 +361,7 @@ export async function startPart(goal, part, why) {
   const held = !!mainOf(goal);
 
   try {
-    const { cwd, tree } = await placeFor(goal, part);
+    const { cwd, tree } = await placeFor(part);
 
     // a tree takes its time to make: what you did meanwhile stands
     const no = goal.over

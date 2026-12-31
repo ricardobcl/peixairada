@@ -1,5 +1,5 @@
 // A goal at work (2026-12-29, server/goal/): a Claude lays the plan by the tool it is lent, your press starts it, two parts
-// at once, each a chat of its own on the board's brief, in a worktree when another is in that checkout; what waits starts
+// at once, each a chat of its own on the board's brief, in a worktree of its own; what waits starts
 // once what it waits for is merged; a report, a stuck part and a decision wake the main chat, a merge does not; a /clear
 // carries the goal on; it all stands after a restart. The fake claude and the fake GitHub.
 import './env.mjs';
@@ -809,6 +809,55 @@ describe('a goal at work', { concurrency: true }, () => {
       await srv.stop();
     }
   });
+
+  test(
+    'a part never works in your checkout, though no chat is there; where there is no git, in the folder',
+    {
+      timeout: 90_000,
+    },
+    async () => {
+      const { srv, page, main, repo, call, press, part, heard } = await board();
+
+      try {
+        const gateway = join(repo, '..', 'gateway');
+        const notes = join(repo, '..', 'notes');
+
+        mkdirSync(notes);
+        mkdirSync(join(gateway, 'api'), { recursive: true });
+        git(gateway, 'init', '-q', '-b', 'main');
+        writeFileSync(join(gateway, 'api', 'a.txt'), 'a\n');
+        git(gateway, 'add', '.');
+        git(gateway, 'commit', '-qm', 'a');
+        git(gateway, 'checkout', '-q', '-b', 'mine');
+        writeFileSync(join(gateway, 'api', 'a.txt'), 'half written\n');
+
+        const parts = [
+          asked('One', { folder: join(gateway, 'api'), branch: 'limits/one' }),
+          asked('Two', { folder: notes, branch: 'limits/two' }),
+        ];
+
+        await call(main.id, 'goal_plan', { aim: 'Limits', parts });
+        await waitFor(() => page.goals.length, { what: 'the goal' });
+        assert.equal((await press('start')).status, 200);
+        const where = title => page.sessions.get(part(title)?.chat)?.cwd;
+
+        await waitFor(() => where('One') && where('Two'), { what: 'where they are' });
+        assert.equal(where('One'), join(gateway, '.claude', 'worktrees', 'limits-one', 'api'));
+        assert.equal(readFileSync(join(where('One'), 'a.txt'), 'utf8'), 'a\n', 'from main, not from your branch');
+        await waitFor(() => heard(part('One').chat).length && heard(part('Two').chat).length, { what: 'their briefs' });
+        assert.match(heard(part('One').chat)[0], /in a worktree of your own, on the branch limits\/one\./);
+
+        assert.equal(String(git(gateway, 'branch', '--show-current')).trim(), 'mine');
+        assert.equal(readFileSync(join(gateway, 'api', 'a.txt'), 'utf8'), 'half written\n');
+
+        assert.equal(where('Two'), notes);
+        assert.doesNotMatch(heard(part('Two').chat)[0], /worktree/);
+      } finally {
+        page.close();
+        await srv.stop();
+      }
+    },
+  );
 
   test('reached once every part is over: said once, till a part more', { timeout: 90_000 }, async () => {
     const { srv, page, main, call, press, part, moved } = await board();

@@ -20,7 +20,11 @@ export default async function (ctx) {
 
   await call(main.id, 'goal_plan', {
     aim: 'Limits per account',
-    parts: [part('The limits table'), part('One check in the gateway', { folder: board.repos.gateway })],
+    parts: [
+      part('The limits table'),
+      // a short branch: the fake claude's status line has its worktree's name, and has to fit the drawer
+      part('One check in the gateway', { folder: board.repos.gateway, branch: 'limits/check' }),
+    ],
   });
 
   await click('#goalv [data-gl="start"]');
