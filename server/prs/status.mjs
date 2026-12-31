@@ -1,7 +1,7 @@
 // Whether a PR is open, merged or closed: GitHub asked in batches, each PR polled by how recently its chat
 // was touched (2026-09-28).
 import { execFile } from 'node:child_process';
-import { binCache, ghBin } from '../bins.mjs';
+import { binCache, ghBin, MISSING } from '../bins.mjs';
 import { dbOpen, migrate, stmt } from '../db.mjs';
 import { notifyPr, takeActs } from './acts.mjs';
 import { deskSoon } from './desk.mjs';
@@ -462,7 +462,7 @@ function drainPrQueue() {
 
     prQueue.clear();
     prSplit = [];
-    if (url) blindBy('gh', 'gh, GitHub’s command line, is not installed here', url);
+    if (url) blindBy('gh', MISSING.gh, url);
     return;
   } // no gh (yet: findBin looks again in a minute)
 

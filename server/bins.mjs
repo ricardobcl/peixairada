@@ -43,6 +43,16 @@ const BIN_FALLBACKS = {
   ],
 };
 
+/** What to do for one that is not there, as the page says it. Not the `<NAME>_BIN` override: the login agent is started
+ *  with your PATH as it was at its install, and never a variable of your shell's. */
+export const MISSING = {
+  claude:
+    'Claude Code was not found. Install it (code.claude.com), or, where claude already runs in your terminal, run scripts/launchd.sh install there, in the board’s folder: the board looks where your PATH pointed when it was set up',
+  code: 'no VS Code was found here: install it (code.visualstudio.com)',
+  gh: 'gh, GitHub’s command line, is not installed: brew install gh && gh auth login',
+  task: 'task was not found: brew install go-task',
+};
+
 export const binCache = new Map();
 
 /** `<NAME>_BIN` in the environment (CLAUDE_BIN, GH_BIN) overrides the search. A file that can be run, not just a path

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSy
 import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { execFile } from 'node:child_process';
-import { findBin } from './bins.mjs';
+import { findBin, MISSING } from './bins.mjs';
 import { gitTopOf } from './drift.mjs';
 import { WT_IN } from './sessions.mjs';
 import { boardConfig, tildePath } from './setup.mjs';
@@ -314,7 +314,7 @@ export function cloneRepo(name, rootDir, done) {
   if (existsSync(cwd)) return done({ code: 200, cwd, cloned: false });
   const bin = findBin('gh', 'cloning from the board is disabled');
 
-  if (!bin) return done({ code: 503, error: 'gh not found — set GH_BIN to its path, or clone it by hand' });
+  if (!bin) return done({ code: 503, error: `${MISSING.gh}, or clone it by hand` });
 
   let own;
 

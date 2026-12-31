@@ -1,6 +1,8 @@
 // A new chat the server cannot start, asked for with another chat open. What this checks: it is said in a note by the
 // header, with the transcript of the open chat as it was, and with its drawer in the column too; with nothing open the
 // column says it.
+import { MISSING } from '../../server/bins.mjs';
+
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -11,7 +13,7 @@ export default async function (ctx) {
   await ctx.evaluate(`(() => {
     const real = window.fetch;
     window.fetch = async (url, options) => String(url).endsWith('/api/terminals') && options?.method === 'POST'
-      ? new Response(JSON.stringify({ error: 'claude binary not found' }), { status: 503, headers: { 'content-type': 'application/json' } })
+      ? new Response(${JSON.stringify(JSON.stringify({ error: MISSING.claude }))}, { status: 503, headers: { 'content-type': 'application/json' } })
       : real(url, options);
   })()`);
 
@@ -33,7 +35,7 @@ export default async function (ctx) {
 
   const noted = () =>
     ctx.waitFor(
-      `/^Could not start a chat.*claude binary not found/.test(document.querySelector('.note.err')?.textContent)`,
+      `/^Could not start a chat.*Claude Code was not found/.test(document.querySelector('.note.err')?.textContent)`,
       { what: 'the note' },
     );
 
@@ -45,6 +47,8 @@ export default async function (ctx) {
     what: 'the column saying it',
   });
 
+  await ctx.settle();
+  await ctx.shot('column');
   await ctx.openChat(plain.id);
   await start();
   await noted();

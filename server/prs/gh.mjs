@@ -1,7 +1,7 @@
 // One call of gh's for the PRs place (2026-12-22): what it asks or sends goes on stdin, never on a command line, and a
 // no comes back in GitHub's own words.
 import { spawn } from 'node:child_process';
-import { ghBin } from '../bins.mjs';
+import { ghBin, MISSING } from '../bins.mjs';
 import { drawerEnv } from '../terminals/terms.mjs';
 
 const CALL_MS = 30_000;
@@ -60,7 +60,7 @@ function saidNo(stdout, stderr) {
 export function gh(args, { input = null, timeout = CALL_MS } = {}) {
   const bin = ghBin();
 
-  if (!bin) return Promise.reject(new Error('gh, GitHub’s command line, is not installed here'));
+  if (!bin) return Promise.reject(new Error(MISSING.gh));
 
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { env: drawerEnv(), stdio: ['pipe', 'pipe', 'pipe'] });

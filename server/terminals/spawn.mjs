@@ -23,7 +23,7 @@ import { basename, dirname, join, sep } from 'node:path';
 import { userInfo } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { execFileP, ROOT, SCRATCH_DIR, STATE_FILE } from '../env.mjs';
-import { canRun, claudeBin, findBin, nodeGone } from '../bins.mjs';
+import { canRun, claudeBin, findBin, MISSING, nodeGone } from '../bins.mjs';
 import { gateArgs } from '../keep/gate.mjs';
 import { cloneFor, cloneUnder, folderBack, putBack } from '../folders.mjs';
 import { privateDir } from '../key.mjs';
@@ -316,9 +316,7 @@ function binOf({ editor = null, shell = false, task = null } = {}) {
   return {
     bin: null,
     code: 503,
-    error: task
-      ? 'task binary not found — set TASK_BIN to its path'
-      : 'claude binary not found — set CLAUDE_BIN to its path',
+    error: task ? MISSING.task : MISSING.claude,
   };
 }
 

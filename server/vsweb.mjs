@@ -4,7 +4,7 @@ import { basename, dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { execFileP, STATE_FILE } from './env.mjs';
-import { binCache, codeBin } from './bins.mjs';
+import { binCache, codeBin, MISSING } from './bins.mjs';
 import { keyFile } from './key.mjs';
 import { drawerEnv } from './terminals/terms.mjs';
 
@@ -149,10 +149,7 @@ export async function ensureVsWeb(path = '') {
   const code = codeBin();
 
   if (!code) {
-    return {
-      code: 501,
-      error: 'code CLI not found — run "Shell Command: Install \'code\' command in PATH" in VS Code, or set CODE_BIN',
-    };
+    return { code: 501, error: MISSING.code };
   }
 
   if (!vsweb) {
