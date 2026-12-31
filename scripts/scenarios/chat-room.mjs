@@ -387,9 +387,40 @@ export default async function (ctx) {
 
     const mine = await ctx.evaluate(`[...document.querySelectorAll('#rmlog .rmmsg.mine')].at(-1).dataset.id`);
 
-    await ctx.evaluate(`${query(`#rmlog .rmmsg.mine[data-id="${mine}"] .rmdel`)}.click()`);
-    await ctx.waitFor(`!${query(`#rmlog .rmmsg[data-id="${mine}"]`)}`, { what: 'your message deleted' });
-    ctx.assert.ok(!gh.repo('acme-chat/room').issues[0].comments.some(comment => comment.id === Number(mine)));
+    const comments = () => gh.repo('acme-chat/room').issues[0].comments;
+    const row = id => `#rmlog .rmmsg[data-id="${id}"]`;
+    const focused = () => ctx.evaluate('document.activeElement.id || document.activeElement.textContent');
+
+    // × asks first, in the message's own row, someone else's said to be theirs; Esc and Cancel keep it
+    const hers = await ctx.evaluate(`document.querySelector('#rmlog .rmmsg:not(.mine)').dataset.id`);
+    const said = comments().length;
+
+    await ctx.evaluate(`${query(`${row(hers)} .rmdel`)}.click()`);
+
+    ctx.assert.match(
+      await ctx.evaluate(`${query(`${row(hers)} .rmsure span`)}.textContent`),
+      /^Delete ana’s message for everyone\?/,
+    );
+
+    ctx.assert.equal(await focused(), 'Cancel');
+    await esc();
+
+    ctx.assert.deepEqual(
+      [await ctx.evaluate(`document.querySelectorAll('#rmlog .rmsure').length`), await focused()],
+      [0, 'rmbox'],
+      'let go, and the panel open',
+    );
+
+    await ctx.evaluate(`${query(`${row(mine)} .rmdel`)}.click()`);
+    await ctx.settle();
+    await ctx.shot('3b-delete-asked', await rect('#room'));
+    await ctx.evaluate(`${query(`${row(mine)} [data-rm="unsure"]`)}.click()`);
+    ctx.assert.equal(comments().length, said, 'both still there');
+
+    await ctx.evaluate(`${query(`${row(mine)} .rmdel`)}.click()`);
+    await ctx.evaluate(`${query(`${row(mine)} [data-rm="del"]`)}.click()`);
+    await ctx.waitFor(`!${query(row(mine))}`, { what: 'your message deleted' });
+    ctx.assert.ok(!comments().some(comment => comment.id === Number(mine)));
     await esc();
     ctx.assert.equal(await ctx.evaluate(`${query('#room')}.open`), false, 'Esc closes the panel');
 

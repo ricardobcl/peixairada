@@ -874,6 +874,7 @@ server to run and a Mac that slept catches up when it wakes.
   it, keeps everyone in the chat a writer there, and each member's board joins it by itself.
 - **Editing**: under the pointer your message has a pencil, or press ↑ in an empty box for your last one; its words go
   back in the box (its pictures stay), ⏎ saves and Esc cancels. Only your own, and not a poll.
+  The × beside it deletes the message for everyone, once you say yes under it; the owner's is on every message.
 - **Emoji and reactions**: the smile beside the box opens a picker you can search; or type `:` and a name (`:tad`) for
   suggestions, ⇥ or ⏎ to take one — a name closed with its colon (`:tada:`) turns into its emoji as you type. GitHub's
   `:shortcodes:` show as emoji. Under a message, its reactions — GitHub's eight —, who gave each on hover; click one to

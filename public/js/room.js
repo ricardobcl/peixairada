@@ -1251,6 +1251,7 @@ function chatTake(add, gone) {
   for (const id of gone) {
     by.delete(id);
     chatUi.gone.add(id);
+    if (chatUi.sure === `del:${id}`) chatUi.sure = null;
   }
 
   chatUi.msgs = [...by.values()].sort((left, right) => left.id - right.id);
@@ -1261,9 +1262,10 @@ function chatLogHtml() {
   const me = chat.me?.login;
   const admin = chat.role === 'admin';
 
-  const sure = !chatUi.sure
-    ? ''
-    : `<div class="rmsure" role="group"><span>${admin ? 'Stop the chat on this board? It stays on GitHub, and you its admin.' : 'Leave the chat? Coming back takes a new invitation.'}</span><button type="button" class="btn" data-rm="unsure">Cancel</button><button type="button" class="btn danger" data-rm="leave">${admin ? 'Stop' : 'Leave'}</button></div>`;
+  const sure =
+    chatUi.sure !== 'leave'
+      ? ''
+      : `<div class="rmsure" role="group"><span>${admin ? 'Stop the chat on this board? It stays on GitHub, and you its admin.' : 'Leave the chat? Coming back takes a new invitation.'}</span><button type="button" class="btn" data-rm="unsure">Cancel</button><button type="button" class="btn danger" data-rm="leave">${admin ? 'Stop' : 'Leave'}</button></div>`;
 
   if (!chat.ready) return `${sure}<div class="rmnone">${esc(chat.error || 'Reading the chat…')}</div>`;
 
@@ -1303,6 +1305,10 @@ function chatLogHtml() {
       `<div class="rmbody">${message.poll ? chatPollHtml(message) : chatMd(message.body)}${outgoing ? chatOutPics(outgoing) : ''}</div>${
         !outgoing && !message.poll ? chatReactsHtml(message) : ''
       }${
+        !outgoing && chatUi.sure === `del:${message.id}`
+          ? `<div class="rmsure" role="group"><span>Delete ${mine ? 'your' : `${esc(message.who)}’s`} message for everyone? It can’t be brought back.</span><button type="button" class="btn" data-rm="unsure">Cancel</button><button type="button" class="btn danger" data-rm="del">Delete</button></div>`
+          : ''
+      }${
         outgoing?.err
           ? `<div class="rmfail" role="status"><span>${esc(outgoing.maybe ? `It may have gone: ${outgoing.err} — it shows here if it did` : `Not sent: ${outgoing.err}`)}</span><button type="button" class="btn" data-rm="retry">${outgoing.maybe ? 'Send again' : 'Try again'}</button><button type="button" class="btn" data-rm="edit" title="Its words back in the box">Edit</button></div>`
           : !outgoing
@@ -1316,7 +1322,7 @@ function chatLogHtml() {
                   : ''
               }${
                 mine || admin
-                  ? `<button type="button" class="rmbtn rmdel" data-rm="del" title="${mine ? 'Delete your message' : "Delete this message — as the chat's admin"}" aria-label="Delete">${ICON.close}</button>`
+                  ? `<button type="button" class="rmbtn rmdel" data-rm="sureDel" title="${mine ? 'Delete your message…' : "Delete this message, as the chat's admin…"}" aria-label="Delete">${ICON.close}</button>`
                   : ''
               }</div>`
             : ''
@@ -1911,6 +1917,7 @@ $('#room').addEventListener('click', event => {
   if (act === 'unsure') {
     chatUi.sure = null;
     chatDraw();
+    if (chatUi.view === 'log') $('#rmbox').focus();
   } else if (act === 'vote') chatVote(id, control.dataset.r);
   else if (act === 'react') chatReact(id, control.dataset.r);
   else if (act === 'rxpick') {
@@ -1925,13 +1932,20 @@ $('#room').addEventListener('click', event => {
     chatUi.pics = chatUi.pics.filter(added => added.key !== key);
     chatTrayDraw();
     $('#rmbox').focus();
+  } else if (act === 'sureDel') {
+    chatUi.sure = `del:${id}`; // in its own row: the log's top may be out of sight
+    chatDraw();
+    $('#rmlog .rmmsg .rmsure .btn')?.focus();
   } else if (act === 'del') {
-    control.closest('.rmmsg').classList.add('going');
+    const going = control.closest('.rmmsg');
+
+    going.classList.add('going');
 
     chatAct('delete', { id }, control, () => {
       chatTake([], [id]);
       chatDraw();
-    });
+      $('#rmbox').focus();
+    }).then(() => going.classList.remove('going')); // not gone: as it was
   } else if (act === 'leave') {
     chatAct('leave', {}, control, latest => {
       state.chat = latest;
@@ -2111,6 +2125,7 @@ function chatEscape() {
   if (chatUi.sure) {
     chatUi.sure = null;
     chatDraw();
+    if (chatUi.view === 'log') $('#rmbox').focus();
     return true;
   }
 
