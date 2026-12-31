@@ -35,6 +35,7 @@ node scripts/check-sql.mjs
 # The page's markdown, its sanitiser and its highlighter too (2026-11-06): pinned in package.json, so npm audit and
 # Dependabot see them, and the copy is the registry's file byte for byte — a hand-picked CDN build is no longer one.
 # Every emoji and their words too (2026-12-11), fetched by the chat's icon popover the first time it opens.
+# Each with its package's licence beside it, <name>-LICENSE.txt, which MIT, BSD and OFL ask of every copy (2026-12-31).
 echo "› vendored libraries = node_modules"
 for p in @xterm/xterm/lib/xterm.js:xterm.js @xterm/xterm/css/xterm.css:xterm.css @xterm/addon-fit/lib/addon-fit.js:xterm-addon-fit.js @xterm/addon-web-links/lib/addon-web-links.js:xterm-addon-web-links.js @xterm/addon-webgl/lib/addon-webgl.js:xterm-addon-webgl.js \
     @xterm/addon-unicode-graphemes/lib/addon-unicode-graphemes.js:xterm-addon-unicode-graphemes.js \
@@ -43,6 +44,9 @@ for p in @xterm/xterm/lib/xterm.js:xterm.js @xterm/xterm/css/xterm.css:xterm.css
     @fontsource-variable/inter/files/inter-latin-wght-normal.woff2:inter-latin-wght-normal.woff2; do
   [ -f "$NM/${p%%:*}" ] || { echo "$NM/${p%%:*} is missing — npm install" >&2; exit 1; }
   cmp -s "$NM/${p%%:*}" "public/vendor/${p##*:}" || { echo "public/vendor/${p##*:} differs from $NM/${p%%:*}" >&2; exit 1; }
+  case $p in @*) pkg=$(echo "$p" | cut -d/ -f1,2) ;; *) pkg=${p%%/*} ;; esac
+  own=${p##*:}; own="public/vendor/${own%%.*}-LICENSE.txt"
+  cmp -s "$NM/$pkg/LICENSE" "$own" || { echo "$own is not $NM/$pkg/LICENSE: copy it" >&2; exit 1; }
 done
 NM="$NM" node scripts/check-modules.mjs
 # The drawers' terminal engine (2026-12-19): libghostty-vt's official WebAssembly, held to the SHA-256 its binding names
@@ -51,6 +55,12 @@ echo "› lib/vendor = its SHA-256"
 for f in lib/vendor/ghostty-vt-*.wasm; do
   sum=$(shasum -a 256 "$f" | cut -d' ' -f1)
   grep -q "GHOSTTY_VT_SHA256 = '$sum'" lib/ghostty-vt.mjs || { echo "$f is not the build lib/ghostty-vt.mjs names (SHA-256 $sum)" >&2; exit 1; }
+done
+# What no package here brings has its licence from where it is published (2026-12-31): Ghostty's, those of the Unicode
+# tables it is built with (uucode), and that of GitHub's icons, drawn in public/js/helpers.js.
+for f in lib/vendor/ghostty-vt-LICENSE.txt lib/vendor/uucode-LICENSE.txt lib/vendor/uucode-LICENSE-unicode.txt \
+    lib/vendor/uucode-LICENSE-hoehrmann.txt public/vendor/octicons-LICENSE.txt; do
+  grep -q 'Permission is hereby granted' "$f" || { echo "$f, the licence of what is copied here, is missing" >&2; exit 1; }
 done
 # The app's icons are compiled by hand (mac/icon/compile.sh), since actool needs the whole Xcode: a source changed without it
 # would ship the old icon.

@@ -177,4 +177,7 @@ press; and a catch-up on Home. **Plugins** (Settings › Plugins) add your workp
 **More**: [the guide](docs/GUIDE.md) — every feature, settings and the setup file, keys, updating; [CLAUDE.md](CLAUDE.md)
 holds the working notes, [docs/DECISIONS.md](docs/DECISIONS.md) what is open, decided against and decided.
 
+No licence is given for the board's own code yet. What it carries of others, in `public/vendor/` and `lib/vendor/`, has
+its licence beside it.
+
 <div align="center"><br><sub>🐟 A <i>peixarada</i> is a Portuguese fish feast — more than anyone planned for.</sub></div>
