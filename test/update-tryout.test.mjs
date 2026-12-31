@@ -21,7 +21,7 @@ test('a new server is tried on a copy of your files, and one that does not stay 
   const roots = [{ dir: realpathSync(tmpDir('peix-org-')), org: 'acme' }];
   const saw = join(testProject.root, 'saw.json');
 
-  // the tiny server that writes down what it was handed, `then` a moment after it is up
+  // the tiny server that writes down what it was handed, `then` a moment after it first answered: up, whoever asks
   const tiny = then => `import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 ${TINY}
@@ -31,7 +31,7 @@ const [state, config] = ['state.json', 'config.json'].map(name => {
 });
 const modes = state && [dir, join(dir, 'state.json'), join(dir, 'config.json')].map(path => statSync(path).mode & 0o777);
 writeFileSync(${JSON.stringify(saw)}, JSON.stringify({ dir, state, config, modes }));
-setTimeout(() => { ${then} }, 100);
+s.once('request', () => setTimeout(() => { ${then} }, 100));
 `;
 
   const seen = () => JSON.parse(readFileSync(saw, 'utf8'));
