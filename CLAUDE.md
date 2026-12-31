@@ -231,8 +231,9 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   `check-sql.mjs`); `db/find.db`; the setup's `config.json`; `localStorage`; `sessionStorage` for tabs and words not
   sent (`leaveWords`). **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs go on load (`PREF_KEYS`),
   so a key that changes meaning gets a new name.
-* **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`), read at boot. A save writes the keys that changed and keeps what the board refused (`withRefused`); one that does not parse
-  refuses every PUT (409) and, since the boot, pauses every loop (`configUnread`). → `config.test.mjs`
+* **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`). A save writes what changed and
+  keeps the refused (`withRefused`); one that does not parse refuses every PUT (409) and, since the boot, pauses every
+  loop (`configUnread`). 1.x keeps its keys. → `{config,promises}.test.mjs`
 * **The page calls the server through `api(method, url, body)`**; a throw carries the server's `error`. Every caller
   reports a failure where it happens or catches on purpose; what nothing catches goes to the server's log (`pageSay`).
 * **⌘F searches where the keys are, in one box** (`find/`: `findKind`, a place's `find`). A match is a highlight over the

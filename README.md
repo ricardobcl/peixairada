@@ -174,7 +174,8 @@ press; and a catch-up on Home. **Plugins** (Settings › Plugins) add your workp
   which macOS asks you about first, and sends it to Anthropic for those numbers alone.
 - What it asks the network for, and what of yours goes along, is one list: [What leaves your machine](docs/GUIDE.md#settings-and-setup).
 
-**More**: [the guide](docs/GUIDE.md) — every feature, settings and the setup file, keys, updating; [CLAUDE.md](CLAUDE.md)
+**More**: [the guide](docs/GUIDE.md) — every feature, settings and the setup file, keys, updating, and
+[what 1.x keeps](docs/GUIDE.md#what-1x-keeps) from one release to the next; [CLAUDE.md](CLAUDE.md)
 holds the working notes, [docs/DECISIONS.md](docs/DECISIONS.md) what is open, decided against and decided.
 
 No licence is given for the board's own code yet. What it carries of others, in `public/vendor/` and `lib/vendor/`, has

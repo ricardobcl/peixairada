@@ -1250,10 +1250,27 @@ read: keep the server on `127.0.0.1` — past it, the key crosses your network u
 
 The login agent takes `PORT`, `NOTIFY`, `CHROME`, `CODESIGN_ID` and your `PATH` at `scripts/launchd.sh install`, and no other
 of these from your shell: a CLI the board does not find is found once that is run where it works. Banners with no Reply, Yes or
-Done on them come from the agent, not the app: a board set up by `make install` before 0.4 was left so, and
+Done on them come from the agent, not the app: a board set up by `make install` before 1.0 was left so, and
 `scripts/launchd.sh install`, once more, puts it right.
 
 </details>
+
+## What 1.x keeps
+
+A release has two numbers: the second moves with anything new or mended, the first only when something of this list is
+taken away. A third, in Settings › About, counts the commits since that release. Through every 1.x:
+
+- **Your setup file**: `roots`, `quick`, `projects`, `jira`, `chat`, `colors`, `icon`, `prs`, `slack` (but its `cards`),
+  `loops` (but a loop with a goal), `loopRules`, `auto`, `plugins` and `x` keep their names and what they mean. A key the
+  board does not know stays in the file as you wrote it.
+- **What the board keeps of yours**, your ticks, titles, pins and projects: a newer version opens what an older one left.
+  An older one started over it carries along the keys it does not know, in `state.json` and in the setup, so they are
+  there when you come forward again.
+- **Plugins**: one that asks for the plugin API 3 to 9, and uses nothing newer, loads and works as it did.
+- **The environment variables** of the table above keep their names and what they do.
+
+Not promised, so it can change or go in any release: what is on trial (Settings › Experimental, with `fish` and `lunch` in
+the setup), what the plugin API has from 10 on, the server's HTTP routes, and the tables of its database.
 
 ## Hacking
 
