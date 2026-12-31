@@ -1018,6 +1018,11 @@ function renderBar() {
     blindSeg(),
     jiraSeg(),
     ...lostSeg(),
+    ...(state.config?.error
+      ? [
+          `<button class="seg unsaved" id="sbSetup" title="${esc(`${state.config.error}. ${state.config.unread ? 'The board started without it: the defaults stand and nothing runs by itself' : 'The board keeps what it had'} until the file reads — click for Settings › Projects`)}">${BANG}<span class="wd">setup not read</span></button>`,
+        ]
+      : []),
     ...[...state.clones.values()].map(
       clone =>
         `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}<span class="wd">cloning <b>${esc(clone.ref)}</b></span><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,
@@ -1359,6 +1364,12 @@ $('#sbar').addEventListener('click', event => {
 
   if (event.target.closest('.seg.blind.jira')) return void settingsAt('jira', '#jiraSet');
   if (event.target.closest('.seg.blind')) return void blindAsk();
+
+  if (event.target.closest('#sbSetup')) {
+    settingsAt('setup', '#setupError');
+    return;
+  }
+
   if (event.target.closest('#sbLost')) {
     api('DELETE', '/api/lost-state').catch(error => note($('#sbLost'), error.message, true));
     return;

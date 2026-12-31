@@ -11,7 +11,7 @@ import { openGoals } from '../goal/store.mjs';
 import { alertProject, headed, hushOf, nativeNotify } from '../notify.mjs';
 import { deskSoon } from '../prs/desk.mjs';
 import { statusOf, summary } from '../sessions.mjs';
-import { setup } from '../setup.mjs';
+import { configUnread, setup } from '../setup.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import { isRemoved, keeps, notificationsOn, saveState, sessions, titles, trialOn } from '../state.mjs';
 import { planUsage } from '../usage.mjs';
@@ -69,8 +69,16 @@ export const boardLoops = () => [...setupLoops(), ...store.once];
 export const liveLoops = () => boardLoops().filter(loop => loop.do !== 'goal' || trialOn('kinds'));
 /** …and the PRs place's own two (goals/desk.mjs), which the clock runs and nothing lists: never the setup's to save. */
 export const everyLoop = () => [...liveLoops(), ...deskLoops()];
-/** The limits, the setup's over the defaults. */
-export const loopRules = () => ({ ...DEFAULT_RULES, ...(setup.loopRules || {}) });
+/** The limits, the setup's over the defaults. Every loop paused while the setup never read (2026-12-31): whether you had
+ *  paused them is in it. */
+export const loopRules = () => ({
+  ...DEFAULT_RULES,
+  ...(setup.loopRules || {}),
+  ...(configUnread && { paused: true }),
+});
+
+const pausedSaid = () => (configUnread ? 'the setup file does not read' : 'every loop is paused');
+
 export const loopById = id => boardLoops().find(loop => loop.id === id) || null;
 
 const running = new Map(); // loop id → its run
@@ -148,7 +156,7 @@ const runsToday = (now, loopId) => {
 
 /** What holds a loop now, or null. */
 export function holdOf(loop, now, rules = loopRules()) {
-  if (rules.paused) return { why: 'paused', said: 'every loop is paused' };
+  if (rules.paused) return { why: 'paused', said: pausedSaid() };
   if (markOf(loop.id).held) return { why: 'failures', said: 'held after two failures in a row' };
 
   if (wokeAlone()) {
@@ -508,7 +516,7 @@ export function loopsSummary(now = Date.now()) {
       holding: !loop.on
         ? null
         : rules.paused
-          ? { why: 'paused', said: 'every loop is paused' }
+          ? { why: 'paused', said: pausedSaid() }
           : mark.holding || (spends(loop) ? usageNow : null),
       last: runs.at(-1) ? runSaid(runs.at(-1)) : null,
       strip: runs.slice(-STRIP).map(past => ({

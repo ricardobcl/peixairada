@@ -91,7 +91,7 @@ function renderSetup(force = false) {
 
   const html =
     (config.error
-      ? `<p class="sgf serr">${esc(config.error)} — the board keeps what it had and writes nothing over it until the file reads.</p>`
+      ? `<p class="sgf serr" id="setupError">${esc(config.error)} — ${config.unread ? 'the board started with none of it: until the file reads the defaults stand, nothing runs by itself' : 'the board keeps what it had'} and nothing is written over it.</p>`
       : '') +
     (config.refused
       ? `<p class="sgf serr" id="setupRefused">Left as it is in ${esc(homePath(config.file))}, and not used: ${config.refused.map(({ key, why }) => `<b>${esc(key)}</b>, ${esc(why)}`).join('; ')}.</p>`

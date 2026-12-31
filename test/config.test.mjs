@@ -316,6 +316,44 @@ test(
   },
 );
 
+// A setup broken by hand, then a restart (2026-12-31): the board had nothing of it to keep, and what you had paused ran.
+test('a setup that does not parse as the board starts holds what runs by itself, till it reads', async () => {
+  const file = join(tmpDir('peix-setup-'), 'config.json');
+  const yours = { quick: 'api', loopRules: { paused: false, perDay: 3 } };
+
+  writeFileSync(file, '{ "loopRules": { "paused": true }, oops');
+  const srv = await startTestServer({ env: { CONFIG_FILE: file } });
+  const config = async () => (await srv.api('api/config')).body;
+  const rules = async () => (await srv.api('api/loops')).body.rules;
+
+  try {
+    const { error, unread } = await config();
+
+    assert.match(error, /does not parse/);
+    assert.equal(unread, true);
+    assert.equal((await rules()).paused, true);
+
+    const resumed = await srv.api('api/loops/rules', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ paused: false }),
+    });
+
+    assert.equal(resumed.status, 409, 'nothing is written over it');
+    writeFileSync(file, JSON.stringify(yours));
+    await waitFor(async () => !(await config()).error, { what: 'the file mended' });
+    assert.equal((await config()).unread, undefined);
+    assert.deepEqual([(await rules()).paused, (await rules()).perDay], [false, 3]);
+
+    // broken while it runs, the board has yours to keep
+    writeFileSync(file, '{ oops');
+    await waitFor(async () => (await config()).error, { what: 'the file broken again' });
+    assert.deepEqual([(await config()).unread, (await rules()).paused], [undefined, false]);
+  } finally {
+    await srv.stop();
+  }
+});
+
 // A save is the file as it stood with the board's keys put in (2026-10-14): a key the board does not know — a note, a
 // newer board's — was dropped by every save from the Setup; and it is written beside the file's real path and renamed
 // over it, where a write in place cut short left half a file — a symlink into a dotfiles repo staying one either way.

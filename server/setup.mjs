@@ -22,6 +22,7 @@ import { cleanFish, fishOf } from './fish/model.mjs';
 import { folderCache, isDir } from './folders.mjs';
 import { jiraReset } from './jira.mjs';
 import { cleanLunch, lunchSetupChanged } from './lunch.mjs';
+import { sayLoops } from './loops/engine.mjs';
 import { cleanLoops, cleanRules, DEFAULT_RULES } from './loops/model.mjs';
 import { cleanPluginEntry, PLUGIN_NAME, PLUGINS_MAX, pluginsHeard, pluginsSetup, savedEntry } from './plugins.mjs';
 import { slackReset } from './slack/switch.mjs';
@@ -436,6 +437,7 @@ export const boardConfig = () => ({
   prs: setup.prs ?? null, // null: Haiku is never asked about a PR (prs/opinion.mjs)
   file: CONFIG_FILE,
   error: configError,
+  ...(configUnread && { unread: true }), // …since the board started: the defaults stand, and what runs by itself is held
   ...(refused.length && { refused }), // what of the file is not taken, and why
   ask: !configError && setup.roots === undefined && !envRoots().length,
 });
@@ -447,6 +449,7 @@ export const tildePath = path =>
 // symlink into a dotfiles repo stays one and a write cut short leaves the file whole (2026-10-14: in place before). A
 // file that does not parse is said in the Setup and never written over — the board keeps what it had until it reads.
 export let configError = null;
+export let configUnread = false; // …nor has it since the board started, which has nothing of yours to keep: the defaults
 let configStamp = 0; // its mtime as last read or written: the poll's news is a change of it
 let stood = {}; // each key as the file last had it, as text: a save writes those that changed since
 
@@ -570,7 +573,8 @@ export function loadConfig() {
   } else if (read.error) {
     setup = {};
     configError = read.error;
-    console.error(`[peixairada] ${read.error} — the setup waits for it to read`);
+    configUnread = true;
+    console.error(`[peixairada] ${read.error} — the setup waits for it to read, and nothing runs by itself till then`);
   }
 
   try {
@@ -595,6 +599,7 @@ export function reloadConfig() {
   const slackWas = JSON.stringify(setup.slack ?? null);
   const iconWas = iconOf(setup.icon);
   const pluginsWas = JSON.stringify(setup.plugins ?? null);
+  const unreadWas = configUnread;
   const read = readConfigFile();
 
   if (read.error) {
@@ -605,6 +610,7 @@ export function reloadConfig() {
     stood = asText(fileKeys({ plugins: true }));
     sayRefused(read.setup || {});
     configError = null;
+    configUnread = false;
   }
 
   if (JSON.stringify(boardConfig()) !== before) {
@@ -617,6 +623,7 @@ export function reloadConfig() {
   if (JSON.stringify(setup.lunch ?? null) !== lunchWas) lunchSetupChanged(lunchWas);
   if (JSON.stringify(setup.slack ?? null) !== slackWas) slackReset();
   if (iconOf(setup.icon) !== iconWas) wearIcon();
+  if (configUnread !== unreadWas) sayLoops(); // yours again, and held no more
   if (JSON.stringify(setup.plugins ?? null) !== pluginsWas) pluginsHeard(); // loaded at boot: the list says a restart is wanted
   pluginsSetup(); // each server part's part of it, told at once: x.<name> and the roots
 }

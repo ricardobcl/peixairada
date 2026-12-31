@@ -207,6 +207,22 @@ test('a board from before the switches keeps what it has used', { timeout: 90_00
   });
 
   assert.deepEqual((await snapshot(srv)).trials, { ...NONE, space: true });
+
+  // …and a setup that does not read: whether there is a lunch or a loop of yours is in it
+  const config = join(srv.dir, 'config.json');
+
+  assert.deepEqual(await after(({ setup }) => (setup.lunch = LUNCH)), { ...NONE, lunch: true });
+  const { trials: _settled, ...unsettled } = stateOf(srv);
+  const whole = readFileSync(config, 'utf8');
+
+  await srv.restart(() => {
+    writeFileSync(join(srv.dir, 'state.json'), JSON.stringify(unsettled));
+    writeFileSync(config, whole.slice(0, -2));
+  });
+
+  assert.deepEqual((await snapshot(srv)).trials, {});
+  await srv.restart(() => writeFileSync(config, whole));
+  assert.deepEqual((await snapshot(srv)).trials, { ...NONE, lunch: true });
 });
 
 test('the words say the Claude Code that goals and a plugin’s tool need', () => {

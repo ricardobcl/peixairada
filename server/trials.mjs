@@ -4,7 +4,7 @@
 import { dbOpen, keptValue, stmt } from './db.mjs';
 import { boardLoops, sayLoops } from './loops/engine.mjs';
 import { store } from './loops/store.mjs';
-import { setup } from './setup.mjs';
+import { configUnread, setup } from './setup.mjs';
 import { broadcast } from './sse.mjs';
 import { favChats, saveState, setTrials, TRIAL_KINDS, trials } from './state.mjs';
 
@@ -43,7 +43,7 @@ export function settleTrials() {
   if (trials) return;
   const given = process.env.TRIALS; // a test's server: `all`, or their names
 
-  if (given === undefined && !dbOpen()) return; // what was used can't be told: at the next start
+  if (given === undefined && (configUnread || !dbOpen())) return; // what was used can't be told: at the next start
   const has = kind => (given === undefined ? USED[kind]() : given === 'all' || given.split(',').includes(kind));
 
   try {

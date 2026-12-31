@@ -190,6 +190,10 @@ function lpHoldHtml() {
 
   if (!rules) return '';
 
+  if (state.config?.unread) {
+    return '<p class="lphd-hold">Every loop is paused till the setup file reads: whether you had paused them is in it.</p>';
+  }
+
   if (rules.paused) {
     return '<p class="lphd-hold">Every loop is paused. <button type="button" class="sklink" data-act="unpause">Resume them</button></p>';
   }

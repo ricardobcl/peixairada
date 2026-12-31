@@ -1168,7 +1168,9 @@ After an update, *What's new* shows the release's notes once, then a page or mor
 *Later* brings it back the next day; ⌥⌘L › What's new and the keys' sheet (?) open it whenever.
 
 The setup is a file of yours, `~/.config/peixairada/config.json` (`$XDG_CONFIG_HOME` moves it) — edit it by hand or
-keep it with your dotfiles; the board picks up a change within seconds:
+keep it with your dotfiles; the board picks up a change within seconds. One that does not parse is never written over:
+the status bar says *setup not read* until it does, and meanwhile the board keeps what it had, or, started with the file
+like that, goes by the defaults and runs nothing by itself. A setup:
 
 ```json
 {
