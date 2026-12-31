@@ -168,6 +168,8 @@ async function newChatIn(cwd, then = 'new', agent) {
   // `agent` (2026-11-06): ＋'s chip's — none where a Taskfile starts claude
   let launchers = [];
 
+  if (then === 'new') aheadOf();
+
   if ($('#pick').open) {
     const input = $('#pickq');
 
@@ -182,7 +184,11 @@ async function newChatIn(cwd, then = 'new', agent) {
     // no answer (the server away): the chat starts as in a folder with none
   }
 
-  if (launchers.length) return pickOpen('env', { cwd, launchers, then });
+  if (launchers.length) {
+    ahead = null;
+    return pickOpen('env', { cwd, launchers, then });
+  }
+
   if (then === 'chats') return chatsStep({ key: cwd, name: folderName(cwd), cwds: [cwd] }); // no launchers: the folder's own chats, ＋ a new one
   $('#pick').close();
   newChat(cwd, null, withAgent(agent));

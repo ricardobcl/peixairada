@@ -160,11 +160,15 @@ async function newChat(cwd, task = null, more = null, up = null) {
   let started;
   let box = null; // box: the column saying a clone is under way, while it is still on show
 
+  aheadOf();
+
   try {
     started = await withCheckout(
       `new:${cwd}`,
       () => api('POST', '/api/terminals', { cwd, task, ...more, ...termSize() }),
       clone => {
+        const lost = aheadLost(); // a clone takes minutes
+
         leaveChat(
           `<h2>${noFolder(cwd) ? '' : `<span class="repo">${esc(folderName(cwd))}</span>`}<span class="sep"></span><span class="t">cloning ${esc(clone.ref)}…</span></h2>`,
           `<div class="empty clonebox" data-dir="${esc(clone.dir)}"><b>Cloning ${esc(clone.ref)}</b> into ${esc(homePath(clone.dir))}: the folder is not checked out yet, and the chat starts once it is.<span class="cp"></span><i class="cbar"></i></div>`,
@@ -172,9 +176,11 @@ async function newChat(cwd, task = null, more = null, up = null) {
         );
 
         box = $('#log .clonebox');
+        if (lost) note($('#shead'), lost.trim(), true);
       },
     );
   } catch (error) {
+    error.message += aheadLost();
     // in the column with nothing else in it, never over the transcript of the chat that is open, or behind its drawer
     if (box?.isConnected || (!state.current && !up)) {
       $('#log').innerHTML = `<div class="empty">Could not start a chat: ${esc(error.message)}</div>`;
@@ -202,7 +208,9 @@ async function newChat(cwd, task = null, more = null, up = null) {
   if (!inProject({ cwd }, projectStub(prefs.project))) scopeTo(ALL); // so the new chat lands in view (2026-11-04, a filter never takes a value you did not give it)
   savePrefs();
   renderBoard();
+  if (ahead) ahead.id = started.terminal.id;
   attachTerm(curTerm(), started.terminal);
+  if (ahead && !boxKeeps(document.activeElement) && !placeHolds()) focusTerm(); // the keys till its socket opens
   if (words && task) void extTyped('New chat', started, words, true); // a launcher takes no first prompt
   saidBack(started.back); // a merged chat's folder that was gone
   if (started.sessionId) openSession(started.sessionId); // an id the board picked: no registry to wait on

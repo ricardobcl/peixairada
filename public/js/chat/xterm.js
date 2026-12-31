@@ -1298,6 +1298,7 @@ function openTermSocket(tm, term) {
     cardsDrop(tm);
     sayLook(tm);
     fitTerm(tm, true);
+    aheadTyped(tm);
     const at = document.activeElement;
 
     if (tm.g === focusG && !placeHolds() && (!boxKeeps(at) || at === tm.openedFrom)) tm.xt.focus();

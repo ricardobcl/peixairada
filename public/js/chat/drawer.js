@@ -207,7 +207,7 @@ function xtTheme() {
 }
 
 const termSend = (tm, data) => {
-  if (tm.exited !== null) return;
+  if (aheadHolds(tm, data) || tm.exited !== null) return;
   if (tm.gone || awayKeys.get(tm.id)?.going) keepKeys(tm, data);
   else if (tm.ws?.readyState === 1) tm.ws.send(JSON.stringify({ t: 'in', d: data }));
 };

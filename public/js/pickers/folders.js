@@ -809,8 +809,14 @@ async function newFromChats(ctx) {
       const gen = pick.gen;
 
       pick.cloning = true;
+      aheadOf();
       await pick.agLoad;
-      if (gen !== pick.gen || !$('#pick').open) return;
+
+      if (gen !== pick.gen || !$('#pick').open) {
+        ahead = null;
+        return;
+      }
+
       pick.cloning = false;
     }
 
