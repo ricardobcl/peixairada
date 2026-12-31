@@ -106,6 +106,7 @@ export { TASK_NAME } from './server/terminals/launchers.mjs';
 export { steadyClaude } from './server/terminals/spawn.mjs';
 export { BOARD_ENV, terms, termSummary } from './server/terminals/terms.mjs';
 export { dayOf } from './server/today.mjs';
+export { readDay } from './server/transcript/day.mjs';
 export { doingOf, fold, noticeReset, todoOf } from './server/transcript/fold.mjs';
 export { indexFile } from './server/transcript/read.mjs';
 export {

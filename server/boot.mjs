@@ -59,6 +59,7 @@ import { sweepDrawers } from './terminals/idle.mjs';
 import { refreshMod } from './slack/inchat.mjs';
 import { adoptHolders } from './terminals/spawn.mjs';
 import { terms, TERMS_DIR } from './terminals/terms.mjs';
+import { readDays } from './transcript/day.mjs';
 import { tailFile } from './transcript/read.mjs';
 import { forgetUsage, initUsageStore, pollUsage } from './usage.mjs';
 import { forgetUses, initUseStore } from './uses.mjs';
@@ -350,6 +351,7 @@ export async function main() {
   }
 
   every(loadRegistry, REGISTRY_POLL_MS);
+  void readDays(); // what of today lies before the end the boot read of a chat, for Home's day (2026-12-31)
   booted.resolve();
   watchStalls();
 }

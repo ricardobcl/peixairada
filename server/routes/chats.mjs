@@ -68,6 +68,7 @@ import { cannotSay, sayTo } from '../terminals/say.mjs';
 import { killTerm } from '../terminals/spawn.mjs';
 import { endClaude, terms } from '../terminals/terms.mjs';
 import { dayOf } from '../today.mjs';
+import { daysIn } from '../transcript/day.mjs';
 import { openChat } from '../transcript/open.mjs';
 import { cut } from '../transcript/text.mjs';
 import { findOlder, olderEntries } from '../transcript/whole.mjs';
@@ -208,6 +209,8 @@ export async function chatReadRoutes(req, res, url, path) {
   // the home's day (2026-10-10): every chat's spans since the page's midnight
   if (req.method === 'GET' && path === '/api/today') {
     const since = Number(url.searchParams.get('since')) || new Date().setHours(0, 0, 0, 0);
+
+    await daysIn();
 
     return json(
       res,
