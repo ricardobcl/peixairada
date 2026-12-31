@@ -51,6 +51,8 @@ jobs:
         run: dir=$(getconf DARWIN_USER_TEMP_DIR) && echo "TMPDIR=${dir%/}" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run check
+      - name: the releases' tags, for the test that starts from the last one (test/last-release.test.mjs)
+        run: git fetch --quiet --no-tags --depth 1 origin '+refs/tags/v*:refs/tags/v*'
       # four files at a time, not a Mac's eight: the runner has three cores, and what was red there was a wait of 8 to 15 s
       # that ran out under the other files' servers
       - run: npm test
