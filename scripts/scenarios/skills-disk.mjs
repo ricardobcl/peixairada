@@ -2,11 +2,12 @@
 // again as Skills opens, so a chat that rewrote the file meanwhile shows in its text, its header and its files; the
 // box's best match leads, its group too, and ⏎ opens it; accents don't count, there or in the chat picker; what is typed
 // while a save is on its way is still to save; the New skill box names the project it writes in, one taken off the list
-// too, and keeps the name typed as you choose where.
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+// too, and keeps the name typed as you choose where. A command a Claude Code plugin brings is a skill of its plugin's, on
+// the list and in Cost, where a name nothing has now is said to be found nowhere, and is not Claude Code's own.
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir, waitFor } from '../../lib/testserver.mjs';
-import { makeFixture } from '../fixture.mjs';
+import { makeFixture, skillListingLine } from '../fixture.mjs';
 
 export const meta = { server: true, fixture: 'auto', prefs: { skView: 'write', skForm: false } };
 
@@ -36,9 +37,28 @@ export default async function (ctx) {
     '# The train',
   );
 
-  makeFixture(claudeDir, [
+  const {
+    chats: [cart],
+  } = makeFixture(claudeDir, [
     { cwd: repo, title: 'Migração dos cartões', prompt: 'cut it', reply: 'cut', at: new Date() },
   ]);
+
+  // what it was told of, two of them a plugin's not here yet, or not any more
+  appendFileSync(
+    cart.file,
+    `${JSON.stringify(
+      skillListingLine({
+        id: cart.id,
+        cwd: repo,
+        skills: [
+          ['notes', 'Rewritten'],
+          ['kit:ship-it', 'Ship what is ready'],
+          ['old-kit:tour', 'Show me round the repo'],
+          ['simplify', 'Simplify the changed code'],
+        ],
+      }),
+    )}\n`,
+  );
 
   const run = js => ctx.evaluate(js);
   const press = sel => run(`document.querySelector(${JSON.stringify(sel)}).click()`);
@@ -172,6 +192,44 @@ export default async function (ctx) {
   );
 
   await run(`document.querySelector('#pick').close()`);
+
+  // ---- a plugin that brings a command, installed meanwhile, and one gone since the chat was told of it ----
+  const kit = join(root, 'kit');
+
+  write(join(kit, 'commands', 'ship-it.md'), 'description: Ship what is ready', 'Ship it.');
+  mkdirSync(join(claudeDir, 'plugins'), { recursive: true });
+
+  writeFileSync(
+    join(claudeDir, 'plugins', 'installed_plugins.json'),
+    JSON.stringify({ version: 2, plugins: { 'kit@acme': [{ scope: 'user', installPath: kit, version: '1.0.0' }] } }),
+  );
+
+  writeFileSync(join(claudeDir, 'settings.json'), JSON.stringify({ enabledPlugins: { 'kit@acme': true } }));
+
+  await toggle(true);
+  await row(join(kit, 'commands', 'ship-it.md'));
+  await says('Ship it.', 'the command’s page');
+  await press('#skBudget');
+  await ctx.waitFor(`document.querySelectorAll('#skpage .skbudrow').length === 4`, { what: 'the four, in Cost' });
+
+  ctx.assert.deepEqual(
+    await run(
+      `Object.fromEntries([...document.querySelectorAll('#skpage .skbudrow')].map(line => [line.dataset.call, line.querySelector('i').dataset.scope]))`,
+    ),
+    { notes: 'project', 'kit:ship-it': 'plugin', 'old-kit:tour': 'unknown', simplify: 'builtin' },
+  );
+
+  await press('#skpage .skbudrow[data-call="old-kit:tour"]');
+  ctx.assert.match(await run(`document.querySelector('.note').textContent`), /finds no file for it/);
+  await ctx.settle();
+  await ctx.shot('cost');
+  await run(`document.documentElement.dataset.theme = 'dark'`);
+  await ctx.settle();
+  await ctx.shot('cost-dark');
+  await press('#skpage .skbudrow[data-call="kit:ship-it"]');
+  await says('Ship it.', 'its page, from there');
+  await run(`document.documentElement.dataset.theme = 'light'`);
+  await toggle(false);
 
   // ---- a new one, from a chat whose project was taken off the list ----
   const chat = await run(

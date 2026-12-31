@@ -3,8 +3,8 @@
 // may throw, a skill's state in a project's own `.claude/settings.local.json`. Read where Claude Code reads them
 // (code.claude.com/docs/en/skills): a project's `.claude/skills` in its folder and each above it to the repo's root,
 // yours in `<CLAUDE_DIR>/skills`, claude.ai's synced beside them (`synced/<bucket>/`, called `anthropic-skills:<name>`),
-// each installed plugin's `skills/` as `<plugin>:<name>`, the old `.claude/commands/*.md` in both places, and Claude
-// Code's own, which are only ever seen in the listing a transcript records (skills-usage.mjs). The board writes in a
+// each installed plugin's `skills/` and `commands/` as `<plugin>:<name>`, or where its manifest says they are
+// (…/plugins-reference), the old `.claude/commands/*.md` in both places, and Claude Code's own, which are only ever seen in the listing a transcript records (skills-usage.mjs). The board writes in a
 // project's `.claude/` — a blank skill, a copy of one, a state, a skill's files edited — and under CLAUDE_DIR in one
 // place only (2026-12-12, the editor): a skill of yours, `<CLAUDE_DIR>/skills/<name>/`, its files edited or one begun
 // blank — never `synced/`, which claude.ai's sync rewrites. A move into your home, a copy there, a plugin: each is a
@@ -327,8 +327,15 @@ function skillsIn(root, scope, more = {}) {
   return out;
 }
 
+/** One of the old commands, a file called `name`, after its plugin's in `more`. */
+function commandAt(path, name, scope, more) {
+  const skill = skillAt(path, path, scope, { ...more, kind: 'command', name });
+
+  return skill && { ...skill, name, call: more.prefix ? `${more.prefix}:${name}` : name };
+}
+
 /** The old commands — `.claude/commands/<name>.md`, a folder in it a namespace — which Claude Code lists with the skills. */
-function commandsIn(root, scope) {
+function commandsIn(root, scope, more = {}) {
   const out = [];
 
   const walk = (folder, prefix, depth) => {
@@ -346,19 +353,9 @@ function commandsIn(root, scope) {
 
       if (entry.isDirectory() && depth < 3) walk(path, `${prefix}${entry.name}:`, depth + 1);
       else if (entry.isFile() && entry.name.endsWith('.md')) {
-        const skill = skillAt(path, path, scope, {
-          kind: 'command',
-          name: `${prefix}${entry.name.slice(0, -3)}`,
-          root,
-        });
+        const command = commandAt(path, `${prefix}${entry.name.slice(0, -3)}`, scope, { ...more, root });
 
-        if (skill) {
-          out.push({
-            ...skill,
-            name: `${prefix}${entry.name.slice(0, -3)}`,
-            call: `${prefix}${entry.name.slice(0, -3)}`,
-          });
-        }
+        if (command) out.push(command);
       }
     }
   };
@@ -449,6 +446,52 @@ export function pluginsFor(settings) {
   return out;
 }
 
+/** What a plugin brings that a chat calls by name: its `skills/` and the folders its manifest adds, or the one skill it is,
+ *  a SKILL.md at its root with neither; and its commands, in `commands/` or where the manifest says instead. A path that
+ *  leads out of the plugin is not followed, as Claude Code follows none. */
+function pluginSkills({ at, name, key, on }) {
+  const manifest = jsonAt(join(at, '.claude-plugin', 'plugin.json')) || {};
+  const more = { prefix: name, plugin: key, on };
+
+  const pathOf = said =>
+    typeof said === 'string' && /^\.(?:\/|$)/.test(said) && !said.split('/').includes('..') ? resolve(at, said) : null;
+
+  const pathsOf = said => [said].flat().map(pathOf).filter(Boolean);
+  const own = join(at, 'skills');
+  const added = manifest.skills === undefined && !existsSync(own) ? [at] : pathsOf(manifest.skills);
+
+  const skills = [
+    ...skillsIn(own, 'plugin', more),
+    ...added.flatMap(dir => {
+      const file = join(dir, 'SKILL.md');
+
+      if (existsSync(file)) return skillAt(dir, file, 'plugin', more) || [];
+      return dir === at ? [] : skillsIn(dir, 'plugin', more);
+    }),
+  ];
+
+  const said = manifest.commands;
+
+  const commands =
+    said && typeof said === 'object' && !Array.isArray(said)
+      ? Object.entries(said).map(([call, one]) => [pathOf(one?.source), call])
+      : (said === undefined ? [join(at, 'commands')] : pathsOf(said)).map(path => [path, null]);
+
+  const calls = new Set(skills.map(skill => skill.call)); // a skill over a command
+
+  return [
+    ...skills,
+    ...commands
+      .filter(([path]) => path)
+      .flatMap(([path, call]) =>
+        path.endsWith('.md')
+          ? commandAt(path, call || basename(path, '.md'), 'plugin', more) || []
+          : commandsIn(path, 'plugin', more),
+      )
+      .filter(command => !calls.has(command.call)),
+  ];
+}
+
 /** claude.ai's skills, synced in: each bucket's folders, its manifest's word on where each came from. */
 function syncedSkills() {
   const root = join(CLAUDE_DIR, 'skills', 'synced');
@@ -506,11 +549,7 @@ export function skillsFor(cwds, { lean = false } = {}) {
 
   const anySettings = skillSettings(folders[0] || CLAUDE_DIR);
 
-  for (const plugin of pluginsFor(anySettings)) {
-    for (const skill of skillsIn(join(plugin.at, 'skills'), 'plugin', { prefix: plugin.name, plugin: plugin.key })) {
-      add({ ...skill, on: plugin.on });
-    }
-  }
+  for (const plugin of pluginsFor(anySettings)) for (const skill of pluginSkills(plugin)) add(skill);
 
   for (const cwd of folders) {
     const settings = skillSettings(cwd);

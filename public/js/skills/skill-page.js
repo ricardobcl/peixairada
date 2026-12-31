@@ -317,7 +317,7 @@ function skBudgetHtml() {
   }
 
   const all = [...(sk.data?.skills || []), ...skBuiltins()];
-  const scopeOf = name => all.find(skill => skill.call === name)?.scope || 'builtin';
+  const scopeOf = name => all.find(skill => skill.call === name)?.scope || 'unknown'; // a plugin's, gone since
 
   return `<div class="skover"><h2>${ICON.book}<span>What the listing costs</span></h2><p class="skmute">Every chat starts with each skill’s name and description in its context. Claude Code keeps the listing within a budget — 1% of the model’s context by default — and past it drops the descriptions of the skills used least. Read from each folder’s newest chat.</p>${folders
     .map(cwd => {
@@ -337,12 +337,12 @@ function skBudgetHtml() {
       );
 
       return `<section class="skbud"><h3>${esc(skFolderName(cwd))} <em>${listing.total.toLocaleString()} characters · ≈${tokens.toLocaleString()} tokens · ${rows.length} skills · ${skAgo(listing.at)}</em></h3>
-      <div class="skbar" aria-hidden="true">${['project', 'personal', 'synced', 'plugin', 'builtin']
+      <div class="skbar" aria-hidden="true">${['project', 'personal', 'synced', 'plugin', 'builtin', 'unknown']
         .map(scope => {
           const sum = rows.filter(([name]) => scopeOf(name) === scope).reduce((total, [, chars]) => total + chars, 0);
 
           return sum
-            ? `<i data-scope="${scope}" style="width:${(sum / widest) * 100}%" title="${esc(SK_LABEL[scope])}: ${sum.toLocaleString()}"></i>`
+            ? `<i data-scope="${scope}" style="width:${(sum / widest) * 100}%" title="${esc(SK_LABEL[scope] || 'Not found here now')}: ${sum.toLocaleString()}"></i>`
             : '';
         })
         .join(
@@ -352,7 +352,7 @@ function skBudgetHtml() {
         .slice(0, 14)
         .map(
           ([name, chars]) =>
-            `<button type="button" class="skbudrow" data-call="${esc(name)}" data-cwd="${esc(cwd)}"><i data-scope="${scopeOf(name)}"></i><span>${esc(name)}</span><span class="z">${chars.toLocaleString()}</span></button>`,
+            `<button type="button" class="skbudrow" data-call="${esc(name)}" data-cwd="${esc(cwd)}"><i data-scope="${scopeOf(name)}"></i><span>${esc(name)}${scopeOf(name) === 'unknown' ? ' <span class="skmute">not found</span>' : ''}</span><span class="z">${chars.toLocaleString()}</span></button>`,
         )
         .join('')}${
         rows.length > 14
@@ -683,6 +683,7 @@ $('#skpage').addEventListener('click', event => {
         );
 
     if (found) return skSelect(found.id);
+    if (line.dataset.call) note(line, 'The board finds no file for it: its plugin may be gone since that chat');
     return;
   }
 

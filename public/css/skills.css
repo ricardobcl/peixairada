@@ -803,6 +803,10 @@ main.skills > #skpage {
 :is(.skbar, .skbudrow) i[data-scope='builtin'] {
   background: var(--muted);
 }
+:is(.skbar, .skbudrow) i[data-scope='unknown'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
 .skbar .mark {
   position: absolute;
   top: -4px;

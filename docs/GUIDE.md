@@ -408,8 +408,8 @@ still runs; the rest are found here alone.
 ## Skills
 
 ⌥⌘A (the book on the rail) puts every skill your chats can reach in the chat list's place: this project's,
-yours (`~/.claude/skills`), claude.ai's, your Claude Code plugins', and Claude Code's own — folded, since it is there for every
-chat. A name yours takes from the project's is struck through. Each row's dot is its state here; a line of bars is when it
+yours (`~/.claude/skills`), claude.ai's, your Claude Code plugins' with their commands, and Claude Code's own — folded, since
+it is there for every chat. A name yours takes from the project's is struck through. Each row's dot is its state here; a line of bars is when it
 was used. A skill's page has its SKILL.md, its files (a script says so), the chats that used it — each opens at the
 turn —, whether Claude picks it or only you type it, the agents that preload it and what its line costs in every
 chat's context; the four states (on, name only, `/` only, off) set it for the project, in its
