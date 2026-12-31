@@ -10,7 +10,7 @@ export const { meta } = board;
 export default async function (ctx) {
   const { assert } = ctx;
 
-  const { main, others, call, goal, pr, read, says } = await board.open(ctx, [
+  const { main, others, call, goal, start, pr, read, says } = await board.open(ctx, [
     { cwd: board.repos.gateway, title: 'Another chat', prompt: 'x', reply: 'y', at: new Date(Date.now() - 60_000) },
   ]);
 
@@ -52,7 +52,7 @@ export default async function (ctx) {
   assert.deepEqual(await ownPr(), { squares: false, line: '' }, 'none of it on the card');
   await says(`${row} .glsay`, '/^A plan of 3 parts waits for your Start$/', 'the plan alone');
 
-  await ctx.server.post(`api/goal/${(await goal()).id}/start`, { cut: [] });
+  await start();
   await ctx.waitFor(`window.peix.goals()[0].parts.filter(one => one.chat).length === 2`, { what: 'two chats' });
   const { id, parts } = await goal();
 

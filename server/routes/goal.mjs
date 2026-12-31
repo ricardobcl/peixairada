@@ -22,17 +22,21 @@ import { goals, goalsWhyNot } from '../goal/store.mjs';
 
 const numbers = list => (Array.isArray(list) ? list.filter(Number.isInteger) : []);
 
+// a Start is for the plan as it was drawn (`planAt`), and begins no other
+const CHANGED = 'the plan changed meanwhile, and nothing was started: read it, and press again';
+
 /** @type {Record<string, (goal: import('../goal/model.mjs').Goal, body: any) => any>} each answers why it did not, or nothing */
 const PRESSES = {
   look: goal => lookedAt(goal),
   seen: goal => reachSeen(goal),
-  start: (goal, { cut }) => startPlan(goal, numbers(cut)),
+  start: (goal, { cut, planAt }) => (planAt === goal.planAt ? startPlan(goal, numbers(cut)) : CHANGED),
   width: (goal, { width }) => setWidth(goal, width),
   over: goal => endGoal(goal),
-  async part(goal, { n, does }) {
+  async part(goal, { n, does, planAt }) {
     const part = partOf(goal, n);
 
     if (!part) return 'there is no such part';
+    if (does === 'start' && planAt !== goal.planAt) return CHANGED;
     return does === 'tell' ? tellTaken(goal, part) : pressPart(goal, part, does);
   },
   async take(goal, { chat }) {

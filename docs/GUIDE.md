@@ -717,7 +717,9 @@ out, or say in the chat what to change.
   another waits for it, that is yours to say, with *It is done*. One that stopped with nothing said, whose PR was closed
   or whose chat is gone can **start again**, in a new chat on the same brief, or be left out.
 - **Change the plan** by saying so in the main chat. Parts at work stay as they are; one that waits and is told something
-  else is for you to start again, and one no longer named is left out.
+  else is for you to start again, and one no longer named is left out. Every part is told the goal itself first, so with
+  that in other words all that wait are yours to start again. **Start begins the plan you see**: one changed as you press
+  starts nothing, and says so.
 - **The sheet is the board's**, kept from what it sees: how much is done, at its head and on its tab, whose move each
   part is (*Yours, Claude's, Somebody else's, Waiting, Done*), its PRs, and what moved **since you looked**. Drawing it
   costs no tokens. What only Claude knows, it says: a part ends with four lines, what it did, how it checked, what it

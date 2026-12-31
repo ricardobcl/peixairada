@@ -9,7 +9,7 @@ import { sessions, trialOn } from '../state.mjs';
 import { lendOwn } from '../plugin-tools.mjs';
 import { plainSnippet } from '../transcript/text.mjs';
 import { changed, folderNamed, moveOf, noted, owe, seenOf } from './engine.mjs';
-import { aimOf, decide, listed, notTold, planned, reported, sheetText } from './model.mjs';
+import { aimOf, decide, listed, notTold, planned, reported, reworded, sheetText } from './model.mjs';
 import { goalOf, goalsWhyNot, newGoal } from './store.mjs';
 
 const words = text => ({ text });
@@ -94,6 +94,7 @@ const PLAN = {
 - A part ends in a PR, or in something the user has to look at. What only reads is no part: use a sub-agent.
 - Few, and as large as one PR is: every part is a whole chat's cost.
 - Call it again with every part not started yet to change the plan; one you do not name is left out.
+- Give \`aim\` and \`done_when\` again only where they change: every part is told them, so those that wait are then the user's to start again.
 
 Nothing starts by this: the user reads the plan, unticks parts and presses Start.`,
   input: {
@@ -154,9 +155,13 @@ Nothing starts by this: the user reads the plan, unticks parts and presses Start
     if (plan.error) throw new Error(`the plan is as it was: ${plan.error}`);
     const goal = at?.goal || newGoal(chat, { ...said, at: now() });
 
-    if (said.aim) goal.aim = said.aim;
-    if (said.doneWhen) goal.doneWhen = said.doneWhen;
-    if (input.parts) Object.assign(goal, { parts: plan.parts, planAt: now() });
+    if (input.parts) goal.parts = plan.parts;
+    const held = goal.parts.filter(part => part.st === 'wait').length;
+    const other = reworded(goal, said);
+
+    // the plan your Start is for: what is on it, and the words each part begins with
+    if (input.parts || (other && goal.parts.some(part => part.st === 'plan'))) goal.planAt = now();
+    if (other && held) noted(goal, null, 'The goal was put in other words: what waited is yours to start again');
 
     for (const title of plan.gone || []) {
       noted(
@@ -173,6 +178,7 @@ Nothing starts by this: the user reads the plan, unticks parts and presses Start
       plan.begun?.length &&
         ` Begun already, and as they were: ${plan.begun.join(', ')}. More work of that kind is a part with a title of its own.`,
       plan.gone?.length && ` Left out, being no longer named: ${plan.gone.join(', ')}.`,
+      other && held && ' The goal is in other words now, so the parts that waited for their turn wait for Start again.',
     ].filter(Boolean);
 
     const told =

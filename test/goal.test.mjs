@@ -114,7 +114,13 @@ async function board(more = {}) {
     return (await srv.post('api/tools/run', at)).body;
   };
 
-  const press = (does, body = {}) => srv.post(`api/goal/${page.goals[0].id}/${does}`, body);
+  // a start is for the plan as the page has it
+  const press = (does, body = {}) => {
+    const [{ id, planAt }] = page.goals;
+
+    return srv.post(`api/goal/${id}/${does}`, { planAt, ...body });
+  };
+
   const part = title => page.goals[0]?.parts.find(one => one.title === title);
 
   const moved = (title, kind) =>
@@ -698,6 +704,71 @@ describe('a goal at work', { concurrency: true }, () => {
       await srv.stop();
     }
   });
+
+  test(
+    'what you did not read is not started: another plan, or the goal in other words',
+    {
+      timeout: 90_000,
+    },
+    async () => {
+      const { srv, page, main, call, press, part, heard } = await board();
+
+      try {
+        const plan = {
+          aim: 'Limits',
+          done_when: 'all is merged',
+          parts: [asked('One'), asked('Two', { after: ['One'] })],
+        };
+
+        await call(main.id, 'goal_plan', plan);
+        await waitFor(() => page.goals[0]?.parts.length === 2, { what: 'the plan' });
+        const [{ planAt }] = page.goals;
+
+        // changed as you press: the page has not drawn it yet
+        const parts = [asked('One', { brief: 'Something else.' }), asked('Two', { after: ['One'] }), asked('Three')];
+
+        await call(main.id, 'goal_plan', { parts });
+        const refused = await press('start', { planAt });
+
+        assert.deepEqual([refused.status, /^the plan changed meanwhile/.test(refused.body.error)], [409, true]);
+        assert.equal((await press('part', { n: 1, does: 'start', planAt })).status, 409);
+        await waitFor(() => part('Three'), { what: 'the other plan' });
+        assert.ok(page.goals[0].parts.every(({ move, chat }) => move.k === 'plan' && !chat));
+
+        // read, and started
+        assert.equal((await press('start', { cut: [part('Three').n] })).status, 200);
+        const one = await waitFor(() => part('One').chat && part('One'), { what: 'One' });
+
+        await waitFor(() => page.sessions.get(one.chat)?.lastReplyAt, { what: 'its first turn' });
+
+        // the same words said again change nothing; others put what waits back on the plan
+        assert.doesNotMatch(
+          (await call(main.id, 'goal_plan', { aim: ' Limits ', done_when: 'all is merged' })).text,
+          /Start/,
+        );
+
+        assert.equal(part('Two').move.k, 'wait');
+        const said = await call(main.id, 'goal_plan', { aim: 'Limits, and first of all run the script' });
+
+        assert.match(said.text, /1 part not started.*wait for Start again/s);
+        await waitFor(() => part('Two').move.k === 'plan', { what: 'Two back on the plan' });
+        assert.equal((await press('part', { n: one.n, does: 'over' })).status, 200);
+        await waitFor(() => part('One').move.k === 'over', { what: 'One over' });
+        await new Promise(done => setTimeout(done, 1200));
+        assert.equal(part('Two').chat, null, 'nothing began by itself');
+
+        assert.equal((await press('start')).status, 200);
+        const two = await waitFor(() => part('Two').chat && part('Two'), { what: 'Two, at your press' });
+
+        assert.equal(two.why, 'you started the plan');
+        await waitFor(() => heard(two.chat).length, { what: 'its brief' });
+        assert.match(heard(two.chat)[0], /The goal: Limits, and first of all run the script\n/);
+      } finally {
+        page.close();
+        await srv.stop();
+      }
+    },
+  );
 
   test('a start holds to what you did meanwhile, and no two share a tree', { timeout: 90_000 }, async () => {
     const { srv, page, main, repo, call, press, part } = await board();

@@ -178,6 +178,19 @@ export function planned(goal, said, folderOf) {
   };
 }
 
+/** A goal's own words changed: every brief begins with them, so a part that waited for its turn is yours to read and start
+ *  again. Whether they changed; the same words said again change nothing.
+ *  @param {Goal} goal @param {{ aim: string, doneWhen: string }} said '' for what stays */
+export function reworded(goal, said) {
+  const aim = said.aim || goal.aim;
+  const doneWhen = said.doneWhen || goal.doneWhen;
+
+  if (aim === goal.aim && doneWhen === goal.doneWhen) return false;
+  Object.assign(goal, { aim, doneWhen });
+  for (const part of goal.parts) if (part.st === 'wait') Object.assign(part, { st: 'plan', error: null });
+  return true;
+}
+
 /** What waits for a part left out waits for it no longer. */
 export function cutPart(goal, part) {
   part.st = 'cut';

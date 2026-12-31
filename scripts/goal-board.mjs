@@ -100,6 +100,14 @@ export function goalBoard({ env = {}, prefs = {} } = {}) {
       };
 
       const goal = () => ctx.evaluate('window.peix.goals()[0]');
+
+      /** Start pressed, on the plan as the page has it. */
+      const start = async () => {
+        const { id, planAt } = await goal();
+
+        ctx.assert.equal((await ctx.server.post(`api/goal/${id}/start`, { cut: [], planAt })).status, 200);
+      };
+
       const prs = {};
 
       /** A PR a chat says it opened; `more`: what else GitHub says of it. */
@@ -118,7 +126,7 @@ export function goalBoard({ env = {}, prefs = {} } = {}) {
         }
       };
 
-      return { main, others, session, call, goal, pr, read, click, says, rests };
+      return { main, others, session, call, goal, start, pr, read, click, says, rests };
     },
   };
 }

@@ -65,6 +65,9 @@ function sinceHtml(goal) {
     .join('')}</ul>${more ? glBtn('all', `${more} more`) : ''}</section>`;
 }
 
+/** The plan a Start is drawn for: pressed as another comes in, it begins neither. */
+const planOf = goal => ` data-plan="${esc(goal.planAt)}"`;
+
 /** The parts not started: read before anything runs. */
 function planHtml(goal) {
   const parts = goal.parts.filter(part => part.move.k === 'plan');
@@ -80,7 +83,7 @@ function planHtml(goal) {
     return `<li class="glp"><label><input type="checkbox" data-cut="${part.n}"${cut.has(part.n) ? '' : ' checked'}><b>${esc(part.title)}</b><span title="${esc(part.folder || '')}">${esc([part.folder && folderName(part.folder), after.length && `after ${after.join(', ')}`].filter(Boolean).join(' · '))}</span></label>${glFold(`brief ${part.n}`, 'What it is told', `<p>${ticks(esc(part.brief)).replaceAll('\n', '<br>')}</p>${part.doneWhen ? `<p><b>Done when</b> ${ticks(esc(part.doneWhen))}</p>` : ''}`)}</li>`;
   };
 
-  return `<section class="glplan"><h3>${more ? 'More for the plan' : 'The plan'}</h3><ul>${parts.map(row).join('')}</ul><div class="glgo">${glBtn('start', left ? `Start ${left} ${left === 1 ? 'part' : 'parts'}` : 'Leave them all out', { main: true })}<span>${left ? `${goal.width === 1 ? 'One' : goal.width} at a time, each a chat of its own. To change the plan, say so in the chat.` : ''}</span></div></section>`;
+  return `<section class="glplan"><h3>${more ? 'More for the plan' : 'The plan'}</h3><ul>${parts.map(row).join('')}</ul><div class="glgo">${glBtn('start', left ? `Start ${left} ${left === 1 ? 'part' : 'parts'}` : 'Leave them all out', { main: true, data: planOf(goal) })}<span>${left ? `${goal.width === 1 ? 'One' : goal.width} at a time, each a chat of its own. To change the plan, say so in the chat.` : ''}</span></div></section>`;
 }
 
 /** @type {[string, string[]][]} */
@@ -117,20 +120,24 @@ function partHtml(goal, part) {
   const chat = state.sessions.get(part.chat);
   const asks = move.k === 'ask' ? partAsks(part) : '';
   const data = ` data-n="${part.n}"`;
+  const start = `${data}${planOf(goal)}`;
 
   const does = [
     move.k === 'ask' && glBtn('answer', 'Answer', { main: true, data }),
     move.stopped && glBtn('on', 'Go on', { main: true, data, tip: 'Types “continue” into it' }),
-    move.k === 'wait' && glBtn('now', 'Start now', { data, tip: 'Whatever it waits for' }),
+    move.k === 'wait' && glBtn('now', 'Start now', { data: start, tip: 'Whatever it waits for' }),
     move.k === 'wait' && glBtn('cut', 'Leave out', { data }),
-    move.k === 'yours' && !part.chat && glBtn('now', 'Try again', { data }),
+    move.k === 'yours' && !part.chat && glBtn('now', 'Try again', { data: start }),
     move.k === 'yours' &&
       part.chat &&
       !move.prs?.some(pr => pr.state === 'open' || pr.state === 'draft') &&
       glBtn('over', 'It is done', { data }),
     move.lost &&
       part.again &&
-      glBtn('now', 'Start again', { data, tip: 'A new chat on the same brief; this one stays, a card of its own' }),
+      glBtn('now', 'Start again', {
+        data: start,
+        tip: 'A new chat on the same brief; this one stays, a card of its own',
+      }),
     move.lost && glBtn('cut', 'Leave out', { data }),
     !part.told && glBtn('told', 'Tell it', { data, tip: 'Types the goal and what was decided into it' }),
   ].filter(Boolean);
@@ -363,13 +370,16 @@ const GOAL_PRESS = {
     if (gsh.busy) return;
     gsh.busy = true;
     button.setAttribute('aria-disabled', 'true');
-    if (await goalDo(goal, 'start', { cut: [...(gsh.cut.get(goal.id) || [])] }, button)) gsh.cut.delete(goal.id);
+    const body = { cut: [...(gsh.cut.get(goal.id) || [])], planAt: button.dataset.plan };
+
+    if (await goalDo(goal, 'start', body, button)) gsh.cut.delete(goal.id);
     button.removeAttribute('aria-disabled');
     gsh.busy = false;
   },
   open: (goal, button) => partOpen(goal, Number(button.dataset.n)),
   answer: (goal, button) => partAnswer(goal, Number(button.dataset.n)),
-  now: (goal, button) => goalDo(goal, 'part', { n: Number(button.dataset.n), does: 'start' }, button),
+  now: (goal, button) =>
+    goalDo(goal, 'part', { n: Number(button.dataset.n), does: 'start', planAt: button.dataset.plan }, button),
   cut: (goal, button) => goalDo(goal, 'part', { n: Number(button.dataset.n), does: 'cut' }, button),
   on: (goal, button) => goalDo(goal, 'say', { n: Number(button.dataset.n), text: 'continue' }, button),
   over: (goal, button) => goalDo(goal, 'part', { n: Number(button.dataset.n), does: 'over' }, button),

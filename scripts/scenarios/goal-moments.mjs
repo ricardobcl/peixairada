@@ -11,7 +11,7 @@ export const meta = { ...board.meta, realMotion: true };
 export default async function (ctx) {
   const { assert } = ctx;
 
-  const { main, others, call, goal } = await board.open(ctx, [
+  const { main, others, call, goal, start } = await board.open(ctx, [
     { cwd: board.repos.gateway, title: 'Another chat', prompt: 'x', reply: 'y', at: new Date(Date.now() - 60_000) },
   ]);
 
@@ -36,7 +36,7 @@ export default async function (ctx) {
   await call(main.id, 'goal_plan', { aim: 'Limits per account', parts: [part('The table'), part('The check')] });
   await plays(['goal-made'], 'the stamp');
 
-  await ctx.server.post(`api/goal/${(await goal()).id}/start`, { cut: [] });
+  await start();
   await ctx.waitFor(`window.peix.goals()[0].parts.every(one => one.chat)`, { what: 'two chats' });
 
   for (const { chat } of (await goal()).parts) {
@@ -82,7 +82,7 @@ export default async function (ctx) {
     what: 'one more',
   });
 
-  await ctx.server.post(`api/goal/${(await goal()).id}/start`, { cut: [] });
+  await start();
   await ctx.waitFor(`window.peix.goals()[0].parts[2].chat`, { what: 'its chat' });
   const last = (await goal()).parts[2];
 
