@@ -5,10 +5,21 @@
 // a row, or wants words, is answered in the sitting. Yours to the main chat itself comes before it (foot.js).
 const GF_SHORT = 28; // characters of an answer that is a button here
 const GF_READ_MS = 500;
+const GF_AGE = 24; // px its age may still grow by, beside its words
 
 // chat id → what was drawn of it last, and what came of your press: `{ mark, ask }`, with `why` where it went wrong. Each
-// is of one question, and says nothing of the next
-const gft = { minis: new Map(), timer: 0, drawn: new Map(), sent: new Map(), wrong: new Map() };
+// is of one question, and says nothing of the next. `words` is the question in the row, `tight` the one that had no room
+// there beside its answers, `width` the row's
+const gft = {
+  minis: new Map(),
+  timer: 0,
+  drawn: new Map(),
+  sent: new Map(),
+  wrong: new Map(),
+  words: '',
+  tight: '',
+  width: 0,
+};
 
 const partMark = chat => String(asking(chat) ? askedAt(chat) : Date.parse(chat.closingAt || chat.lastReplyAt));
 
@@ -60,13 +71,15 @@ function footPartHtml(session) {
   const wrong = ofThis(gft.wrong, chat, read?.ask)?.why;
 
   gft.drawn.set(chat.id, { mark: partMark(chat), ask: read?.ask || null });
-  const words = (read && read.ask.q) || partAsks(part) || 'a question';
+  const words = (gft.words = (read && read.ask.q) || partAsks(part) || 'a question');
   const said = `<span class="t" role="status"><b>${esc(part.title)} asks</b> <span${wrong ? ' class="no"' : ''} title="${esc(words)}">${wrong ? esc(wrong) : ticks(esc(words.replaceAll('\n', ' ')))}</span></span><time data-at="${esc(new Date(Number(partMark(chat))).toISOString())}"></time>`;
 
   if (sent && !wrong) return `${said}<span class="wq">sent</span>`;
 
+  const fits = words !== gft.tight;
+
   const answers =
-    read && partShort(read.ask) && !read.ask.about
+    fits && read && partShort(read.ask) && !read.ask.about
       ? read.ask.opts
           .filter(option => !askWants(read.ask, option.k))
           .map(
@@ -74,12 +87,33 @@ function footPartHtml(session) {
               `<button type="button" class="btn" data-part="key" data-k="${option.k}" title="${esc(option.d || option.t)}"><kbd>${option.k}</kbd> ${esc(option.t)}</button>`,
           )
           .join('')
-      : chat.foot?.ask
+      : fits && chat.foot?.ask
         ? '<button type="button" class="btn main" data-part="yes" title="Types “yes” into it">Yes</button>'
         : '';
 
   return `${said}${answers}<button type="button" class="btn${answers ? '' : ' main'}" data-part="answer">${answers ? 'Say more…' : 'Answer…'}</button><button type="button" class="btn" data-part="open">Open it</button>${rest.length ? `<span class="wq" title="${esc(rest.map(one => one.part.title).join(', '))}">+${rest.length}</span>` : ''}`;
 }
+
+/** Whether the question just drawn is cut short beside its answers. It is then the sitting's to answer, which has it whole. */
+function partCut(box) {
+  const words = box.querySelector('[data-part="key"], [data-part="yes"]') && box.querySelector('.t > span:not(.no)');
+
+  if (!words) return false;
+  const cut = words.getBoundingClientRect().right > words.parentElement.getBoundingClientRect().right - GF_AGE;
+
+  if (cut) gft.tight = gft.words;
+  return cut;
+}
+
+// another width, and what fits beside its answers is another
+new ResizeObserver(([{ contentRect, target }]) => {
+  if (!contentRect.width || contentRect.width === gft.width) return;
+  gft.width = contentRect.width;
+  gft.tight = '';
+  if (!target.querySelector('[data-part]')) return;
+  partCut(target);
+  renderFoot(state.sessions.get(state.current));
+}).observe($('#waitline'));
 
 /** The drawers of the parts that ask, read while the main chat is open; the others let go. */
 function footPartRead(session) {

@@ -136,9 +136,11 @@ function renderFoot(session) {
   if (keeps) html += keepUnderHtml(session, session.keep, !bare); // it goes on meanwhile (keeps.js)
 
   box.hidden = !html;
-  if (html) setHtml(box, html);
+  const drew = !!html && setHtml(box, html);
+
   if (yes || cutOff) fillGoes(box);
   if (html) fillAges(box);
+  if (drew && part && partCut(box)) return renderFoot(session); // once more, without the answers it has no room for
 
   // the blanks as they are, which is what is given
   if (always) for (const pick of box.querySelectorAll('select')) pick.value = alwaysField(pick.dataset.f);

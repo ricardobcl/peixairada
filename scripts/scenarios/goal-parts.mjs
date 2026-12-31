@@ -1,5 +1,6 @@
 // The parts of a goal, from its main chat (2026-12-29, js/goal/foot.js, part.js): a part's question stands at the main
-// chat's foot, answered there by its number, or by a yes where its reply ends on one; the part opens over the sheet, its
+// chat's foot, answered there by its number, or by a yes where its reply ends on one, while the row has the question whole
+// (else in the sitting, which does); the part opens over the sheet, its
 // drawer live and what you type there its own; ‹ The sheet is the way back; the next part takes its place; one whose Claude
 // has ended shows its last words and goes on at a press; opened alone it says whose part it is, with the way back.
 import { goalBoard, part } from '../goal-board.mjs';
@@ -86,6 +87,43 @@ export default async function (ctx) {
   });
 
   assert.notEqual((await session(main.id)).lastPrompt, 'yes');
+
+  // one the row has no room for: no yes beside half of it, and the sitting has it whole
+  const long =
+    'Shall I post the two reviews as they stand, resolve the four threads, push the rebased branch to the fork, mark the PR ready for review and then drop the old table in production?';
+
+  await rests(one.chat);
+  await ctx.waitFor(`Date.now() > ${Date.now() + 1100}`, { what: 'a second on' });
+  asks(`They pass.\n\n${long}`);
+  await says('#waitline', '/drop the old table in production\\? \\d+s Answer… Open it$/', 'where to answer it');
+  await ctx.settle();
+  await ctx.shot('2-long');
+
+  const wide = await ctx.evaluate(`document.querySelector('#waitline').clientWidth`);
+
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 3400,
+    height: 1000,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  await ctx.waitFor(`document.querySelector('#waitline').clientWidth > ${wide} + 400`, { what: 'a wider row' });
+  await says('#waitline', '/in production\\? \\d+s Yes Say more… Open it$/', 'a yes, with all of it there');
+
+  await ctx.send('Emulation.setDeviceMetricsOverride', {
+    width: 1700,
+    height: 1000,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  await says('#waitline', '/in production\\? \\d+s Answer… Open it$/', 'narrow again');
+  await click('#waitline [data-part="answer"]');
+  await says('#sit', `/${long.slice(-40).replace('?', '\\\\?')}/`, 'the whole of it');
+  await click('#sit [data-sit="yes"]');
+  await ctx.waitFor(`!document.querySelector('#sit').open`, { what: 'answered there', timeout: 20_000 });
+  await rests(one.chat);
 
   // over the sheet, beside the main chat
   await click(`#goalv [data-gl="open"][data-n="${two.n}"]`);
