@@ -199,10 +199,11 @@ export default async function (ctx) {
   const { w: across, ground, lights: bar } = await ctx.win();
   const want = [0, 2, 4].map(start => parseInt(ground.slice(start, start + 2), 16));
 
-  /** What the bar shows past its title, level with the page's row, once the window has drawn it. */
+  /** What the bar shows to the right of the lights, through the top of the page's row, once the window has drawn it: 24 down
+   *  is in the bar on macOS 15 too, where it is 28 tall and not 32 (2026-12-31), and under a title in its middle. */
   const barShows = async () => {
     await ctx.shot('in-full-screen');
-    const runs = await ctx.ask('runs', { down: false, at: 28 });
+    const runs = await ctx.ask('runs', { down: false, at: 24 });
 
     return runs.filter(run => run.at + run.len > 260 && run.at < across - 20);
   };
