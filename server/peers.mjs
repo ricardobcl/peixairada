@@ -221,7 +221,7 @@ function peerTarget(session, entry) {
 export function resolvePeers(session, list) {
   for (const entry of list) {
     if (entry.kind === 'peer') {
-      if (!entry.fromId) peerSender(session, entry);
+      if (!entry.fromId && !entry.agent) peerSender(session, entry);
     } else if (entry.kind === 'tool_use' && entry.name === 'SendMessage' && !entry.toId && !entry.team && entry.to) {
       const id = peerTarget(session, entry);
 

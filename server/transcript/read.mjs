@@ -18,7 +18,7 @@ import { held } from '../stalls.mjs';
 import { fileToSession, indexing, sessions } from '../state.mjs';
 import { keptWakes } from '../wakes-kept.mjs';
 import { fold, noteStart } from './fold.mjs';
-import { cleanPrompt, resultText, SYNTHETIC_RE, takenIn, textOf } from './text.mjs';
+import { cleanPrompt, fromAgents, resultText, SYNTHETIC_RE, takenIn, textOf } from './text.mjs';
 
 /** A line that throws in the folding is that line lost, never the file (2026-10-14): one malformed tool call threw
  *  out of the boot's scan and ended the server for good, out of a tail and lost the rest of its chunk, out of a whole
@@ -309,8 +309,14 @@ function headPrs(session, line) {
 
     const raw = textOf(content);
     const text = cleanPrompt(raw);
+    const agents = fromAgents(text);
 
-    if (text && !raw.startsWith('[Request interrupted') && !SYNTHETIC_RE.test(text)) {
+    if (agents) {
+      for (const { text: words } of agents) {
+        notePrs(session, words, ts, 'agent');
+        noteSlackWords(session, words, ts, 'agent');
+      }
+    } else if (text && !raw.startsWith('[Request interrupted') && !SYNTHETIC_RE.test(text)) {
       notePrs(session, text, ts, 'user');
       noteSlackWords(session, text, ts, 'user');
     }

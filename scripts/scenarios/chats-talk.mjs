@@ -4,11 +4,12 @@
 // wears ← from Retry declined payments, in words for a screen reader too, and a click on it opens the sender; the
 // transcript has the message as a row of its own — not your bubble, not Claude's —, its sender a button that opens that
 // chat, its mode said; the waiting one at the log's foot, queued, before the presence line; the sender's SendMessage
-// row links back to where it went; your last prompt and word are still yours. Shots dark and light.
+// row links back to where it went; your last prompt and word are still yours. What an agent of its own says to a chat is a
+// row by its name, with nothing to open. Shots dark and light.
 import { spawn } from 'node:child_process';
 import { appendFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
-import { makeFixture, peerLines, replyLines, toolLines } from '../fixture.mjs';
+import { agentWordLine, makeFixture, peerLines, replyLines, toolLines } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
 export const meta = { server: true, fixture: 'auto', prefs: { cards: 'large' } };
@@ -74,6 +75,7 @@ export default async function (ctx) {
           return [
             ...first.delivered,
             ...replyLines({ id, cwd: BILLING.cwd, text: 'Switched to the shared retry module.', at: ago(560) }),
+            agentWordLine({ id, cwd: BILLING.cwd, name: 'reviewer', text: 'Both `suites` pass.', at: ago(300) }),
             ...toolLines({
               id,
               cwd: BILLING.cwd,
@@ -149,6 +151,15 @@ export default async function (ctx) {
     ctx.assert.match(out.row.text, /retry module is merged/);
     ctx.assert.equal(out.row.code, true, 'its words drawn as Claude’s are');
     ctx.assert.equal(out.row.bubbles, 1, 'one bubble of yours — the message is not one');
+
+    out.agent = await ctx.evaluate(
+      `(row => ({ who: row.querySelector('.who').textContent, link: !!row.querySelector('.peerlink'), text: row.querySelector('.text').textContent.trim(), said: row.querySelector('.vh').textContent }))(document.querySelectorAll('#log > .msg.peer')[1])`,
+    );
+
+    ctx.assert.match(out.agent.who, /← from reviewer/, 'an agent of its own is named, not taken for you');
+    ctx.assert.equal(out.agent.link, false);
+    ctx.assert.equal(out.agent.text, 'Both suites pass.', 'its words, less the tag they come in');
+    ctx.assert.match(out.agent.said, /an agent of this chat/);
 
     out.queued =
       await ctx.evaluate(`(q => ({ pq: q.querySelector('.pq')?.textContent, text: q.querySelector('.text').textContent, beforePresence: !!document.querySelector('#log > .peerq + .presence'),

@@ -19,6 +19,17 @@ export function textOf(content) {
  *  says so, and none of yours (2026-12-30). */
 export const FROM_AGENT_RE = /^\s*Another Claude session sent a message:\s*<(?:teammate|agent)-message\b/;
 
+const AGENT_WORDS_RE = /<((?:teammate|agent)-message)\b((?:[^>"]|"[^"]*")*)>([\s\S]*?)(?:<\/\1>|$)/g;
+
+/** Such a prompt as what each agent in it said, `{ name, text }`, or null for any other. */
+export const fromAgents = text =>
+  FROM_AGENT_RE.test(text)
+    ? [...text.matchAll(AGENT_WORDS_RE)].map(([, , tag, words]) => ({
+        name: /\s(?:teammate_id|from|name)="([^"]*)"/.exec(tag)?.[1] || null,
+        text: words.trim(),
+      }))
+    : null;
+
 /** Your words taken in while Claude worked, as the `user` line they would have been between turns, or null: Claude Code
  *  writes them as a `queued_command` attachment, at the time you typed them (2.1.358, read in the sealed lab). */
 export function takenIn(line) {

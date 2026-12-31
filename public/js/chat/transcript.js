@@ -299,13 +299,13 @@ const peerLink = (id, name, arrow = '') =>
   `<button type="button" class="peerlink" data-sid="${esc(id)}" title="${esc(`Open ${peerWho(id, name)}`)}">${arrow ? `<span aria-hidden="true">${arrow} </span>` : ''}${esc(peerWho(id, name))}</button>`;
 
 const peerFrom = (entry, at) =>
-  `<div class="who"><span class="pfrom"><span aria-hidden="true">← </span>from ${entry.fromId || entry.id ? peerLink(entry.fromId || entry.id, entry.name) : `<b>${esc(entry.name || 'another chat')}</b>`}</span>${entry.mode ? `<span class="pmode" title="the sender's permission mode">${esc(entry.mode)}</span>` : ''}${entry.verified === false ? '<span class="pmode" title="Claude Code could not tell which process sent it">unverified</span>' : ''}<span>${at}</span></div>`;
+  `<div class="who"><span class="pfrom"><span aria-hidden="true">← </span>from ${entry.fromId || entry.id ? peerLink(entry.fromId || entry.id, entry.name) : `<b>${esc(entry.name || (entry.agent ? 'an agent' : 'another chat'))}</b>`}</span>${entry.mode ? `<span class="pmode" title="the sender's permission mode">${esc(entry.mode)}</span>` : ''}${entry.verified === false ? '<span class="pmode" title="Claude Code could not tell which process sent it">unverified</span>' : ''}<span>${at}</span></div>`;
 
 function peerHtml(entry) {
   const rendered = md(entry.text, state.sessions.get(state.current)?.cwd);
   const at = entry.ts ? new Date(entry.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
 
-  return `<div class="msg peer"${entry.ts ? ` data-ts="${esc(entry.ts)}"` : ''}><span class="vh">A message from another chat: </span>${peerFrom(entry, at)}<div class="bubble"><div class="text ${rendered.cls}">${rendered.html}</div></div></div>`;
+  return `<div class="msg peer"${entry.ts ? ` data-ts="${esc(entry.ts)}"` : ''}><span class="vh">A message from ${entry.agent ? 'an agent of this chat' : 'another chat'}: </span>${peerFrom(entry, at)}<div class="bubble"><div class="text ${rendered.cls}">${rendered.html}</div></div></div>`;
 }
 
 const workedHtml = ms =>

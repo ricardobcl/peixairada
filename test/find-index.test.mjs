@@ -9,7 +9,15 @@ import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Worker } from 'node:worker_threads';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { chatLines, makeFixture, replyLines, skillLines, takenInLine, toolLines } from '../scripts/fixture.mjs';
+import {
+  agentWordLine,
+  chatLines,
+  makeFixture,
+  replyLines,
+  skillLines,
+  takenInLine,
+  toolLines,
+} from '../scripts/fixture.mjs';
 
 const HOUR = 3_600_000;
 const ago = hours => new Date(Date.now() - hours * HOUR);
@@ -33,6 +41,7 @@ const fixture = () =>
           at: ago(29),
         }),
         ...chatLines({ id, cwd, at: ago(28), prompt: 'And then?', reply: 'Then nothing.' }),
+        agentWordLine({ id, cwd, at: ago(27), name: 'reviewer', text: 'The walrus test passes.' }),
       ],
     },
     { cwd, title: 'Ledger', prompt: 'One retry more', reply: 'Added.', at: ago(3) },
@@ -106,6 +115,13 @@ test('a word is found in every chat it was said in, and nowhere once it is let g
     assert.equal((await find({ q: 'sao paulo' })).total, 1, 'accents aside');
     assert.equal((await find({ q: 'a retry policy' })).total, 1, 'a phrase across a bold');
     assert.equal((await find({ q: '"retry" OR hello' })).total, 0, 'a word is a word, never a query');
+
+    assert.deepEqual(
+      (await find({ q: 'walrus' })).chats[0].hits.map(({ who, before }) => [who, before]),
+      [['claude', 'The ']],
+      'an agent’s word to its chat is none of yours',
+    );
+
     assert.equal((await find({ q: 're' })).short, true, 'three letters at least');
     assert.equal((await find({ q: 'retry', count: true })).chats[0].hits.length, 0);
 
@@ -293,4 +309,28 @@ test('what you type while Claude works, and after a skill’s name, is found; an
 
   db.close();
   assert.deepEqual(await found(), [1, 1, 1], 'and what was in it is there once');
+});
+
+test('an agent’s word to its chat, in an index from before it was known for one, is no longer yours', async () => {
+  const dir = tmpDir('peix-find-');
+  const file = join(dir, 'chat.jsonl');
+  const index = join(dir, 'find.db');
+  const id = randomUUID();
+  const line = agentWordLine({ id, cwd, name: 'reviewer', text: 'A walrus.', at: ago(1) });
+
+  writeFileSync(file, written([...chatLines({ id, cwd, prompt: 'A walrus?', reply: 'Asked.', at: ago(2) }), line]));
+
+  const found = () =>
+    oneRun(index, new Map([[id, file]]), async find => [
+      await find('walrus', { who: 1 }),
+      await find('walrus', { who: 2 }),
+    ]);
+
+  assert.deepEqual(await found(), [1, 1]);
+  const db = new DatabaseSync(index);
+
+  db.prepare(`UPDATE texts SET text = ? WHERE text = 'A walrus.'`).run(line.message.content);
+  db.exec(`UPDATE said SET who = 1; UPDATE migrations SET version = 2 WHERE name = 'find'`);
+  db.close();
+  assert.deepEqual(await found(), [1, 1], 'your question is, still');
 });

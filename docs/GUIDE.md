@@ -120,7 +120,8 @@ setup file, and how the pictures are made.
   chip folds the rows, and the card remembers. Four or more are one line: a square each, *2 of 6 done*, *1 quiet 17m*, a
   failure first in red. A row, the line, *4 agents at work* under the transcript and *Sub-agents* in the properties all
   open the chat's Sub-agents tab. Under *Same height* rows grow the card and the line does not. Once one has ended and
-  left the card, its call stays in the chat as a line of its own: *its transcript ›* still opens it.
+  left the card, its call stays in the chat as a line of its own: *its transcript ›* still opens it. What a teammate
+  writes back to the chat is a row by its name there, never words of yours: a question Claude left you still stands.
 - 🗂️ **Sub-agents, on one tab** (⇧⌘A, or the header's ＋) — every agent a chat has run: its team by name, then its
   rounds, the newest first and the older ones a line each, a quiet agent leading its round in amber and one that another
   agent started under it. Pick one for what it was asked, its calls, its report or what it told the chat, and at the top

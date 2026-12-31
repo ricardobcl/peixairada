@@ -68,12 +68,12 @@ npm run scenarios  # all; `-- drawer` narrows
 | Alive | `~/.claude/sessions/<pid>.json`, `process.kill(pid, 0)` and the pid's start time (`procAlive`; no answer from `ps`, `askStarts`' null, ends nobody). Polled every 10 s: pids die silently |
 | Where it runs | `entrypoint` (`inVsCode()`). With several processes on one chat, the drawer's is `live`, the rest `rivals`. A background session (`kind: bg`, `jobOf`) attaches by `claude attach <job>`, ends by `claude stop` |
 | Reply finished | `stop_reason` in `TURN_ENDS`, or the registry's `idle` after your last word (`statusOf`), never while a sub-agent works (`AGENT_STALE_MS`) |
-| Waiting on you | **The registry's `status: "waiting"`** (`waitingOn()`), not `dialog open` (`NOT_ASKING`); the transcript's `s.ask` is only a fallback. Raises `needs-input` |
-| Sub-agents | `.meta.json` and its transcript's first and last lines → `s.agentRows` (`noteAgents`); all, by round, `agentList`; a workflow's by its journal (`runsOf`). → `agent-rows.test.mjs`, `agents-list.test.mjs` |
-| Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`); an end written nowhere is found by `sweepTasks`' `lsof`. → `long-tasks.test.mjs` |
+| Waiting on you | **The registry's `status: "waiting"`** (`waitingOn()`), not `dialog open` (`NOT_ASKING`), else the transcript's `s.ask`. Raises `needs-input` |
+| Sub-agents | `.meta.json`, its transcript's first and last lines → `s.agentRows` (`noteAgents`); all, by round, `agentList`; a workflow's by its journal (`runsOf`). → `agent-rows.test.mjs`, `agents-list.test.mjs` |
+| Background tasks | `Monitor`, `run_in_background`, `<task-notification>` → `s.tasks` (`pruneTasks`); one written nowhere, by `sweepTasks`' `lsof`. → `long-tasks.test.mjs` |
 | Chat copies | Files sharing a first user line uuid: the oldest is the chat, the others `branch` links (`tieCopies`). → `chat-copies.test.mjs` |
 | Child chats | A `derived-from` line, `via: launch` (`noteLaunched`) → a `launch` link; its replies are `quiet` (`startedByClaude`). → `child-chats.test.mjs` |
-| Chats talking | `origin.kind: "peer"` lines (`peerOf`), never your word. → `peers.test.mjs` |
+| Chats talking | `origin.kind: "peer"` lines (`peerOf`), its agents' (`fromAgents`): never your word. → `peers.test.mjs` |
 | Title | Board title › `custom-title` › its own PR, under three › `ai-title` › last prompt (`summary()`) |
 | PRs | `pr-link` lines, PR URLs and short refs like `widgets#12` (`refsIn`), not Claude's listings (`LIST_MIN`); a short ref shows once GitHub finds it (`shownPr`). → `pr-refs.test.mjs` |
 | Jira tickets | `KEY-123`, browse links, `gitBranch` (`ticketsIn`); a bare key only in the site's projects, shown once Jira answers (`shownTickets`). → `jira.test.mjs` |

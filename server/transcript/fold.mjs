@@ -35,7 +35,7 @@ import {
   cleanPrompt,
   CLEAR_RE,
   cut,
-  FROM_AGENT_RE,
+  fromAgents,
   lookIn,
   nothingNew,
   plainSnippet,
@@ -298,6 +298,29 @@ function begunBy(session, who, ts) {
   session.byTask = false;
 }
 
+/** A turn the chat's own begins: a task's notice, an agent's word. No word of yours, so a question of its own stands. */
+function wokenBy(session, ts) {
+  session.woke = ts;
+  session.typed = null; // a turn of its own, not the one the board began
+  session.byTask = true;
+}
+
+/** What agents of the chat say to it (2026-12-31): a row each, theirs, and none of what your words move. */
+function noteAgentWords(session, agents, ts) {
+  if (!session.turnStart) wokenBy(session, ts);
+
+  for (const { name, text } of agents) {
+    pushEntry(session, { role: 'peer', kind: 'peer', agent: true, name, text, ts });
+    notePrs(session, text, ts, 'agent');
+    noteTickets(session, text, ts, 'agent');
+    noteSlackWords(session, text, ts, 'agent');
+    noteLinks(session, text, ts);
+    noteText(session, text, ts, 'claude'); // the plugins know two that speak
+  }
+
+  return true;
+}
+
 /** Whether the question a reply ended on still stands as one comes that ends on none (2026-12-28): begun by the chat's own
  *  background task, with no word of yours since it was asked, nor the chat ticked done. */
 const stillAsks = session =>
@@ -516,16 +539,18 @@ export function fold(session, line) {
         const was = session.woke;
 
         if (!session.turnStart) {
-          session.woke = ts;
-          session.typed = null; // a turn of its own, not the one the board began
           if (ofWatch(text)) begunBy(session, 'watch', ts); // …else what you asked for, come back
-          session.byTask = true;
+          wokenBy(session, ts);
         }
 
         const ended = noteAgentNotices(session, text, ts); // an agent's: how it ended (2026-11-02)
 
         return noteTaskEvent(session, text, ts) || was !== session.woke || ended;
       }
+
+      const agents = fromAgents(text);
+
+      if (agents) return noteAgentWords(session, agents, ts);
 
       if (CLEAR_RE.test(text)) {
         session.clearedAt = ts;
@@ -593,8 +618,8 @@ export function fold(session, line) {
       session.firstPrompt ??= plainSnippet(text, 400);
       branchHeard(session);
 
-      if (line.turnOrigin !== 'scheduled' && !FROM_AGENT_RE.test(text)) {
-        // a cron's prompt comes as yours does, and an agent's report, and neither is your words
+      if (line.turnOrigin !== 'scheduled') {
+        // a cron's prompt comes as yours does, and is not your words
         noteWords(session, text, ts);
         begunBy(session, 'you', ts);
         if (!session.silent) heardKeep(session, text, ts);

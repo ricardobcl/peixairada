@@ -10,6 +10,7 @@ import {
   cleanPrompt,
   drawnText,
   foldText,
+  fromAgents,
   SKILL_BASE_RE,
   SYNTHETIC_RE,
   takenIn,
@@ -33,6 +34,9 @@ const STEPS = [
    CREATE VIRTUAL TABLE words USING fts5(text, content='', contentless_delete=1, tokenize='trigram case_sensitive 1');`,
   // every transcript read again (2026-12-26): what you said while Claude worked, and after a skill's name, was left out
   `DELETE FROM chats; DELETE FROM said; DELETE FROM texts; INSERT INTO words (words) VALUES ('delete-all');`,
+  // what an agent said to its chat was yours (2026-12-31)
+  `UPDATE said SET who = 2 WHERE who = 1 AND said IN (
+     SELECT said FROM texts WHERE text LIKE 'Another Claude session sent a message:%<%-message %');`,
 ];
 
 // `all`, never `run`: a delete from `words` leaves SQLite a last row id past 2^53, which `run` hands back from any
@@ -92,6 +96,9 @@ function saidIn(raw, asked) {
   const text = withoutRows(cleanPrompt(textOf(content))).trim();
 
   if (text.includes('<command-name>')) asked.words = argsIn(text);
+  const agents = fromAgents(text);
+
+  if (agents) return { at, who: CLAUDE, text: drawnText(agents.map(one => one.text).join('\n\n')) };
 
   return !text || SYNTHETIC_RE.test(text) || text.startsWith('[Request interrupted')
     ? null

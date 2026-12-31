@@ -298,7 +298,7 @@ export function notePrs(session, text, ts, by) {
     }
   }
 
-  if (by === 'claude' && said.size >= LIST_MIN) {
+  if (by !== 'user' && said.size >= LIST_MIN) {
     const fresh = [...said.keys()].filter(key => !session.prs.some(pr => pr.url === key) && !session.prsGone?.has(key));
 
     if (fresh.length >= LIST_MIN) {

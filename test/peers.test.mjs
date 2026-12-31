@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { chatLines, makeFixture, peerLines, yesterday } from '../scripts/fixture.mjs';
+import { agentWordLine, chatLines, makeFixture, peerLines, replyLines, yesterday } from '../scripts/fixture.mjs';
 import { fold, newSession, sendsInChat, summary } from '../server.mjs';
 
 const SENDER = { id: 'a1a1a1a1-0000-4000-8000-000000000001', cwd: '/tmp/acme/storefront' };
@@ -121,6 +121,65 @@ test('a PR or a ticket in a message is not one you named', () => {
   fold(session, lines({ body: 'Review https://github.com/acme/storefront/pull/482 for ACME-12 please.' }).delivered[0]);
   assert.deepEqual(session.prs, []);
   assert.deepEqual(session.tickets, []);
+});
+
+test('what an agent of the chat says to it is the agent’s: none of your words moves, and a question still stands', () => {
+  const session = loaded(RECEIVER.id);
+  const { id, cwd } = RECEIVER;
+  const later = seconds => new Date(at.getTime() + seconds * 1000);
+  const asked = 'Do you want me to delete the old cron job too?';
+
+  for (const line of chatLines({ id, cwd, prompt: 'fix the retry', reply: `Fixed.\n\n${asked}`, at })) {
+    fold(session, line);
+  }
+
+  const yours = () => {
+    const { lastUserAt, lastPrompt, closing, said, prSaid } = session;
+
+    return structuredClone({ lastUserAt, lastPrompt, closing, said, prSaid });
+  };
+
+  const before = yours();
+
+  assert.equal(before.closing, asked);
+
+  const word = text => agentWordLine({ id, cwd, name: 'reviewer', summary: 'done > all', text, at: later(60) });
+
+  fold(session, word('Reviewed https://github.com/acme/storefront/pull/482. **Two** points.'));
+  const { kind, role, agent, name, text } = session.entries.at(-1);
+
+  assert.deepEqual(
+    { kind, role, agent, name, text },
+    {
+      ...{ kind: 'peer', role: 'peer', agent: true, name: 'reviewer' },
+      text: 'Reviewed https://github.com/acme/storefront/pull/482. **Two** points.',
+    },
+  );
+
+  assert.equal(session.prs[0].label, 'storefront#482', 'a PR it tells of is on the chat');
+  assert.equal(session.prs[0].named, null, 'but not named by you');
+  for (const line of replyLines({ id, cwd, text: 'The reviewer is done.', at: later(70) })) fold(session, line);
+  assert.equal(session.lastReply, 'The reviewer is done.');
+  assert.deepEqual(yours(), before);
+
+  // one that comes in the middle of a turn of yours is part of it, and two in one line are two rows
+  fold(session, chatLines({ id, cwd, prompt: 'yes, delete it', reply: '', at: later(100) })[0]);
+  const { turnStart } = session;
+  const two = word('First.');
+
+  two.message.content += '\n\n<teammate-message teammate_id="tester">\nSecond.\n</teammate-message>';
+  fold(session, two);
+
+  assert.deepEqual(
+    session.entries.slice(-2).map(entry => [entry.name, entry.text]),
+    [
+      ['reviewer', 'First.'],
+      ['tester', 'Second.'],
+    ],
+  );
+
+  assert.equal(session.turnStart, turnStart);
+  assert.equal(session.lastPrompt, 'yes, delete it');
 });
 
 test('queued while the chat works, then delivered: the queue empties, one row', () => {

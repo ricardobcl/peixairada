@@ -447,6 +447,22 @@ export function takenInLine({ id, cwd, text, at = new Date() }) {
   };
 }
 
+/** What an agent of the chat's says to it, a teammate's as Claude Code 2.1.358 writes it: a prompt as yours is, no key of
+ *  its line saying that it is not. */
+export function agentWordLine({ id, cwd, name, text, summary = 'a word for its chat', at = new Date() }) {
+  return {
+    ...lineBase(id, cwd),
+    parentUuid: null,
+    type: 'user',
+    uuid: randomUUID(),
+    timestamp: at.toISOString(),
+    message: {
+      role: 'user',
+      content: `Another Claude session sent a message:\n<teammate-message teammate_id="${name}" color="blue" summary="${summary}">\n${text}\n</teammate-message>`,
+    },
+  };
+}
+
 /** A message between two chats (2026-10-31), in the shapes Claude Code 2.1.3xx writes and this Mac showed — keys as
  *  read there, the words stand-ins. `sent`: the sender's SendMessage call and its result (a `msg_id`, no `routing`);
  *  `queued`: the receiver's `queue-operation` enqueue and dequeue while it was at work; `delivered`: the receiver's meta
