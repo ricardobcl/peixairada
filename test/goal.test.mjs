@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import WebSocket from 'ws';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { agentFiles, makeFixture, prLinkLine } from '../scripts/fixture.mjs';
@@ -1032,6 +1033,95 @@ describe('a goal at work', { concurrency: true }, () => {
       }
     },
   );
+
+  test('a goal kept by the board of 2026-12-29, half done, goes on', { timeout: 90_000 }, async () => {
+    const { srv, page, main, other, repo, prs, call } = await board();
+    let now = null;
+
+    try {
+      const at = '2026-12-29T10:00:00.000Z';
+      const told = { at, why: 'you started the plan', told: at, error: null, again: 0 };
+      const words = { folder: repo, brief: 'Do it.', doneWhen: 'it is merged' };
+
+      // its first part in the checkout itself, no worktree of its own; a decision with the chat's last words beside it
+      const goal = {
+        ...{
+          id: 'a-goal-of-before',
+          chat: main.id,
+          aim: 'Limits',
+          doneWhen: 'all is merged',
+          at,
+          planAt: at,
+          width: 2,
+        },
+        parts: [
+          {
+            n: 1,
+            title: 'One',
+            ...words,
+            branch: 'one',
+            after: [],
+            st: 'on',
+            chat: other.id,
+            tree: null,
+            was: 'yours',
+          },
+          { n: 2, title: 'Two', ...words, branch: 'two', after: [1], st: 'wait' },
+          { n: 3, title: 'Three', ...words, branch: 'three', after: [], st: 'plan' },
+        ],
+        decisions: [
+          {
+            n: 1,
+            text: 'Per account',
+            at,
+            said: 'limits per account',
+            saidAt: at,
+            chat: main.id,
+            by: null,
+            toldTo: [],
+          },
+        ],
+        ...{ moves: [{ at, n: 1, said: 'One started: you started the plan' }], owed: [], lookedAt: at },
+        ...{ since: null, over: null, hold: null },
+      };
+
+      Object.assign(goal.parts[0], told);
+      const db = new DatabaseSync(join(srv.dir, 'db', 'board.db'));
+
+      db.prepare('INSERT INTO goals (id, doc, at) VALUES (?, ?, ?)').run(goal.id, JSON.stringify(goal), Date.parse(at));
+      db.close();
+      const mine = { title: 'One', author: { login: 'me', __typename: 'User' }, state: 'MERGED' };
+
+      writeFileSync(prs, JSON.stringify({ 'acme/widgets#12': { ...mine, updatedAt: new Date().toISOString() } }));
+      appendFileSync(page.sessions.get(other.id).file, `${JSON.stringify(prLinkLine({ id: other.id, url: PR }))}\n`);
+      await srv.restart();
+      now = await listen(srv);
+      const part = title => now.goals[0]?.parts.find(one => one.title === title);
+
+      // its merge read, what waited begins, told what was decided before
+      const two = await waitFor(() => part('Two')?.chat && part('Two'), { what: 'Two' });
+
+      assert.deepEqual([two.why, part('One').move.k, part('Three').move.k], ['One is merged', 'over', 'plan']);
+
+      assert.deepEqual(
+        [now.goals[0].decisions[0].text, now.goals[0].decisions[0].said],
+        ['Per account', 'limits per account'],
+      );
+
+      await waitFor(() => now.sessions.get(two.chat)?.lastReplyAt, { what: 'its first turn' });
+      assert.match(readFileSync(now.sessions.get(two.chat).file, 'utf8'), /Decided so far:\\n- Per account/);
+
+      // its plan can be started, and changed
+      assert.equal((await srv.post(`api/goal/${goal.id}/start`, { planAt: now.goals[0].planAt })).status, 200);
+      await waitFor(() => part('Three').chat, { what: 'Three, at your press' });
+      await call(main.id, 'goal_plan', { parts: [asked('Four')] });
+      await waitFor(() => part('Four')?.move.k === 'plan', { what: 'a part more' });
+    } finally {
+      page.close();
+      now?.close();
+      await srv.stop();
+    }
+  });
 
   test('reached once every part is over: said once, till a part more', { timeout: 90_000 }, async () => {
     const { srv, page, main, call, press, part, moved } = await board();
