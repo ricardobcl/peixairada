@@ -9,8 +9,7 @@
 .card .title,
 .card .snip,
 .msg .text,
-.presence,
-.prrow .t {
+.presence {
   text-wrap: pretty;
 }
 .empty,

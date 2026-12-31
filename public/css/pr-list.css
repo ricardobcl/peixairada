@@ -6,6 +6,7 @@
   display: grid;
   gap: 1px;
   min-width: 0;
+  container: prs / inline-size;
 }
 /* The floating header (2026-10-09, the studies' E; the only header since 2026-10-14): the toolbar clips what it holds */
 #shead {
@@ -266,6 +267,30 @@
   border-color: transparent;
   background: var(--g-fill-hi);
   color: var(--ink);
+}
+/* In a narrow column (2026-12-31) the place and the controls go under the row, at the number's edge, then the title under
+     its number: in one line it had 50 px in a window of 1000, and none in one of 760. */
+@container prs (width < 720px) {
+  #prlist .prline {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding: 0 0 4px 61px;
+  }
+  #prlist .prline > .prrow {
+    flex-basis: calc(100% + 61px);
+    margin-left: -61px;
+  }
+}
+@container prs (width < 480px) {
+  #prlist .prrow {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  #prlist .prrow .t {
+    order: 1;
+    flex: 1 0 calc(100% - 61px);
+    margin-left: 61px;
+  }
 }
 /* each PR's round under its row (2026-10-15): the tag, since when, the round before, and Let go · Ask Claude, or Undo —
      the row's own "your move · …" says it no more; its strip on a clock of its own is the tracks' since 2026-10-17 */
