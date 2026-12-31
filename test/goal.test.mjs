@@ -6,7 +6,7 @@ import './env.mjs';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, prLinkLine } from '../scripts/fixture.mjs';
@@ -68,6 +68,10 @@ async function board(more = {}) {
   git(repo, 'init', '-q', '-b', 'main');
   git(repo, 'remote', 'add', 'origin', 'git@github.com:acme/widgets.git');
   writeFileSync(join(repo, 'a.txt'), 'a\n');
+  writeFileSync(join(repo, 'package.json'), '{ "name": "widgets" }\n'); // a node project, installed
+  writeFileSync(join(repo, 'package-lock.json'), '{ "lockfileVersion": 3 }\n');
+  writeFileSync(join(repo, '.gitignore'), 'node_modules/\n');
+  mkdirSync(join(repo, 'node_modules', 'left-pad'), { recursive: true });
   git(repo, 'add', '.');
   git(repo, 'commit', '-qm', 'a');
   writeFileSync(look, 'It is under way.');
@@ -220,6 +224,10 @@ describe('a goal at work', { concurrency: true }, () => {
 
       assert.equal(git(page.sessions.get(one.chat).cwd, 'branch', '--show-current').toString().trim(), 'limits/one');
       assert.notEqual(page.sessions.get(two.chat).cwd, page.sessions.get(one.chat).cwd);
+
+      // an install in its tree is its own: a link there had `npm ci` empty the checkout's
+      assert.ok(!existsSync(join(page.sessions.get(one.chat).cwd, 'node_modules')), 'nothing linked into its tree');
+      assert.match(brief, /on the branch limits\/one\. Nothing is installed in it: .*workspaces.*npm ci/);
 
       // its PR, open then merged: what waited for it begins, and nobody is woken for that
       writeFileSync(

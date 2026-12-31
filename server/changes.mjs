@@ -783,7 +783,7 @@ export function parseWorktrees(text) {
 
 /** The working trees of the checkout `cwd` is in: `here` its own, `main` the repo's first, `repo` its GitHub name; each
  *  tree's `modules` says whether it can run the repo's JavaScript — `here` (a node_modules of its own or linked), `same`
- *  (none, and its lockfile is the main tree's: a link to that one's would do), `differ`, or null (not a node project).
+ *  (none, and its lockfile is the main tree's, whose packages Node finds up the folders), `differ`, or null (not a node project).
  *  A tree whose folder was deleted by hand (git's `prunable`) is none of them (2026-10-14): it is `gone`, where git
  *  still holds its branch. */
 export async function worktreesFor(cwd) {

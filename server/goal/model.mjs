@@ -268,6 +268,10 @@ const reportLines = (report, seen = '') => [
 
 // ---- what the board writes ----------------------------------------------------------------------------------------------
 
+// Node finds the checkout's packages up the folders, the checkout's own workspaces with them
+const BARE =
+  'Nothing is installed in it: a Node repo’s packages are found in the checkout above it, but one with workspaces needs an npm ci of its own there.';
+
 /** The first words of a part's chat. `tree`: the branch of a worktree of its own; `built`: the parts it waited for.
  *  @param {Goal} goal @param {Part} part @param {{ tree?: string | null, built?: { title: string, report?: Report | null, prs: string[] }[] }} [how] */
 export function briefText(goal, part, { tree = null, built = [] } = {}) {
@@ -288,7 +292,7 @@ export function briefText(goal, part, { tree = null, built = [] } = {}) {
       : []),
     [
       'How to work on it:',
-      `- Your part alone. What you find that is another part's, say in your report.${tree ? ` You are in a worktree of your own, on the branch ${tree}.` : ''}`,
+      `- Your part alone. What you find that is another part's, say in your report.${tree ? ` You are in a worktree of your own, on the branch ${tree}. ${BARE}` : ''}`,
       '- What only I can decide, ask by ending your answer with the question: I see it beside the main chat. Do not guess at it.',
       '- When I decide something here that the other parts should know, call goal_decide.',
       '- When your part is done, its PR open where it has one, or when you can go no further, call goal_report.',

@@ -30,7 +30,7 @@ import { cannotSay, drawerOf, sayTo } from '../terminals/say.mjs';
 import { spawnTerm } from '../terminals/spawn.mjs';
 import { lookText, typedText } from '../transcript/text.mjs';
 import { whom } from '../waits.mjs';
-import { ensureWorktree, linkModules } from '../worktrees.mjs';
+import { ensureWorktree } from '../worktrees.mjs';
 import {
   afterSaid,
   briefText,
@@ -311,9 +311,6 @@ async function placeFor(goal, part) {
 
     if (made.out) continue; // its `path` is whoever's has the branch
     if (!made.path) throw new Error(made.error);
-    const linked = await linkModules(made.path);
-
-    if (linked.error) console.log(`[peixairada] goal ${goal.id}: part ${part.n} has no node_modules linked`);
     const inside = join(made.path, relative(top, real(part.folder))); // a package of the repo, in its own tree
 
     part.place = { cwd: isDir(inside) ? inside : made.path, tree: branch };

@@ -1,6 +1,6 @@
 // The editor at a branch (2026-10-13): a working tree per branch — found, made, made again, swept once its PR
 // is done.
-import { appendFileSync, existsSync, lstatSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, realpathSync, unlinkSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { CLAUDE_DIR, inClaudeDir, STATE_FILE } from './env.mjs';
 import {
@@ -32,8 +32,8 @@ import { busyIn, processIn, treeHolds } from './tree-holds.mjs';
 // folder itself, a worktree — else a new one inside the repo, `<repo>/.claude/worktrees/<slug>` (where Claude Code's
 // --worktree puts its own: the repo's colour, its named projects and VS Code Web's trust of it reach there). A
 // branch of origin's is checked out tracking it; a fork's PR, or one asked for review only, is detached at its head —
-// nothing to push to, and never "already checked out". Nothing is installed: node_modules is linked from the main tree
-// when asked and the lockfiles match. The trees made here are the state file's `worktrees`; only they are ever removed.
+// nothing to push to, and never "already checked out". Nothing is installed, and node_modules is no link: Node finds the
+// checkout's up the folders, and an npm ci in the tree emptied what a link pointed at (2026-12-31). The trees made here are the state file's `worktrees`; only they are ever removed.
 // A fork's PR is a stranger's code, and its tree is made outside the repo (2026-11-06): in the state folder's `reviews`,
 // where no trust given to the repo or a folder above it — VS Code Web's, whose workspace runs a folder's tasks and
 // settings once trusted — reaches it. Nor does the repo's own hook run on a tree made to be read: it may run a file of
@@ -432,44 +432,6 @@ export async function restoreTree(path, said) {
   return making;
 }
 
-/** A worktree's node_modules linked to its main tree's — only when the lockfiles are the same (worktreesFor's `same`). */
-export async function linkModules(path) {
-  const trees = await worktreesFor(path);
-  const ownTree = trees.worktrees?.find(tree => tree.path === trees.here);
-
-  if (!ownTree || ownTree.path === trees.main) return { code: 409, error: 'not a worktree of a checkout' };
-
-  if (inClaudeDir(ownTree.path)) {
-    return {
-      code: 409,
-      error: `${tildePath(ownTree.path)} is under ${tildePath(CLAUDE_DIR)} — the board writes nothing there`,
-    };
-  }
-
-  if (ownTree.modules !== 'same') {
-    return {
-      code: 409,
-      error:
-        ownTree.modules === 'here'
-          ? 'it has a node_modules already'
-          : "its lockfile is not the main tree's — npm ci there instead",
-    };
-  }
-
-  try {
-    symlinkSync(join(trees.main, 'node_modules'), join(ownTree.path, 'node_modules'));
-  } catch (error) {
-    return { code: 500, error: error.message };
-  }
-
-  if (worktreesMade[ownTree.path]) {
-    worktreesMade[ownTree.path].linked = true;
-    saveState();
-  }
-
-  return { ok: true, path: ownTree.path };
-}
-
 /** The work tree a path is in (gitTopOf), real — as git names the trees it lists. */
 export const treeOf = path => {
   const top = gitTopOf(path);
@@ -605,6 +567,7 @@ export async function sweepWorktrees() {
         return;
       }
 
+      // a tree of before 2026-12-31 may have a link
       if (rec.linked) {
         try {
           if (lstatSync(join(path, 'node_modules')).isSymbolicLink()) unlinkSync(join(path, 'node_modules'));

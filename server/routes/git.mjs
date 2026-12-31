@@ -3,7 +3,7 @@ import { BRANCH_NAME, branchWhere, changesOf, changeStat, worktreeBases, worktre
 import { knownCommits } from '../commits.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { sessions } from '../state.mjs';
-import { ensureWorktree, linkModules, switchGuard } from '../worktrees.mjs';
+import { ensureWorktree, switchGuard } from '../worktrees.mjs';
 
 /** A chat's changes and the working trees of its checkout: read, made, linked — and whether its folder may switch
  *  branch. */
@@ -60,7 +60,7 @@ export async function changeRoutes(req, res, url, path) {
   }
 
   // the working trees of a chat's checkout and the branch each holds (2026-10-13); a tree for a PR's branch or a new
-  // one — the one that has it, else made (ensureWorktree); its node_modules linked to the main tree's
+  // one — the one that has it, else made (ensureWorktree)
   if (req.method === 'GET' && path === '/api/worktrees') {
     try {
       const result = await worktreesFor(url.searchParams.get('cwd'));
@@ -117,17 +117,6 @@ export async function changeRoutes(req, res, url, path) {
       share: body.share === true,
       base: typeof body.base === 'string' ? body.base : null,
     }).catch(error => ({ code: 500, error: error.message }));
-
-    return json(res, result.error ? result.code || 500 : 200, result);
-  }
-
-  if (req.method === 'POST' && path === '/api/worktrees/modules') {
-    const body = await jsonBody(req);
-
-    const result = await linkModules(typeof body.path === 'string' ? body.path : null).catch(error => ({
-      code: 500,
-      error: error.message,
-    }));
 
     return json(res, result.error ? result.code || 500 : 200, result);
   }

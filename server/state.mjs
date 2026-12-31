@@ -261,7 +261,7 @@ export function setAppBuild(value) {
 
 // The working trees the board made for a branch (2026-10-13; ensureWorktree): path -> { repo (its main tree), branch
 // (null: detached), pr, prState (its PR's state as it was made, then as the sweep last saw it open — 2026-10-14), head
-// (the commit it was made at), linked (node_modules a link of ours), at }. Only these are ever removed, and only by
+// (the commit it was made at), linked (node_modules a link of ours, until 2026-12-31), at }. Only these are ever removed, and only by
 // sweepWorktrees.
 export let worktreesMade = {};
 export let keyEnforced = false; // the board's key required of every ask (2026-10-16; see keyWant): once on, for good

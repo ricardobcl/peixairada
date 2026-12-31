@@ -2,13 +2,13 @@
 // answered by the page's own stub (nothing is started). A chat in a checkout of acme/widgets on main, an edit not
 // committed, another chat live in the same folder; PR #14's branch checked out nowhere, #15's in a worktree inside the
 // repo, a node project whose lockfile both trees share. What this checks: each PR row has Editor ▾; #15's menu opens its
-// worktree, offers review only, links node_modules (nothing installed) and says why the folder is not switched; #14's
+// worktree, offers review only, links no node_modules and says why the folder is not switched; #14's
 // "a worktree for it" makes .claude/worktrees/feat-tax-rounding, opens VS Code Web on it as the tab "widgets @
 // feat/tax-rounding", and the row then says where it is — the folder's branch and tree untouched; with the other chat
 // gone and the edit undone, "Switch this folder…" types `git switch feat/tax-rounding` into the chat's zsh, unrun. The
 // external editor is a row beside the tree's own, and Vim picked opens the tree in vim on a tab (2026-10-21).
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -204,7 +204,7 @@ export default async function (ctx) {
       `[...document.querySelectorAll('#ctxm button')].find(b => (b.querySelector('.ct')?.textContent ?? b.textContent).startsWith(${JSON.stringify(label)})).click()`,
     );
 
-  // #15: its worktree, review only, node_modules linked, and why the folder is not switched
+  // #15: its worktree, review only, and why the folder is not switched
   out.menu15 = await openMenu(15);
 
   ctx.assert.deepEqual(
@@ -213,7 +213,6 @@ export default async function (ctx) {
       'Open worktree feat-rates in VS Code Web',
       '…or in VS Code, its own window',
       'Review only, detached',
-      'Link node_modules from widgets',
       'Switch this folder to feat/rates…',
     ],
     JSON.stringify(out.menu15),
@@ -222,7 +221,7 @@ export default async function (ctx) {
   ctx.assert.equal(out.menu15[0][1], 'widgets/.claude/worktrees/feat-rates · on feat/rates');
 
   ctx.assert.deepEqual(
-    out.menu15[4].slice(1),
+    out.menu15[3].slice(1),
     [
       'not offered: feat/rates is out in feat-rates — open that instead · another chat works here — Checkout spacing · 1 file is not committed',
       true,
@@ -232,17 +231,7 @@ export default async function (ctx) {
 
   await ctx.settle();
   await ctx.shot('1-editor-menu');
-  await pick('Link node_modules');
-  await ctx.waitFor(`!document.querySelector('#ctxm').open`, { what: 'the menu closed' });
-
-  for (let attempt = 0; attempt < 50 && !existsSync(join(wt('feat-rates'), 'node_modules')); attempt++) {
-    await ctx.sleep(100);
-  }
-
-  ctx.assert.ok(
-    lstatSync(join(wt('feat-rates'), 'node_modules')).isSymbolicLink(),
-    'node_modules linked, nothing installed',
-  );
+  await ctx.evaluate(`document.querySelector('#ctxm').close()`);
 
   // the in-app editor Vim (2026-10-21): #15's worktree opened in vim, on a tab of its own, run in it
   await ctx.evaluate(`document.querySelector('#inEdPick [data-ined="vim"]').click()`);

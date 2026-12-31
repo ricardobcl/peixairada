@@ -171,7 +171,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-10-14) A real full-screen Space beside the notch: system full screen stops below the housing.
 - (2026-10-14) Bringing back the removed switches (simple colours, exact project colours, auto-resume countdown, edge
   light, live-tile stack): cut as experimental.
-- (2026-10-14) Symlinking node_modules into in-repo worktrees: unneeded, and the classifier blocks removing it.
+- (2026-10-14) Symlinking node_modules into in-repo worktrees: unneeded; npm ci there empties the checkout's.
 - (2026-10-13) A perf skill: the procedure lives in the script's flags and CLAUDE.md; a skill would be one more copy.
 - (2026-10-13) Swapping done cards' saturate filter for colours (no measured gain); `content-visibility` on resting
   cards (chat opens ~10% slower).

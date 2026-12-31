@@ -1,6 +1,6 @@
 // The editor at a branch (2026-10-13): a PR's branch on disk without moving the branch under the folder's chats — the
 // tree that has it, else one made inside the repo (`.claude/worktrees/<slug>`), tracking origin's branch, or detached
-// for a fork's PR or review only; node_modules linked when the lockfiles match; the trees made removed only once their
+// for a fork's PR or review only; nothing installed or linked in it; the trees made removed only once their
 // PR is merged or closed and nothing holds them; and when the folder itself may be switched. A new chat's branch
 // (⌥⌘N's new worktree): where it is already, a tree out shared only when asked, and its tree removed once the PR opened
 // from it is merged or its commits are on origin's main. Temp repos throughout: a bare origin with PRs as GitHub keeps
@@ -8,7 +8,16 @@
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -38,7 +47,6 @@ const {
   ensureWorktree,
   folderBack,
   homeOf,
-  linkModules,
   newSession,
   prRefs,
   projectDir,
@@ -225,7 +233,7 @@ test("a fork's PR, or one asked for review only, is detached at its head; a new 
   );
 });
 
-test("node_modules: linked to the main tree's when the lockfiles match, never installed", async () => {
+test('node_modules: nothing installed, nothing linked, and whether the lockfiles match is said', async () => {
   const listing = await worktreesFor(wt('feat-a'));
 
   assert.deepEqual(
@@ -239,10 +247,9 @@ test("node_modules: linked to the main tree's when the lockfiles match, never in
     ],
   ); // in git's own order
 
-  assert.deepEqual(await linkModules(wt('feat-a')), { ok: true, path: wt('feat-a') });
-  assert.ok(lstatSync(join(wt('feat-a'), 'node_modules')).isSymbolicLink());
-  assert.match((await linkModules(wt('feat-a'))).error, /has a node_modules already/);
-  assert.match((await linkModules(real)).error, /not a worktree/);
+  // one made before 2026-12-31 may have the board's link to the main tree's: the sweep below takes the link alone
+  symlinkSync(join(real, 'node_modules'), join(wt('feat-a'), 'node_modules'));
+  worktreesMade[wt('feat-a')].linked = true;
 });
 
 test('the sweep removes a tree it made once its PR is merged or closed and nothing holds it — never by force', async () => {

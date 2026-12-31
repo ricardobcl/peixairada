@@ -80,7 +80,6 @@ const DRIVEN = {
   '/api/sessions/:id/switch': 'scripts/scenarios/editor-branch.mjs', // Editor ▾'s Switch this folder…
   '/api/sessions/:id/lighten': 'scripts/scenarios/foot-heavy.mjs', // Compact, Review and Both at a heavy chat's foot
   '/api/worktrees': 'scripts/scenarios/editor-branch.mjs',
-  '/api/worktrees/modules': 'scripts/scenarios/editor-branch.mjs', // Link node_modules
   '/api/worktrees/branch': 'scripts/scenarios/chat-worktree.mjs', // ⌥⌘N's new worktree
   '/api/worktrees/bases': 'scripts/scenarios/chat-worktree.mjs', // …and what its new branch starts from (2026-10-28)
 };

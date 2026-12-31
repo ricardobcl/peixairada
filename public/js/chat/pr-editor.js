@@ -64,20 +64,7 @@ async function editorMenu(session, url, at) {
     fn: () => worktreeFor(session, { pr: url, detach: true }, `${name} @ #${pr.number}`, at),
   });
 
-  if (tree?.modules === 'same') {
-    rows.push({
-      t: `Link node_modules from ${name}`,
-      sub: 'its lockfile is the same — nothing installed',
-      fn: () =>
-        api('POST', '/api/worktrees/modules', { path: tree.path }).then(
-          () => {
-            wtData.delete(session.cwd);
-            note(at, 'node_modules linked');
-          },
-          error => note(at, error.message, true),
-        ),
-    });
-  } else if (tree?.modules === 'differ') {
+  if (tree?.modules === 'differ') {
     rows.push({
       t: 'npm ci there…',
       sub: `its lockfile differs — typed into the ${shName()}, not run`,

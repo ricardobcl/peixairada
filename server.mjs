@@ -149,7 +149,7 @@ export {
 export { movedSaid } from './server/waits.mjs';
 export { carryWakes, tendWakes } from './server/wakes-kept.mjs';
 export { cronNext, keepDraft, nextWake, pruneWakes } from './server/wakes.mjs';
-export { ensureWorktree, linkModules, sweepWorktrees, switchGuard } from './server/worktrees.mjs';
+export { ensureWorktree, sweepWorktrees, switchGuard } from './server/worktrees.mjs';
 
 if (isMain) {
   main().catch(error => {
