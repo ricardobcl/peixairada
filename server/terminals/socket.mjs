@@ -76,7 +76,7 @@ export async function typeTerm(term, text, send) {
     if (busy) return busy;
   }
 
-  if (send && !term.shell) text = text.replace(/^(?:\x1b\r|\s)+/, ''); // no empty first line: none is read off the prompt
+  if (send && !term.shell) text = text.replace(/^(?:\x1b\r|\s)+/, ''); // no empty first line
   holderSend(term, { t: 'in', d: text });
   if (!term.shell) term.draft = true; // till its ⏎
   setLastTouchAt(Date.now());

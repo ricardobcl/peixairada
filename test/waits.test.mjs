@@ -162,6 +162,18 @@ test('a draft of yours in a claude’s prompt', () => {
     promptOn('\x1b[2m───\x1b[1C↑ 5 more ─────\x1b[0m\n\n  the last of them\n─────\n status'),
     'words taller than its box: their first row, with the ❯, is out of sight',
   );
+
+  // as Claude Code 2.1.358 draws a draft begun with a new line, off a drawer's snapshot
+  const edge = `\x1b[0m\x1b[38;2;136;136;136m\x1b]8;;\x1b\\${'─'.repeat(40)}\x1b[0m`;
+  const status = '  \x1b[0m\x1b[38;2;168;168;168m📂 work | \x1b[0m';
+  const cursor = '\x1b[0m\x1b[7m \x1b[0m';
+  const box = (...rows) => [edge, ...rows, edge, status].join('\r\n');
+
+  assert.equal(promptOn(box('❯ ', `  half\x1b[1Ca\x1b[1Cthought${cursor}`)), 'half a thought', 'its first line empty');
+  assert.equal(promptOn(box('❯ ', '  ', '  half', `  a thought${cursor}`)), 'half', 'and its second');
+  assert.equal(promptOn(box('❯ ', `  ${cursor}`)), '', 'new lines alone');
+  assert.equal(promptOn(box(`❯ ${cursor}`)), '', 'the status under its box is no draft');
+  assert.equal(promptOn(box('❯ \x1b[2m', '  and a suggestion of two rows\x1b[0m')), '', 'dim from the row before');
 });
 
 test(

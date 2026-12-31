@@ -37,36 +37,58 @@ function dimAfter(style, dim) {
 // the first among them (2.1.358)
 const SCROLLED = /^\s*─+ ↑ \d+ more ─/;
 
-/** The words in the prompt of a claude's screen, as serialized: '' for none or its dim suggestion, null when no prompt
- *  is there to read. */
-export function promptOn(screen) {
-  for (const row of String(screen || '')
-    .split(/\r?\n/)
-    .reverse()) {
-    let words = '';
-    let all = ''; // its dim ones too
-    let dim = false;
+const LINK = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g; // a link's begin and end
+const EDGE = /^─{3,}/;
 
-    for (const part of row.split(ESCAPE)) {
-      if (/^\x1b.*m$/.test(part)) dim = dimAfter(part, dim);
-      else if (/^\x1b.*C$/.test(part)) {
-        words += ' ';
-        all += ' ';
-      } // a gap, as the serializer writes one
-      else if (!part.startsWith('\x1b')) {
-        words += dim ? '' : part;
-        all += part;
-      }
+/** A row's words, all of it with its dim ones, and whether it ends dim, from whether it began so. */
+function readRow(row, dim = false) {
+  let words = '';
+  let all = '';
+
+  for (const part of row.replace(LINK, '').split(ESCAPE)) {
+    if (/^\x1b.*m$/.test(part)) dim = dimAfter(part, dim);
+    else if (/^\x1b.*C$/.test(part)) {
+      words += ' ';
+      all += ' ';
+    } // a gap, as the serializer writes one
+    else if (!part.startsWith('\x1b')) {
+      words += dim ? '' : part;
+      all += part;
     }
+  }
+
+  return { words, all, dim };
+}
+
+/** The words in the prompt of a claude's screen, as serialized: '' for none or its dim suggestion, null when no prompt
+ *  is there to read. Those of its first row, or, that one empty, of the rows under it down to its box's lower edge. */
+export function promptOn(screen) {
+  const rows = String(screen || '').split(/\r?\n/);
+  let edge = -1;
+
+  for (let at = rows.length - 1; at >= 0; at--) {
+    const { words, all, dim } = readRow(rows[at]);
 
     if (SCROLLED.test(all)) return all.trim();
+    if (EDGE.test(all)) edge = at;
 
     const prompt = /^\s*[❯>](?:\s(.*))?$/.exec(words);
 
-    if (prompt) return (prompt[1] || '').trim();
+    if (prompt) return (prompt[1] || '').trim() || wordsUnder(rows.slice(at + 1, Math.max(edge, 0)), dim);
   }
 
   return null;
+}
+
+function wordsUnder(rows, dim) {
+  for (const row of rows) {
+    const read = readRow(row, dim);
+
+    if (read.words.trim()) return read.words.trim();
+    dim = read.dim;
+  }
+
+  return '';
 }
 
 /** The words in its prompt now, as promptOn has them. */
