@@ -353,6 +353,16 @@ extension AppDelegate {
       }
       let holder = window.firstResponder as? NSView
       reply(holder.map { view in view.isDescendant(of: web) ? "board" : paneViews.first { view.isDescendant(of: $0.value) }?.key ?? "" } ?? "", nil)
+    case "type":   // keys typed with the board's view holding them (2026-12-31): NSEvents to the web view, as AppKit hands it a person's
+      window.makeFirstResponder(web)
+      for ch in o["text"] as? String ?? "" {
+        for kind in [NSEvent.EventType.keyDown, .keyUp] {
+          guard let e = NSEvent.keyEvent(with: kind, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                         context: nil, characters: String(ch), charactersIgnoringModifiers: String(ch), isARepeat: false, keyCode: ch == "\r" ? 36 : 0) else { return reply(nil, "no such key event") }
+          if kind == .keyDown { web.keyDown(with: e) } else { web.keyUp(with: e) }
+        }
+      }
+      reply(true, nil)
     case "paste":   // Edit's Paste with the board's keys (2026-12-24): whether the menu offers it, and pressed when it does. The Mac's own clipboard is never written, nor said
       window.makeFirstResponder(web)
       let item = NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "")
