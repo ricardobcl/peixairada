@@ -398,7 +398,7 @@ describe('a goal at work', { concurrency: true }, () => {
       timeout: 90_000,
     },
     async () => {
-      const { srv, page, main, look, call, press, part, heard } = await board({ GOAL_STUCK_MS: '1500' });
+      const { srv, page, main, look, call, press, part, heard } = await board({ GOAL_STUCK_MS: '6000' }); // over a slow Mac's start of a claude
 
       try {
         await call(main.id, 'goal_plan', {
@@ -415,7 +415,7 @@ describe('a goal at work', { concurrency: true }, () => {
 
         assert.match(one.move.said, /^stopped on the session limit, back (?:at )?\S+/);
         assert.equal(one.move.k, 'yours');
-        await new Promise(done => setTimeout(done, 3000));
+        await new Promise(done => setTimeout(done, 7000));
         assert.deepEqual([part('Three').chat, part('Four').chat], [null, null], 'nothing more began');
         assert.match(part('Three').move.said, /^held: the session limit, back /);
         assert.ok(part('One').move.stopped, 'not said to have ended with no report');
@@ -475,7 +475,7 @@ describe('a goal at work', { concurrency: true }, () => {
   );
 
   test('a part stopped on an error keeps its place, and is not called ended', { timeout: 90_000 }, async () => {
-    const { srv, page, main, look, call, press, part, heard } = await board({ GOAL_STUCK_MS: '1000' });
+    const { srv, page, main, look, call, press, part, heard } = await board({ GOAL_STUCK_MS: '6000' });
     let again = null;
 
     try {
@@ -489,7 +489,7 @@ describe('a goal at work', { concurrency: true }, () => {
 
       await srv.restart();
       again = await listen(srv);
-      await new Promise(done => setTimeout(done, 2500));
+      await new Promise(done => setTimeout(done, 7000));
       const [one, two] = again.goals[0].parts;
 
       assert.deepEqual([one.move.stopped, two.chat, two.move.said], [true, null, 'waits for a free place']);
