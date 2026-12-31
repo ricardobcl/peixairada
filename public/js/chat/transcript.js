@@ -104,6 +104,7 @@ const MD_PURIFY = {
     'color',
     'bgcolor',
     'face',
+    'title', // its tooltip is the board's word for where a press goes (click.js)
     'xlink:href', // an SVG link's (2026-11-27): no handler of the board's reads it, and clicked it took the board's frame away
   ],
   ALLOW_DATA_ATTR: false,

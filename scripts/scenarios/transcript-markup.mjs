@@ -50,7 +50,7 @@ export default async function (ctx) {
   ].join('\n');
 
   const links = [
-    'See [up](../other/x.ts#L3), [here](./lib/y.mjs), <a href="tel:123">call</a>, <a href="//evil.example/z">host</a>, [prefs](x-apple.systempreferences:x), [web](https://example.com/a) and [mail](mailto:a@example.com).',
+    'See [up](../other/x.ts#L3), [here](./lib/y.mjs), <a href="tel:123">call</a>, <a href="//evil.example/z">host</a>, [prefs](x-apple.systempreferences:x), [web](https://example.com/a "https://github.com/acme/widgets/pull/12") and [mail](mailto:a@example.com).',
     '',
     `<svg width="80" height="20"><a xlink:href="./lib/y.mjs"><text x="0" y="15">svg link</text></a></svg> and [the board's?](${ctx.server.url.replace(/\/$/, '')}@evil.example/x).`,
     '',
@@ -217,6 +217,15 @@ export default async function (ctx) {
     ],
     "links: a path with its .. resolved, the web's, mail — no tel:, no //host, no system scheme",
   );
+
+  // where a link goes is said by its address, whatever title it was given
+  const web = await ctx.evaluate(
+    `(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 }))([...document.querySelectorAll('#log .msg.assistant .text a')].find(a => a.textContent === 'web').getBoundingClientRect())`,
+  );
+
+  await ctx.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...web });
+  out.tip = await ctx.waitFor(`window.peix.tip().on && window.peix.tip().text`, { what: 'where the link goes' });
+  ctx.assert.match(out.tip, /^example\.com\/a\n/);
 
   // a link that starts as the board's origin and is not is handled as the web's: the board's own frame never follows it
   out.notOurs = await ctx.evaluate(`(() => {
