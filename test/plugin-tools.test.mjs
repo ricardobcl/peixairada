@@ -127,6 +127,24 @@ test('a plugin’s tool is there from a chat’s first prompt, and goes with its
   }
 });
 
+test('a call to a plugin that is off for good says so, and not to try again', { timeout: 60_000 }, async () => {
+  const { srv, config, ask } = await board();
+
+  try {
+    const [dir] = JSON.parse(readFileSync(config, 'utf8')).plugins;
+
+    writeFileSync(join(dir, 'server.mjs'), `throw new Error('no login found');`);
+    await srv.post('api/plugins/restart', { dir });
+
+    assert.match(
+      (await ask({ env: 'development', sql: SQL })).body.error,
+      /is not running: the user has to start it again in Settings › Plugins, so do not try it again/,
+    );
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('a call is asked about, then run once, with the input its question was put for', { timeout: 60_000 }, async () => {
   const { srv, chat, ask, run, ran } = await board();
 

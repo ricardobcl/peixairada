@@ -1556,7 +1556,14 @@ let lastAsk = 0;
 setUseTool(async (name, message) => {
   const plugin = plugins.find(candidate => candidate.ok && candidate.name === name);
 
-  if (!plugin) throw new Error(`the ${name} plugin is not running: try again in a minute`);
+  if (!plugin) {
+    const due = plugins.some(candidate => candidate.name === name && candidate.retryAt);
+
+    throw new Error(
+      `the ${name} plugin is not running: ${due ? 'try again in a minute' : 'the user has to start it again in Settings › Plugins, so do not try it again'}`,
+    );
+  }
+
   const answer = await askHost(plugin, message);
 
   if (answer.error) throw new Error(answer.error);

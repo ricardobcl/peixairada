@@ -1686,6 +1686,20 @@ const plugMoves = news =>
 /** Whether an entry's news is one the switch takes by itself (server/plugin-auto.mjs, `takes`). */
 const plugTakesItself = news => plug.auto && !news.asks && !!news.signed?.ok && !news.failed;
 
+/** The plugins that should run and do not, no start of theirs due (2026-12-31): their buttons and their alerts are gone,
+ *  and Settings alone said so. A click opens them. */
+function plugOffSeg() {
+  const down = plug.entries
+    .filter(entry => !entry.off)
+    .flatMap(entry => entry.plugins.map(plugin => ({ ...plugin, name: plugin.name || entry.source })))
+    .filter(plugin => plugDown(plugin) && plugin.error && !plugin.retryAt);
+
+  if (!down.length) return '';
+  const word = down.length === 1 ? `${down[0].name} is not running` : `${down.length} plugins not running`;
+
+  return `<button class="seg xoff" title="${esc(`${down.map(plugin => `${plugin.name}: ${plugin.error}`).join(' · ')} — click for Settings › Plugins`)}">${BANG}<span class="wd">${esc(word)}</span></button>`;
+}
+
 /** The plugins' updates on the status bar (2026-12-21): only one that is there to be taken, by you, and that changes a
  *  plugin — not one its board is too old for, nor the one you went back from, nor what the switch takes by itself. A
  *  click opens them. Quiet: words among the machine's news, down to a glyph when the bar is full. */
