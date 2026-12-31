@@ -606,6 +606,33 @@ test('a chat with a watch of its own on PRs is not woken twice for one push', as
   }
 });
 
+/** The PR alerts the board sends from here on, till `stop`. */
+async function prAlerts({ url, key }) {
+  const res = await fetch(`${url}events?key=${key}`);
+  const reader = res.body.getReader();
+  let text = '';
+
+  const read = async () => {
+    for (;;) {
+      const { value, done } = await reader.read();
+
+      if (done) return;
+      text += new TextDecoder().decode(value);
+    }
+  };
+
+  read().catch(() => {}); // the server stops under it
+  await waitFor(() => text.includes('event: snapshot'), { what: 'the page’s stream' });
+
+  return {
+    all: () =>
+      [...text.matchAll(/^event: alert\ndata: (.*)$/gm)]
+        .map(match => JSON.parse(match[1]))
+        .filter(one => one.kind === 'pr'),
+    stop: () => reader.cancel().catch(() => {}),
+  };
+}
+
 test('many PRs are one wait; paused, it gives the move back to you', async () => {
   const others = Object.fromEntries([13, 14].map(number => [`acme/widgets#${number}`, reviewed()]));
   const all = { 'acme/widgets#12': reviewed(), ...others };
@@ -634,6 +661,8 @@ test('many PRs are one wait; paused, it gives the move back to you', async () =>
     await until('its claude gone', session => !session.alive);
     await sleep(900);
     await srv.post(`api/sessions/${chat.id}/done`, {});
+    const heard = await prAlerts(srv);
+
     gh({ ...all, 'acme/widgets#12': reviewed(pushed('b2')), 'acme/widgets#13': reviewed(pushed('b3')) });
     const held = await until('it says why not', session => session.wait?.hold);
 
@@ -645,6 +674,15 @@ test('many PRs are one wait; paused, it gives the move back to you', async () =>
     );
 
     assert.equal(prompts().length, 1);
+    await sleep(1500);
+
+    assert.deepEqual(
+      heard.all().map(one => one.heading),
+      ['Review · widgets#13'],
+      'once, as it moves: not again once it has settled',
+    );
+
+    heard.stop();
   } finally {
     await srv.stop();
   }

@@ -519,18 +519,21 @@ function tick(session, now) {
 
   if (at) return; // at work: what moves meanwhile is noted, and told once it is over
 
-  if (due(kept, wait, now, ownWatch(session) ? OWN_MS : SETTLE_MS)) {
-    const day = iso(now).slice(0, 10);
+  const settled = due(kept, wait, now, ownWatch(session) ? OWN_MS : SETTLE_MS);
+  const day = iso(now).slice(0, 10);
 
-    const no =
-      cannotSay(session) ||
+  const no =
+    kept.due &&
+    (cannotSay(session) ||
       holdOf(limitsOf(wait.keep), now)?.said ||
-      (!wait.keep && kept.day === day && kept.count >= CHAT_A_DAY ? `it has looked ${CHAT_A_DAY} times today` : null);
+      (!wait.keep && kept.day === day && kept.count >= CHAT_A_DAY ? `it has looked ${CHAT_A_DAY} times today` : null));
 
-    if (no) {
-      kept.hold = no;
-      giveBack(session, kept);
-    } else if (now >= (kept.due.again || 0) && Object.values(waits).filter(one => one.asked).length < AT_ONCE) {
+  if (no) {
+    // at once, not when it has settled: the PR called you as it moved (looksFirst), and would again (2026-12-31)
+    kept.hold = no;
+    giveBack(session, kept);
+  } else if (settled) {
+    if (now >= (kept.due.again || 0) && Object.values(waits).filter(one => one.asked).length < AT_ONCE) {
       look(session, kept, wait, now);
     }
   } else kept.hold = kept.due?.again ? kept.hold : cannotSay(session);
