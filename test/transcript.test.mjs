@@ -102,6 +102,30 @@ test('what is not a prompt: sidechains, meta lines, synthetic command lines, sys
   assert.equal(textOf([{ type: 'text', text: 'a' }, { type: 'tool_use' }, { type: 'text', text: 'b' }]), 'a\nb');
 });
 
+test('what you pasted is out of its tags in the transcript, and not what a card quotes you by', () => {
+  const session = newSession('s-paste', '/x/s-paste.jsonl');
+  const log = 'ERROR 402 at retry.js:41\nERROR 402 at retry.js:41';
+  const paste = `<pasted_content id="9cf4">\n${log}\n</pasted_content id="9cf4">`;
+
+  fold(session, { type: 'last-prompt', lastPrompt: `${paste}\nwhy twice?` });
+  assert.equal(session.lastPrompt, 'why twice?');
+  Object.assign(session, { loaded: true, entries: [], newEntries: [] });
+  fold(session, user(`Look at this\n${paste}\n\nwhy twice?`));
+  assert.equal(session.lastPrompt, 'Look at this why twice?');
+  assert.equal(session.firstPrompt, 'Look at this why twice?');
+  assert.equal(session.entries[0].text, `Look at this\n${log}\n\nwhy twice?`);
+  fold(session, user(paste, { i: 2 }));
+
+  assert.equal(
+    session.lastPrompt,
+    'ERROR 402 at retry.js:41 ERROR 402 at retry.js:41',
+    'a paste alone is its own words',
+  );
+
+  fold(session, user('<pasted_content id="1"> cut off before its e', { i: 3 }));
+  assert.equal(session.lastPrompt, 'cut off before its e');
+});
+
 test('an interrupt is you acting on the chat, and ends the turn', () => {
   const session = newSession('s4', '/x/s4.jsonl');
 

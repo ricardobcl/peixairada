@@ -49,6 +49,8 @@ import {
   toolResultSnippet,
   closingAsk,
   typedIn,
+  untagged,
+  withoutPastes,
 } from './text.mjs';
 import { noteWakeCall, startWake, WAKE_TOOLS, wakeFired } from '../wakes.mjs';
 
@@ -361,7 +363,10 @@ export function fold(session, line) {
       session.agent = typeof line.agentSetting === 'string' && line.agentSetting ? line.agentSetting : null;
       return true; // the agent it runs as (2026-11-06): --agent, or its folder's setting
     case 'last-prompt':
-      if (!session.lastPrompt && line.lastPrompt) session.lastPrompt = plainSnippet(line.lastPrompt, 200);
+      if (!session.lastPrompt && line.lastPrompt) {
+        session.lastPrompt = plainSnippet(withoutPastes(line.lastPrompt), 200);
+      }
+
       return true; // whole, it was a card's and a search's to carry
 
     case 'pr-link': {
@@ -608,14 +613,14 @@ export function fold(session, line) {
         countYes(session, text);
       }
 
-      pushEntry(session, { role: 'user', kind: 'text', text, ts, uuid: line.uuid });
+      pushEntry(session, { role: 'user', kind: 'text', text: untagged(text), ts, uuid: line.uuid });
       notePrs(session, text, ts, 'user');
       noteTickets(session, text, ts, 'user');
       noteSlackWords(session, text, ts, 'user');
       noteLinks(session, text, ts);
       noteText(session, text, ts, 'user'); // the plugins' (2026-11-27)
-      session.lastPrompt = plainSnippet(text, 200);
-      session.firstPrompt ??= plainSnippet(text, 400);
+      session.lastPrompt = plainSnippet(withoutPastes(text), 200);
+      session.firstPrompt ??= plainSnippet(withoutPastes(text), 400);
       branchHeard(session);
 
       if (line.turnOrigin !== 'scheduled') {

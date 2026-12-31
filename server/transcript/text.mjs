@@ -84,6 +84,14 @@ export function cleanPrompt(text) {
   return text.replace(STRIP_RE, '').trim();
 }
 
+const PASTED_RE = /<pasted_content\b[^>]*>\n?([\s\S]*?)(?:\n?<\/pasted_content[^>]*>|$)/g;
+
+/** A prompt with what you pasted in it as you pasted it: Claude Code puts it in tags, the closing one with its id too. */
+export const untagged = text => text.replace(PASTED_RE, '$1');
+
+/** …and what you said alone, for a line: the paste's own words where there are no others. */
+export const withoutPastes = text => text.replace(PASTED_RE, ' ').trim() || untagged(text);
+
 /** At most `max` UTF-16 units, never half an emoji: a cut between a surrogate pair left a lone one, a U+FFFD on the page. */
 export const cut = (text, max) => (text.length > max ? text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '') : text);
 
