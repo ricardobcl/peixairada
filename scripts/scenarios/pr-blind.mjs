@@ -55,4 +55,15 @@ export default async function (ctx) {
   assert.match(await home(), /The PRs here stand as they were then\./);
   await ctx.settle();
   await ctx.shot('3-since');
+
+  // read a day later: the day is a word within the sentence
+  await ctx.evaluate(
+    `(Real => { window.Date = class extends Real { constructor(...parts) { super(...(parts.length ? parts : [Real.now() + 864e5])); } static now() { return Real.now() + 864e5; } }; })(Date)`,
+  );
+
+  await ctx.evaluate(`${seg}.click()`);
+
+  await ctx.waitFor(`/^!GitHub not read since yesterday \\d\\d:\\d\\d /.test(${seg}?.textContent)`, {
+    what: 'since yesterday, in small letters',
+  });
 }

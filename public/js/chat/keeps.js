@@ -139,7 +139,7 @@ function keepSinceSaid(session, keep) {
     quiet && (quiet === rounds.length ? 'nothing for you' : `${quiet} with nothing for you`),
   ].filter(Boolean);
 
-  return `Since ${new Date(since).toDateString() === new Date().toDateString() ? '' : `${dayOf(since)} `}${hhmm(since)}: ${said.join(', ')}. ${session.closing ? 'Its question waits on you.' : 'Nothing waits on you.'}`;
+  return `Since ${new Date(since).toDateString() === new Date().toDateString() ? '' : `${dayIn(since)} `}${hhmm(since)}: ${said.join(', ')}. ${session.closing ? 'Its question waits on you.' : 'Nothing waits on you.'}`;
 }
 
 /** The transcript's rounds that found nothing, folded: hidden where they stand, each run under a line of its own. */

@@ -7,13 +7,13 @@ const PIP_OK_MS = 12 * 3600_000;
 const ANSWERED_MS = 30 * 60_000;
 
 /** A time as the who-line says it, the day before it when it is not today's. */
-const when = ts => {
+const when = (ts, inSentence = false) => {
   if (!ts) return '';
 
   const time = new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const day = dayOf(ts);
 
-  return day === 'Today' ? time : `${day} ${time}`;
+  return day === 'Today' ? time : `${inSentence ? dayIn(ts) : day} ${time}`;
 };
 
 /** Where a PR stands, as its rounds say it: you · let (let go) · ok (answered, theirs since) · them — the round now
@@ -48,7 +48,7 @@ const howWords = (round, session) =>
         : round.how || '';
 
 const prevWords = (round, session) =>
-  `${round.why} ${when(round.from)}${round.end ? ` → ${howWords(round, session)} ${when(round.end)}` : ''}`;
+  `${round.why} ${when(round.from, true)}${round.end ? ` → ${howWords(round, session)} ${when(round.end, true)}` : ''}`;
 
 const RTAG = {
   let: '<b class="rtag let">let go</b>',
@@ -69,12 +69,12 @@ const roundTag = (pr, kind) => {
 const roundSay = (session, pr, standing) =>
   standing.k === 'you'
     ? standing.cur
-      ? `since ${when(standing.cur.from)} · unanswered <span data-at="${esc(standing.cur.from)}"></span>`
+      ? `since ${when(standing.cur.from, true)} · unanswered <span data-at="${esc(standing.cur.from)}"></span>`
       : esc(pr.turn.why)
     : standing.k === 'let'
-      ? `${esc(pr.turn.why)} · let go${standing.cur?.let ? ` ${when(standing.cur.let)}` : ''}, nothing since`
+      ? `${esc(pr.turn.why)} · let go${standing.cur?.let ? ` ${when(standing.cur.let, true)}` : ''}, nothing since`
       : standing.k === 'ok'
-        ? `${esc(byWords(standing.cur, session))} ${when(standing.cur.end)} · ${esc(pr.turn.why)}`
+        ? `${esc(byWords(standing.cur, session))} ${when(standing.cur.end, true)} · ${esc(pr.turn.why)}`
         : esc(pr.turn.why);
 
 /** A PR row's round, under it: the tag, since when, the round before, and what can be done about it. */
@@ -305,7 +305,7 @@ function rpopHtml(session) {
           ? `${when(standing.cur.from)} · <span data-at="${esc(standing.cur.from)}"></span> ago · <b class="un">unanswered</b>`
           : esc(when(pr.turn.at))
         : standing.k === 'let'
-          ? `${standing.cur ? `${when(standing.cur.from)} · ` : ''}let go${standing.cur?.let ? ` ${when(standing.cur.let)}` : ''} · nothing since`
+          ? `${standing.cur ? `${when(standing.cur.from)} · ` : ''}let go${standing.cur?.let ? ` ${when(standing.cur.let, true)}` : ''} · nothing since`
           : standing.k === 'ok'
             ? `${when(standing.cur.end)} · <span data-at="${esc(standing.cur.end)}"></span> ago${standing.cur.by ? ` · from ${standing.cur.by.c === session.id ? 'this chat' : 'another chat'}` : ''} · ${esc(pr.turn.why)}`
             : '',

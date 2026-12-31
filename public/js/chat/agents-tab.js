@@ -82,7 +82,7 @@ const AGS_RANK = ['quiet', 'fail', 'run', 'wait', 'joined', 'idle', 'done', 'sto
 const agsRank = row => AGS_RANK.indexOf(agSt(row));
 
 /** An hour, its day before it when that is not today. */
-const agsClock = ts => `${dayOf(ts) === 'Today' ? '' : `${dayOf(ts)} `}${hhmm(ts)}`;
+const agsClock = (ts, day = dayOf(ts)) => `${dayOf(ts) === 'Today' ? '' : `${day} `}${hhmm(ts)}`;
 
 /** When a round was out and how it ended, in words. */
 function agsWhen(rows, run = null) {
@@ -90,7 +90,9 @@ function agsWhen(rows, run = null) {
   const from = run?.at || rows.map(row => row.at).sort()[0];
   const done = count('done');
 
-  if (run ? run.st === 'run' : rows.some(agOut)) return `since ${agsClock(from)}${done ? ` · ${done} done` : ''}`;
+  if (run ? run.st === 'run' : rows.some(agOut)) {
+    return `since ${agsClock(from, dayIn(from))}${done ? ` · ${done} done` : ''}`;
+  }
 
   const to =
     run?.end ||

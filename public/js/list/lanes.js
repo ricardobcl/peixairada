@@ -167,6 +167,9 @@ const dayOf = ts => {
         : fmtDate(date);
 };
 
+/** …in the run of a sentence: "since yesterday 17:15". */
+const dayIn = ts => dayOf(ts).replace(/^(?:Today|Yesterday)$/, word => word.toLowerCase());
+
 const dayName = session => dayOf(wordAt(session));
 
 // Ages are written after the render, not into the markup (2026-09-27, night): a card's age in its markup made the

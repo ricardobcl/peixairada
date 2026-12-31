@@ -122,7 +122,7 @@ function skFactsHtml(skill, uses) {
     ],
     [
       'Used',
-      esc(`${uses.length} time${uses.length === 1 ? '' : 's'} since ${sk.usage?.since ? dayOf(sk.usage.since) : '—'}`) +
+      esc(`${uses.length} time${uses.length === 1 ? '' : 's'} since ${sk.usage?.since ? dayIn(sk.usage.since) : '—'}`) +
         (counted
           ? ` <span class="skmute" title="Claude Code’s own count, in ~/.claude.json, over its whole life">· Claude Code counts ${counted.count}</span>`
           : ''),
@@ -151,7 +151,7 @@ function skFactsHtml(skill, uses) {
 
 function skUsesHtml(uses) {
   if (!uses.length) {
-    return `<p class="skmute">${sk.usage?.scanning ? 'Reading the transcripts…' : `No chat used it since ${sk.usage?.since ? dayOf(sk.usage.since) : 'the oldest transcript kept'}.`}</p>`;
+    return `<p class="skmute">${sk.usage?.scanning ? 'Reading the transcripts…' : `No chat used it since ${sk.usage?.since ? dayIn(sk.usage.since) : 'the oldest transcript kept'}.`}</p>`;
   }
 
   return `<div class="skuses">${[...uses]
@@ -251,7 +251,7 @@ const skLostHtml = lost =>
   lost
     .map(
       ({ file, root, yours, name, at }) =>
-        `<div class="skline lost" data-lost="${esc(file)}" title="${esc(homePath(file))} · edited ${dayOf(at)}"><b>${esc(name)}<i class="skdraft"></i></b>${
+        `<div class="skline lost" data-lost="${esc(file)}" title="${esc(homePath(file))} · edited ${dayIn(at)}"><b>${esc(name)}<i class="skdraft"></i></b>${
           skp.dropping === file
             ? '<span>Discard your edit? It goes for good.</span><button type="button" class="skbtn" data-lose="drop">Discard</button><button type="button" class="skbtn pri" data-lose="keep">Keep it</button>'
             : `<span>${yours ? 'yours' : esc(skFolderName(root))} · unsaved, its file gone</span><button type="button" class="skbtn" data-lose="copy">Copy</button><button type="button" class="skbtn" data-lose="ask">Discard…</button>`
@@ -295,7 +295,7 @@ function skOverviewHtml() {
 
   return `<div class="skover"><h2>${ICON.book}<span>${scoped.length} skills reach ${esc(scope)}</span></h2>
     <div class="skcounts">${['project', 'personal', 'synced', 'plugin', 'builtin'].map(key => `<div><b>${count(key)}</b><span>${esc(key === 'project' && sk.cwds.length !== 1 ? 'In projects' : SK_LABEL[key])}</span></div>`).join('')}</div>
-    <p class="skmute">${sk.usage?.since ? `Uses from ${sk.usage.transcripts} transcripts, since ${dayOf(sk.usage.since)}${sk.usage.scanning ? ' — still reading' : ''}.` : 'Reading the transcripts…'}</p>
+    <p class="skmute">${sk.usage?.since ? `Uses from ${sk.usage.transcripts} transcripts, since ${dayIn(sk.usage.since)}${sk.usage.scanning ? ' — still reading' : ''}.` : 'Reading the transcripts…'}</p>
     <div class="skcols"><section><h3>Needs a look <em>${lost.length + looks.length}</em></h3>${skLostHtml(lost)}${lost.length + looks.length ? looks.map(([skill, health]) => `<button type="button" class="skline" data-id="${esc(skill.id)}"><b>${esc(skill.call)}</b><span>${esc(health[0])}</span></button>`).join('') : '<p class="skmute">Nothing the board can see: no clash, no cut, nothing left unused for days.</p>'}</section>
     <section><h3>Used most <em>${used.length}</em></h3>${used.length ? used.map(([skill, uses]) => `<button type="button" class="skline" data-id="${esc(skill.id)}"><b>${esc(skill.call)}</b><span>${uses.length} use${uses.length === 1 ? '' : 's'} · ${uses.filter(use => use.how === 'claude').length} by Claude</span></button>`).join('') : '<p class="skmute">No use in the transcripts kept.</p>'}</section></div>
     <div class="skways"><button type="button" class="skbtn pri" data-new="describe">New skill</button><button type="button" class="skbtn" data-act="budget">What the listing costs</button><button type="button" class="skbtn" data-act="gallery">Gallery</button></div></div>`;

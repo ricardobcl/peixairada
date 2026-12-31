@@ -955,10 +955,10 @@ const BLIND = {
 function blindSaid() {
   const { kind, why, since } = state.blind;
   const [word, what] = BLIND[kind] || ['', why];
-  const day = since ? dayOf(since) : '';
+  const day = since ? dayIn(since) : '';
 
   return {
-    head: `GitHub not read${since ? ` since ${day === 'Today' ? '' : `${day} `}${hhmm(since)}` : ''}`,
+    head: `GitHub not read${since ? ` since ${day === 'today' ? '' : `${day} `}${hhmm(since)}` : ''}`,
     word,
     what,
     old: since ? 'The PRs here stand as they were then' : 'Nothing here says how a PR stands',

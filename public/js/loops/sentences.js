@@ -225,11 +225,8 @@ function lsRuleSay({ what, where, hold, chats }) {
 const lsSentence = (id, one) =>
   LS_HABIT[id]?.(one) || (one.where ? lsRuleSay(one) : LS_SAY[one.do === 'goal' ? one.goal : one.do](one));
 
-/** A day in the run of a sentence: today, yesterday, a weekday, a date. */
-const lsDay = at => dayOf(at).replace(/^(?:Today|Yesterday)$/, word => word.toLowerCase());
-
 /** Since when it is off, as its line begins. */
-const lsOff = one => (one.offAt ? `Off since ${lsDay(one.offAt)}` : 'Off');
+const lsOff = one => (one.offAt ? `Off since ${dayIn(one.offAt)}` : 'Off');
 
 /** What stands in the way of a loop, or is under way in it: first in its line. */
 function lsNow(loop) {
@@ -387,7 +384,7 @@ function lsPageHtml(id) {
   const week = off && (id === 'looks' || id === 'early') ? wkBtn(key) : ''; // the two a week of PRs says something of
 
   const says = one.where
-    ? `You said yes to these${one.since ? ` ${lsDay(one.since).replace(/^(?=[A-Z\d])/, 'on ')}` : ''}. Each stands in the outbox first, over the chat list, and Stop there turns this off.${one.chats ? ' It types “yes” into the chat when all its question asks is this, about one PR; a word of yours there first, or a push to the PR, and it asks you.' : ''}`
+    ? `You said yes to these${one.since ? ` ${dayIn(one.since).replace(/^(?=[A-Z\d])/, 'on ')}` : ''}. Each stands in the outbox first, over the chat list, and Stop there turns this off.${one.chats ? ' It types “yes” into the chat when all its question asks is this, about one PR; a word of yours there first, or a push to the PR, and it asks you.' : ''}`
     : id === 'looks'
       ? `It types “${esc(one.words)}” into a chat that waits on somebody, ${one.perDay} times a day at most over all of them. The words and the count are in <button type="button" class="sklink" data-ls-set="loops">Settings › Loops</button>, and each chat has its own switch at its foot.`
       : id === 'pickup'

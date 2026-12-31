@@ -175,7 +175,7 @@ function fishSpeak() {
 /** Who has waited, by name, the longest first: the whole of it, and a shorter one for a lane with no room for that. */
 function fishWaitWords(waits) {
   const [first, ...rest] = waits;
-  const since = one => esc(sinceSaid(one.since));
+  const since = one => esc(sinceLow(one.since));
   const alone = `<b>${esc(first.author)}</b> has waited on #${first.number} since ${since(first)}`;
 
   if (!rest.length) return [alone];
