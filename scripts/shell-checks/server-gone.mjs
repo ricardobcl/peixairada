@@ -81,7 +81,12 @@ export default async function (ctx) {
   const died = async () => {
     await ctx.js(`window.__old = true; return true`);
     await ctx.ask('die');
-    await ctx.until(`!window.__old && !!window.peix && peix.state().snapshots > 0`, 'the board again', 30_000);
+
+    // a question on its way to the page as its process ended fails: asked again
+    await waitFor(
+      () => ctx.js(`return !window.__old && !!window.peix && peix.state().snapshots > 0`).catch(() => false),
+      { what: 'the board again', timeout: 30_000 },
+    );
   };
 
   await died();
