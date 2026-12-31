@@ -15,6 +15,8 @@ import {
 } from '../skills.mjs';
 import { agentUsage, chatSkills, scanSkills, skillUsage } from '../skills-usage.mjs';
 
+const SCAN_WAIT_MS = 200; // for a chat's own skills: a page has six connections, and each chat opened asks
+
 const cwdsOf = url => url.searchParams.getAll('cwd').filter(cwd => cwd.startsWith('/'));
 
 /** Skills: the list, a page, the uses, a state, a new one, a copy, the gallery. */
@@ -39,7 +41,8 @@ export async function skillRoutes(req, res, url, path) {
   }
 
   if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/skills$/))) {
-    await scanSkills();
+    // the first read of every transcript takes seconds: what is known so far, `scanning` said, and the page asks again
+    await Promise.race([scanSkills(), new Promise(resolve => setTimeout(resolve, SCAN_WAIT_MS))]);
     return json(res, 200, chatSkills(match[1]));
   }
 
