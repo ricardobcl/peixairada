@@ -387,6 +387,18 @@ let stateRead = false;
 /** @type {{ file: string, unread?: boolean, at?: string } | null} */
 export let lostState = null;
 
+// The file's keys this version does not know, a newer one's, are written back as they were (2026-12-31): going back a
+// version loses none of them, so **a key whose shape changes gets a new name**. Not the names of old, which no version
+// reads any more: one that goes is added here.
+const RETIRED_KEYS = ['autoUpdate', 'config', 'lunchIds', 'peacockMoved', 'pins'];
+let othersKeys = {};
+
+/** What a save writes: this version's own keys, then the file's others. */
+function withOthers(own) {
+  for (const key of Object.keys(own)) delete othersKeys[key];
+  return { ...own, ...othersKeys };
+}
+
 export function setLostState(value) {
   lostState = value;
 }
@@ -406,6 +418,9 @@ export function loadState() {
     lostState = { file: bad, at: new Date().toISOString() };
     console.error(`[peixairada] the state file does not read (${why}) — kept as ${bad}, starting afresh`);
   } else lostState = st?.lost && existsSync(String(st.lost.file)) ? { file: st.lost.file, at: st.lost.at } : null;
+
+  othersKeys = { ...st };
+  for (const key of [...RETIRED_KEYS, 'lost']) delete othersKeys[key];
 
   if (st) {
     if (st.board !== PKG.version) keepBefore(PKG.version); // none before 1.0
@@ -609,7 +624,7 @@ export function saveState() {
     const tmp = `${STATE_FILE}.${process.pid}.tmp`;
 
     const body = JSON.stringify(
-      {
+      withOthers({
         board: PKG.version, // who kept it last (last-version.mjs)
         done: doneMarks,
         forGood: forGoodMarks,
@@ -663,7 +678,7 @@ export function saveState() {
         links: chatLinks,
         lunch: lunchDay,
         ...(lostState && { lost: lostState }),
-      },
+      }),
       null,
       1,
     );

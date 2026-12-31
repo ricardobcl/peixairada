@@ -303,12 +303,30 @@ test('every key a save writes is read back', async () => {
   assert.equal(board, version, 'who kept it');
   assert.equal(again, version);
 
-  assert.deepEqual(Object.keys(kept), Object.keys(back), 'a key of the file’s missing here: give it a value above');
+  assert.deepEqual(Object.keys(kept), Object.keys(fresh), 'a key of the file’s missing here: give it a value above');
 
   for (const key of Object.keys(kept)) {
     assert.notDeepEqual(fresh[key], kept[key], `${key}: a value a fresh board has shows nothing`);
     assert.deepEqual(back[key], kept[key], `${key}: saved, and not read back (loadState)`);
   }
+});
+
+test('a key a newer version keeps goes through a save as it was, one no version reads any more goes', async () => {
+  const state = await import('../server/state.mjs');
+
+  const through = kept => {
+    writeFileSync(process.env.STATE_FILE, JSON.stringify(kept));
+    state.loadState();
+    state.saveState();
+    return JSON.parse(readFileSync(process.env.STATE_FILE, 'utf8'));
+  };
+
+  const newer = { board: '99.0.0', shelves: { acme: ['one', null] }, shelfOn: false, pinned: ['/acme/widgets'] };
+  const { shelves, shelfOn, pinned, ...rest } = through({ ...newer, pins: ['/acme/old'], peacockMoved: true });
+
+  assert.deepEqual([shelves, shelfOn, pinned], [newer.shelves, false, ['/acme/widgets']]);
+  assert.equal('pins' in rest || 'peacockMoved' in rest, false);
+  assert.equal('shelves' in through({ pinned: [] }), false, 'the file’s, and not this process’s');
 });
 
 test('a PR’s ledger is written as it is, whatever of it changed since the last save', async () => {
