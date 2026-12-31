@@ -38,6 +38,8 @@ function renderElsewhere(session, box) {
       ? 'a terminal outside the board'
       : 'a process outside the board';
 
+  const ends = removeEnds(session); // what goes with it, before the first press
+
   box.hidden = false;
   box.classList.toggle('err', !!err);
   box.classList.remove('cloning');
@@ -45,7 +47,7 @@ function renderElsewhere(session, box) {
   setHtml(
     box,
     `<span class="ric">${ICON.term}</span>
-      <span class="t"><b>${err ? 'Could not take it over' : `Claude is running in ${where}`}</b><span>${err ? esc(err) : `pid ${session.live.pid}. Take over ends it there and resumes the chat here${inVsCode(session) ? '; the tab there will not follow' : ''}.`}</span></span>
+      <span class="t"><b>${err ? 'Could not take it over' : `Claude is running in ${where}`}</b><span>${err ? esc(err) : `pid ${session.live.pid}. Take over ends it there${ends ? `, ${esc(ends)} too,` : ''} and resumes the chat here${inVsCode(session) ? '; the tab there will not follow' : ''}.`}</span></span>
       <button class="btn rgo${armed ? ' arm' : ''}" id="takeGo"${going ? ' disabled' : ''} title="${esc(takeTip(session) + KEY_C)}">${ICON.term}${going ? 'ending…' : armed ? sureWord(session) : 'Take over'}<span class="k">⌥⌘C</span></button>`,
   );
 

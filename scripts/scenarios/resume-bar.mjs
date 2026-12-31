@@ -2,7 +2,8 @@
 // Resume — where the one-shot reply box was. What is checked: the bar on a stale chat, one button beside it; Resume
 // starts the drawer and the bar goes; the drawer ended, the bar is back; and nothing resumes a chat by itself — opened
 // anew, or opened by a reload, it waits for the button (a countdown to a resume was a switch until 2026-10-14). And a
-// claude running outside the board (2026-11-04): the same bar, saying where, its one button Take over, pressed twice; a
+// claude running outside the board (2026-11-04): the same bar, saying where, its one button Take over, pressed twice, and
+// what ends with it, a question or a command, named before the first press (2026-12-31); a
 // background session's Attach, one press, the session still running when the drawer closes.
 import { execFileSync, spawn } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
@@ -85,20 +86,24 @@ export default async function (ctx) {
   const other = spawn('sleep', ['120'], { stdio: 'ignore' });
   const procStart = procOf(other.pid);
 
-  writeFileSync(
-    join(ctx.fixture.dir, 'sessions', `${other.pid}.json`),
-    JSON.stringify({
-      pid: other.pid,
-      sessionId: twoPrs.id,
-      cwd: twoPrs.cwd,
-      startedAt: Date.now(),
-      procStart,
-      kind: 'interactive',
-      entrypoint: 'cli',
-      status: 'idle',
-      statusUpdatedAt: Date.now(),
-    }),
-  );
+  const outside = (status, more = {}) =>
+    writeFileSync(
+      join(ctx.fixture.dir, 'sessions', `${other.pid}.json`),
+      JSON.stringify({
+        pid: other.pid,
+        sessionId: twoPrs.id,
+        cwd: twoPrs.cwd,
+        startedAt: Date.now(),
+        procStart,
+        kind: 'interactive',
+        entrypoint: 'cli',
+        status,
+        statusUpdatedAt: Date.now(),
+        ...more,
+      }),
+    );
+
+  outside('idle');
 
   try {
     await ctx.waitFor(`!!document.querySelector('#takeGo')`, { what: 'Take over on the bar' });
@@ -116,6 +121,34 @@ export default async function (ctx) {
     ctx.assert.equal(out.elsewhere.go, 'Take over⌥⌘C');
     ctx.assert.deepEqual([out.elsewhere.resume, out.elsewhere.buttons], [false, 1], 'one button, and it is not Resume');
     await ctx.shot('elsewhere');
+
+    // what goes with it: a command it runs, a question it waits on
+    for (const [name, status, more, line, sure] of [
+      ['command', 'shell', {}, 'a command of its own too, and', 'sure? ends what it runs'],
+      ['question', 'waiting', { waitingFor: 'permission prompt' }, 'its question too, and', 'sure? it is asking you'],
+    ]) {
+      outside(status, more);
+
+      await ctx.waitFor(
+        `${BAR}.textContent.includes(${sid(`Take over ends it there, ${line} resumes the chat here.`)})`,
+        {
+          what: `the ${name}, named`,
+        },
+      );
+
+      await ctx.evaluate(`document.querySelector('#takeGo').click()`);
+
+      await ctx.waitFor(`document.querySelector('#takeGo').textContent === ${sid(`${sure}⌥⌘C`)}`, {
+        what: `the ${name}, asked`,
+      });
+
+      await ctx.settle();
+      await ctx.shot(name);
+      await ctx.waitFor(`document.querySelector('#takeGo').textContent === 'Take over⌥⌘C'`, { what: 'let go' });
+    }
+
+    outside('idle');
+    await ctx.waitFor(`!${BAR}.textContent.includes(' too,')`, { what: 'nothing more to end' });
     await ctx.evaluate(`document.querySelector('#takeGo').click()`);
     await ctx.waitFor(`document.querySelector('#takeGo')?.classList.contains('arm')`, { what: 'the button armed' });
     out.armed = await said();

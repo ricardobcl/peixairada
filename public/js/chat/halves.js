@@ -1140,15 +1140,25 @@ const takeTip = session => {
     ? `the claude VS Code runs on this chat (pid ${session.live.pid})`
     : `claude (pid ${session.live.pid}) in its terminal`;
 
+  const ends = session.status === 'working' ? '' : removeEnds(session);
+
   return (
     (drawer.arm === session.id
-      ? `Click again to end ${what} and resume the chat here${session.status === 'working' ? ' — Claude is mid-reply, and that reply will be lost' : ''}.`
+      ? `Click again to end ${what} and resume the chat here${session.status === 'working' ? ' — Claude is mid-reply, and that reply will be lost' : ends ? ` — it ends ${ends} too` : ''}.`
       : `Take over: end ${what} and resume the chat here.`) + (vs ? VSC_COST : '')
   );
 };
 
 const sureWord = session =>
-  session.status === 'working' ? 'sure? mid-reply' : inVsCode(session) ? 'sure? ends VS Code’s' : 'sure?';
+  session.status === 'working'
+    ? 'sure? mid-reply'
+    : asking(session)
+      ? 'sure? it is asking you'
+      : watchEnds(session)
+        ? 'sure? ends what it runs'
+        : inVsCode(session)
+          ? 'sure? ends VS Code’s'
+          : 'sure?';
 
 const KEY_C = ' · ⌥⌘C'; // on every tip the button acts on; the disabled and failed ones say why instead
 
