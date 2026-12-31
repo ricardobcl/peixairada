@@ -35,7 +35,7 @@ export default async function (ctx) {
     {
       cwd: join(dir, 'gadgets'),
       title: 'Polish the gadgets',
-      prompt: 'polish them',
+      prompt: 'polish them, and send our notes with the changes that are due',
       reply: 'Polished.',
       at: new Date(now - 120_000),
     },
@@ -107,6 +107,25 @@ export default async function (ctx) {
   await ctx.waitFor(`!document.querySelector('#pick').open && window.peix.state().current === '${gadgets.id}'`, {
     what: 'the chat opened',
   });
+
+  // what is typed whole leads the chats its letters are scattered in, a chat's own words what has only letters of them
+  for (const [query, text, kind] of [
+    ['new chat', 'New chat', 'action'],
+    ['sounds', 'Sounds', 'toggle'],
+    ['settings', 'Settings', 'action'],
+    ['launch the', 'Teach the widget to launch', 'chat'],
+    ['gadgets', 'Polish the gadgets', 'chat'],
+    ['plsh gdg', 'Polish the gadgets', 'chat'],
+  ]) {
+    await ctx.key('KeyL');
+    await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the launcher' });
+    await ctx.fill('#pickq', query);
+    const [lead] = await rows();
+
+    ctx.assert.deepEqual([lead.kind, lead.text.slice(0, text.length)], [kind, text], query);
+    if (query === 'sounds') await ctx.shot('whole');
+    await ctx.evaluate(`document.querySelector('#pick').close()`);
+  }
 
   // > an action: the list hides
   await ctx.key('KeyL');

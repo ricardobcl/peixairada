@@ -98,8 +98,6 @@ const toggleRows = () => [
   },
 ];
 
-const FIND_EVERY = 'Find what was said in every chat';
-
 /** What ⏎ does with the dialog: `stay` re-fills it (another picker), else it closes first and the action runs. */
 const actionRows = () => {
   const session = state.sessions.get(state.current);
@@ -119,7 +117,13 @@ const actionRows = () => {
       ? { name: 'Come back from fishing', fn: backFromFishing }
       : { name: `Go fishing, ${FISH_MIN} min`, sub: ' — questions still ring, the rest waits', fn: () => goFishing() },
     { name: 'New chat', hint: '⌥⌘N', fn: () => pickOpen('new'), stay: true },
-    { name: FIND_EVERY, words: 'search', hint: '⇧⌘F', fn: () => everyOpen() },
+    {
+      name: 'Find what was said in every chat',
+      also: 'Search every chat', // its switch's name, which it leads
+      words: 'search',
+      hint: '⇧⌘F',
+      fn: () => everyOpen(),
+    },
     ...(askingNow().length
       ? [{ name: 'Chats asking you', sub: ' — longest wait first', fn: () => pickOpen('asking'), stay: true }]
       : []), // the status bar's list (2026-12-14)
@@ -599,13 +603,34 @@ function launchRows(raw) {
 
   const toggles = !want('toggle') ? [] : best(toggleRows(), toggle => launchFields(toggle, query));
 
-  // a switch typed by its whole name leads an action that only has its letters, but not the search it is the switch of
-  const does =
-    toggles[0]?.name.toLowerCase() === query && !(toggles[0].id === 'tg:findIndex' && actions[0]?.name === FIND_EVERY)
-      ? [...toggles, ...actions]
-      : [...actions, ...toggles];
+  const words = foldText(query).split(/\s+/);
+  const whole = row => [row?.name, row?.also].some(name => name && foldText(name) === foldText(query));
 
-  const known = [...chats, ...projects, ...skills, ...prs, ...tickets, ...agents, ...does];
+  /** What a section leads by with no prefix (2026-12-31), its best row being what ⏎ takes: an action or a switch typed by
+   *  its whole name, then each word as it is typed, then letters scattered. */
+  const worth = (rows, fields) =>
+    !rows.length || pre
+      ? 0
+      : ['action', 'toggle'].includes(rows[0].kind) && whole(rows[0])
+        ? 2
+        : +words.every(word => fields(rows[0]).some(field => field && foldText(field).includes(word)));
+
+  const launch = row => launchFields(row, query);
+  const does = [actions, toggles];
+
+  if (whole(toggles[0]) && !whole(actions[0])) does.reverse(); // so does a switch over an action with its letters alone
+
+  const known = [
+    { rows: chats, worth: worth(chats, row => chatFields(row.s)) },
+    { rows: projects, worth: worth(projects, row => [row.p.name]) },
+    { rows: skills, worth: worth(skills, row => skFields(row.k)) },
+    { rows: prs, worth: worth(prs, row => [row.pr.label, row.pr.title, row.pr.chat]) },
+    { rows: tickets, worth: worth(tickets, row => [row.t.key, row.t.summary, row.t.chat]) },
+    { rows: agents, worth: worth(agents, row => [row.agent.name]) },
+    ...does.map(rows => ({ rows, worth: worth(rows, launch) })),
+  ]
+    .sort((left, right) => right.worth - left.worth)
+    .flatMap(section => section.rows);
 
   if (pre && !'#!'.includes(pre)) return known;
 
