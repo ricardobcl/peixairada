@@ -398,7 +398,7 @@ describe('a goal at work', { concurrency: true }, () => {
       timeout: 90_000,
     },
     async () => {
-      const { srv, page, main, look, call, press, part, heard } = await board({ GOAL_STUCK_MS: '6000' }); // over a slow Mac's start of a claude
+      const { srv, page, main, look, call, press, part, heard } = await board({ GOAL_STUCK_MS: '15000' }); // over a slow Mac's start of a claude
 
       try {
         await call(main.id, 'goal_plan', {
@@ -415,7 +415,7 @@ describe('a goal at work', { concurrency: true }, () => {
 
         assert.match(one.move.said, /^stopped on the session limit, back (?:at )?\S+/);
         assert.equal(one.move.k, 'yours');
-        await new Promise(done => setTimeout(done, 7000));
+        await new Promise(done => setTimeout(done, 16_000));
         assert.deepEqual([part('Three').chat, part('Four').chat], [null, null], 'nothing more began');
         assert.match(part('Three').move.said, /^held: the session limit, back /);
         assert.ok(part('One').move.stopped, 'not said to have ended with no report');
@@ -475,7 +475,7 @@ describe('a goal at work', { concurrency: true }, () => {
   );
 
   test('a part stopped on an error keeps its place, and is not called ended', { timeout: 90_000 }, async () => {
-    const { srv, page, main, look, call, press, part, heard } = await board({ GOAL_STUCK_MS: '6000' });
+    const { srv, page, main, look, call, press, part, heard } = await board();
     let again = null;
 
     try {
@@ -487,9 +487,13 @@ describe('a goal at work', { concurrency: true }, () => {
       await waitFor(() => part('One').move.stopped, { what: 'One stopped' });
       assert.equal(part('One').move.said, 'stopped on an error: 529 · Overloaded.');
 
-      await srv.restart();
+      // short from here on alone: a claude that takes longer than that to start gives its place up (2026-12-31)
+      await srv.restart(() => {
+        srv.env.GOAL_STUCK_MS = '3000';
+      });
+
       again = await listen(srv);
-      await new Promise(done => setTimeout(done, 7000));
+      await new Promise(done => setTimeout(done, 4000));
       const [one, two] = again.goals[0].parts;
 
       assert.deepEqual([one.move.stopped, two.chat, two.move.said], [true, null, 'waits for a free place']);
