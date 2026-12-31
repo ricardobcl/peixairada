@@ -588,6 +588,10 @@ function branch(cwd, name, file, text, date = null) {
 }
 
 const sam = { id: 'U0SAM', name: 'Sam', kind: 'person' };
+const SEND = 'mcp__claude_ai_Slack__slack_send_message';
+
+/** The message as asked for, sent. */
+const SENDS = { match: 'slack_send_message', answer: { sent: true }, calls: [{ name: SEND, result: '{}' }] };
 
 /** What a small claude was let do, off its argv; and that its gate knows the board's own key and port, to keep it off. */
 const mayOf = args => {
@@ -838,7 +842,7 @@ test('Slack: PRs people send, questions they ask answered with your words, and a
         match: 'Write the two messages',
         answer: { first: 'could you look at #14?', again: 'a nudge on #14', said: 'Two lines.' },
       },
-      { match: 'slack_send_message', answer: { sent: true } },
+      SENDS,
     ],
   });
 
@@ -1650,7 +1654,11 @@ test('an error channel: one list a day, a fix started, a ticket made as you left
         match: 'Write the ticket',
         answer: { said: 'A bug.', project: 'SHOP', type: 'Bug', summary: 'Login fails', description: 'It fails.' },
       },
-      { match: 'createJiraIssue', answer: { sent: true, link: 'https://acme.atlassian.net/browse/SHOP-9' } },
+      {
+        match: 'createJiraIssue',
+        answer: { sent: true, link: 'https://acme.atlassian.net/browse/SHOP-9' },
+        calls: [{ name: 'mcp__claude_ai_Atlassian__createJiraIssue', result: '{}' }],
+      },
       { match: 'any of the user’s repos', answer: { said: 'One.', errors: [{ ...error('login', 3), repo: 'far' }] } },
       {
         match: 'the user ignores it',
@@ -1896,7 +1904,6 @@ function tuesdayNoon() {
   return noon.getTime();
 }
 
-const SEND = 'mcp__claude_ai_Slack__slack_send_message';
 const kim = { id: 'U0KIM', name: 'Kim', kind: 'person' };
 
 /** Who each message Slack was asked to take went to, in order. */
@@ -1965,8 +1972,8 @@ test('a review chased: one person refused is no second message to the other, and
     await sleep(600);
     assert.deepEqual(sentTo(bd.rounds()), ['U0SAM', 'U0KIM', 'U0SAM', 'U0KIM'], 'no quarter of an hour’s second try');
 
-    // nobody has it: tried again, and asked about once it fails twice in a row
-    bd.tell('plan', [{ match: 'slack_send_message', fail: true }]);
+    // no call made, whatever its claude says: tried again, and asked about once it fails twice in a row
+    bd.tell('plan', [{ match: 'slack_send_message', answer: { sent: true } }]);
     clock.on(45);
     await said(id, /Tried again in a quarter/);
     clock.on(16);
@@ -1979,7 +1986,7 @@ test('a review chased: one person refused is no second message to the other, and
       ['a nudge on #14'],
     );
 
-    bd.tell('plan', [{ match: 'slack_send_message', answer: { sent: true } }]);
+    bd.tell('plan', [SENDS]);
     assert.equal((await bd.answer(id, again, { choice: 'send' })).status, 200);
     assert.match(await said(id, /^Ping 3/), /^Ping 3 of 5 sent to Sam and Kim\./);
   } finally {
@@ -1998,7 +2005,7 @@ test('a restart as a message goes: nobody is sent it twice, and a reply that may
   };
 
   const drafted = { match: 'why 3 retries', answer: { state: 'send', said: 'In the config.', reply: 'the config' } };
-  const slow = { match: 'slack_send_message', ms: 4000, answer: { sent: true } };
+  const slow = { ...SENDS, ms: 4000 };
   const one = await board({ prs: MINE, plan: [WORDS, asked, drafted, slow], dir, keep: true });
   const chase = (await one.srv.post('api/loops', chased([sam, kim]))).body.loop.id;
 
@@ -2021,7 +2028,7 @@ test('a restart as a message goes: nobody is sent it twice, and a reply that may
 
   const two = await board({
     prs: MINE,
-    plan: [{ match: 'slack_send_message', answer: { sent: true } }],
+    plan: [SENDS],
     dir,
     keep: true,
   });

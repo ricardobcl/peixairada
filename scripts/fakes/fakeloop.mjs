@@ -7,7 +7,8 @@
 // A goal loop's round (2026-12-14) is told by FAKELOOP_PLAN, a JSON file read at each call: [{ match, answer, review, threads,
 // calls, sh, fail, ms }], the first whose `match` (a regex) is in the message. `answer` is its structured output; `review`
 // and `threads` go in the files its note names for them; `calls` are tool calls with their answers in its stream,
-// [{ name, input, result, failed }], each asked of the round's own gate first, as Claude Code asks it; `sh` is run first,
+// [{ name, input, result, failed }], each asked of the round's own gate first, as Claude Code asks it, `input` left out
+// for the one the message asks to be called with; `sh` is run first,
 // in its folder and environment, ROUND the round's own folder (a review's: the one for all its rounds); `ms` is how long
 // it takes, after its calls. `--resume <id>` goes on in that chat, and fails when there is none, as claude's.
 // Every run is a line in FAKELOOP_LOG: its argv, as JSON. It refuses a CLAUDE_DIR that is not a fixture's.
@@ -32,7 +33,8 @@ const cwd = process.cwd();
 let raw = '';
 
 /** A tool call of the round's, let through by its gate or refused, in the words Claude Code gives a round either way. */
-function makeCall({ name, input, result, failed = false }) {
+function makeCall({ name, input, result, failed = false }, text) {
+  input ??= JSON.parse(/with exactly this input[^\n]*\n\n(\{[\s\S]*\})\s*$/.exec(text)[1]);
   const id = `toolu_${randomUUID().slice(0, 12)}`;
 
   const line = (type, content) =>
@@ -108,7 +110,7 @@ process.stdin.on('end', async () => {
   const ROUND = /"(\/[^"]*\/work\/[^"/]+\/(?:r\d+|scratch))"/.exec(note)?.[1] || '';
 
   if (step) {
-    for (const call of step.calls || []) makeCall(call);
+    for (const call of step.calls || []) makeCall(call, text);
     if (step.ms) await new Promise(done => setTimeout(done, step.ms));
 
     if (step.sh) {

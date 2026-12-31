@@ -97,9 +97,10 @@ async function callOnce(call, what) {
   const heard = called?.made && called.text != null;
 
   if (heard && !called.failed && answer?.sent !== false) return answer?.link || null;
-  if (answer?.sent && !called?.failed) return answer.link || null;
+  if (called?.made && answer?.sent && !called.failed) return answer.link || null;
+  const none = !called?.made && answer?.sent && 'its claude made no call'; // whatever it says (2026-12-31)
 
-  const why = String((called?.failed && called.text) || answer?.trouble || error || 'no reason given')
+  const why = String((called?.failed && called.text) || none || answer?.trouble || error || 'no reason given')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/\.$/, '')
