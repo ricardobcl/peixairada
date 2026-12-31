@@ -16,6 +16,7 @@ function pageView(tab) {
   let url = null;
   let page = null;
   let turn = 0;
+  let since = null; // the server its address is of: another has none of the names of the one before it (2026-12-31)
 
   const ask = more => api('POST', `/api/sessions/${tab.sid}/aside`, more);
 
@@ -27,6 +28,7 @@ function pageView(tab) {
   async function load() {
     const mine = ++turn;
 
+    since = pageSince;
     letGo();
     if (box.parentNode !== body) body.replaceChildren(box); // words stood in its place
 
@@ -73,7 +75,7 @@ function pageView(tab) {
 
   return {
     aside: true,
-    update: () => (page ? page.nav('reload') : load()),
+    update: () => (page && since === pageSince ? page.nav('reload') : load()),
     allow() {
       tab.net = !tab.net;
       load();

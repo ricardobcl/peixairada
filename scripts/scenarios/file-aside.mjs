@@ -1,7 +1,7 @@
 // A page, a PDF or a video in a file's tab (file/page.js, server/aside.mjs), the app's bridge faked: an HTML file is a
 // view of the app's over the tab, under its bar, at an address that is not the board's; written again it is loaded
 // again, Source puts its text there instead, Allow gives it a new address and the old one ends, and so does closing the
-// tab. Then the page itself, in this browser: one that tries every way out it has reaches nothing — no picture, style,
+// tab; written after the server started again, it has an address of the new one. Then the page itself, in this browser: one that tries every way out it has reaches nothing — no picture, style,
 // script, request, socket, form, frame, window or address of its own — nor the files beside it, until Allow; and then
 // reads those files no more than before. A PDF and a video have a view too, and no Allow.
 import { createServer } from 'node:http';
@@ -240,6 +240,30 @@ export default async function (ctx) {
 
     await ctx.settle();
     await ctx.shot('narrow');
+
+    // ---- the server started again, and the page written again: another address, as the one it had is nobody's now
+    const old = await address();
+
+    await ctx.server.restart();
+
+    await ctx.waitFor(`document.querySelector('#rail .rlogo').dataset.link === 'on'`, {
+      what: 'the server back',
+    });
+
+    await ctx.settle();
+
+    writeFileSync(
+      join(cwd, 'report/index.html'),
+      `${nosy(at, stun.address().port).replace('BOARD', ctx.url.replace(/\/$/, ''))}<!-- after -->`,
+    );
+
+    await ctx.waitFor(`!!${pane} && !${pane}.key.endsWith(${JSON.stringify(old)})`, {
+      what: 'an address of the new server',
+    });
+
+    const { status: after } = await fetch(await address());
+
+    ctx.assert.equal(after, 200);
 
     // ---- a PDF and a video: a view, no Allow; closed, the address ends
     await press('report/film.mp4');
