@@ -1,6 +1,7 @@
 // A chat's tokens (2026-11-29; in the board's database 2026-12-01): exact sums of what each reply's `usage` says —
 // input, cache writes, cache reads, output —, one row per message id (Claude Code writes a line per content block, each
-// with the same usage), a chat's helper agents (`<id>/subagents/*.jsonl`) into it. No weights and nothing worked out.
+// with the same usage), a chat's helper agents (`<id>/subagents/`, a workflow's a folder further down) into it. No weights
+// and nothing worked out.
 // Kept, with how far each transcript has been read (`transcript_reads`, keyed by `fileKey`, never the path, 2026-12-03):
 // a restart reads only what was written since — the tokens turned on read every transcript touched in TOKENS_FIRST_MS,
 // once, oldest first. From then on, what the folder's watch says was appended, on the registry's poll. Kept while its switch is on (Settings › Usage, off by
@@ -77,13 +78,16 @@ let scanGen = 0;
 /** The tables, from the boot once the database is open. */
 export const initTokenStore = () => migrate('tokens', TOKEN_STEPS);
 
-/** The chat a transcript counts for: `<slug>/<id>.jsonl`, or one of its agents' `<slug>/<id>/subagents/*.jsonl`. */
+/** The chat a transcript counts for: `<slug>/<id>.jsonl`, or one of its agents', `<slug>/<id>/subagents/*.jsonl` and a
+ *  workflow's `<slug>/<id>/subagents/workflows/<run>/*.jsonl`. */
 const chatOf = rel => {
   const parts = String(rel).split('/');
 
-  if (parts.length === 2 && parts[1].endsWith('.jsonl')) return parts[1].slice(0, -6);
-  if (parts.length === 4 && parts[2] === 'subagents' && parts[3].endsWith('.jsonl')) return parts[1];
-  return null;
+  if (!parts.at(-1).endsWith('.jsonl')) return null;
+  if (parts.length === 2) return parts[1].slice(0, -6);
+  const agent = parts.length === 4 || (parts.length === 6 && parts[3] === 'workflows');
+
+  return agent && parts[2] === 'subagents' ? parts[1] : null;
 };
 
 const count = value => (Number.isFinite(value) && value > 0 ? value : 0);
@@ -284,17 +288,22 @@ export function scanTokens(refill = false) {
     }
   };
 
+  const agentsIn = folder => {
+    for (const agent of list(join(PROJECTS_DIR, folder))) {
+      if (agent.isFile() && agent.name.endsWith('.jsonl')) consider(`${folder}/${agent.name}`);
+    }
+  };
+
   for (const slug of list(PROJECTS_DIR)) {
     if (!slug.isDirectory()) continue;
 
     for (const entry of list(join(PROJECTS_DIR, slug.name))) {
       if (entry.isFile() && entry.name.endsWith('.jsonl')) consider(`${slug.name}/${entry.name}`);
       else if (entry.isDirectory()) {
-        for (const agent of list(join(PROJECTS_DIR, slug.name, entry.name, 'subagents'))) {
-          if (agent.isFile() && agent.name.endsWith('.jsonl')) {
-            consider(`${slug.name}/${entry.name}/subagents/${agent.name}`);
-          }
-        }
+        const agents = `${slug.name}/${entry.name}/subagents`;
+
+        agentsIn(agents);
+        for (const run of list(join(PROJECTS_DIR, agents, 'workflows'))) agentsIn(`${agents}/workflows/${run.name}`);
       }
     }
   }

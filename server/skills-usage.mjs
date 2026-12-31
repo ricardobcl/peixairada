@@ -18,7 +18,8 @@
 //     `builtInTypes` (Claude Code's own), `removedTypes` —, folded per chat; an initial one starts it over.
 // Read once whole, then from where it stopped as a file grows (a file that shrank is read again); a line no marker
 // names is never parsed, but a sub-agent's, whose totals are counted from cheap matches. A chat's copies (/branch,
-// /fork) carry its lines: a call's id, or a typed use's moment, counts once. Sub-agents' transcripts are their chat's.
+// /fork) carry its lines: a call's id, or a typed use's moment, counts once. Sub-agents' transcripts are their chat's, a
+// workflow's too.
 import { open, readdir, readFile, stat } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -46,16 +47,24 @@ const CLAUDE_JSON =
 const files = new Map(); // path → { path, size, mtimeMs, offset, chat, sub, first, events, byTool, command, listing, runs, notes, agents, meta, own }
 const scan = { running: null, at: 0, took: 0 };
 
+/** The chat's folder a sub-agent's transcript is in, a workflow's a run's folder further down; null for a chat's own. */
+function leadOf(path) {
+  const dir = dirname(path);
+  const agents = basename(dirname(dir)) === 'workflows' ? dirname(dirname(dir)) : dir;
+
+  return basename(agents) === 'subagents' ? dirname(agents) : null;
+}
+
 function newFile(path) {
-  const sub = basename(dirname(path)) === 'subagents';
+  const lead = leadOf(path);
 
   return {
     path,
     size: 0,
     mtimeMs: 0,
     offset: 0,
-    chat: sub ? basename(dirname(dirname(path))) : basename(path, '.jsonl'),
-    sub,
+    chat: lead ? basename(lead) : basename(path, '.jsonl'),
+    sub: !!lead,
     first: null,
     events: [],
     byTool: new Map(),
@@ -356,6 +365,13 @@ async function transcripts() {
   const out = [];
   let slugs;
 
+  /** What a folder holds; nothing for one that is not there: a chat with no sub-agents, or no workflow, has none. */
+  const inside = dir => readdir(dir).catch(() => []);
+
+  const agentsIn = async dir => {
+    for (const name of await inside(dir)) if (name.endsWith('.jsonl')) out.push(join(dir, name));
+  };
+
   try {
     slugs = await readdir(PROJECTS_DIR, { withFileTypes: true });
   } catch {
@@ -376,13 +392,10 @@ async function transcripts() {
     for (const entry of names) {
       if (entry.isFile() && entry.name.endsWith('.jsonl')) out.push(join(dir, entry.name));
       else if (entry.isDirectory()) {
-        try {
-          for (const agent of await readdir(join(dir, entry.name, 'subagents'))) {
-            if (agent.endsWith('.jsonl')) out.push(join(dir, entry.name, 'subagents', agent));
-          }
-        } catch {
-          // a chat with no sub-agents has no such folder
-        }
+        const agents = join(dir, entry.name, 'subagents');
+
+        await agentsIn(agents);
+        for (const run of await inside(join(agents, 'workflows'))) await agentsIn(join(agents, 'workflows', run));
       }
     }
   }

@@ -21,7 +21,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir } from '../lib/testserver.mjs';
-import { makeFixture, skillLines, skillListingLine } from '../scripts/fixture.mjs';
+import { agentFiles, makeFixture, skillLines, skillListingLine } from '../scripts/fixture.mjs';
 
 const put = (srv, path, body) =>
   srv.api(path, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -144,7 +144,9 @@ test(
     const at = new Date(Date.now() - 3600_000);
     const deployDir = join(repo, '.claude', 'skills', 'deploy');
 
-    makeFixture(claudeDir, [
+    const {
+      chats: [, bills],
+    } = makeFixture(claudeDir, [
       {
         cwd: repo,
         title: 'Ship it',
@@ -183,6 +185,14 @@ test(
       },
       { cwd: other, title: 'Bills', prompt: 'bills', reply: 'billed', at },
     ]);
+
+    // and a workflow's agent of the other one, which picks a skill itself
+    agentFiles({
+      ...{ dir: claudeDir, lead: bills, run: 'wf_1' },
+      agents: [
+        { id: 'w1', asked: 'Look it over', calls: [{ name: 'Skill', input: { skill: 'tools:lint' }, result: '' }] },
+      ],
+    });
 
     const srv = await startTestServer({ claudeDir });
 
@@ -278,8 +288,9 @@ test(
         [
           ['deploy', 'claude', deployDir, ship.id],
           ['mine', 'you', join(claudeDir, 'skills', 'mine'), ship.id],
+          ['tools:lint', 'claude', null, bills.id],
         ],
-        'Claude’s pick once, written twice; yours typed; each with its folder',
+        'Claude’s pick once, written twice; yours typed; each with its folder; a workflow’s agent’s, its chat’s',
       );
 
       assert.deepEqual(Object.keys(usage.body.listings[ship.id].chars), [

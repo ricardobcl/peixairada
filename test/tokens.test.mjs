@@ -189,3 +189,53 @@ test('four exact counts a chat, its agents into it, from a time on; what is appe
     await srv.stop();
   }
 });
+
+test('a workflow’s agents are their chat’s: from a board that never read them, as they write, once each', async () => {
+  const claudeDir = tmpDir('peix-tokens-');
+  const slug = join(claudeDir, 'projects', '-tmp-a');
+  const run = join(slug, CHAT, 'subagents', 'workflows', 'wf_1');
+  const agent = join(run, 'agent-w1.jsonl');
+  const dir = tmpDir('peix-tokens-state-');
+
+  mkdirSync(run, { recursive: true });
+  writeFileSync(join(slug, `${CHAT}.jsonl`), `${reply(60, 'm1', usage(1, 0, 0, 10))}\n`);
+  writeFileSync(join(slug, CHAT, 'subagents', 'agent-a1.jsonl'), `${reply(59, 'm-agent', usage(1, 0, 0, 100))}\n`);
+  writeFileSync(join(run, 'journal.jsonl'), `${JSON.stringify({ type: 'result', agentId: 'w1', result: 'done' })}\n`);
+
+  let srv = await startTestServer({ claudeDir, dir, keep: true });
+
+  const counts = async (output, what) => {
+    const asked = async () => {
+      const { ready, chats } = (await srv.api('api/tokens')).body;
+
+      return ready && chats[CHAT]?.[3] === output && chats[CHAT];
+    };
+
+    return waitFor(asked, { what });
+  };
+
+  try {
+    await srv.api('api/tracking', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ tokens: true }),
+    });
+
+    await counts(110, 'the chat and its plain agent');
+
+    // the chat and its agent read already, the workflow's file not: as a database from before finds it
+    await srv.stop();
+    writeFileSync(agent, `${reply(58, 'm-flow', usage(1, 0, 0, 1000))}\n`);
+    srv = await startTestServer({ claudeDir, dir, keep: true });
+    assert.deepEqual(await counts(1110, 'the workflow’s agent, read at the boot'), [3, 0, 0, 1110]);
+
+    appendFileSync(agent, `${reply(1, 'm-flow-2', usage(1, 0, 0, 5000))}\n`);
+    assert.deepEqual(await counts(6110, 'what it wrote since'), [4, 0, 0, 6110]);
+
+    await srv.stop();
+    srv = await startTestServer({ claudeDir, dir, keep: true });
+    assert.deepEqual(await counts(6110, 'the same after a restart'), [4, 0, 0, 6110]);
+  } finally {
+    await srv.stop();
+  }
+});
