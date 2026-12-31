@@ -6,8 +6,8 @@
 
 **Every Claude Code chat on your Mac, on one board — the one waiting for you on top.**
 
-[![node](https://img.shields.io/badge/node-%E2%89%A5%2022.13-3c873a?logo=node.js&logoColor=white)](https://nodejs.org)
-[![macOS](https://img.shields.io/badge/macOS-13%2B-1c1c1a?logo=apple&logoColor=white)](mac/)
+[![node](https://img.shields.io/badge/node-22.16%20or%2024%2B-3c873a?logo=node.js&logoColor=white)](https://nodejs.org)
+[![macOS](https://img.shields.io/badge/macOS-27%20on%20Apple%20silicon-1c1c1a?logo=apple&logoColor=white)](mac/)
 [![build step](https://img.shields.io/badge/build%20step-none-c96442)](public/index.html)
 
 </div>
@@ -23,7 +23,8 @@ nothing to set up in Claude Code, and it writes nothing there but the skills and
 
 ## 🚀 Install
 
-You need macOS 13 or later, the Xcode Command Line Tools (`xcode-select --install`), Node ≥ 22.13 and Claude Code
+It is made and run on macOS 27 with Apple silicon, and its checks run on macOS 15; an older one, or an Intel Mac, may work.
+You need the Xcode Command Line Tools (`xcode-select --install`), Node 22.16, or 24 and later, and Claude Code
 2.1.358 or later, signed in — and, for PRs, the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`). From
 the shell you use every day (the server takes its `PATH`, which is how it finds `claude`, `gh` and `code`):
 

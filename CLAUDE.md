@@ -42,8 +42,8 @@ npm run scenarios  # all; `-- drawer` narrows
 
 * **The server is a launchd agent run from the repo; the app adopts what answers on 7331.** A page change is live on
   reload; `server/` or `lib/` needs `restart`.
-* **Node ≥ 22.13**, every dependency version exact. `public/vendor/` is a byte-for-byte copy of files in
-  `node_modules` (`check.sh` compares), the editor's (`cm-*`) by the page's import map. Rebuild the app after
+* **Node 22.16 or ≥ 24**, every dependency version exact. `public/vendor/` copies `node_modules`' files byte for
+  byte (`check.sh`), the editor's (`cm-*`) by the page's import map. Rebuild the app after
   `npm install` or a Node switch.
 * **CI runs the full suites on a push**: run what you touched.
 * **A session in a drawer** finishes its work and recap, then runs `restart --after 20` last.

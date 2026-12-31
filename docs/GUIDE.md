@@ -1042,9 +1042,11 @@ selected, the menu is the Mac's.
 
 ## Install in full
 
-**You need** macOS 13 or later, the Xcode Command Line Tools (`xcode-select --install`), Node ≥ 22.13 (`brew install node`,
-or mise, nvm, asdf) and Claude Code, signed in. Install from the shell you use every day — the server takes its `PATH`
-and its `node`, which is how it finds `claude`, `gh` and the rest (the commands are the [README's](../README.md#-install):
+**You need** macOS (it is made and run on 27 with Apple silicon, its checks run on 15; an older one, or an Intel Mac, may
+work), the Xcode Command Line Tools (`xcode-select --install`), Node 22.16, or 24 and later (`brew install node`, or
+mise, nvm, asdf; the search of every chat, ⇧⌘F, is missing from 23 and from an older 22), and Claude Code, signed in.
+Install from the shell you use every day — the server takes its `PATH` and its `node`, which is how it finds `claude`,
+`gh` and the rest (the commands are the [README's](../README.md#-install):
 `make install`, or its parts — `make server` the packages and the login agent, `make app` the app).
 
 **The board has a key**: only a page that holds it reads your chats or types into a terminal — a container, another
@@ -1187,7 +1189,7 @@ you wrote it, whatever you change in Settings; Settings › Projects names each,
 
 What the board records as you use it — done ticks, titles, pins — stays in `~/Library/Application Support/peixAIrada/`,
 with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › Usage keeps goes in `db/board.db` beside it,
-a SQLite file readable by you alone (Node 22.13 or later; an older one keeps none and says why there).
+a SQLite file readable by you alone.
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
 press in PRs: answers, reviews, a check run again, a merge; the lines each PR changes, while its pond shows), the plan-usage call (while a page shows it, and on its

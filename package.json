@@ -20,7 +20,7 @@
     "postinstall": "chmod +x node_modules/node-pty/prebuilds/*/spawn-helper 2>/dev/null || true"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": "^22.16.0 || >=24.0.0"
   },
   "dependencies": {
     "@xterm/addon-serialize": "0.13.0",

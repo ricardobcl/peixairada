@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpDir } from '../lib/testserver.mjs';
@@ -43,4 +43,16 @@ test('make install: the agent leaves the notifications to the app that comes aft
 
 test('make server: no app to come, so the agent looks whether there is one', () => {
   assert.deepEqual(make('server'), ['npm ci unset', 'agent install unset']);
+});
+
+test('the Node asked for is one, wherever it is said', () => {
+  const read = file => readFileSync(join(ROOT, file), 'utf8');
+  const engines = JSON.parse(read('package.json')).engines.node;
+
+  assert.equal(engines, '^22.16.0 || >=24.0.0');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].engines.node, engines);
+
+  for (const file of ['README.md', 'docs/GUIDE.md']) {
+    assert.match(read(file), /Node 22\.16, or 24 and later/);
+  }
 });
