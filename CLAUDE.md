@@ -105,10 +105,11 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   `CARRIED`, `prev.tasks`; the replaced object's timers are cleared). → `reindex.test.mjs`
 * `summary()` only reads; `pruneTasks` deletes.
 * **What keeps the server's thread 50 ms is in its log** (`held up`): slice it (`readSliced`).
-* **Bodies go through `jsonBody(req)`**: a bad one reads as `{}`, an oversized one is drained.
+* **Bodies go through `jsonBody(req)`**: a bad one reads as `{}`.
 * **The state file is written beside itself and renamed over** (`saveState`, 0600); `state.json.lock` refuses a second
   server. **What did not read is never written over** (`readKept`): what makes no sense goes aside as `.bad-<ms>`, what
-  can't be opened stays, and the bar says it (`lostState`). → `state*.test.mjs`
+  can't be opened stays, and the bar says it (`lostState`). Another version's is copied first (`keepBefore`). →
+  `state*.test.mjs`
 * **No secret rides argv**: the ticket goes on osascript's stdin, board.sh's key by `curl -K -`, Jira's by
   `security -i`. No chat id, task or agent name may start with `-` (`spawnTerm`, `TASK_NAME`). The Jira token goes
   only to its own site (`jiraTokenSite`). The log never writes `key=`, `tkn=` or `ticket=`.
@@ -233,7 +234,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`), read at boot. A save writes the keys that changed and keeps what the board refused (`withRefused`); one that does not parse
   refuses every PUT (409) and, since the boot, pauses every loop (`configUnread`). → `config.test.mjs`
 * **The page calls the server through `api(method, url, body)`**; a throw carries the server's `error`. Every caller
-  reports a failure where it happens or catches on purpose; what nothing catches goes to the server's log (`pageSay`). → `page-error.test.mjs`
+  reports a failure where it happens or catches on purpose; what nothing catches goes to the server's log (`pageSay`).
 * **⌘F searches where the keys are, in one box** (`find/`: `findKind`, a place's `find`). A match is a highlight over the
   text as drawn (`findIn`), never markup, a shell's an xterm decoration (`termHits`). A drawer's chat shows `#log`
   over it meanwhile (`findsLog`). What redraws a searched place calls `findDrawn`. → `find-*.mjs`
@@ -319,7 +320,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **A tab has its place from the press** (`openWaiting`), keeps it as its key changes (`tabBecomes`), and comes back by
   ⇧⌘T (`closedTabs`). → `tab-{order,waits,back}.mjs`, `shell-checks/page-loads.mjs`
 * **The changes' lines are `changes.files`, drawn in blocks**: ask the lines, never `.dl`; a row is 19 px. One commit
-  (`openCommit`) is only read, and no preference. → `changes-{big,commit}.mjs`
+  (`openCommit`) is only read. → `changes-{big,commit}.mjs`
 * **A chat's agents are one tab** (`agents`), polled only in sight. What is asked of an agent is typed into its chat's
   Claude, unsent (`agSay`). → `agents-tab.mjs`
 * **Per-chat maps** (`tabs`, `splits`, …) are pruned each snapshot, carried over a /clear (`carryChat`), a reload (`keepTabs`)
@@ -385,7 +386,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 
 * Ignore unknown transcript lines. Drop `isSidechain`, `isMeta`, `isCompactSummary`,
   `<local-command…>` lines and `<system-reminder>` blocks, reminders first: a prompt can follow one.
-* Load-bearing CSS: `#slist > * { flex: none }`; `.card { --repo: initial }` (custom properties inherit);
+* Load-bearing CSS: `#slist > * { flex: none }`; `.card { --repo: initial }`;
   `.card { isolation: isolate }`, as on `#slist` and any new scroller of positioned boxes; `.shead { min-width: 0 }` and
   a fixed `flex-basis` on `.shead h2`.
 * **A gradient is the document's first of its id**; from a box not drawn it paints nothing.

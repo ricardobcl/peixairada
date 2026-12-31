@@ -199,6 +199,7 @@ test('a second server on another port leaves the first one’s state alone, and 
 // A key saved and forgotten in loadState is gone at the next restart, and the first save after wipes it off the file.
 test('every key a save writes is read back', async () => {
   const state = await import('../server/state.mjs');
+  const { version } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'));
   const at = '2026-12-01T09:00:00.000Z';
   const url = 'https://github.com/acme/widgets/pull/7';
 
@@ -296,8 +297,11 @@ test('every key a save writes is read back', async () => {
     },
   };
 
-  const fresh = through({});
-  const back = through(kept);
+  const { board, ...fresh } = through({});
+  const { board: again, ...back } = through(kept);
+
+  assert.equal(board, version, 'who kept it');
+  assert.equal(again, version);
 
   assert.deepEqual(Object.keys(kept), Object.keys(back), 'a key of the file’s missing here: give it a value above');
 

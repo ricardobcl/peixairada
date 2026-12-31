@@ -13,7 +13,8 @@ import {
 } from 'node:fs';
 import { dirname } from 'node:path';
 import { readKept } from '../lib/keptfile.mjs';
-import { PORT, STATE_FILE } from './env.mjs';
+import { PKG, PORT, STATE_FILE } from './env.mjs';
+import { keepBefore } from './last-version.mjs';
 import { LINK_KINDS, setLinkIdx } from './links.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
 
@@ -407,6 +408,8 @@ export function loadState() {
   } else lostState = st?.lost && existsSync(String(st.lost.file)) ? { file: st.lost.file, at: st.lost.at } : null;
 
   if (st) {
+    if (st.board !== PKG.version) keepBefore(PKG.version); // none before 1.0
+
     doneMarks = st.done || {}; // files from before 2026-09-19 also carry a `pins` key — ignored, gone on the next save
     forGoodMarks = st.forGood && typeof st.forGood === 'object' ? st.forGood : {};
     removedMarks = st.removed && typeof st.removed === 'object' ? st.removed : {};
@@ -462,7 +465,16 @@ export function loadState() {
       lookedAt: typeof kept.lookedAt === 'string' ? kept.lookedAt : null,
     };
 
-    projects = st.projects || {};
+    // one with no name or folders stopped the boot (2026-12-31)
+    projects = Object.fromEntries(
+      Object.entries(st.projects && typeof st.projects === 'object' ? st.projects : {}).filter(
+        ([, project]) =>
+          typeof project?.name === 'string' &&
+          Array.isArray(project.cwds) &&
+          project.cwds.every(cwd => typeof cwd === 'string'),
+      ),
+    );
+
     titles = st.titles || {};
     chatLooks = st.chatLooks && typeof st.chatLooks === 'object' ? st.chatLooks : {};
     autoIcons = st.autoIcons === true;
@@ -598,6 +610,7 @@ export function saveState() {
 
     const body = JSON.stringify(
       {
+        board: PKG.version, // who kept it last (last-version.mjs)
         done: doneMarks,
         forGood: forGoodMarks,
         removed: removedMarks,

@@ -1109,6 +1109,11 @@ mac/build.sh install
 Your chats, pins, titles and settings stay; what 0.3 has no place for is gone from the board's state once it has run. No
 update comes while the checkout stands on a release: `git checkout main`, then the last three lines again, is the way back.
 
+**The files as they were**: when a new version first starts, before it saves anything, the board copies `state.json`, your
+setup (`config.json`) and `loops.json` into `before-<version>` in `~/Library/Application Support/peixAIrada`, so
+`before-1.0.0` holds what you had before 1.0. The last two are kept. To go back to one of them and not only to the older
+code, put its files back as the next paragraph says, the setup in `~/.config/peixairada`.
+
 **A state file that did not read**: your ticks, pins, titles and projects are in `state.json`, in
 `~/Library/Application Support/peixAIrada`. One that makes no sense as the board starts, cut short by a disk fault say, is
 kept beside itself as `state.json.bad-<number>`; the board starts afresh, its status bar says *started afresh* and where
