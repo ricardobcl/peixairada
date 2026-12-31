@@ -715,8 +715,9 @@ out, or say in the chat what to change.
   part begins to stop on it too. One stopped on that, or on an error, calls you, keeps its place and has **Go on**, which
   types *continue* into the same chat; the board never does that by itself.
 - **A part is over when every PR it opened is merged.** One with no PR is over when it reports that it is done; if
-  another waits for it, that is yours to say, with *It is done*. One that stopped with nothing said, whose PR was closed
-  or whose chat is gone can **start again**, in a new chat on the same brief, or be left out.
+  another waits for it, that is yours to say, with *It is done*, or by ticking its chat done. One that stopped with
+  nothing said, whose PR was closed or whose chat is gone can **start again**, in a new chat on the same brief, or be
+  left out.
 - **Change the plan** by saying so in the main chat. Parts at work stay as they are; one that waits and is told something
   else is for you to start again, and one no longer named is left out. Every part is told the goal itself first, so with
   that in other words all that wait are yours to start again. **Start begins the plan you see**: one changed as you press

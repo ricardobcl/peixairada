@@ -15,7 +15,7 @@ import { realpathSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { checkoutOf, isDir, rootFolders } from '../folders.mjs';
 import { gitTopOf } from '../drift.mjs';
-import { placeholder } from '../links.mjs';
+import { linksOf, placeholder } from '../links.mjs';
 import { holdOf } from '../loops/engine.mjs';
 import { mergedAtOf } from '../prs/ledger.mjs';
 import { shownPr } from '../prs/refs.mjs';
@@ -26,7 +26,17 @@ import { closingOf, homeOf, nameOf, statusOf } from '../sessions.mjs';
 import { expandHome, tildePath } from '../setup.mjs';
 import { endSnooze } from '../snooze.mjs';
 import { broadcast, overhear } from '../sse.mjs';
-import { indexing, isDone, isRemoved, saveState, sessions, titles } from '../state.mjs';
+import {
+  doneMarks,
+  indexing,
+  inHold,
+  isDone,
+  isRemoved,
+  removedMarks,
+  saveState,
+  sessions,
+  titles,
+} from '../state.mjs';
 import { cannotSay, drawerOf, sayTo } from '../terminals/say.mjs';
 import { spawnTerm } from '../terminals/spawn.mjs';
 import { lookText, typedText } from '../transcript/text.mjs';
@@ -591,6 +601,14 @@ function land(goal, part) {
   if (goal.parts.every(one => one.st === 'cut' || one.landed)) owe(goal, 'all', 0);
 }
 
+/** Whether you ticked a part's chat done since it became one. Not a chat you deleted, nor one that went on in another, which
+ *  the board ticks. */
+const ticked = ({ id }, part) =>
+  isDone(sessions.get(id)) &&
+  doneMarks[id] > (part.at || '') &&
+  doneMarks[id] !== removedMarks[id] &&
+  !linksOf(id)?.some(({ k: kind, dir }) => dir === 'out' && (kind === 'continued' || kind === 'fold'));
+
 const SAID = {
   ask: ({ title }) => `${title} asks you`,
   others: ({ title }, { prs }) => `${title}: ${prs[0]?.label || 'its PR'} is with its reviewers`,
@@ -626,10 +644,18 @@ function tend(goal, part, now) {
   // merged as it was at work, it is over all the same: what waits for it needs its code, not its last words
   if (!part.landed && (merged || (bare && idle))) land(goal, part);
 
+  // your ✓ on its chat is your word that it is done, once it can be taken back no more; with a PR open that one says it
+  const yours = ticked(session, part);
+
+  if (yours && !part.landed && read && !prs.some(isOpen) && !inHold(session.id)) {
+    land(goal, part);
+    part.byYou = true;
+  }
+
   // one taken in and told nothing owes nobody a report; one just told, or cleared, has its time from then. One whose turn
   // stopped short is yours to tell to go on: its alert called you, and the main chat has nothing to think about
   const over = Math.max(msOf(session.lastReplyAt), msOf(part.at), msOf(part.told), part.fresh || 0);
-  const quiet = idle && !!part.told && !part.report && !prs.length && !part.landed && !stopOf(session, part);
+  const quiet = idle && !!part.told && !part.report && !prs.length && !part.landed && !yours && !stopOf(session, part);
 
   const halted =
     (idle && shut && !part.landed && 'its PR was closed, not merged') ||

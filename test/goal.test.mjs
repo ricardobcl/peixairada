@@ -910,6 +910,67 @@ describe('a goal at work', { concurrency: true }, () => {
     },
   );
 
+  test('a part you tick done is done, and is not said to have stopped', { timeout: 90_000 }, async () => {
+    const { srv, page, main, prs, call, press, part, moved, heard } = await board({ GOAL_STUCK_MS: '12000' });
+
+    try {
+      const mine = { title: 'One', author: { login: 'me', __typename: 'User' }, state: 'OPEN' };
+
+      writeFileSync(prs, JSON.stringify({ 'acme/widgets#12': mine }));
+
+      await call(main.id, 'goal_plan', {
+        aim: 'Limits',
+        parts: [asked('One'), asked('Two', { after: ['One'] }), asked('Open'), asked('Moved'), asked('Gone')],
+      });
+
+      await waitFor(() => page.goals.length, { what: 'the goal' });
+      await press('width', { width: 4 });
+      assert.equal((await press('start')).status, 200);
+
+      for (const title of ['One', 'Open', 'Moved', 'Gone']) {
+        await waitFor(() => page.sessions.get(part(title).chat)?.lastReplyAt, { what: `${title}, its first turn` });
+      }
+
+      const [one, open, went, gone] = ['One', 'Open', 'Moved', 'Gone'].map(title => part(title).chat);
+      const tick = (id, how) => srv.post(`api/sessions/${id}/done`, how);
+      const line = (id, said) => appendFileSync(page.sessions.get(id).file, `${JSON.stringify(said)}\n`);
+
+      // a tick that can be taken back still, and is: nothing begins on it
+      await tick(one, { done: true, hold: 1500 });
+      await new Promise(done => setTimeout(done, 1000));
+      assert.deepEqual([part('One').move.k, part('Two').chat], ['yours', null]);
+      await tick(one, { done: false });
+
+      // with a PR open it is that one's; one the board ticked, as it went on in another, or one deleted is not done
+      line(open, prLinkLine({ id: open, url: PR }));
+      await waitFor(() => part('Open').move.prs?.[0]?.state === 'open', { what: 'its PR' });
+      await tick(open, { done: true });
+      const at = new Date().toISOString();
+
+      line(went, { type: 'continued-in', continuedInSessionId: main.id, sessionId: went, timestamp: at });
+      await waitFor(() => page.sessions.get(went).done, { what: 'the one that went on elsewhere' });
+      await srv.post(`api/sessions/${gone}/remove`, {});
+      await tick(one, { done: true });
+
+      const two = await waitFor(() => part('Two').chat && part('Two'), { what: 'Two, on your tick' });
+
+      assert.equal(two.why, 'One is done');
+      await moved('One', 'over');
+
+      await waitFor(() => heard(main.id).some(text => /“Moved” stopped/.test(text)), {
+        what: 'what did stop',
+        timeout: 20_000,
+      });
+
+      assert.doesNotMatch(heard(main.id).join('\n'), /“(?:One|Open)” stopped/, 'no word of what you ticked');
+      assert.deepEqual([part('One').move.said, part('Open').move.said], ['done', 'waits on a review']);
+      assert.deepEqual([part('Moved').move.k, part('Gone').move.said], ['yours', 'its chat is gone']);
+    } finally {
+      page.close();
+      await srv.stop();
+    }
+  });
+
   test('reached once every part is over: said once, till a part more', { timeout: 90_000 }, async () => {
     const { srv, page, main, call, press, part, moved } = await board();
     let again = null;
