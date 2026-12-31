@@ -57,16 +57,10 @@ const chatUi = {
 };
 
 // What you wrote here and GitHub does not have — the box's words, an edit's, a poll's, the messages that did not go —
-// kept for this tab, by the chat's repo (2026-12-26): an update loads the page again by itself.
+// kept by the chat's repo (2026-12-26; left-words.js).
 const CHAT_WORDS = 'peixairada-chat-words';
-let chatWords = {};
+const chatWords = leftWords(CHAT_WORDS) || {};
 let chatWordsWas = ''; // as last written
-
-try {
-  chatWords = JSON.parse(sessionStorage.getItem(CHAT_WORDS) || '{}');
-} catch (error) {
-  console.error('chat words', error); // not ours, or no storage here: nothing is remembered
-}
 
 function chatKeep() {
   if (!chatUi.repo) return;
@@ -88,13 +82,8 @@ function chatKeep() {
   const json = JSON.stringify(chatWords);
 
   if (json === chatWordsWas) return;
-
-  try {
-    sessionStorage.setItem(CHAT_WORDS, json);
-    chatWordsWas = json;
-  } catch (error) {
-    console.error('chat words', error); // full, or none here: they are this page's alone
-  }
+  chatWordsWas = json;
+  leaveWords(CHAT_WORDS, chatWords);
 }
 
 /** A repo's words as they were kept. A message still on its way as the page went may have gone, if GitHub was asked. */

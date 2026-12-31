@@ -3,18 +3,14 @@
 // properties and its ··· have the same box in a dialog, and so has a line under the drawer that is over the transcript.
 // The draft is in Slack: *Open the thread* goes there, an edit of yours copied to paste over it. *Send…* is two presses, and goes
 // through Claude's connector (the server's slack/send.mjs): as you, with the mark Slack puts under what an app sends.
-// Nothing else sends it. An edit is kept for this tab (sessionStorage): what was sent stays in its box.
+// Nothing else sends it. An edit is kept till it goes (left-words.js): what was sent stays in its box.
 const SLACK_EDITS = 'peixairada-slack-edits';
 
 // a draft → your words over it; its own words; the one whose Send was pressed once; whether the log was drawn with
 // boxes; a draft → what became of your press, when it was not sent; those whose line was put away, before the server says so
 const slkd = { edits: new Map(), words: new Map(), sure: null, on: null, no: new Map(), away: new Set() };
 
-try {
-  slkd.edits = new Map(JSON.parse(sessionStorage.getItem(SLACK_EDITS) || '[]'));
-} catch (error) {
-  console.error('slack edits', error); // not ours, or no storage here: no edit is remembered
-}
+slkd.edits = new Map(leftWords(SLACK_EDITS) || []);
 
 const draftOf = (session, id) => (session?.slackDrafts || []).find(draft => draft.id === id) || null;
 const draftText = id => slkd.edits.get(id) ?? slkd.words.get(id) ?? '';
@@ -30,12 +26,7 @@ const draftFiles = ({ files }) => (files ? `with ${files === 1 ? 'a file' : `${f
 function draftEdit(id, text) {
   if (text === slkd.words.get(id)) slkd.edits.delete(id);
   else slkd.edits.set(id, text);
-
-  try {
-    sessionStorage.setItem(SLACK_EDITS, JSON.stringify([...slkd.edits].slice(-20)));
-  } catch (error) {
-    console.error('slack edits', error); // full, or none here: the edit is this page's alone
-  }
+  leaveWords(SLACK_EDITS, [...slkd.edits].slice(-20));
 }
 
 const draftHtml = id =>

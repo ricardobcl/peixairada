@@ -1,16 +1,11 @@
 // ---- an answer written in a thread's card (2026-12-28) -----------------------------------------------------------------
 // The board's own card of a thread (slack-cards.js) has a box to answer it in: yours, not Claude's, and sent as a draft is,
 // at a second press that says where it goes, by the same one call through Claude's connector (the server's slack/send.mjs).
-// Words not sent are kept for this tab (sessionStorage), and go once the server says theirs went, a reload in between or
-// not.
+// Words not sent are kept (left-words.js), and go once the server says theirs went, a reload in between or not.
 const SLACK_ANSWERS = 'peixairada-slack-answers';
 const slka = { words: new Map(), no: new Map() }; // chat:thread → {text, at}, and why the last press sent nothing
 
-try {
-  slka.words = new Map(JSON.parse(sessionStorage.getItem(SLACK_ANSWERS) || '[]'));
-} catch (error) {
-  console.error('slack answers', error); // not ours, or no storage here: none is remembered
-}
+slka.words = new Map(leftWords(SLACK_ANSWERS) || []);
 
 const answerId = (session, card) => `${session?.id}:${card.key}`;
 const answerOf = (session, key) => (session?.slackAnswers || []).find(answer => answer.key === key) || null;
@@ -18,12 +13,7 @@ const answerOf = (session, key) => (session?.slackAnswers || []).find(answer => 
 function answerKeep(id, text) {
   slka.words.delete(id);
   if (text) slka.words.set(id, { text, at: Date.now() });
-
-  try {
-    sessionStorage.setItem(SLACK_ANSWERS, JSON.stringify([...slka.words].slice(-20)));
-  } catch (error) {
-    console.error('slack answers', error); // full, or none here: the words are this page's alone
-  }
+  leaveWords(SLACK_ANSWERS, [...slka.words].slice(-20));
 }
 
 /** What is written for a thread, less what went. */

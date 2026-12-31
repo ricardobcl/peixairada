@@ -168,7 +168,7 @@ setup file, and how the pictures are made.
   the same cards over the terminal's own rows, in the board's type, scrolling with the chat. *Edit* turns a draft's words into
   a text box in its place, and *Put Claude's back* undoes it; Esc gives the keys back to Claude. A thread's
   card has a box to answer in: *Send* says where it goes, and a second press sends your words to that thread, by the same one
-  call as a draft. Words not sent are there after a reload.
+  call as a draft. Words not sent are there after a reload, and in the app after it was quit.
 - ✏️ **Slack drafts** — a Slack message the chat's Claude drafts is a box in the chat, and in its ··· and properties:
   to whom, in which thread, and the words, yours to edit and copy. Where Claude's own chat does not draw it,
   the last one has a line under the terminal for a day: a press on its words opens the box, *Send…* and *Copy* are beside them, and × puts the line away

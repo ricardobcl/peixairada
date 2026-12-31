@@ -225,7 +225,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   seen animates nothing (`prMoments`). → `pr-steps.mjs`
 * **State lives in six**: `state.json`; `db/board.db` (`server/db.mjs`: SQL literal, values bound by `?`,
   `check-sql.mjs`); `db/find.db`; the setup's `config.json`; `localStorage`; `sessionStorage` for tabs and words not
-  sent. **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs are deleted on load (`PREF_KEYS`),
+  sent (`leaveWords`). **`state`'s and `prefs`' keys are declared in their literals**; unknown prefs go on load (`PREF_KEYS`),
   so a key that changes meaning gets a new name.
 * **The setup is the user's file; nothing about one Mac is in the code** (`CONFIG_FILE`), read at boot. A save writes the keys that changed and keeps what the board refused (`withRefused`); one that does not parse
   refuses every PUT (409). → `config.test.mjs`

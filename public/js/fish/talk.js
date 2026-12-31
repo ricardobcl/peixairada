@@ -357,6 +357,7 @@ async function fishPropose(id, drop, button) {
 function fishGrow() {
   fishAsk.style.height = 'auto';
   fishAsk.style.height = `${Math.min(100, fishAsk.scrollHeight + 2)}px`;
+  fishKeeps(); // whatever changed them
 }
 
 const fishSay = () => {
@@ -390,25 +391,18 @@ fishAsk.addEventListener('input', () => {
 });
 
 // What you wrote and did not ask, and an answer you have not read, over the page's own reload after an update (the box
-// shut, nothing holds that back)
+// shut, nothing holds that back) and the app's quit (left-words.js)
 const FISH_LEFT = 'peixairada-fish';
 
-addEventListener('pagehide', () => {
+function fishKeeps() {
   const unread = fishy.unread === 'unsent' ? '' : fishy.unread; // why a word did not go is this page's alone
 
-  try {
-    if (fishAsk.value || unread) sessionStorage.setItem(FISH_LEFT, JSON.stringify({ words: fishAsk.value, unread }));
-    else sessionStorage.removeItem(FISH_LEFT);
-  } catch (error) {
-    console.error('fish words', error); // no storage here: they last as long as the page
-  }
-});
-
-try {
-  const left = JSON.parse(sessionStorage.getItem(FISH_LEFT) || '{}');
-
-  fishAsk.value = left.words || '';
-  fishy.unread = left.unread || '';
-} catch (error) {
-  console.error('fish words', error); // not ours, or no storage here: nothing is remembered
+  leaveWords(FISH_LEFT, fishAsk.value || unread ? { words: fishAsk.value, unread } : null);
 }
+
+addEventListener('pagehide', fishKeeps);
+
+const fishLeft = leftWords(FISH_LEFT) || {};
+
+fishAsk.value = fishLeft.words || '';
+fishy.unread = fishLeft.unread || '';

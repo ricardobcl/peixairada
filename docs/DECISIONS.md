@@ -12,7 +12,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 
 - (2026-12-29) Goals (`server/goal/`): no real model or PR yet. On trial for two weeks.
 - (2026-12-27) Left by the audit of 2026-12-26. Words: a page you reload while the server is away loses the keys it
-  kept, quitting the app the chat's unsent ones. Loops: a clean, level branch in the main checkout is still rebased; a
+  kept. Loops: a clean, level branch in the main checkout is still rebased; a
   round's sandbox can't build Swift or start Chrome; after a sleep, a Mac used by ssh alone holds them. A plugin's
   urgent alert waits up to 25 min while fishing. Several answers at once, and a dialog without numbers, are answered in
   the chat alone.
