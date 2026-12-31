@@ -13,7 +13,7 @@ import { deskSoon } from '../prs/desk.mjs';
 import { statusOf, summary } from '../sessions.mjs';
 import { setup } from '../setup.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
-import { isRemoved, notificationsOn, saveState, sessions, titles } from '../state.mjs';
+import { isRemoved, keeps, notificationsOn, saveState, sessions, titles } from '../state.mjs';
 import { planUsage } from '../usage.mjs';
 import { away, wokeAlone } from './away.mjs';
 import { morningBrief } from './brief.mjs';
@@ -76,9 +76,13 @@ const folderBusy = new Map(); // a folder → the run in it
 const usage = { at: 0, week: null, asking: false };
 const heldAlerts = []; // alerts the quiet hours hold
 
-/** The week's plan as last asked — asked again USAGE_LOOK_MS on, only while a loop that runs a claude is on. */
+/** The week's plan as last asked — asked again USAGE_LOOK_MS on, only while something here runs a claude by itself. */
 function usageWeek(now) {
-  const wanted = autoOf(setup).looks.on || openGoals().length || boardLoops().some(loop => loop.on && spends(loop));
+  const wanted =
+    autoOf(setup).looks.on ||
+    openGoals().length ||
+    boardLoops().some(loop => loop.on && spends(loop)) ||
+    Object.values(keeps).some(keep => keep.on);
 
   if (!usage.asking && now - usage.at > USAGE_LOOK_MS && wanted) {
     usage.asking = true;

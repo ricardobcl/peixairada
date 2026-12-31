@@ -454,8 +454,9 @@ the same, and a chat begun with "review" and a PR's link offers it.
   that merges inside is not seen; a Claude that was already running, or runs elsewhere, is only told, and the foot says
   *told never to merge* till you open the chat anew.
 - **It wakes when something moves**: a push, a comment, a review, CI turning red, or a new PR in the repo (a draft too, if you
-  said drafts). The board types what moved into the chat, as Look again does. In between it spends nothing. A schedule its
-  Claude set for the same PRs is not set again; one for something else goes on.
+  said drafts). The board types what moved into the chat, as Look again does. In between it spends nothing, and past
+  95 % of the week's plan it waits (your own usage line, where that is higher). A schedule its Claude set for the same
+  PRs is not set again; one for something else goes on.
 - **Nothing is lost meanwhile**: what moved while the Mac slept, the board restarted or the chat's drawer was closed is
   one look, and a chat whose Claude has ended is opened again for it.
 - **A question of its own stops nothing.** It stands at the foot till you answer, and the chat goes on with the other
@@ -1180,7 +1181,7 @@ a SQLite file readable by you alone (Node 22.13 or later; an older one keeps non
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
 press in PRs: answers, reviews, a check run again, a merge; the lines each PR changes, while its pond shows), the plan-usage call (while a page shows it, and on its
-own while Settings › Usage keeps it, a loop or a chat's look again waits on it, or the morning brief or the fish asks), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), a Slack thread whose link you click in a chat, where Claude has not read it (asked by that chat's connector), `claude -p` for a Slack draft or an answer you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
+own while Settings › Usage keeps it, a loop, a chat's look again or one that keeps going waits on it, or the morning brief or the fish asks), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), a Slack thread whose link you click in a chat, where Claude has not read it (asked by that chat's connector), `claude -p` for a Slack draft or an answer you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go), for a question to the fish (as you ask: your words and the talk's last ones,
 your chats' titles, projects and states, the PRs in the PRs place, your plan's use, the names of the settings and keys)

@@ -44,6 +44,8 @@ const {
 } = await import('../server.mjs');
 
 const { briefWords } = await import('../server/loops/chat.mjs');
+const { KEEPS_ID } = await import('../server/auto.mjs');
+const { keeps } = await import('../server/state.mjs');
 
 const FAKE = join(import.meta.dirname, '..', 'scripts', 'fakes', 'fakeloop.mjs');
 const val = (args, flag) => args[args.indexOf(flag) + 1];
@@ -281,6 +283,48 @@ test('the clock: a run due runs; one slept through runs once, late; paused owes 
   assert.equal(holdOf({ ...loop, perDay: 2 }, today, { perDay: 50 })?.said, '2 runs today, its own cap');
   assert.equal(holdOf({ ...loop, id: 'tock' }, today, { perDay: 4 }), null, 'another loop’s runs are not its own');
   assert.equal(holdOf(loop, today, { perDay: null }), null, 'no cap');
+});
+
+test('the plan’s week holds a chat that keeps going, on a setup that turned nothing on', async () => {
+  const { fetch } = globalThis;
+  const limits = { id: KEEPS_ID, do: 'goal' };
+  const now = Date.now() + 3600_000; // whatever a test before this asked
+  let asked = 0;
+
+  mkdirSync(process.env.CLAUDE_DIR, { recursive: true });
+
+  writeFileSync(
+    join(process.env.CLAUDE_DIR, '.credentials.json'),
+    JSON.stringify({ claudeAiOauth: { accessToken: 'x', expiresAt: Date.now() + 3600_000 } }),
+  );
+
+  globalThis.fetch = async () => {
+    asked++;
+    return Response.json({ seven_day: { utilization: 99, resets_at: new Date(now + 3600_000).toISOString() } });
+  };
+
+  process.env.USAGE = 'on';
+  setSetup({});
+
+  try {
+    assert.equal(holdOf(limits, now, { usageLine: 90 }), null);
+    await sleep(50);
+    assert.equal(asked, 0, 'nothing runs a claude here: the plan is not asked for');
+
+    keeps.k1 = {
+      ...{ on: true, at: new Date().toISOString(), by: 'words', repos: [], drafts: false, may: 'ask', over: true },
+      ...{ known: {}, rounds: [] },
+    };
+
+    await waitFor(() => holdOf(limits, now, { usageLine: 90 }), { what: 'the week’s answer' });
+    assert.equal(holdOf(limits, now, { usageLine: 90 }).said, 'the week’s plan at 99%, past the looks’ 95% line');
+    assert.equal(asked, 1);
+  } finally {
+    process.env.USAGE = 'off';
+    globalThis.fetch = fetch;
+    delete keeps.k1;
+    rmSync(join(process.env.CLAUDE_DIR, '.credentials.json'));
+  }
 });
 
 /** A fake ioreg, one for the file: where a tool is, is asked once. */
