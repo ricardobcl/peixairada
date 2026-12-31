@@ -1017,6 +1017,7 @@ function renderBar() {
       : []),
     blindSeg(),
     jiraSeg(),
+    ...lostSeg(),
     ...[...state.clones.values()].map(
       clone =>
         `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}<span class="wd">cloning <b>${esc(clone.ref)}</b></span><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,
@@ -1283,6 +1284,21 @@ function barPanel(which = null, keys = true) {
   if (!to) keysBack();
 }
 
+/** The state file did not read as the server began: where it is, and what the board is without. */
+function lostSeg() {
+  if (!state.lost) return [];
+  const { file, unread, at } = state.lost;
+  const yours = 'your ticks, pins, titles and projects are in it, not on the board';
+
+  return unread
+    ? [
+        `<span class="seg unsaved" title="${esc(`The board could not read its state file, ${homePath(file)}: ${yours}, and nothing you change now is kept. Once it can be read, restart the board`)}">${BANG}<span class="wd">state not read</span></span>`,
+      ]
+    : [
+        `<button class="seg unsaved" id="sbLost" title="${esc(`The state file did not parse on ${new Date(at).toLocaleDateString([], { day: 'numeric', month: 'long' })}, ${hhmm(at)}, and the board started afresh. It is kept as ${homePath(file)}: ${yours}. Click to put this away: the file stays, and what was kept of your usage goes at the next start unless Settings › Usage is on again`)}">${BANG}<span class="wd">started afresh</span></button>`,
+      ];
+}
+
 $('#sbar').addEventListener('click', event => {
   const opener = event.target.closest('[data-panel]');
   const slotted = event.target.closest('[data-xseg]');
@@ -1343,6 +1359,11 @@ $('#sbar').addEventListener('click', event => {
 
   if (event.target.closest('.seg.blind.jira')) return void settingsAt('jira', '#jiraSet');
   if (event.target.closest('.seg.blind')) return void blindAsk();
+  if (event.target.closest('#sbLost')) {
+    api('DELETE', '/api/lost-state').catch(error => note($('#sbLost'), error.message, true));
+    return;
+  }
+
   const quiet = event.target.closest('.seg.mute');
 
   if (quiet) {

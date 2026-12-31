@@ -1109,6 +1109,14 @@ mac/build.sh install
 Your chats, pins, titles and settings stay; what 0.3 has no place for is gone from the board's state once it has run. No
 update comes while the checkout stands on a release: `git checkout main`, then the last three lines again, is the way back.
 
+**A state file that did not read**: your ticks, pins, titles and projects are in `state.json`, in
+`~/Library/Application Support/peixAIrada`. One that makes no sense as the board starts, cut short by a disk fault say, is
+kept beside itself as `state.json.bad-<number>`; the board starts afresh, its status bar says *started afresh* and where
+that file is, and what it kept of your usage stays till you click that away. One it cannot read is left as it is: the
+bar says *state not read*, and nothing you change is kept until it can be read and the board is started again. To put a
+file back, quit the app, then in the checkout `scripts/launchd.sh uninstall`, the file back as `state.json`, and
+`scripts/launchd.sh install`.
+
 **Removing**: `scripts/launchd.sh uninstall`, then delete `/Applications/peixAIrada.app` — and `~/.config/peixairada`
 and `~/Library/Application Support/peixAIrada` to forget your setup and the board's state. Awake with the lid closed is
 the Mac's own setting and stays on without the board: `sudo pmset -a disablesleep 0` turns it off.

@@ -6,7 +6,7 @@ README.md and docs/GUIDE.md are for the user; docs/DECISIONS.md, what is open an
 rule, the names to grep for and its test (after →). **The why of a change goes in its commit body** (`git log -S <name>`). The app's
 shell has its own: mac/CLAUDE.md.
 
-**Keep this file near 32 000 characters**; `npm run check` fails it over 36 000.
+**Keep this file near 32 000 characters**, 36 000 at most (`npm run check`).
 
 ## Repo rules
 
@@ -14,7 +14,7 @@ shell has its own: mac/CLAUDE.md.
   Commits carry GitHub's noreply address (this repo's `user.email`).
 * **A commit message is a subject line, a blank line, then the body.**
 * **No comment quotes a person.**
-* **`npm run format` before a commit**; `npm run check` fails the rest.
+* **`npm run format` before a commit.**
 * **Plain JS, type-checked** (checkJs, strict off; types are JSDoc). The page's script is checked whole, as served
   (`typecheck-page.mjs`; `public/page.d.ts`: the vendored globals). No `@ts-ignore`;
   `@ts-expect-error` with its reason.
@@ -46,7 +46,7 @@ npm run scenarios  # all; `-- drawer` narrows
   byte (`check.sh`), the editor's (`cm-*`) by the page's import map. Rebuild the app after
   `npm install` or a Node switch.
 * **CI runs the full suites on a push**: run what you touched.
-* **A session in a drawer** finishes its work and recap, then runs `restart --after 20` last.
+* **A session in a drawer** runs `restart --after 20` last, its recap written.
 
 ## Layout
 
@@ -104,10 +104,11 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **A chat re-read is silent and keeps what the transcript cannot say** (`indexFile`: `s.silent`,
   `CARRIED`, `prev.tasks`; the replaced object's timers are cleared). → `reindex.test.mjs`
 * `summary()` only reads; `pruneTasks` deletes.
-* **What keeps the server's thread 50 ms is in its log** (`held up`): slice it (`readSliced`). → `stalls.test.mjs`
-* **Bodies go through `jsonBody(req)`**: a bad one reads as `{}`, an oversized one is drained. → `body.test.mjs`
-* **The state file is written beside itself and renamed over** (`saveState`, 0600); one that does not parse is kept as
-  `state.json.bad-<ms>`, and `state.json.lock` refuses a second server. → `state.test.mjs`
+* **What keeps the server's thread 50 ms is in its log** (`held up`): slice it (`readSliced`).
+* **Bodies go through `jsonBody(req)`**: a bad one reads as `{}`, an oversized one is drained.
+* **The state file is written beside itself and renamed over** (`saveState`, 0600); `state.json.lock` refuses a second
+  server. **What did not read is never written over** (`readKept`): what makes no sense goes aside as `.bad-<ms>`, what
+  can't be opened stays, and the bar says it (`lostState`). → `state*.test.mjs`
 * **No secret rides argv**: the ticket goes on osascript's stdin, board.sh's key by `curl -K -`, Jira's by
   `security -i`. No chat id, task or agent name may start with `-` (`spawnTerm`, `TASK_NAME`). The Jira token goes
   only to its own site (`jiraTokenSite`). The log never writes `key=`, `tkn=` or `ticket=`.
@@ -372,11 +373,11 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   registry says claude waits on nothing). → `typed-text.mjs`
 * **A plugin's run is a shell tab of its own** (`spec.run`, `RUN_SH`): its command in the shell's environment, never
   argv; its end said as `ran`; never the chat's zsh (`drawerOf`, `zshsOf`). → `shell-run.test.mjs`, `plugin-run.mjs`
-* **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** (claude refuses to nest) and keeps `CLAUDE_DIR`;
+* **`termEnv()` strips `CLAUDECODE` and `CLAUDE_CODE_*`** and keeps `CLAUDE_DIR`;
   `drawerEnv()` drops every name the server reads (`BOARD_ENV`). → `board-env.test.mjs`. Exit 129 in a drawer is its holder ending.
 * **A drawer's claude is its own responsible process for privacy prompts** (`lib/disclaim.c`; `DISCLAIM=off`), **run
   from one path whatever its version** (`steadyClaude`): macOS keys a grant by path. → `{disclaim,steady-claude}.test.mjs`
-* **Live chats are never written to** (one writer a transcript). Take-over: `whyNotHere` first, then SIGTERM the
+* **Live chats are never written to.** Take-over: `whyNotHere` first, then SIGTERM the
   other, wait, spawn. A message for another chat's resume goes after `--`, never
   logged. → `handoffs.test.mjs`
 

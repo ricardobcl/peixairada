@@ -218,6 +218,7 @@ async function connect() {
     state.blind = snapshot.github || null;
     state.jiraRefused = snapshot.jira || null;
     bornIs(snapshot.unborn || []);
+    state.lost = snapshot.lost || null;
     state.tracking = snapshot.tracking || {};
     state.usagePoll = snapshot.usagePoll || 2;
     planNews(snapshot.plan === true);
@@ -392,6 +393,11 @@ async function connect() {
 
   es.addEventListener('jira', event => {
     state.jiraRefused = JSON.parse(event.data).refused;
+    renderBar();
+  });
+
+  es.addEventListener('lost', event => {
+    state.lost = JSON.parse(event.data);
     renderBar();
   });
 

@@ -264,6 +264,7 @@ const state = {
   jiraRefused: null, // Jira's words as it refuses the login (server/jira.mjs)
   unsaved: null, // why the server's state file takes no save, while it takes none
   planOn: null, // whether the plan's usage is asked for at all, the server's; null: not said yet (2026-12-31)
+  lost: null, // its state file did not read: `{ file, unread }` or `{ file, at }` (lostState, server/state.mjs)
   usagePoll: 2, // how often the board asks Claude for it, minutes (2026-12-01)
   serverNotify: false,
   about: {},

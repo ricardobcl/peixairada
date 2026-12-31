@@ -11,6 +11,7 @@ import {
   hiddenProjects,
   isRemoved,
   gatherOn,
+  lostState,
   notificationsOn,
   pinned,
   priority,
@@ -21,6 +22,7 @@ import {
   setAutoIcons,
   setHiddenProjects,
   setGatherOn,
+  setLostState,
   setNotificationsOn,
   setPinned,
   setPriority,
@@ -120,6 +122,15 @@ export async function boardRoutes(req, res, url, path) {
 
     switchTrials(Object.fromEntries(asked.map(kind => [kind, body[kind]])));
     return json(res, 200, { ok: true, trials });
+  }
+
+  // the bar's word of a state file that did not parse, put away: the file stays where it was kept
+  if (req.method === 'DELETE' && path === '/api/lost-state') {
+    if (lostState?.unread) return json(res, 409, { error: 'the state file still waits to be read' });
+    setLostState(null);
+    saveState();
+    broadcast('lost', null);
+    return json(res, 200, { ok: true });
   }
 
   // Settings' Search every chat (2026-12-21): the index of what was said, kept or deleted; and how it stands

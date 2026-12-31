@@ -2,6 +2,7 @@
 // snoozes, … — kept in STATE_FILE (loadState, saveState).
 import {
   constants,
+  existsSync,
   ftruncateSync,
   mkdirSync,
   openSync,
@@ -11,6 +12,7 @@ import {
   writeSync,
 } from 'node:fs';
 import { dirname } from 'node:path';
+import { readKept } from '../lib/keptfile.mjs';
 import { PORT, STATE_FILE } from './env.mjs';
 import { LINK_KINDS, setLinkIdx } from './links.mjs';
 import { broadcast, schedulePush } from './sse.mjs';
@@ -378,12 +380,33 @@ export async function holdState() {
 // saves nothing: six test files import it with no STATE_FILE of their own, and read this Mac's real files.
 let stateRead = false;
 
-export function loadState() {
-  // A state file that does not parse is kept beside itself (2026-10-03): it was dropped in silence, the board started
-  // from nothing — ticks, projects, titles, pins — and the first save wrote over the evidence.
-  try {
-    const st = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
+// A state file that did not read (2026-12-31), as every page's bar says it: `{ file, unread: true }`, left as it is while
+// nothing is saved over it; or `{ file, at }`, one that did not parse, where it was set aside. That one is in the new
+// state file till you put it away or the file is gone: what the switches off delete waits, the switches not being yours.
+/** @type {{ file: string, unread?: boolean, at?: string } | null} */
+export let lostState = null;
 
+export function setLostState(value) {
+  lostState = value;
+}
+
+export function loadState() {
+  const { value: st, unread, bad, why } = readKept(STATE_FILE);
+
+  if (unread) {
+    if (!lostState?.unread) {
+      console.error(
+        `[peixairada] the state file could not be read (${why}) — left as it is, and nothing saved over it`,
+      );
+    }
+
+    lostState = { file: STATE_FILE, unread };
+  } else if (bad) {
+    lostState = { file: bad, at: new Date().toISOString() };
+    console.error(`[peixairada] the state file does not read (${why}) — kept as ${bad}, starting afresh`);
+  } else lostState = st?.lost && existsSync(String(st.lost.file)) ? { file: st.lost.file, at: st.lost.at } : null;
+
+  if (st) {
     doneMarks = st.done || {}; // files from before 2026-09-19 also carry a `pins` key — ignored, gone on the next save
     forGoodMarks = st.forGood && typeof st.forGood === 'object' ? st.forGood : {};
     removedMarks = st.removed && typeof st.removed === 'object' ? st.removed : {};
@@ -492,23 +515,12 @@ export function loadState() {
         menus: st.lunch.menus && typeof st.lunch.menus === 'object' ? st.lunch.menus : {},
       };
     }
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      const bad = `${STATE_FILE}.bad-${Date.now()}`;
-
-      console.error(`[peixairada] the state file does not read (${error.message}) — kept as ${bad}, starting afresh`);
-
-      try {
-        renameSync(STATE_FILE, bad);
-      } catch (moveError) {
-        console.error(`[peixairada] the state file could not be kept as ${bad} — ${moveError.message}`);
-      }
-    }
   }
 
   waitsFrom ??= new Date().toISOString();
   wakesFrom ??= new Date().toISOString();
-  stateRead = true;
+  stateRead = !unread;
+  if (bad) saveState(); // what became of it is kept at once: a boot ended here would find no file, and no word of one
 }
 
 /** One of Slack's kept, the latest last. @param {'sent' | 'seen' | 'told' | 'away' | 'maybe'} what */
@@ -637,6 +649,7 @@ export function saveState() {
         chatQuiet,
         links: chatLinks,
         lunch: lunchDay,
+        ...(lostState && { lost: lostState }),
       },
       null,
       1,

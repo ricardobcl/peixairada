@@ -40,6 +40,7 @@ import {
   awakeOn,
   holdState,
   loadState,
+  lostState,
   pruneChatMarks,
   saveState,
   seenSince,
@@ -66,6 +67,8 @@ import { endVsWebWithUs, freshenVsWeb, VSWEB_FRESH_MS } from './vsweb.mjs';
 import { settleTrials } from './trials.mjs';
 import { tendWakes } from './wakes-kept.mjs';
 import { sweepWorktrees, WT_SWEEP_MS, wtSweptAt } from './worktrees.mjs';
+
+const READ_TRIES = 10; // of a state file that could not be read
 
 export async function main() {
   endVsWebWithUs();
@@ -108,6 +111,11 @@ export async function main() {
   await holdState(); // a server on another port may have it
   loadState(); // now, not at import: what a server busy on the port saved while this one waited is in it
 
+  for (let tries = 1; lostState?.unread && tries < READ_TRIES; tries++) {
+    await new Promise(resolve => setTimeout(resolve, 300)); // a fault that passes
+    loadState();
+  }
+
   // the board's database (2026-12-01): opened here, never at an import; each feature's tables from its own init
   await bootDb([
     initUsageStore,
@@ -117,11 +125,10 @@ export async function main() {
     initGoals, // the goals and their parts (2026-12-29)
     initDesk, // the PRs place's list as it was, and what was known of each in it
     // what each switch off would delete, deleted (2026-12-03): left by a board stopped before its delete, or a state file
-    // set by hand; off the disk too
-    ...(tracked('usage') ? [] : [forgetUsage]),
-    ...(tracked('uses') ? [] : [forgetUses]),
-    dropUntracked,
-    scrubDb,
+    // set by hand; off the disk too. Never while the switches are a fresh board's and not yours (2026-12-31)
+    ...(tracked('usage') || lostState ? [] : [forgetUsage]),
+    ...(tracked('uses') || lostState ? [] : [forgetUses]),
+    ...(lostState ? [] : [dropUntracked, scrubDb]),
   ]);
 
   setBoardKey(keyFile(KEY_FILE));
