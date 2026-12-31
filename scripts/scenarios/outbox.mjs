@@ -25,6 +25,22 @@ export default async function (ctx) {
   const { assert } = ctx;
   const run = js => ctx.evaluate(js);
   const click = selector => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
+
+  // a hand's press, by where the thing is: what lies over it takes it
+  const press = async selector => {
+    const at = await run(
+      `(box => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 }))(document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect())`,
+    );
+
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+      await ctx.send('Input.dispatchMouseEvent', {
+        type,
+        ...at,
+        ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }),
+      });
+    }
+  };
+
   const text = selector => run(`document.querySelector(${JSON.stringify(selector)})?.textContent || ''`);
   const saved = async () => (await ctx.server.api('api/loops')).body.outbox;
 
@@ -51,7 +67,7 @@ export default async function (ctx) {
   });
 
   assert.equal(await run(`document.querySelector('#outbox').hidden`), true, 'no outbox while it holds nothing');
-  await click(`#lpasks .lgar`);
+  await press(`#lpasks .lgar`);
   await ctx.waitFor(`document.querySelector('#sit [data-lg="always"]')`, { what: 'Always…' });
   await ctx.settle();
   await ctx.shot('question');
@@ -96,7 +112,16 @@ export default async function (ctx) {
 
   await ctx.settle();
   await ctx.shot('list');
-  await click('#outbox .outt');
+
+  assert.deepEqual(
+    await run(
+      `[...document.querySelectorAll('#outbox .outr button')].map(button => { const box = button.getBoundingClientRect(); return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)); })`,
+    ),
+    [true, true, true],
+    'its row, Stop and Send now take the pointer',
+  );
+
+  await press('#outbox .outt');
   await ctx.waitFor(`document.querySelector('#lppage .lgi[data-s="out"] .lgps')`, { what: 'read where it is' });
   await ctx.settle();
   await ctx.shot('outbox');
