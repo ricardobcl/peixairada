@@ -17,8 +17,9 @@
 //   npm run perf -- --prefs '<json>'   the page's prefs over the board's own — another look's cost, as
 //                                      '{"look":"light","skinFollow":false}'
 //   npm run perf -- --json             the results as JSON on the last line too
-//   CEIL_REST=15 CEIL_POINTER=25 CEIL_SCROLL=45 CEIL_HOME=30 CEIL_OPEN=400 CEIL_LAYERS=600   the ceilings, in % of a
-//   core, ms and layers — about twice what the board measured on 2026-10-13
+//   CEIL_REST=10 CEIL_POINTER=10 CEIL_SCROLL=40 CEIL_HOME=28 CEIL_OPEN=170 CEIL_LAYERS=410   the ceilings, in % of a
+//   core, ms and layers — about twice what the board measured on 2026-12-31 (3, 4, 20, 13 to 17, 83 and 203), and
+//   three times where that is as little as a busy Mac adds by itself
 // It needs the screen awake and unlocked (scripts/webkit.mjs runs no frames otherwise), and takes about 40 s a run.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -80,12 +81,12 @@ if (argv.length) {
 const env = process.env;
 
 const CEIL = {
-  rest: +(env.CEIL_REST || 15),
-  pointer: +(env.CEIL_POINTER || 25),
-  scroll: +(env.CEIL_SCROLL || 45),
-  home: +(env.CEIL_HOME || 30),
-  open: +(env.CEIL_OPEN || 400),
-  layers: +(env.CEIL_LAYERS || 600),
+  rest: +(env.CEIL_REST || 10),
+  pointer: +(env.CEIL_POINTER || 10),
+  scroll: +(env.CEIL_SCROLL || 40),
+  home: +(env.CEIL_HOME || 28),
+  open: +(env.CEIL_OPEN || 170),
+  layers: +(env.CEIL_LAYERS || 410),
 };
 
 const PHASES = ['rest', 'pointer', 'scroll', 'home'];
