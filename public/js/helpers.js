@@ -12,6 +12,17 @@ const unesc = text =>
     (_, entity) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[entity],
   );
 
+/** The key pressed with ⌘, as e.code names it, by what the layout types there (2026-12-31): ⌘Z on a French keyboard is the
+ *  key an American W is, and it closed the tab. A digit goes by its place, as does all of a layout of other letters. */
+const keyOf = ({ key, code }) =>
+  /^[a-z]$/i.test(key)
+    ? `Key${key.toUpperCase()}`
+    : key === ','
+      ? 'Comma'
+      : /^[!-~]$/.test(key) && !code.startsWith('Digit')
+        ? ''
+        : code;
+
 // Backticks in a title or a snippet are code (2026-10-12): the server keeps them when it turns a prompt or a reply into a
 // sentence (plain), and a title like Add `deleteUserForm` read its ticks aloud. Over escaped markup, a run with no tag
 // in it — a match marked inside one keeps its ticks.

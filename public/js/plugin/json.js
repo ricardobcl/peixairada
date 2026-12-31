@@ -399,7 +399,7 @@ function jsonKeys(tree, event) {
   if (!row || event.altKey || event.ctrlKey || event.shiftKey) return;
 
   if (event.metaKey) {
-    if (event.code !== 'KeyC' || !getSelection().isCollapsed) return;
+    if (keyOf(event) !== 'KeyC' || !getSelection().isCollapsed) return;
     event.preventDefault();
     return jsonCopy(row, tree.nodes[row.dataset.jn].value);
   }

@@ -90,7 +90,7 @@ export default async function (ctx) {
   await ctx.sleep(500);
 
   const body = `const w = ${FRAME_WATCH};
-    const K = (code, alt) => document.dispatchEvent(new KeyboardEvent('keydown', { code, key: 'x', metaKey: true, altKey: alt, bubbles: true, cancelable: true }));
+    const K = (code, alt) => document.dispatchEvent(new KeyboardEvent('keydown', { code, key: code.slice(-1).toLowerCase(), metaKey: true, altKey: alt, bubbles: true, cancelable: true }));
     await until(() => window.peix.screen(0).some(r => r.includes('❯')), 30000, 'the prompt');
     await sleep(2500);
     const out = {};

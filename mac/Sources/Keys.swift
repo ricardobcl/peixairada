@@ -85,7 +85,8 @@ extension AppDelegate {
       if e.keyCode == 36 { return ("Enter", "cmdshift") }   // ⇧⌘⏎, the half the keys are in fills the column (2026-12-11, iTerm's)
       if let ch = ch, cmdShiftKeys.contains(ch) { return ("Key" + ch.uppercased(), "cmdshift") }
     }
-    if held == [.command], let ch = ch, cmdKeys.contains(ch), !["d", "l"].contains(ch) || !editor { return ((ch.first!.isNumber ? "Digit" : "Key") + ch.uppercased(), "cmd") }
+    let digit = [18: "1", 19: "2", 29: "0"][Int(e.keyCode)]   // by its place, as the page has it: on a French layout ⌘ and the 1 key is &
+    if held == [.command], let ch = digit ?? ch, cmdKeys.contains(ch), !["d", "l"].contains(ch) || !editor { return ((ch.first!.isNumber ? "Digit" : "Key") + ch.uppercased(), "cmd") }
     return nil
   }
   // A click on a page in the pane takes the keys to its half (2026-09-28): the board hears a click on its own halves,

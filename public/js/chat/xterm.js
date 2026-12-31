@@ -64,7 +64,7 @@ function ensureXterm(tm) {
       return false;
     }
 
-    if (event.code === 'KeyK' && event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+    if (event.metaKey && keyOf(event) === 'KeyK' && !event.ctrlKey && !event.altKey && !event.shiftKey) {
       event.preventDefault();
       if (event.type === 'keydown') clearTerm(tm);
       return false;

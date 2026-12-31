@@ -1268,19 +1268,21 @@ document.addEventListener(
             ? 'altcmd'
             : 'cmd';
 
-    if (!KEYMAPS[mods][event.code] || !keyLive(event.code, mods)) return;
-    const boxed = event.code === 'Enter' && boxKeeps(event.target);
+    const code = mods === 'cmd' || mods === 'cmdshift' ? keyOf(event) : event.code; // ⌥ types a symbol of its own
+
+    if (!KEYMAPS[mods][code] || !keyLive(code, mods)) return;
+    const boxed = code === 'Enter' && boxKeeps(event.target);
 
     if (boxed && mods === 'cmdshift') return; // a box's own ⇧⌘⏎: the changes' note sent alone
     event.stopPropagation();
     if (boxed) return event.preventDefault(); // ⌥⌘⏎ never sends a draft: to the box it would be its ⌘⏎ or ⏎
-    if (event.repeat && !event.code.startsWith('Arrow')) return event.preventDefault(); // a key held down is one press — the arrows walk on
+    if (event.repeat && !code.startsWith('Arrow')) return event.preventDefault(); // a key held down is one press — the arrows walk on
 
     // ⌘W the board did not take — one half, on the chat's tab, nothing up — is left alone (2026-10-14): in the app the
     // web view hands an unprevented key equivalent on to the Window menu, whose Close asks again and closes the window
     // (closeHalfOrWindow); prevented, it was spent and the window stayed. ⌘F and ⌘G the same (2026-12-21): a page's
     // find in the app, the browser's own in a tab
-    if (runHotkey(event.code, mods) !== false || mods !== 'cmd' || !['KeyW', 'KeyF', 'KeyG'].includes(event.code)) {
+    if (runHotkey(code, mods) !== false || mods !== 'cmd' || !['KeyW', 'KeyF', 'KeyG'].includes(code)) {
       event.preventDefault();
     }
   },

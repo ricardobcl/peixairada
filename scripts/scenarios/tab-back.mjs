@@ -40,7 +40,7 @@ export default async function (ctx) {
 
   const cmdShift = code =>
     ctx.evaluate(
-      `document.dispatchEvent(new KeyboardEvent('keydown', { code: ${JSON.stringify(code)}, key: 'x', metaKey: true, shiftKey: true, bubbles: true, cancelable: true }))`,
+      `document.dispatchEvent(new KeyboardEvent('keydown', { code: ${JSON.stringify(code)}, key: ${JSON.stringify(code.replace(/^(?:Key|Digit)/, '').toLowerCase())}, metaKey: true, shiftKey: true, bubbles: true, cancelable: true }))`,
     );
 
   const same = async (want, what) => {

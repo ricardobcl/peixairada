@@ -1035,6 +1035,9 @@ with the question. It is answered in the chat alone, never from Space or Home.
 double-click do — rename, tick done, delete from the board, take a PR off, its icon and colour — and the launcher has the same for the open
 chat.
 
+A key with ⌘ alone, or ⇧⌘, is the letter your keyboard layout types: ⌘W is W on AZERTY and Dvorak too. One with ⌥⌘ is the
+key at that letter's place on an American keyboard, but the app reads the letter while a web page has the keys.
+
 **A right-click on a thing Claude names** — a file, a commit, a ticket, a PR, a block of code, a table — has a menu in the
 transcript and over its terminal: open it beside the chat or in the editor, show it in the Finder, copy it, ask Claude
 about it (you read the words first, and they are typed, not sent). A table copies as rows, for a sheet. Over the terminal

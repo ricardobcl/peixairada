@@ -696,7 +696,7 @@ function skEdPaintText(doc) {
 function skEdKeys(doc, event) {
   const area = doc.area;
 
-  if ((event.metaKey || event.ctrlKey) && !event.altKey && event.code === 'KeyS') {
+  if ((event.metaKey || event.ctrlKey) && !event.altKey && keyOf(event) === 'KeyS') {
     event.preventDefault();
     skEdSave(true);
     return;
@@ -1701,7 +1701,7 @@ function skEdFindKey() {
 
 // ⌘S anywhere on the page while a file is open in the editor: its save, never the browser's
 $('#skpage').addEventListener('keydown', event => {
-  if (!ske.doc || !(event.metaKey || event.ctrlKey) || event.altKey || event.code !== 'KeyS') return;
+  if (!ske.doc || !(event.metaKey || event.ctrlKey) || event.altKey || keyOf(event) !== 'KeyS') return;
   if (event.target === ske.doc.area) return; // the field's own keys have it
   event.preventDefault();
   skEdSave(true);

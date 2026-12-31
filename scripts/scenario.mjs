@@ -278,7 +278,7 @@ const ctx = {
   /** ⌘ + a key on its own — the board's layout keys (CMDKEYS: ⌘1, ⌘2, ⌘0, ⌘W, ⌘,). */
   cmd: code =>
     cdp.evaluate(
-      `document.dispatchEvent(new KeyboardEvent('keydown', { code: ${JSON.stringify(code)}, key: 'x', metaKey: true, bubbles: true, cancelable: true }))`,
+      `document.dispatchEvent(new KeyboardEvent('keydown', { code: ${JSON.stringify(code)}, key: ${JSON.stringify(code.replace(/^(?:Key|Digit)/, '').toLowerCase())}, metaKey: true, bubbles: true, cancelable: true }))`,
     ),
   /** The drawer's rows as text, trailing blanks trimmed, empty rows dropped. `half` is which half of the chat column:
       0 — the whole of it while nothing is split — or 1. */
