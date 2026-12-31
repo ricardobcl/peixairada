@@ -4,7 +4,8 @@
 // layout, which become rows of ···; only then does the move's line go; at every width the row is one line and Done,
 // ··· and the properties' switch are on it. With the properties away the reason is the header's alone: it is never
 // folded, only cut, as before, and Done's word and ＋ and the layout give way after it. Folded, ··· has ＋'s and the
-// layout's rows. A 1000 px column keeps every control whole.
+// layout's rows. A 1000 px column keeps every control whole. The PR's number is there once at every width (2026-12-31): in
+// the move's line, and before the squares only once that line has gone.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,7 +56,9 @@ const READ = `JSON.stringify((() => {
   const h = document.querySelector('#shead'), h2 = h.querySelector('h2').getBoundingClientRect(), shown = el => !!el && el.getClientRects().length > 0;
   const mid = el => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; }, q = h.querySelector('.hmove .q');
   return { chat: Math.round(document.querySelector('#chat').getBoundingClientRect().width),
-    why: shown(h.querySelector('.hmove .hwhy')), cut: !!q && shown(q) && q.scrollWidth > q.clientWidth + 1, move: shown(h.querySelector('.hmove')),
+    why: shown(h.querySelector('.hmove .hwhy')), cut: !!q && shown(q) && q.scrollWidth > q.clientWidth + 1, move: shown(h.querySelector('.hmove')), number: (el => shown(el) && getComputedStyle(el).position !== 'absolute')(h.querySelector('.mxt')),
+    whole: (link => !shown(link) || link.getBoundingClientRect().right <= q.getBoundingClientRect().right + 1)(q?.querySelector('a')),
+    past: Math.max(...[...h.children].filter(shown).map(el => Math.round(el.getBoundingClientRect().right - h.getBoundingClientRect().right))),
     word: shown(h.querySelector('#doneBtn .hw')), plus: shown(h.querySelector('#plusBtn')), lay: shown(h.querySelector('#layoutBtn')),
     always: ['#doneBtn', '#moreBtn', '#propsBtn'].every(sel => shown(h.querySelector(sel))),
     oneLine: [...h.querySelectorAll(':scope > button')].filter(shown).every(el => Math.abs(mid(el) - (h2.top + h2.bottom) / 2) < 6) };
@@ -95,6 +98,11 @@ export default async function (ctx) {
   ctx.assert.ok(
     out.beside.every(row => row.oneLine && row.always),
     `one line, the controls on it: ${JSON.stringify(out.beside)}`,
+  );
+
+  ctx.assert.ok(
+    out.beside.every(row => row.number === !row.move && row.whole && row.past <= 0),
+    `the number once and whole, and nothing past the row's end: ${JSON.stringify(out.beside)}`,
   );
 
   out.besideOrder = {

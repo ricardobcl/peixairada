@@ -354,7 +354,15 @@ function fitHeadPrs() {
   const why = mv?.querySelector('.hwhy');
   const whyWidth = why ? why.getBoundingClientRect().width : 0;
   const label = mv ? (mv.querySelector('.q')?.scrollWidth || 0) - whyWidth : 0;
+  const tag = mins.get(mv) || 0; // the line without its words
   const beside = propsShown() && propsRoom(); // the properties beside the chat say the reason
+
+  // the number the move's line says for the matrix (.said, 2026-12-31): the line's least has it, and it is back once that
+  // line folds
+  const said = mv && row.includes(mv) && head.querySelector(':scope > .tmx .mxn.said .mxt');
+  const numBack = said ? said.getBoundingClientRect().width : 0;
+
+  if (said) mins.set(mv, tag + label);
 
   const least = el =>
     mins.has(el)
@@ -393,7 +401,7 @@ function fitHeadPrs() {
   const count = squares.length;
   const num = matrix?.querySelector('.mxn');
 
-  const before = matrix
+  let before = matrix
     ? (num ? num.getBoundingClientRect().width + (parseFloat(getComputedStyle(matrix).columnGap) || 0) : 0) -
       (parseFloat(getComputedStyle(matrix).marginRight) || 0)
     : 0;
@@ -404,7 +412,7 @@ function fitHeadPrs() {
 
   // Too full for the number and three columns (2026-10-11): the move's line goes, then the changes' count — the card says the one, ··· has the
   // other — and last the branch's move, which the card's red branch still says (2026-10-13), so the row stays one line, ··· on it, whatever its width.
-  const needed = matrix ? before + across(Math.min(3, Math.ceil(count / HEAD_ROWS))) : 0;
+  let needed = matrix ? before + across(Math.min(3, Math.ceil(count / HEAD_ROWS))) : 0;
   const inRows = matrix ? before + across(Math.min(HEAD_COLS, Math.ceil(count / HEAD_ROWS))) : 0; // its squares in three rows, none scrolled
 
   // Short of room for the squares in three rows beside the rest at its least, the controls give way: Done's word, then
@@ -438,6 +446,11 @@ function fitHeadPrs() {
     if (el && row.includes(el) && needed > room) {
       room += least(el) + gap;
       off.push(el);
+
+      if (el === mv) {
+        before += numBack;
+        needed += numBack;
+      }
     }
   }
 
@@ -499,7 +512,7 @@ function fitHeadPrs() {
       fixed -
       matrixWidth;
 
-    noWhy = least(mv) + label + whyWidth > free / (growers.length + (hole ? 0 : 1));
+    noWhy = tag + label + whyWidth > free / (growers.length + (hole ? 0 : 1));
   }
 
   // …then every write

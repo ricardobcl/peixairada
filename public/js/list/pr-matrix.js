@@ -147,7 +147,7 @@ const mxChainCls = (chain, index, groups) =>
 
 // `cls` ' said' (2026-12-18): a card's one PR that its line names, the number hidden while that line is a card part
 const mxNumber = (lead, count, ck = '', gone = 0, cls = '') =>
-  `<a class="mxn${lead.you ? ' you' : ''}${cls}"${lead.you ? ` data-step="${stepK(lead.pr)}"` : ''} data-url="${esc(lead.pr.url)}">${esc(prNum(lead.pr))}${ck}<span class="vh">${lead.you ? ', needs you' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
+  `<a class="mxn${lead.you ? ' you' : ''}${cls}"${lead.you ? ` data-step="${stepK(lead.pr)}"` : ''} data-url="${esc(lead.pr.url)}"><span class="mxt">${esc(prNum(lead.pr))}</span>${ck}<span class="vh">${lead.you ? ', needs you' : ', updated last'} — ${count} PR${count === 1 ? '' : 's'}${gone ? ` (${gone} more merged or closed, in the chat header’s PR list)` : ''}: </span></a>`;
 
 // Past four PRs a card draws the four most pressing and counts the rest (2026-12-18, "card PRs, summed up"; picked as
 // N3 G5 T4): four squares are seen at a glance, past that each one is counted, and twelve ran past the row behind a
@@ -222,8 +222,9 @@ function headMatrix(session) {
   }
 
   const lead = prs.length ? mxLead(session, prs) : null;
+  const said = lead?.pr.url === needing(session)[0]?.url ? ' said' : ''; // by the move's line beside it (headMove)
 
-  return `<span class="tmx">${lead ? mxNumber(lead, prs.length, ckHtml(lead.pr), gone.length) : ''}<span class="mxg">${prGroups(
+  return `<span class="tmx">${lead ? mxNumber(lead, prs.length, ckHtml(lead.pr), gone.length, said) : ''}<span class="mxg">${prGroups(
     prs,
   )
     .map(

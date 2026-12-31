@@ -227,6 +227,11 @@
   align-items: center;
   max-width: none;
 }
+/* the move's line names it (2026-12-31): its CI alone, till that line folds. Kept as wide as it is, for fitHeadPrs */
+.shead .hmove:not(.hfold) ~ .tmx .mxn.said .mxt {
+  position: absolute;
+  clip-path: inset(50%);
+}
 .shead .tmx .mxg {
   display: grid;
   grid-template-columns: repeat(var(--cols, 12), var(--q));
