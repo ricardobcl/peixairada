@@ -103,7 +103,7 @@ export default async function (ctx) {
   assert.equal(rows[2][1], rows[3][0], 'and over the resume bar');
 
   await ctx.evaluate(`document.querySelector('#waitSw').click()`);
-  await says('its switch off', 'You’ll have to ask');
+  await says('its switch off', 'Look again when repo-a#12 moves');
 
   assert.equal(
     await ctx.evaluate(`!!document.querySelector('#waitWords')`),
@@ -155,7 +155,7 @@ export default async function (ctx) {
   await ctx.shot('settings');
   await ctx.evaluate(`document.querySelector('#lkOn').click()`);
 
-  await ctx.waitFor(`document.querySelector('#waitline .t').textContent.includes('have to ask')`, {
+  await ctx.waitFor(`document.querySelector('#waitline .t').textContent.includes('Look again when')`, {
     what: 'off for every chat',
   });
 
