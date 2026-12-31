@@ -11,6 +11,7 @@
 //     or the page goes: by /api/sessions/:id/say, for the reply its row showed; why it did not go is said in the row. One that went
 //     says Sent there, and keeps its place while your pointer is on the box (fishLetsGo).
 //   · Not now puts a chat off till it asks something else, here and on Home alike (sitPutOff); the foot brings it back.
+//   · With no talk (Settings › Experimental) the box itself has the keys: the arrows go to the rows, letters nowhere.
 //   · Its foot stands: a change of its height eases, its water and the fish riding on its top.
 //   · The last of all there was answered, it says so and goes home by itself (fishLasts), unless you do anything.
 // Esc, its × or a press elsewhere puts it away and gives the keys back to what had them, and so does a key that takes
@@ -31,6 +32,7 @@ const TOLD_MAX = 60; // …the last ones
 
 const fishBox = $('#fishBox');
 const fishAsk = /** @type {HTMLTextAreaElement} */ ($('#fishAsk'));
+const fishField = () => (fishTalks() ? fishAsk : fishBox); // what has the keys: its field, or with no talk the box
 
 const fbox = {
   keys: /** @type {string[]} */ ([]), // the rows, in the places they have
@@ -91,7 +93,7 @@ function fishOpen() {
   $('#sessions').classList.add('fished');
   fishDraw();
   fishSpeak(); // what waits is said by the box
-  fishAsk.focus({ preventScroll: true });
+  fishField().focus({ preventScroll: true });
   wavesUp();
   fishUp();
   void fishEve();
@@ -825,6 +827,9 @@ function fishBoxDraw() {
   const what = { things, waits, talking, unfolded, held };
   const log = $('#fishBox .fblog');
 
+  $('#fishBox form').hidden = !fishTalks();
+  if (fishTalks()) fishBox.removeAttribute('tabindex');
+  else fishBox.tabIndex = -1; // it takes the keys itself (fishField)
   if (!held) fbox.least.clear();
   fbox.waits = waits;
 
@@ -863,7 +868,7 @@ function fishBoxDraw() {
   if (had && !fishBox.contains(document.activeElement)) {
     const same = had.key && had.act && fishRowAt(had.key)?.querySelector(`[data-fb="${had.act}"]`);
 
-    /** @type {HTMLElement} */ (same || fishAsk).focus({ preventScroll: true });
+    /** @type {HTMLElement} */ (same || fishField()).focus({ preventScroll: true });
   }
 
   void fishEndRead();
@@ -1265,7 +1270,7 @@ fishBox.addEventListener('click', event => {
 
   if (!fishy.open || (!words.isCollapsed && fishBox.contains(words.anchorNode))) return; // words of it, to copy
   // the keys stay in it, whatever was pressed or is gone
-  if (!fishBox.contains(at) || (!button && at.matches('.fblog'))) fishAsk.focus({ preventScroll: true });
+  if (!fishBox.contains(at) || (!button && at.matches('.fblog'))) fishField().focus({ preventScroll: true });
 });
 
 setHtml($('#fishBox [data-fb="shut"]'), ICON.close);
@@ -1286,7 +1291,7 @@ document.addEventListener(
 
     if (!fishy.open || event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return;
     if (at === fishAsk || (at !== document.body && (!fishBox.contains(at) || event.key === ' '))) return;
-    fishAsk.focus({ preventScroll: true });
+    if (at === document.body || fishTalks()) fishField().focus({ preventScroll: true });
     event.stopPropagation(); // …and no key of the board's
   },
   true,
@@ -1315,7 +1320,7 @@ fishBox.addEventListener('keydown', event => {
   if (tab) {
     const end = event.shiftKey ? all[0] : all.at(-1);
 
-    if (at !== end) return;
+    if (at !== end && !(event.shiftKey && at === fishBox)) return;
     event.preventDefault();
     (event.shiftKey ? all.at(-1) : all[0]).focus();
     return;
@@ -1323,7 +1328,7 @@ fishBox.addEventListener('keydown', event => {
 
   const stops = all.filter(el => el.matches('.fbsays, .fbhead, .fbone, .fblink, .fbold, .fbn, .fbm .btn, textarea'));
   const from = stops.includes(at) ? at : at.closest('.fbrow')?.querySelector('.fbhead'); // its button is beside the row
-  const next = from && stops[stops.indexOf(from) + way];
+  const next = at === fishBox ? stops.at(way > 0 ? 0 : -1) : from && stops[stops.indexOf(from) + way];
 
   if (!next) return;
   event.preventDefault();
@@ -1366,7 +1371,7 @@ function fishSetDraw() {
     $(`#${id}`).checked = !!on;
     $(`#${id}`).disabled = !set;
     $(`#${id}`).closest('.srow').classList.toggle('off', !set);
-    $(`#${id}`).closest('.srow').title = set ? '' : 'The fish answers no questions';
+    $(`#${id}`).closest('.srow').title = set ? '' : 'The fish has no box';
   }
 }
 

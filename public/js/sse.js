@@ -159,6 +159,7 @@ async function connect() {
     state.snapshots++;
     if ($('#lock').open) $('#lock').close(); // the stream let in: the key holds
     state.sessions = new Map(snapshot.sessions.map(session => [session.id, heldTick(session)]));
+    trialsNews(snapshot.trials || {}, true);
     sharesHeld(snapshot.shares);
     goalsNews(snapshot.goals, true);
     state.projects = snapshot.projects || [];
@@ -534,6 +535,8 @@ async function connect() {
   es.addEventListener('loops', event => loopsNews(JSON.parse(event.data))); // the loops (2026-12-14): every change
 
   es.addEventListener('goals', event => goalsNews(JSON.parse(event.data).goals)); // the goals, whole (2026-12-29)
+
+  es.addEventListener('trials', event => trialsNews(JSON.parse(event.data))); // a part on trial, on or off
 
   es.addEventListener('desk', event => deskNews(JSON.parse(event.data))); // the PRs that wait on you (2026-12-22)
 

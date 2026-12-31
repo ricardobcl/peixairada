@@ -130,6 +130,7 @@ const blocksWatched = new WeakSet();
 /** The transcript's blocks drawn since, or all of them, `anew`: each asked what can be done with it once it is in sight. */
 function watchBlocks(anew = false) {
   for (const box of $('#log').querySelectorAll('.msg.assistant .text :is(.codefold, .codebox)')) {
+    if (!prefs.blockButtons) break; // no plugin is asked what it would do with one
     if ((!anew && blocksWatched.has(box)) || box.parentElement.matches('.codefold')) continue;
     blocksWatched.add(box);
     blockSight.unobserve(box);
@@ -431,11 +432,13 @@ hear('chat:current', () => {
   logBlocks.clear();
 });
 
-$('#blockButtons').checked = prefs.blockButtons !== false;
+$('#blockButtons').checked = prefs.blockButtons;
 
 $('#blockButtons').addEventListener('change', event => {
   prefs.blockButtons = event.target.checked;
   savePrefs();
   for (const button of $('#log').querySelectorAll('.offb')) button.remove();
+  blockSight.disconnect();
+  logBlocks.clear();
   watchBlocks(true);
 });

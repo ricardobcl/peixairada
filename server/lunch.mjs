@@ -8,7 +8,7 @@ import { json, jsonBody } from './http.mjs';
 import { nativeNotify } from './notify.mjs';
 import { setup } from './setup.mjs';
 import { broadcast } from './sse.mjs';
-import { lunchDay, notificationsOn, saveState, setLunchDay } from './state.mjs';
+import { lunchDay, notificationsOn, saveState, setLunchDay, trialOn } from './state.mjs';
 import { cleanEnv, drawerEnv } from './terminals/terms.mjs';
 import { callsIn } from './transcript/stream.mjs';
 
@@ -101,7 +101,7 @@ export function cleanLunch(input) {
   return { lunch: { on: input.on !== false, at: `${hm[1].padStart(2, '0')}:${hm[2]}`, days, places, slack, model } };
 }
 
-const lunchCfg = () => setup.lunch || null;
+const lunchCfg = () => (trialOn('lunch') && setup.lunch) || null;
 
 export const dayKey = time => {
   const date = new Date(time);

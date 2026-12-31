@@ -262,6 +262,7 @@ test('every key a save writes is read back', async () => {
     envs: { one: 'production' },
     notifications: false,
     gather: true,
+    trials: Object.fromEntries(state.TRIAL_KINDS.map(kind => [kind, true])),
     tracking: Object.fromEntries(state.TRACKING_KINDS.map(kind => [kind, true])),
     usagePoll: 15,
     prTurns: { [url]: { key: 'review', at } },

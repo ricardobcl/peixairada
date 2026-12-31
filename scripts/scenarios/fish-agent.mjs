@@ -111,7 +111,7 @@ export default async function (ctx) {
   // ---- on, as Settings does it: the line waits for the dialog to go
   await run(`document.querySelector('#rail [data-code="Comma"]').click()`);
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
-  assert.equal(await text('#fishRow b'), 'The fish answers questions');
+  assert.equal(await text('#fishRow b'), 'The fish has what waits on you');
   await run(`document.querySelector('#fishOn').click()`);
 
   await ctx.waitFor(`/2\\s(?:PRs|reviews)/.test(document.querySelector('#sbar').textContent)`, {

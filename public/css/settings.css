@@ -13,7 +13,7 @@
      The class is still `pop`: every row inside is styled as `.pop …`. */
 #settings {
   width: min(820px, 94vw);
-  height: min(620px, 88vh); /* its sidebar whole; in a lower window the panes' names scroll */
+  height: min(648px, 88vh); /* its sidebar whole; in a lower window the panes' names scroll */
   padding: 0;
   border: 0;
   border-radius: var(--r-5);
@@ -99,6 +99,9 @@
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
+}
+#settings .stabs button[hidden] {
+  display: none; /* its part is on trial, and off (trials.js) */
 }
 #settings .stabs button:hover {
   background: var(--ctl);

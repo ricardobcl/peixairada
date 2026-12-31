@@ -2,7 +2,8 @@
 // and what its parts are, what you decided, and what a part came to; it cannot start a part, end one or say how far one is.
 import { basename } from 'node:path';
 import { homeOf } from '../sessions.mjs';
-import { sessions } from '../state.mjs';
+import { overhear } from '../sse.mjs';
+import { sessions, trialOn } from '../state.mjs';
 import { lendOwn } from '../plugin-tools.mjs';
 import { changed, folderNamed, moveOf, noted, owe, seenOf } from './engine.mjs';
 import { aimOf, decide, listed, notTold, planned, reported, sheetText } from './model.mjs';
@@ -271,6 +272,14 @@ const REPORT = {
   },
 };
 
+const lend = () => lendOwn([PLAN, DECIDE, REPORT], trialOn('goals'));
+
+const heard = event => {
+  if (event === 'trials') lend();
+};
+
+/** Lent while goals are on, and taken back as they are switched off. */
 export function lendGoalTools() {
-  for (const tool of [PLAN, DECIDE, REPORT]) lendOwn(tool);
+  lend();
+  overhear.add(heard);
 }

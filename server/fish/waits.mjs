@@ -6,9 +6,9 @@ import { lastRows } from '../prs/desk.mjs';
 import { prStatus } from '../prs/status.mjs';
 import { setup } from '../setup.mjs';
 import { broadcast, overhear } from '../sse.mjs';
-import { indexing } from '../state.mjs';
+import { indexing, trialOn } from '../state.mjs';
 import { fishOf, inHours, WAITED_MS, waitedOn } from './model.mjs';
-import { talkMark } from './talk.mjs';
+import { stopAsking, talkMark } from './talk.mjs';
 
 const LEAST_MS = Number(process.env.FISH_WAITED_MS ?? WAITED_MS);
 
@@ -66,7 +66,7 @@ export const fishState = () =>
     ? {
         waits: waiting.map(one => ({ ...one, said: one.since < from || saidKeys().has(one.key) })),
         hours: LEAST_MS === 0 || inHours(),
-        talk: talkMark(),
+        talk: trialOn('talk') ? talkMark() : null, // on trial: without it the box has what waits alone
       }
     : null;
 
@@ -99,5 +99,10 @@ export function initFish() {
 
   overhear.add(event => {
     if (event === 'config' || (event === 'desk' && fishOn())) fishTick();
+
+    if (event === 'trials') {
+      if (!trialOn('talk')) void stopAsking();
+      tell();
+    }
   });
 }

@@ -32,6 +32,7 @@ import {
   pinned,
   priority,
   tracking,
+  trials,
   unsaved,
   usagePollMin,
 } from '../state.mjs';
@@ -88,6 +89,7 @@ export async function eventRoutes(req, res, url, path) {
       autoIcons,
       findIndex: findState(),
       tracking,
+      trials: trials || {},
       unsaved,
       github: prBlind,
       jira: jiraRefused,

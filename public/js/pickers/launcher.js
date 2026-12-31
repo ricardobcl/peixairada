@@ -12,7 +12,7 @@ const switchLoses = id => id === 'findIndex' || Object.values(TRACK).includes(`#
  *  names of its own), with its pane and, where it is greyed, why. A plugin's are its pane's alone, most of them named On. */
 const settingSwitches = () =>
   [.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#sbody input[role="switch"][id]'))]
-    .filter(input => !input.closest('#spPlugins, .srow[hidden], .sgrp[hidden]'))
+    .filter(input => !input.closest('#spPlugins, .srow[hidden], .sgrp[hidden], .spane.shut'))
     .map(input => {
       const row = /** @type {HTMLElement} */ (input.closest('.csub, .srow'));
       const pane = /** @type {HTMLElement} */ (input.closest('.spane'));
@@ -39,16 +39,16 @@ const settingSwitches = () =>
 const settingPanes = () => {
   const switches = new Set(settingSwitches().map(toggle => toggle.name));
 
-  return [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#settings .stabs [data-tab]'))].map(
-    tab => ({
-      name: `Settings › ${tab.querySelector('span').textContent}`,
-      words: [...document.querySelectorAll(`#sbody [data-tab="${tab.dataset.tab}"] .srow b`)]
-        .map(name => name.textContent)
-        .filter(name => !switches.has(name))
-        .join(' '),
-      fn: () => settingsAt(tab.dataset.tab),
-    }),
-  );
+  return [
+    .../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#settings .stabs [data-tab]:not([hidden])')),
+  ].map(tab => ({
+    name: `Settings › ${tab.querySelector('span').textContent}`,
+    words: [...document.querySelectorAll(`#sbody [data-tab="${tab.dataset.tab}"] .srow b`)]
+      .map(name => name.textContent)
+      .filter(name => !switches.has(name))
+      .join(' '),
+    fn: () => settingsAt(tab.dataset.tab),
+  }));
 };
 
 /** What a row is found by: its names, then its other words that begin as one typed does — whole, there are too many to
@@ -107,8 +107,8 @@ const actionRows = () => {
     ...(fishOn()
       ? [
           {
-            name: 'Ask the fish',
-            sub: ' — what waits on you, and a talk about the board',
+            name: fishTalks() ? 'Ask the fish' : 'The fish — what waits on you',
+            sub: fishTalks() ? ' — what waits on you, and a talk about the board' : ' — a word to each chat that asks',
             fn: () => setTimeout(fishOpen, 0), // after the launcher's own press, which would put it away
           },
         ]
@@ -161,12 +161,16 @@ const actionRows = () => {
     { name: 'Take the tour', sub: ' — the board’s main parts, one at a time', fn: tourStart },
     { name: 'What’s new', sub: ` — ${NEWS.name}, four examples`, fn: () => newsOpen(0) },
     { name: 'Release notes', sub: ' — what the newest releases brought', fn: relNotesOpen },
-    {
-      name: prefs.space ? 'Leave Space' : 'Space — every chat as a node of its agents',
-      sub: ' · experimental',
-      hint: '⌥⌘X',
-      fn: spToggle,
-    },
+    ...(trialOn('space')
+      ? [
+          {
+            name: prefs.space ? 'Leave Space' : 'Space — every chat as a node of its agents',
+            sub: ' · experimental',
+            hint: '⌥⌘X',
+            fn: spToggle,
+          },
+        ]
+      : []),
     { name: skillsOn() ? 'Leave Skills' : 'Skills — every skill your chats can reach', hint: '⌥⌘A', fn: skillsToggle },
     {
       name: listFilter() === FILTERS.keeps ? 'Every chat again' : 'Keeps going — the chats that go on without you',
@@ -388,7 +392,7 @@ const LAUNCH_MENU = () => {
     { name: 'Release notes', hint: 'the newest', icon: '✦', go: relNotesOpen, leaf: true },
     { name: 'Home', hint: '⌥⌘0', icon: '⌂', go: hotHome, leaf: true },
     { name: 'PRs — what waits on you', hint: '⌥⌘Y', icon: ICON.pr, go: prsToggle, leaf: true },
-    { name: 'Space', hint: '⌥⌘X', icon: '◎', go: spToggle, leaf: true },
+    ...(trialOn('space') ? [{ name: 'Space', hint: '⌥⌘X', icon: '◎', go: spToggle, leaf: true }] : []),
     { name: 'Skills', hint: '⌥⌘A', icon: ICON.book, go: skillsToggle, leaf: true },
     { name: 'Keeps going', hint: '⌥⌘Z', icon: '↻', go: hotKeeps, leaf: true },
     ...PLACES.filter(spec => spec.launcher).map(spec => ({
@@ -806,7 +810,7 @@ const KEYS = [
   ['⌥⌘O', 'Go to', 'a new chat in the setup\'s quick project', 'its environments first, when its Taskfile has some', ['alt:KeyO'], 'quickKey'],
   ['⌥⌘↑↓', 'Go to', 'the chat above / below in the list', 'in a chat with panes cut by ⌘D, ⇧⌘D or Auto-tiling, while it has them: the pane above / below', ['alt:ArrowUp', 'alt:ArrowDown']],
   ['⌥⌘U', 'Go to', 'the pinned only, and every chat again', 'the list is the pinned alone, in your order, as the list bar\'s pin and count · drag them, ⌥⌘⇧↑↓ or Clear done there · the list bar\'s Filter has it too', ['alt:KeyU']],
-  ['⌥⌘X', 'Go to', 'Space: the board\'s other layout, every chat as a node of its agents', 'experimental · in the chat list\'s place, the chats by state, each with a pod per agent type · a click opens the chat on its right, every key as ever, its × or ⌘W closes it · ⌘+ ⌘− zoom the nodes · its agents as lanes under them · again, or ⌥⌘B, back to the list · the rail\'s switch over the list\'s, and Settings › Space\'s', ['alt:KeyX']],
+  ['⌥⌘X', 'Go to', 'Space: the board\'s other layout, every chat as a node of its agents', 'experimental · in the chat list\'s place, the chats by state, each with a pod per agent type · a click opens the chat on its right, every key as ever, its × or ⌘W closes it · ⌘+ ⌘− zoom the nodes · its agents as lanes under them · again, or ⌥⌘B, back to the list · the rail\'s switch over the list\'s, and Settings › Space\'s, too', ['alt:KeyX']],
   ['⌥⌘A', 'Go to', 'Skills: every skill your chats can reach', 'in the chat list\'s place, by where each lives — this project, yours, claude.ai\'s, a Claude Code plugin\'s, Claude Code\'s own —, the project in view\'s · a skill\'s page in the chat\'s: its SKILL.md, files, the chats that used it, whether Claude picks it, its state here · ⌘F finds one, ↑↓ walk them · Cost, what the listing costs · Gallery, the marketplaces\' plugins · ＋, a new one: described, from a chat or blank · the Agents tab, the same for custom agents · again or esc, back to the chat', ['alt:KeyA']],
   ['⌥⌘Z', 'Go to', 'the chats that keep going, and every chat again', 'the list is those alone, of every project: what each keeps at, what wakes it next, what it did last · Stop is at a chat\'s foot, or say it there · the list bar\'s Filter has it too · what runs on a clock is in Settings › Loops', ['alt:KeyZ']],
   ['⌥⌘Y', 'Go to', 'PRs: every PR on GitHub that waits on you, by what to do', 'over the whole window — Reply, Fix, Review, Merge —, then theirs and your teams\' · ↑↓ move, ⏎ the main thing, E not now, / find · esc or again, back to where you were', ['alt:KeyY']],
@@ -821,8 +825,8 @@ const KEYS = [
   ['⌘L', 'This chat', 'the address of the page in front, to type another', 'as in Safari: ⏎ goes there on the same tab, esc puts it back · in the app; VS Code Web keeps its own ⌘L', ['cmd:KeyL']],
   ['⇧⌘T', 'This chat', 'the tab you closed last, back where it was', 'as a browser\'s: again, the one before it · in its pane and its place, a page at the address it stood at · a shell comes back only within ten seconds of its close · a tab\'s strip and ＋\'s list have it too · in VS Code Web it is its own', ['cmdshift:KeyT']],
   ['⌥⌘⇧T', 'This chat', 'a new shell on a tab where the keys are', 'in the pane you are in, beside its tabs — never a new pane, never a split · ⌃⌘←→ go round them', ['shift:KeyT']],
-  ['⌥⌘⏎', 'This chat', 'what you selected, or its last reply\'s query or command, taken where it runs', 'as its button does: a command is typed in its zsh, not run, and a query opens where a plugin takes it, or is read there and answered under it when the button says so · of several, a short list · a selection counts in the transcript and in Claude\'s terminal, while it is lit · never sends a draft', ['alt:Enter']],
-  ['⌥⌘⇧⏎', 'This chat', 'the answer under a query or a command, put away', 'the last one pressed, then the one before it · ▾ on its button has it too', ['shift:Enter']],
+  ['⌥⌘⏎', 'This chat', 'what you selected, or its last reply\'s query or command, taken where it runs', 'a command is typed in its zsh, not run, and a query opens where a plugin takes it, or is read there and answered under it when the button says so · of several, a short list · a selection counts in the transcript and in Claude\'s terminal, while it is lit · never sends a draft', ['alt:Enter']],
+  ['⌥⌘⇧⏎', 'This chat', 'the answer under a query or a command, put away', 'the last one pressed, then the one before it', ['shift:Enter']],
   ['⌥⌘T', 'This chat', 'a shell in its folder, on a tab', 'shown if it has one — ⌘T opens another · again from it: its pane fills the column, and back', ['alt:KeyT']],
   ['⌥⌘E', 'This chat', 'its folder in the in-app editor, on a tab', 'VS Code Web, or vim in a terminal — Settings › General › In-app editor · again from it: its pane fills the column, and back', ['alt:KeyE']],
   ['⌥⌘V', 'This chat', 'its folder in the external editor, its own window', 'VS Code, or Zed — Settings › General › External editor · outside the board: ⌥⌘E is VS Code Web on a tab · with no chat open, the project in view when it is a folder', ['alt:KeyV']],
@@ -861,6 +865,11 @@ const KEYS = [
   ['pinch', 'In a page', 'zoom a page, as in Safari', 'its address sits in the strip: a click edits it, the copy button beside it copies it', []],
 ];
 
+// …but a part's that is on trial and off (settings/trials.js): no key at all
+const TRIAL_KEYS = { 'alt:KeyX': 'space', 'alt:KeyM': 'lunch' };
+const keyOff = code => !!TRIAL_KEYS[code] && !trialOn(TRIAL_KEYS[code]);
+const keysNow = () => KEYS.filter(([, , , , codes]) => ![codes].flat().some(keyOff));
+
 const keysHtml = (rows, row) =>
   [...new Set(rows.map(entry => entry[1]))]
     .map(
@@ -881,7 +890,7 @@ function keysOpen() {
   if (dlg.open) return;
   if (inApp) post({ type: 'focus' });
 
-  $('#ksbody').innerHTML = keysHtml(KEYS, ([press, , does, more, , id]) => {
+  $('#ksbody').innerHTML = keysHtml(keysNow(), ([press, , does, more, , id]) => {
     const keyNote = keyNotes[id] || {};
     const tip = keyNote.title || more;
 
@@ -1051,7 +1060,9 @@ const keyLive = (code, mods) =>
       ? tilesOn(state.sessions.get(state.current))
       : mods === 'shift' && (code === 'ArrowLeft' || code === 'ArrowRight')
         ? tileKeysOn()
-        : mods !== 'cmd' || code !== 'KeyL' || inApp; // a browser's ⌘L is its own
+        : mods === 'altcmd'
+          ? !keyOff(`alt:${code}`)
+          : mods !== 'cmd' || code !== 'KeyL' || inApp; // a browser's ⌘L is its own
 
 // …and the app's forwarder knows which (`tiles`, Keys.swift): `on` the chat's tiles about (tilesOn), `arrows` ⌥⌘⇧←→
 // while they move a tile (2026-11-26: tileKeysOn — the column split too, else a pane page keeps them). Posted on a

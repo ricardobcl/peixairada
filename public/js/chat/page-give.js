@@ -6,6 +6,7 @@
 const LOOK_WAIT_MS = 10_000;
 const ERRORS_MAX = 8;
 const AS_YOURSELF = 'You are in this page as yourself: look at the picture before you type it.';
+const PAGES_OFF = 'it is off: Settings › Experimental';
 const lookWaits = new Map(); // seq → what the shell's answer settles
 let lookSeq = 0;
 
@@ -231,6 +232,7 @@ function thingWords(thing) {
 async function pointPage(key, { chat = state.current, title = '', draw = () => {} } = {}) {
   if (pointsIn(key)) return !pointLeave();
   pointLeave();
+  if (!trialOn('pages')) throw new Error(PAGES_OFF);
   if (!pageLooks(key)) throw new Error('no picture of this page is given');
   const mine = { key, draw };
 

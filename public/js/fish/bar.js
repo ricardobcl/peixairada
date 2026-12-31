@@ -19,6 +19,8 @@ const fishy = {
 };
 
 const fishOn = () => !!state.fish;
+const fishTalks = () => !!state.fish?.talk; // the talk is on trial: none, and its box has what waits alone
+const fishAsks = () => (fishTalks() ? 'Ask the fish' : 'The fish');
 const fishWaits = () => state.fish?.waits || [];
 const fishHold = () => !fishy.open && document.querySelector('#sbSwim > :is(.lnews, .ltick, .lsign, .fsign, .fline)');
 
@@ -66,7 +68,7 @@ function fishDraw() {
 
   const words = fishHas()?.says;
 
-  hit?.setAttribute('aria-label', fishy.open ? 'Put the fish’s box away' : `Ask the fish${words ? `: ${words}` : ''}`);
+  hit?.setAttribute('aria-label', fishy.open ? 'Put the fish’s box away' : `${fishAsks()}${words ? `: ${words}` : ''}`);
 
   hit?.setAttribute('aria-expanded', String(fishy.open));
   renderBar();
@@ -76,7 +78,7 @@ function fishDraw() {
 /** What the lane says of the swim, said by the button over it. */
 function fishHitSays(said) {
   const hit = /** @type {HTMLElement | null} */ ($('#sbSwim').querySelector('.fhit'));
-  const words = `Ask the fish — ${said.replace(/^./, first => first.toLowerCase())}`;
+  const words = `${fishAsks()} — ${said.replace(/^./, first => first.toLowerCase())}`;
 
   if (hit && (hit.dataset.tip ?? hit.title) !== words) hit.title = words;
 }

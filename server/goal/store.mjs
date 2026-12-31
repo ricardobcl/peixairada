@@ -2,6 +2,7 @@
 // its chat, which may be cleared, compacted or closed. A chat is in one goal at a time, as its main chat or as a part.
 import { randomUUID } from 'node:crypto';
 import { dbOpen, dbWhyNot, migrate, stmt } from '../db.mjs';
+import { trialOn } from '../state.mjs';
 import { WIDTH } from './model.mjs';
 
 /** @typedef {import('./model.mjs').Goal} Goal @typedef {import('./model.mjs').Part} Part */
@@ -29,7 +30,12 @@ export function initGoals(now = Date.now()) {
 }
 
 /** Why no goal can be kept, or ''. */
-export const goalsWhyNot = () => (dbOpen() ? '' : `the board has no database: ${dbWhyNot()}`);
+export const goalsWhyNot = () =>
+  !trialOn('goals')
+    ? 'goals are off: Settings › Experimental'
+    : dbOpen()
+      ? ''
+      : `the board has no database: ${dbWhyNot()}`;
 
 /** @param {Goal} goal */
 export function saveGoal(goal) {
@@ -51,7 +57,8 @@ export function newGoal(chat, { aim, doneWhen, at }) {
   return goal;
 }
 
-export const openGoals = () => [...goals.values()].filter(goal => !goal.over);
+/** None while they are off: kept as they stood, for when they are on again. */
+export const openGoals = () => (trialOn('goals') ? [...goals.values()].filter(goal => !goal.over) : []);
 
 /** The goal a chat is in now, and its part of it, null for the main chat. @returns {{ goal: Goal, part: Part | null } | null} */
 export function goalOf(chat) {

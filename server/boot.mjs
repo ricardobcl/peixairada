@@ -35,7 +35,7 @@ import { standingTick } from './standing.mjs';
 import { COUNT_NOW_MS, countNow } from './counted.mjs';
 import { WAITS_TICK_MS, waitsTick } from './waits.mjs';
 import { keepsBoot, keepsTick } from './keep/keeps.mjs';
-import { schedulePush } from './sse.mjs';
+import { overhear, schedulePush } from './sse.mjs';
 import {
   awakeOn,
   holdState,
@@ -63,6 +63,7 @@ import { forgetUsage, initUsageStore, pollUsage } from './usage.mjs';
 import { forgetUses, initUseStore } from './uses.mjs';
 import { APP_DIR, APP_LOOK_MS, checkUpdate, lookApp, lookCheckout, UPDATE_EVERY_MS, watchBuild } from './update.mjs';
 import { endVsWebWithUs, freshenVsWeb, VSWEB_FRESH_MS } from './vsweb.mjs';
+import { settleTrials } from './trials.mjs';
 import { tendWakes } from './wakes-kept.mjs';
 import { sweepWorktrees, WT_SWEEP_MS, wtSweptAt } from './worktrees.mjs';
 
@@ -133,6 +134,7 @@ export async function main() {
   } // a reply before the board kept what it showed is no new one (2026-10-12)
 
   loadConfig();
+  settleTrials(); // what is on trial, before anything of it begins (2026-12-31)
   loadStore(); // the loops' runs (2026-12-14): before the transcripts, so a run's chat is known for one as it is read
   // The setup's plugins (2026-11-27) start in processes of their own, about half a second for all of them, and the
   // transcripts are read meanwhile (2026-12-26): one up after some were read is told all that was said in them (noteText).
@@ -241,6 +243,7 @@ export async function main() {
   every(pollRepos, REPOS_POLL_MS);
   every(reloadConfig, CONFIG_POLL_MS);
   every(lunchTick, LUNCH_TICK_MS);
+  overhear.add(event => event === 'trials' && lunchTick());
   every(loopsTick, LOOPS_TICK_MS);
   every(countNow, COUNT_NOW_MS); // how many chats ask, work and are ready, while Settings › Usage counts (2026-12-24)
   every(standingTick, WAITS_TICK_MS); // …and those whose question a standing yes answers (2026-12-24)

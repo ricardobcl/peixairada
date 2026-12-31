@@ -32,7 +32,8 @@ A folder without a `plugin.json` is read as a folder of plugins, one level down:
 - `api`: the least plugin API it needs, the newest whose hooks it uses. This board is at 13 and loads what asks for 3 to
   13; Settings says what a refused one asked for. An update whose tip asks for more than the board has is held back, the
   version you have left running. A newer hook it can do without is asked for by its name (`if (acme.pageIn)`), its `api`
-  left as it is.
+  left as it is. **What says API 10 or later here is experimental**: it may change, or go, in any release, whose notes
+  then say so.
 - `server`, `page`, `css`: files inside the folder, each optional. The folder and its files must be yours and no one
   else's to write (`chmod -R go-w`).
 
@@ -108,6 +109,8 @@ are taken together; with none said the board asks nothing. It reads the line, no
 Claude's hand, not a lock.
 
 ### A tool for Claude
+
+In a chat the board started, on Claude Code 2.1.358 or later: an older one is lent none.
 
 ```js
 ctx.tool({

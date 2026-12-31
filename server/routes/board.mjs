@@ -1,5 +1,5 @@
 // Routes: the board's own lists — pinned and hidden projects, Pinned chats, named projects — and its switches,
-// notifications and icons from titles.
+// notifications, icons from titles and what is on trial.
 import { findState, switchFind } from '../find/index.mjs';
 import { sayGathered } from '../gather.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
@@ -24,7 +24,10 @@ import {
   setNotificationsOn,
   setPinned,
   setPriority,
+  TRIAL_KINDS,
+  trials,
 } from '../state.mjs';
+import { switchTrials } from '../trials.mjs';
 
 /** The board's lists and its switches: pinned projects, Pinned chats, hidden projects, notifications, icons from titles. */
 export async function boardRoutes(req, res, url, path) {
@@ -102,6 +105,16 @@ export async function boardRoutes(req, res, url, path) {
     if (gather === false) sayGathered(nativeAlert); // none left unsaid
     broadcast('notifications', { on: notificationsOn, gather: gatherOn });
     return json(res, 200, { ok: true, on: notificationsOn, gather: gatherOn });
+  }
+
+  if (req.method === 'PUT' && path === '/api/trials') {
+    // Settings › Experimental (2026-12-31): the parts on trial, those named switched
+    const body = await jsonBody(req);
+    const asked = TRIAL_KINDS.filter(kind => typeof body[kind] === 'boolean');
+
+    if (!asked.length) return json(res, 400, { error: `expected one of ${TRIAL_KINDS.join(', ')}, true or false` });
+    switchTrials(Object.fromEntries(asked.map(kind => [kind, body[kind]])));
+    return json(res, 200, { ok: true, trials });
   }
 
   // Settings' Search every chat (2026-12-21): the index of what was said, kept or deleted; and how it stands

@@ -934,6 +934,9 @@
   outline: none;
   border-color: var(--g-edge);
 }
+#fishBox:focus {
+  outline: none; /* the keys are on the box while it has no field: its rows show theirs */
+}
 #fishGo {
   width: 32px;
   height: 32px;

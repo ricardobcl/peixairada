@@ -77,7 +77,9 @@ $('#settingsClose').onclick = () => settingsOpen(false);
 /** A pane in front: its tab lit, the search let go. */
 function settingsTab(tab) {
   const dlg = $('#settings');
-  const chosen = dlg.querySelector(`.stabs [data-tab="${tab}"]`) || dlg.querySelector('.stabs [data-tab]');
+
+  const chosen =
+    dlg.querySelector(`.stabs [data-tab="${tab}"]:not([hidden])`) || dlg.querySelector('.stabs [data-tab]');
 
   sset.tab = chosen.dataset.tab;
   $('#sq').value = '';
@@ -143,7 +145,7 @@ $('#settings .stabs').addEventListener('keydown', event => {
   if (!step) return;
   event.preventDefault();
 
-  const bs = [...$('#settings .stabs').querySelectorAll('[data-tab]')];
+  const bs = [...$('#settings .stabs').querySelectorAll('[data-tab]:not([hidden])')];
   const index = bs.indexOf(document.activeElement);
   const next = bs[(index + step + bs.length) % bs.length];
 
@@ -166,6 +168,11 @@ function settingsFind() {
   for (const pane of dlg.querySelectorAll('.spane')) {
     const tab = dlg.querySelector(`.stabs [data-tab="${pane.dataset.tab}"]`);
     let matched = 0;
+
+    if (tab.hidden) {
+      pane.hidden = true;
+      continue;
+    } // its part is off (trials.js)
 
     for (const group of pane.querySelectorAll('.sgrp')) {
       const head = `${tab.textContent} ${group.querySelector('.sgh')?.textContent || ''} ${group.dataset.kw || ''}`;

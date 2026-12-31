@@ -16,7 +16,7 @@ const ftalk = {
   why: '', // …or why one was not even asked
 };
 
-const fishAsking = () => !!state.fish?.talk.asking;
+const fishAsking = () => !!state.fish?.talk?.asking;
 
 /** Words of yours on their way, and no server to take them: they go as it is back (api waits for it). */
 const fishCutOff = () =>
@@ -54,6 +54,8 @@ const FISH_PLACES = [
 ];
 
 async function fishTalkLoad() {
+  if (!fishTalks()) return;
+
   try {
     fishTalkTake(await api('GET', '/api/fish/talk'));
   } catch (error) {
@@ -62,12 +64,12 @@ async function fishTalkLoad() {
 }
 
 function fishTalkTake(data) {
-  if (data.v < ftalk.v) return; // an older answer than the one drawn
+  if (!fishTalks() || data.v < ftalk.v) return; // turned off meanwhile, or an older answer than the one drawn
   // a question that failed before this page was there stays in the talk: you may have let it go since
   if (!ftalk.read && data.said.at(-1)?.bad) ftalk.back = data.said.at(-1).id;
   Object.assign(ftalk, { said: data.said, v: data.v, undo: data.undo, read: true });
   if (!data.said.length) fbox.old = false;
-  if (state.fish) state.fish.talk = { v: data.v, asking: data.asking };
+  state.fish.talk = { v: data.v, asking: data.asking };
   if (!fishy.open) return;
   fishWordsBack();
   fishBoxDraw();
@@ -86,7 +88,13 @@ function fishWordsBack() {
 
 /** The stream: it moved. The box open, it is read again; shut, an answer is said by the bar. */
 function fishTalkNews(was, now) {
-  if (!now || now.v === ftalk.v) return;
+  if (!now) {
+    Object.assign(ftalk, { said: [], v: 0, read: false, undo: false, why: '' }); // off: the server has it, for when it is on
+    if (['answered', 'failed'].includes(fishy.unread)) fishy.unread = '';
+    return;
+  }
+
+  if (now.v === ftalk.v) return;
   if (was && was.v > now.v) ftalk.v = 0; // the server started again
 
   if (fishy.open) void fishTalkLoad().then(fishAnswered);
@@ -261,7 +269,7 @@ function fishWrote() {
 const fishPage = () => ({
   // what a plugin drew is its own to say, and may hold a name or an address: none of it goes
   settings: [...document.querySelectorAll('#sbody .srow.set')]
-    .filter(row => !row.closest('.xset'))
+    .filter(row => !row.closest('.xset, .spane.shut'))
     .map(row => ({ row, id: row.id || row.querySelector('[id]:not(label, .sl)')?.id || row.querySelector('[id]')?.id }))
     .filter(({ id, row }) => id && row.querySelector('b'))
     .map(({ id, row }) => ({
@@ -271,13 +279,13 @@ const fishPage = () => ({
     }))
     .concat(
       // …and each pane whole: Projects, Jira, Chat and Plugins have no such row
-      [...document.querySelectorAll('#sbody .spane')].map(pane => ({
+      [...document.querySelectorAll('#sbody .spane:not(.shut)')].map(pane => ({
         id: pane.id,
         name: `Settings › ${pane.querySelector('.sph').textContent}`,
         say: '',
       })),
     ),
-  keys: KEYS.map(([keys, , words]) => ({ keys, say: html2el(`<i>${words}</i>`).textContent.slice(0, 70) })),
+  keys: keysNow().map(([keys, , words]) => ({ keys, say: html2el(`<i>${words}</i>`).textContent.slice(0, 70) })),
   places: FISH_PLACES.map(({ id, name }) => ({ id, name })),
 });
 
@@ -296,7 +304,7 @@ async function fishSend(words) {
   try {
     fishTalkTake(await api('POST', '/api/fish/ask', { text, page: fishPage() }));
   } catch (error) {
-    if (state.fish) state.fish.talk.asking = false;
+    if (fishTalks()) state.fish.talk.asking = false;
     if (ftalk.said.at(-1)?.id === 'now') ftalk.said = was;
     ftalk.why = `Not asked: ${error.message}`; // your words are where they were
     fishAsk.value = [text, fishAsk.value].filter(Boolean).join('\n');

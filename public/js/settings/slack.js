@@ -18,7 +18,7 @@ function slackSetDraw() {
   $('#slackCardsRow').classList.toggle('off', !on);
 
   $('#slackCardsSay').textContent = on
-    ? 'Over Claude Code’s own, in a chat that runs here: real type, a draft you can edit in its place, a box to answer a thread. On trial'
+    ? 'Over Claude Code’s own, in a chat that runs here: real type, a draft you can edit in its place, a box to answer a thread'
     : 'Slack in the board is off';
 
   const watch = on && state.config.slack.watch === true;

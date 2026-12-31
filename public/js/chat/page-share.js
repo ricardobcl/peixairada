@@ -64,6 +64,7 @@ function shareSweep() {
 /** The tab shared, or no more. True once its Claude was told; dropped at the sheet, it is not shared. */
 async function sharePage(key, { chat = state.current, title = '', draw = () => {} } = {}) {
   if (unshare(key)) return false;
+  if (!trialOn('pages')) throw new Error(PAGES_OFF);
   const looks = pageLooks(key);
 
   if (!looks) throw new Error('no picture of this page is given');

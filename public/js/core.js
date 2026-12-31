@@ -256,6 +256,7 @@ const state = {
   notifications: true,
   refused: false, // macOS lets the app post no notification (peixNotify, the shell's word)
   gather: false, // the replies that ask nothing in one banner (server/gather.mjs)
+  trials: {}, // the parts on trial, each on or off: the server's (settings/trials.js)
   findIndex: { on: true, left: null, bytes: 0, failed: '' }, // ⇧⌘F's index, the server's (2026-12-21)
   autoIcons: false, // Settings' Icons from titles, the server's (2026-12-11)
   tracking: {}, // what is tracked of your usage, the server's (2026-12-01)
@@ -282,6 +283,9 @@ const state = {
   slackLook: null, // Home's Slack catch-up, as the stream says (home/slack.js)
   priority: [],
 };
+
+/** Whether a part on trial is on: `goals`, `talk`, `pages`, `lunch` or `space` (Settings › Experimental). */
+const trialOn = kind => state.trials[kind] === true;
 
 const prefs = {
   space: false,
@@ -335,7 +339,7 @@ const prefs = {
   termFont: null, // the drawers' font (2026-11-28): a family by its name, the board's stack behind it; none, the board's
   termSize: null, // the last drawer's {cols, rows}: what a drawer started before any xterm exists asks for (termSize())
   termGpu: true, // the drawers drawn on the GPU (2026-12-12, term-gpu.js), on at first (2026-12-13)
-  blockButtons: true, // the button on a query or a command, over Claude's terminal too: on trial (2026-12-24, block-button.js)
+  blockButtons: false, // the button on a query or a command, over Claude's terminal too: on trial (2026-12-24, block-button.js)
   gpuOn: 0, // …and turned on once on a board saved before that, which held it off whether turned or not
   termReader: false,
   pageZoom: 1,
@@ -385,6 +389,7 @@ const prefs = {
   newsLater: 0,
   releaseSeen: '', // the newest release whose notes What's new showed (2026-11-27; none: 0.1, the last before any; a new page's, the one it began on)
   settingsPane: 'general',
+  trialsTold: false, // the server was told what this page had used of what is on trial (settings/trials.js)
   agentFor: {},
   emojiRecent: [], // the chat's emoji you used last, newest first (2026-11-25): the picker's first row
   iconRecent: [], // the icons you gave chats last, newest first (2026-12-11): the icon popover's Recent
@@ -403,6 +408,7 @@ const prefs = {
 // Only what the literal above declares is kept (2026-12-13): a pref gone, or a key a one-time move once left, is dropped as
 // the saved prefs are read, so nothing reads a key no part of the page sets any more.
 const PREF_KEYS = new Set(Object.keys(prefs));
+const PREFS_FIRST = JSON.parse(JSON.stringify(prefs)); // as a new page has them
 
 let newHere = true; // nothing kept yet: somebody new, or a browser that never had the board (2026-12-27; news.js)
 

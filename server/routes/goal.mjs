@@ -18,7 +18,7 @@ import {
   tellTaken,
 } from '../goal/engine.mjs';
 import { partOf } from '../goal/model.mjs';
-import { goals } from '../goal/store.mjs';
+import { goals, goalsWhyNot } from '../goal/store.mjs';
 
 const numbers = list => (Array.isArray(list) ? list.filter(Number.isInteger) : []);
 
@@ -78,6 +78,7 @@ export async function goalRoutes(req, res, url, path) {
   const press = Object.hasOwn(PRESSES, match[2]) ? PRESSES[match[2]] : null;
 
   if (!press) return NEXT;
+  if (goalsWhyNot()) return json(res, 409, { error: goalsWhyNot() });
   if (!goal || goal.over) return json(res, 404, { error: 'there is no such goal, or it has ended' });
   const why = await press(goal, await jsonBody(req));
 

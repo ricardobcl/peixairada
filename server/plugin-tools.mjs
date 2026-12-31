@@ -40,8 +40,15 @@ const calls = new Map(); // `<drawer> <call>` → what was asked of it, until it
 const OF_THE_BOARD =
   'The board may put a question to the user first, where they type, and answers for them while they are away: call it and it sorts that out. A no is an answer: do not look for another way to the same thing.';
 
-/** A tool of the board's own. No plugin's takes its name. @param {OwnTool} tool */
-export const lendOwn = tool => own.set(tool.name, tool);
+/** Tools of the board's own, lent or taken back (`on`). No plugin's takes the name of one. @param {OwnTool[]} tools */
+export function lendOwn(tools, on = true) {
+  for (const tool of tools) {
+    if (on) own.set(tool.name, tool);
+    else own.delete(tool.name);
+  }
+
+  newsAgain();
+}
 
 /** The tools as a chat's Claude is offered them: by name, whichever plugin came up first. */
 export const toolsLent = () =>

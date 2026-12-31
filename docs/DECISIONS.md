@@ -219,13 +219,15 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 
 ## Standing decisions
 
+- (2026-12-31) What is on trial is off until Settings › Experimental has it on, and nowhere while off: no key, row or
+  work. A board from before kept what it had used (`USED`). The fish's box and the loops on a clock are no trial.
 - (2026-12-24) What opens beside a chat opens at your press, there and not in another app; what it holds reaches Claude
   as text you saw whole, typed, never sent. A press runs only a read it names; a command is typed, never run. A file
   that holds secrets is covered until Show; Claude Code's and the board's own are shown to nobody. Tabs, panes and an
   unsent review outlive a quit, on this Mac alone; a page loads once looked at.
 - (2026-12-24, 12-27) Slack has no app of the board's: what is drawn is what Claude read, in its own chat by a plugin; a
   look or a send is Claude's connector. Nothing goes without two presses, nor is stored. No chat carries on at a reply,
-  nor a catch-up runs, by itself. The cards the page draws (12-28) are a switch, off, on trial.
+  nor a catch-up runs, by itself. The cards the page draws (12-28) are on trial.
 - (2026-12-22) A chat's agents are one Sub-agents tab, never a tab each. An agent is spoken to through its chat's
   Claude, the words typed and ⏎ left to you; nothing is written to its inbox. Its files are its edits, never a guess at
   what a command wrote. A card has a row each for up to three and one line past that; under the
@@ -262,8 +264,6 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-12-14) A piece of the chat column is a pane, however many, each with its strip; split makes one, side by side or
   stacked. Tile is Auto-tiling's word alone, zoom text size's: a pane fills the column. A closed zsh can come back for
   10 s; a tab's edge drop splits only after a hold, and can be turned off.
-- (2026-12-14) Space is experimental and says so: its switch is on the rail, over the list's, marked by a flask and in
-  its name; Settings › Space's switch and ⌥⌘X stay.
 - (2026-12-14) The people on the chats' PRs are faces in the status bar, folded behind GitHub's mark at first, beside +
   Filter's rows. They are the list's, as its bar is: a face narrows the list alone, and they are away while Space
   or Skills has its place.
@@ -391,7 +391,6 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-10-19) Resuming a chat whose worktree is gone recreates the worktree.
 - (2026-10-18) The board chat is one unnamed room; the code names no org or person; only the owner manages members;
   others' words never reach a drawer or Claude.
-- (2026-10-18) Lunch reads Instagram stories without registering a view.
 - (2026-10-16) Settings rows are one short line with no tooltips. The README is install plus the main flow, one clip
   per feature.
 - (2026-10-16) Launchers run only in folders Claude Code trusts. Off loopback the board's key crosses the LAN in clear,

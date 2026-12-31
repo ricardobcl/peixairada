@@ -49,12 +49,12 @@ const RAIL_FOOT = [
 
 // Space's switch (2026-12-14; Settings › Space's and ⌥⌘X alone for two days): over the list's, whose place Space takes,
 // so one of the two is pressed, or neither with the list hidden. Experimental, and it says so: in its name and by the
-// flask in its corner.
+// flask in its corner; not there at all till Settings › Experimental has it on.
 const RAIL_SPACE = `<button type="button" data-rail="space" aria-pressed="false" title="Space — experimental: every chat as a node of its agents, in the list’s place · ⌥⌘X" aria-label="Space, experimental">${railIcon('<circle cx="8" cy="8" r="2.400"/><ellipse cx="8" cy="8" rx="6.500" ry="3" transform="rotate(-28 8 8)"/>')}<svg class="rexp" viewBox="0 0 8 8" aria-hidden="true"><path d="M3 .500h2M3.400 .500v2.300L1.200 7a.350.350 0 0 0 .300.500h5a.350.350 0 0 0 .300-.500L4.600 2.800V.500"/></svg></button>`;
 
 // The list's switch (⌥⌘B), the column it shows and hides at the rail's side; the open chat's properties have theirs at
 // the chat header's right end, over their column (propsCtl, 2026-12-14).
-const RAIL_SIDES = `${RAIL_SPACE}<button type="button" data-rail="list" aria-pressed="true" title="The chat list — show or hide it · ⌥⌘B" aria-label="The chat list">${railIcon('<rect x="2.500" y="2.500" width="11" height="11" rx="2"/><path d="M6 2.500v11"/>')}</button>`;
+const RAIL_SIDES = `<button type="button" data-rail="list" aria-pressed="true" title="The chat list — show or hide it · ⌥⌘B" aria-label="The chat list">${railIcon('<rect x="2.500" y="2.500" width="11" height="11" rx="2"/><path d="M6 2.500v11"/>')}</button>`;
 
 /** A saved view's button says its name's first letters. */
 const viewInitials = name =>
@@ -95,7 +95,7 @@ function railBuild() {
   const [chats, find] = RAIL.map(railButton);
 
   document.getElementById('rail').innerHTML =
-    `<button type="button" class="rlogo" data-code="Digit0" data-mods="altcmd" data-place="home" aria-label="Home">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}</button>${chats}${railPlaces()}${find}<span id="gviews"></span><span class="rgrow"></span><span id="rplugs" role="group" aria-label="The plugins’ places" hidden><i class="rsep"></i><span class="rplist">${railPlaces(true)}</span><i class="rsep"></i></span><span class="rgrow"></span>${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(railButton).join('')}`;
+    `<button type="button" class="rlogo" data-code="Digit0" data-mods="altcmd" data-place="home" aria-label="Home">${railIcon('<path d="M1.500 8c2-3 4.400-4.500 6.900-4.500 2 0 3.600.9 4.600 2.400L14.500 4v8L13 10.100c-1 1.500-2.600 2.400-4.600 2.400-2.500 0-4.900-1.500-6.900-4.500Z"/><circle cx="5.600" cy="7.300" r=".5" fill="currentColor"/>')}</button>${chats}${railPlaces()}${find}<span id="gviews"></span><span class="rgrow"></span><span id="rplugs" role="group" aria-label="The plugins’ places" hidden><i class="rsep"></i><span class="rplist">${railPlaces(true)}</span><i class="rsep"></i></span><span class="rgrow"></span>${trialOn('space') ? RAIL_SPACE : ''}${RAIL_SIDES}<i class="rsep"></i>${RAIL_FOOT.map(railButton).join('')}`;
 }
 
 {
@@ -274,7 +274,7 @@ function drawRail() {
       .join(''),
   );
 
-  document.querySelector('#rail [data-rail="space"]').setAttribute('aria-pressed', String(!!prefs.space));
+  document.querySelector('#rail [data-rail="space"]')?.setAttribute('aria-pressed', String(!!prefs.space));
 
   document
     .querySelector('#rail [data-rail="list"]')

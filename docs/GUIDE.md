@@ -167,7 +167,7 @@ setup file, and how the pictures are made.
   claude it starts while Settings › Slack is on
   (Claude Code 2.1.358 or later), and writes nothing under `~/.claude`. A chat that was already running has it once it is
   resumed, one a `task` started too.
-- 🗂️ **Slack cards the board draws** — Settings › Slack › *The board draws the cards itself*, off at first and on trial:
+- 🗂️ **Slack cards the board draws** — on trial, off until Settings › Experimental has them on:
   the same cards over the terminal's own rows, in the board's type, scrolling with the chat. *Edit* turns a draft's words into
   a text box in its place, and *Put Claude's back* undoes it; Esc gives the keys back to Claude. A thread's
   card has a box to answer in: *Send* says where it goes, and a second press sends your words to that thread, by the same one
@@ -273,11 +273,12 @@ setup file, and how the pictures are made.
   yours. A short answer already whole on screen beside the button goes with no sheet. Rows given are left out of ⇧⌘F. A chat with no Claude running is resumed first, and one that asks you something takes no words.
 - 📷 **A page, given to Claude** — a page this Mac serves, beside a chat, has Claude's mark after its address: a press
   takes a picture of it, its address with the secrets left out and the last errors it met, all in that same sheet first.
-  The mark beside it waits for one click in the page instead, and Claude is told which thing you mean: its test id or its
+  With *Pointing at a page, and sharing its tab* on (Settings › Experimental), the mark beside it waits for one click in
+  the page instead, and Claude is told which thing you mean: its test id or its
   words, where it stands, and a cut of the picture (Esc leaves it). A tab's right-click has both, and in a narrow pane
   the second is there alone. The picture is kept for a day. A page on the web, where you may be logged in as yourself, has
   no such button.
-- 👁 **Claude looks by itself** — *Let Claude look at it by itself…* on such a tab's right-click shares that one tab: Claude
+- 👁 **Claude looks by itself** — on trial with it: *Let Claude look at it by itself…* on such a tab's right-click shares that one tab: Claude
   is told of a command (typed, not sent) that shows it the page as it is then, as often as it needs. The tab wears an eye
   while it is shared, filled while Claude looks. A click on the eye ends it; so do its tab closed and an hour.
 - 🤝 **One chat to another** — right-click a card: *Send to this chat…* writes your words into its Claude (a chat
@@ -353,9 +354,9 @@ tab, the changes or a zsh while you are in it; with nothing selected, the last r
 reply has several, a short list, a digit or ⏎ to pick. It never sends what you are typing, and runs nothing but a read a
 plugin's button names. The same queries and commands are at the top of ＋, a row each with its first line, for when the reply has scrolled away.
 
-**A small button on each query or command** does the same, by the code: over Claude's terminal on its last reply, and on
+**A small button on each query or command** does the same, by the code, once Settings › Experimental has it on: over Claude's terminal on its last reply, and on
 every block of the transcript. ▾ on it is what else can be done; violet is production. It keeps out of the way of a
-selection, of the wheel, of Claude's own panels and of a question, and is on trial: Settings › Terminal turns it off.
+selection, of the wheel, of Claude's own panels and of a question.
 
 **A plugin's button can answer in place**: it runs the read it names, and the answer stands under Claude's words, in the
 transcript and over its terminal, going where they go. The button, and ⌥⌘⏎ with it, is then *Run again*, the same read by
@@ -606,9 +607,10 @@ says how many it holds and offers three ways on, each typed into the chat as you
 
 ### Ask the fish
 
-On from the start; **Settings › General › The fish answers questions** turns it off. A press on the status bar's fish, or
-*Ask the fish* in the launcher (⌥⌘L), opens a small box over the list's foot, never over a chat, with the keys in
-it: whatever you type goes to its field. Esc, its × or a press anywhere else puts it away, the keys go back where they
+Its box is on from the start; **Settings › General › The fish has what waits on you** turns it off. A press on the
+status bar's fish, or *The fish* in the launcher (⌥⌘L), opens it, small, over the list's foot, never over a chat, with the keys in
+it: ↑ ↓ walk its rows. **The talk with it is on trial**, off until Settings › Experimental has it on: its
+box then has a field, and whatever you type goes there. Esc, its × or a press anywhere else puts it away, the keys go back where they
 were, and what you were writing stays, over a reload too.
 
 - **What waits, without asking**: a sentence in its water, and under it up to three other chats, the newest first, then
@@ -631,10 +633,10 @@ were, and what you were writing stays, over a reload too.
 - **Its water is Home's sea**, in the light of the hour. Open the box with nothing waiting on you and there is more of
   it, with the fish going about in all of it. Press the water and a crumb sinks: the fish goes after it.
   On New Year's Eve, watch it the first time you open its box.
-- **Ask it about the board**: who waits on you, what a chat is at, where a setting is, which key does something, how much
+- **Ask it about the board** (the talk): who waits on you, what a chat is at, where a setting is, which key does something, how much
   of the plan is gone. The chats and PRs it names are a press away; if it is about a chat whose card is in sight, the
   fish swims there and the card lights up.
-- **It can write a message for you**, to a chat or to start a new one. You see the words and where they go, and nothing
+- **It can write a message for you** (the talk), to a chat or to start a new one. You see the words and where they go, and nothing
   goes until you press **Send to** the chat it names, or **Start it**. If that chat has gone on since, it says so first,
   with *Open it* and *Send anyway*. A character that doesn't show is written out, and words that begin with `!` or `/`,
   which Claude Code would run as a command, are only yours to copy.
@@ -729,7 +731,8 @@ PRs is one wait: one look, told which moved.
 ## A goal and its parts
 
 Work too large for one chat: one chat holds the whole, and each part is a chat of its own, started by the board on a
-short brief. You talk to the one that holds it.
+short brief. You talk to the one that holds it. On trial, and off until Settings › Experimental has it on: it may still
+change, or go. Turned off, a goal is kept as it was for when it is on again, and its chats go on as chats.
 
 **To begin one**, say *make this a goal*, or *split this*, in any chat; its menu has it too (**Make it a goal**), and so
 does the foot of a chat that has grown heavy. The goal's **sheet** opens beside the chat at once; the plan comes to it
@@ -784,8 +787,8 @@ Code 2.1.358 or later. The board merges nothing.
   one on GitHub that waits on you, a dot while one does), Skills (⌥⌘A), the chats that keep going (⌥⌘Z, a dot when
   a loop waits on you) and Find (⌥⌘K); your saved views, each a button of its initials (right-click to remove one); your plugins' places,
   a group of their own between hairlines in its middle (it scrolls when the window is short), some under another's button, which then opens a
-  menu: that place first, so ⏎ opens it, each other with a few words of what it knows and a pin that puts its own button on the rail (↑ ↓ by row, → to the pin); the switches for Space
-  (⌥⌘X, experimental: a flask marks it) and the chat list (⌥⌘B); at its foot the launcher (⌥⌘L) and the settings (⌘,).
+  menu: that place first, so ⏎ opens it, each other with a few words of what it knows and a pin that puts its own button on the rail (↑ ↓ by row, → to the pin); the switch for the chat list (⌥⌘B), over it Space's
+  once Settings › Experimental has it on (⌥⌘X: a flask marks it); at its foot the launcher (⌥⌘L) and the settings (⌘,).
 - 🔖 **The list's bar** — atop the list: its name (*Chats*, or a saved view's) and how many chats it holds; what
   narrows it, a chip each with its × — the project (a click picks another, as ⌥⌘P), a filter, a person on the chats'
   PRs; **+ Filter**, a menu of the project picker, the filters (*New replies*, *Pinned only*, *Keeps going*) and the people on the PRs
@@ -800,7 +803,7 @@ Code 2.1.358 or later. The board merges nothing.
   what had no news in two weeks is folded. **By person**, over *Your turn*, sorts it by who waits instead, whoever has
   waited longest first, with yours that only you can move last; there a name over several is a stop of its own, and ⏎ on
   it takes them one after the other while Claude reads those to review, two at a time and each told of the others, so it
-  can say what only shows with them together (*Without Claude* leaves it out). **The pond**, a second look (Settings › PRs › *Offer the pond*, off at first, then
+  can say what only shows with them together (*Without Claude* leaves it out). **The pond**, a second look on trial (Settings › Experimental › *PRs’ pond*, off at first, then
   *List* or *Pond* at the top), draws each PR as a fish: deeper the longer it has waited, bigger the more lines it
   changes, its colour what to do, a bubble for each comment that waits on you, one person's together as a school. A press
   on one opens its PR beside the water; the keys go down it as they do the list. ↑ ↓ walk them, ⏎ does the main thing, E puts one away until it moves, / finds.
@@ -897,8 +900,8 @@ terminal or handed to Claude.
 
 ## Lunch
 
-An optional reminder that it's lunch time, and the day's menus of the places you go — off until Settings › Lunch
-turns it on. Give it a time (the reminder's), the days, and each place with its Instagram account.
+An optional reminder that it's lunch time, and the day's menus of the places you go — on trial, off until Settings ›
+Experimental has it on, which puts a Lunch pane there. Give it a time (the reminder's), the days, and each place with its Instagram account.
 
 - **Before lunch**, through the morning, the board reads each place's menu: its posts as anyone sees them — a week's
   card, a month's dishes, a closure. A Slack channel where colleagues post the menus as screenshots is read too, if you
@@ -990,7 +993,8 @@ sub-agents; reading never asks.
 
 ### Claude asks to read, and you see it first
 
-A plugin may lend Claude a tool: a database it can read, say. Where the plugin wants your word first, Claude's call asks
+A plugin may lend Claude a tool: a database it can read, say (in a chat the board started, on Claude Code 2.1.358 or
+later). Where the plugin wants your word first, Claude's call asks
 you where you type, with its reason and the query whole:
 
 - **Let me see it first** shows the rows in the chat to you alone. Then you say whether Claude gets them.
@@ -1030,8 +1034,8 @@ with the question. It is answered in the chat alone, never from Space or Home.
 | ⌥⌘A | Skills, in the chat list's place: every skill your chats can reach, by where it lives · its page, its state here, the chats that used it · Cost, Gallery, ＋ a new one · the Agents tab beside it, the same for agents · esc or again, back to the chat |
 | ⌥⌘Y | PRs, over the whole window: every PR on GitHub that waits on you, by what to do — Reply, Fix, Review, Merge —, then theirs and your teams' · ↑ ↓ move, ⏎ the main thing, E not now, / find, esc back · again, back to where you were |
 | ⌥⌘Z | the chats that keep going, and every chat again: the list is those alone, of every project, each with what it keeps at, what wakes it next and what it did last · Stop is at a chat's foot, or say it there · the list bar's Filter has it too |
-| ⌥⌘X | Space (experimental), in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · a snoozed one is no node, and only ⌘F finds it · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · the rail's switch over the list's, and Settings › Space's · there too the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B, or a project picked (⌥⌘P), back to the list |
-| ⌥⌘M | lunch: today's menus, on a chalkboard |
+| ⌥⌘X | Space (once Settings › Experimental has it on), in the chat list's place: every chat as a node of its agents, filtered by state · ★ in a node's corner (or F) puts it first, with its own chip on top · ✓ in its other corner (or D) ticks it done · a pill on its edge counts its open PRs, pointed at their list, a click opens one beside the chat · ⌘F finds a chat by title, folder, agents or PRs · a node asking you has a pill: its question and answers open from it, a number or a click answers · right-click a node for the card's menu · its title, pointed at, its chat's card · a quiet one fades, its age beside its folder · a snoozed one is no node, and only ⌘F finds it · tied chats joined by a line · State, Project or Last word on top lays the nodes out · in ⌘F, `is:ready`, `pr:changes`, `@security`, `#storefront` are filters · the arrows go by the grid · ⇧-click or ⇧-arrows choose several, a bar ticks, stars or mutes them · the pointer on an agent shows its card · the rail's switch over the list's, and Settings › Space's · there too the sky, its falling stars, planets and comets, the card, the pods · a click opens the chat on the right, its × closes it · ⌘+ ⌘− zoom the nodes · ⌥⌘B, or a project picked (⌥⌘P), back to the list |
+| ⌥⌘M | lunch (once Settings › Experimental has it on): today's menus, on a chalkboard |
 | ⌃1 … ⌃9 | in a plugin's place, the choices at its top, in order (hold ⌃ to see which) |
 | ⌥⌘R · ⌘R | reload the board · reload the page on its tab (VS Code Web keeps its own ⌘R) |
 
@@ -1150,7 +1154,7 @@ or *key* to find a setting wherever it is):
 - **Appearance** — Auto, Dark or Light (Auto follows macOS), your accent and ground, a dark frame round the light chat, the app's icon (Thinking, Breath, Surface or Spinnaker: picking one closes the app and opens it again in it, your chats untouched), the text size, and what else the status
   bar shows (a right-click on the bar picks that too).
 - **Chat list** — a card you click to choose its parts, down to the square of the project's colour (the list bar's Display has them too); the card size (*One line* keeps every card one height, with a line for the question, a PR that needs you, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
-- **Space** — Space in the list's place, its sky, which nodes fade, the lines between tied chats, and what a node says of its agents.
+- **Space** (while it is on, under Experimental) — Space in the list's place, its sky, which nodes fade, the lines between tied chats, and what a node says of its agents.
 - **Terminal** — the drawers' font, ⌥ as Meta, and a screen reader in the drawer (on by itself while VoiceOver runs). A font you installed yourself, a Nerd Font say, is read from your Fonts folders (`~/Library/Fonts`, `/Library/Fonts`), so it is spaced as its maker drew it. Claude Code's own colours follow the board's, dark or light, once you pick *Auto* in its `/theme`. **Draw on the GPU** (on at first) is lighter on the Mac while Claude writes and joins the lines of its boxes, for some 40 MB more a terminal; at most eight terminals are drawn that way, and one the GPU lets go of is drawn as before, then on the GPU again when it next comes up half a minute on (twice at most). Turn it off for a font whose file is in neither Fonts folder (the GPU draws a stand-in, and its icons blank), to save that memory, or if a drawer tears. **Auto-tiling** gives every new zsh or vim a pane of its own, and **Split by dropping a tab on an edge** (on at first) lets a tab held at a pane's edge split it there. **A button on a query or a command** (on at first, on trial) is the one over Claude's last reply and on the transcript's blocks; ⌥⌘⏎ and ＋ do the same without it.
 - **Usage** — what the board keeps of your usage, each off until you turn it on: your plan's limits over time (the
   panel's graph — the board then asks for them on its own, a page open or not, every 2 minutes or as often as you pick
@@ -1166,9 +1170,13 @@ or *key* to find a setting wherever it is):
 - **Slack** — off until you turn it on: the threads your Slack links name and the messages Claude drafts, in the chats; a catch-up on Home; new replies, with a switch of their own.
 - **PRs** — whether Claude reads a PR before you open it, how many a day, at what effort and with which skill of yours; and whether Haiku is asked which chat a PR lives on. Both off at first.
 - **Chat** — the chat's repo: a new one, one you're in, an invitation to join; or leaving it ([Chat with the people you share it with](#chat-with-the-people-you-share-it-with)).
-- **Lunch** — the reminder's time and days, and the places whose menus are read ([Lunch](#lunch)).
+- **Lunch** (while it is on, under Experimental) — the reminder's time and days, and the places whose menus are read ([Lunch](#lunch)).
 - **Loops** — the page of what goes on without you, all of it paused at once, the week's use past which they hold, quiet hours and runs a day; whether a chat that waits looks again by itself, and a reply cut off goes on; and what a link pasted on the list starts.
 - **Plugins** — the ones you have, each with its settings, and a box to add one ([Plugins](#plugins)).
+- **Experimental** — what is on trial, each part with its switch, off at first: goals, a talk with the fish, a button on a
+  query or a command, the board's own Slack cards, pointing at a page and sharing its tab, lunch, PRs' pond and Space.
+  Each may change, or go. One that is off has no key, no menu row and nothing at work. A board that had used one before
+  the switches came (1.0) kept it on.
 - **Updates & access** — where the board's update stands, what it follows (releases, or every commit) and whether it
   updates itself (off to begin with: the status bar says when a release came, and *Update now* takes it), whether the board's key is required yet and a new key
   (every browser then asks for it again), and where the setup file is.

@@ -161,6 +161,7 @@ export const BOARD_ENV = new Set([
   'HOST',
   'NOTIFY',
   'USAGE',
+  'TRIALS',
   'STATE_FILE',
   'CONFIG_FILE',
   'TERMS_DIR',

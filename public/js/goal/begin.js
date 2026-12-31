@@ -36,6 +36,7 @@ async function goalTake(goal, session, at) {
 
 /** What a chat's menu has of goals: a card's, and the header's. */
 function goalMenuRows(session, at = null) {
+  if (!trialOn('goals')) return [];
   const its = goalsIn.get(session.id);
 
   if (its?.part) return [{ t: 'Its goal', sub: its.goal.aim, fn: () => goalOfPart(session) }];

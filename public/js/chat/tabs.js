@@ -826,7 +826,7 @@ function renderTabs(session, place = placeOf(session)) {
               ? `<input class="pedit" type="text" data-key="${esc(key)}" aria-label="Address" spellcheck="false" autocomplete="off" autocapitalize="off">`
               : `<span class="purl" data-key="${esc(key)}" data-url="${esc(paneUrl(key))}" title="${esc(purlTip(key, paneUrl(key)))}">${addrHtml(key, paneUrl(key))}</span>`
           }<span class="navs">` +
-          `<button class="nav" data-nav="back" title="Back">${ICON.back}</button><button class="nav" data-nav="forward" title="Forward">${ICON.forward}</button><button class="nav" data-nav="reload" title="Reload">${ICON.reload}</button><button class="nav pcopy" title="Copy this page's address">${ICON.copyAddr}${ICON.copied}</button><button class="nav" data-nav="external" title="Open this page in your browser">${ICON.external}</button>${pageLooks(key) ? `<button class="nav" data-nav="give" title="Give to Claude: a picture, its address and its last errors, seen first and not sent">${ICON.claude}</button><button class="nav${pointsIn(key) ? ' on' : ''}" data-nav="point" aria-pressed="${pointsIn(key)}" title="Click a thing in the page, and Claude is told which one">${ICON.point}</button>` : ''}</span>${close}${LOAD_LINE}</div>`
+          `<button class="nav" data-nav="back" title="Back">${ICON.back}</button><button class="nav" data-nav="forward" title="Forward">${ICON.forward}</button><button class="nav" data-nav="reload" title="Reload">${ICON.reload}</button><button class="nav pcopy" title="Copy this page's address">${ICON.copyAddr}${ICON.copied}</button><button class="nav" data-nav="external" title="Open this page in your browser">${ICON.external}</button>${pageLooks(key) ? `<button class="nav" data-nav="give" title="Give to Claude: a picture, its address and its last errors, seen first and not sent">${ICON.claude}</button>${trialOn('pages') ? `<button class="nav${pointsIn(key) ? ' on' : ''}" data-nav="point" aria-pressed="${pointsIn(key)}" title="Click a thing in the page, and Claude is told which one">${ICON.point}</button>` : ''}` : ''}</span>${close}${LOAD_LINE}</div>`
         );
       }
 
@@ -1496,10 +1496,14 @@ function tabRows(session, key, group) {
     if (pageLooks(key)) {
       rows.push(
         { t: 'Give to Claude', ic: ICON.claude, fn: () => givePageTab(key) },
-        { t: 'Click a thing in it…', ic: ICON.point, fn: () => pointPageTab(key) },
-        shareState(key)
-          ? { t: 'Stop Claude looking at it', ic: EYE, fn: () => unshare(key) }
-          : { t: 'Let Claude look at it by itself…', ic: EYE, fn: () => sharePageTab(key) },
+        ...(trialOn('pages')
+          ? [
+              { t: 'Click a thing in it…', ic: ICON.point, fn: () => pointPageTab(key) },
+              shareState(key)
+                ? { t: 'Stop Claude looking at it', ic: EYE, fn: () => unshare(key) }
+                : { t: 'Let Claude look at it by itself…', ic: EYE, fn: () => sharePageTab(key) },
+            ]
+          : []),
         { hr: true },
       );
     }

@@ -713,7 +713,7 @@ let again = false;
 
 /** Every open goal looked at, one look at a time. */
 export async function goalTick(now = Date.now()) {
-  if (indexing || !goals.size) return;
+  if (indexing || !openGoals().length) return;
 
   if (ticking) {
     again = true;
@@ -766,6 +766,11 @@ function soon() {
 export function goalsBoot() {
   overhear.add((event, data) => {
     if (event === 'session' && goals.size && goalOf(data.id)) soon();
+
+    if (event === 'trials') {
+      tell();
+      soon();
+    }
   });
 
   void goalTick();

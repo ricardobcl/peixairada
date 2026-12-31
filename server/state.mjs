@@ -192,6 +192,22 @@ export function setTracking(value) {
   tracking = on;
 }
 
+// What is on trial (2026-12-31): parts that may still change or go, each off until you turn it on in Settings ›
+// Experimental. `goals`, a goal and its parts; `talk`, the fish's; `pages`, a thing pointed at in a page and a tab shared
+// with Claude; `lunch`; `space`. Null: a board from before the switches, or a new one, not looked at yet (trials.mjs).
+export const TRIAL_KINDS = ['goals', 'talk', 'pages', 'lunch', 'space'];
+/** @type {Record<string, boolean> | null} */
+export let trials = null;
+
+export function setTrials(value) {
+  trials =
+    value && typeof value === 'object'
+      ? Object.fromEntries(TRIAL_KINDS.map(kind => [kind, value[kind] === true]))
+      : null;
+}
+
+export const trialOn = kind => trials?.[kind] === true;
+
 // How often the board asks Claude for the plan's usage (2026-12-01, Settings › Usage), in minutes: the server's own
 // poll, how long an answer is kept for every page, and the graph's gap rule (three of them). Two at the least
 // (2026-12-03): the endpoint is Claude Code's own, and every Mac on the board asks it; a state file's 1 reads as 2.
@@ -417,6 +433,7 @@ export function loadState() {
     envs = st.envs || {};
     notificationsOn = st.notifications !== false;
     gatherOn = st.gather === true;
+    setTrials(st.trials);
     setTracking(st.tracking);
     setUsagePoll(st.usagePoll);
     prTurns = st.prTurns && typeof st.prTurns === 'object' ? st.prTurns : {};
@@ -580,6 +597,7 @@ export function saveState() {
         envs,
         notifications: notificationsOn,
         gather: gatherOn,
+        trials,
         tracking,
         usagePoll: usagePollMin,
         prTurns,

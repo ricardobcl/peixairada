@@ -8,7 +8,8 @@ import { readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ROOT, SHARE_MS, STATE_FILE } from './env.mjs';
 import { privateDir } from './key.mjs';
-import { sayTo, sseClients } from './sse.mjs';
+import { overhear, sayTo, sseClients } from './sse.mjs';
+import { trialOn } from './state.mjs';
 
 const SHARES_DIR = join(dirname(STATE_FILE), 'shares');
 const SHARES_MAX = 8;
@@ -30,9 +31,16 @@ function letGo(file) {
   }
 }
 
-/** The leaves an ended server left behind: nobody answers for them. */
+const heard = event => {
+  if (event !== 'trials' || trialOn('pages')) return;
+  for (const id of [...shares.keys()]) endShare(id, 'it was switched off');
+};
+
+/** At boot: the leaves an ended server left behind go, for nobody answers for them. */
 export function wipeShares() {
   let names = [];
+
+  overhear.add(heard);
 
   try {
     names = readdirSync(SHARES_DIR);
@@ -45,6 +53,7 @@ export function wipeShares() {
 
 /** A page shared: its id, until when, and the command its Claude looks with. `base` is this server's own address. */
 export function startShare({ chat, page, base }) {
+  if (!trialOn('pages')) throw new Error('it is off: Settings › Experimental');
   if (shares.size >= SHARES_MAX) throw new Error(`${SHARES_MAX} pages are shared already: stop one first`);
   const id = randomBytes(8).toString('hex');
   const token = randomBytes(32).toString('hex');

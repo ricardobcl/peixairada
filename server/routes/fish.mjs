@@ -2,10 +2,16 @@
 import { askFish, sendProposed, startOver, stopAsking, talkSaid } from '../fish/talk.mjs';
 import { fishOn, fishSaid } from '../fish/waits.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
+import { trialOn } from '../state.mjs';
 
 export async function fishRoutes(req, res, url, path) {
   if (!path.startsWith('/api/fish/')) return NEXT;
   if (!fishOn()) return json(res, 409, { error: 'the fish is off: Settings › General' });
+
+  if (path !== '/api/fish/said' && !trialOn('talk')) {
+    return json(res, 409, { error: 'the talk with the fish is off: Settings › Experimental' });
+  }
+
   if (req.method === 'GET' && path === '/api/fish/talk') return json(res, 200, talkSaid());
   if (req.method !== 'POST') return json(res, 405, { error: 'not this way' });
 

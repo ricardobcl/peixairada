@@ -169,7 +169,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **The list reads its geometry once a frame** (`listChanged()` → `listGeom()` → `drawEdges`, `drawTimeline`), and
   every frame while cards move (`follow()`, for any animation that moves them). **A read after a write is a layout.**
 * **The status bar: left what waits on you, right the machine** (`renderBar`); narrow, by `BAR_FIT`'s order. → `status-bar.mjs`, `bar-fit.mjs`
-* **The fish as an agent** (`js/fish/`, `server/fish/`), on at first: a question sends `boardWords`, never a transcript;
+* **The fish** (`js/fish/`, `server/fish/`): its box asks no Claude; its talk sends `boardWords`, never a transcript, and
   what it proposes goes at your press. → `fish-*.mjs`
 * **Every `pre` in the transcript is inside a `.codebox`** (`md()`): style the box.
 
@@ -207,6 +207,8 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 
 ### Behaviour
 
+* **What is on trial is off, and nowhere, till Settings › Experimental has it on** (`trialOn`, `USED`; the page's
+  `TRIAL_KEYS`, `data-trial`). → `trials.test.mjs`, `trials.mjs`
 * **A chat is ready, clauding or done**: every count goes through `bucket()`, the badge's through `wanting()`.
 * **The list's order** (`RANK`, `rankOf`): pinned first, then by last word (`wordAt`). `wordAt`, `movedAt`, `onBoard`
   (`onList`) and `unseenEach` (`unseenOut`) are on server and page: change both. New replies, Pinned and Keeps
@@ -408,15 +410,12 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **What only the app shows is checked in WebKit** (`npm run webkit`): a locked screen stops it. **A change to `mac/Sources/` or the bridge runs `npm run shell`, one to
   motion, the list or the page's structure `npm run perf` (`--against <ref>`), before it lands.**
 * **`npm run scenario`** for more than one step (`ctx` is in its head; `--no-retry` is the gate). `ctx.reload()`, never a sleep; a
-  rectangle after `ctx.settle()`. Motion runs at 10× (`meta.realMotion` to measure
-  it), the clock at noon.
-* **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU none of
-  it is in the page. `TERM_GPU=1` puts a scenario's drawers on the GPU.
+  rectangle after `ctx.settle()`.
+* **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU the page has none.
 * **Every test server has nothing of this Mac's** (`lib/testserver.mjs`: its own `CLAUDE_DIR` and `STATE_FILE`, a fake
   for every CLI, fast clocks, `movedClock`, `KEY_MODE=enforce`). Use `waitFor`, `srv.post` and `tmpDir()`.
 * **Test against the fake claude** (`fake: true`). One on the real `~/.claude` names it as `claudeDir`, only reads, uses
   a stale chat, ends its terminals.
 * **Claude Code stops drawing while its terminal reports focus lost** (`launchChrome`'s `focus`). **A re-attach that
   moves the drawer resizes it**: reload, then `openChat`.
-* Read the page through `window.peix`.
 * Logs: `~/Library/Logs/peixairada*.log`.

@@ -1432,7 +1432,7 @@ function chatPollDraw() {
   $('#rmrow').hidden = !!poll;
   chatTrayDraw();
   if (!poll) return;
-  const lunch = state.lunch?.set;
+  const lunch = trialOn('lunch') && state.lunch?.set;
 
   form.innerHTML =
     `<input ${text} data-pf="q" maxlength="200" placeholder="Ask the chat — Lunch at 12:30?" aria-label="The question" value="${esc(poll.q)}">${poll.answers

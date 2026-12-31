@@ -79,7 +79,7 @@ const TOUR = [
     at: () => onScreen($('#rail')),
     title: 'Places, down the left',
     text: () =>
-      'The fish on top is <b>Home</b> — what wants you; it turns belly-up while the server is not answering —, then every chat, <b>PRs</b> (<kbd>⌥⌘Y</kbd>), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place) and the list (<kbd>⌥⌘B</kbd>), and at the foot <kbd>⌥⌘L</kbd> and the settings, About their last part.',
+      `The fish on top is <b>Home</b> — what wants you; it turns belly-up while the server is not answering —, then every chat, <b>PRs</b> (<kbd>⌥⌘Y</kbd>), <b>Skills</b>, <b>Loops</b> and <b>Find</b>: <kbd>⌥⌘K</kbd> finds any chat, a skill or an agent, by any letters in order (<em>chk rtr</em> finds <em>checkout retry</em>). Then your saved views, ${trialOn('space') ? 'the switches for Space (<kbd>⌥⌘X</kbd>, experimental: every chat as a node of its agents, in the list’s place) and the list' : 'the list’s switch'} (<kbd>⌥⌘B</kbd>), and at the foot <kbd>⌥⌘L</kbd> and the settings, About their last part.`,
   },
   {
     id: 'find',
@@ -217,7 +217,7 @@ const TOUR = [
     at: () => onScreen($('#sbar')),
     title: 'The machine, at the foot',
     text: () =>
-      'On the left what waits on you: who is asking — a click lists them, longest wait first — and the quiet you are in: notifications off, or gone fishing. Then the people on your chats’ PRs — GitHub’s mark unfolds their faces, and a face narrows the list to that person’s chats — and the fish, which swims faster the more Claude is at work, and answers questions about the board once Settings, General has it on. On the right the machine: a clone or an update under way, the Mac’s CPU and memory, your plan’s limits window by window, the cup that keeps the Mac awake, and the clock.',
+      `On the left what waits on you: who is asking — a click lists them, longest wait first — and the quiet you are in: notifications off, or gone fishing. Then the people on your chats’ PRs — GitHub’s mark unfolds their faces, and a face narrows the list to that person’s chats — and the fish, which swims faster the more Claude is at work${fishOn() ? ` and opens what waits on you${fishTalks() ? ', and a talk about the board' : ''}` : ''}. On the right the machine: a clone or an update under way, the Mac’s CPU and memory, your plan’s limits window by window, the cup that keeps the Mac awake, and the clock.`,
   },
   {
     id: 'keys',

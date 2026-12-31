@@ -142,8 +142,8 @@ properties sit at its right. `?` lists every key.
 
 ## 🗺️ Every agent at once
 
-⌥⌘X (or the rail's switch over the list's, or the first one in Settings › Space) swaps the chat list for Space, an
-experiment still: every chat as a node with its name and folder,
+Space is an experiment still, off until Settings › Experimental has it on. ⌥⌘X, or the rail's switch over the list's, then swaps
+the chat list for it: every chat as a node with its name and folder,
 its agents docked to it in a pod per type — each agent its type's two letters in its colour, its state on the corner —,
 filtered by state on top, your starred chats first, ⌘F to find one, a ✓ to tick one done, a question answered from its node, chats tied together joined by a line, laid out by state, project or last word, its open PRs counted on its edge, zoomed in or out to fit, over a night sky in the dark. Point at an agent for its card: its type, how
 long it has been at it, what it was asked and is doing now, its model and effort. Click a node and the chat opens on the right, every key working as
@@ -158,8 +158,8 @@ click to answer, everyone's votes shown by name. See [the guide](docs/GUIDE.md#c
 
 ## 💬 Slack, a fish and plugins
 
-**The fish** on the status bar shows what waits on you at a press, and answers questions about the board, each asked on
-your Claude plan; Settings › General turns it off. The other two are off or absent until you ask for them. **Slack**
+**The fish** on the status bar shows what waits on you at a press; Settings › General turns it off, and Settings ›
+Experimental lets it answer questions about the board, each asked on your Claude plan. The other two are off or absent until you ask for them. **Slack**
 (Settings › Slack): the thread a chat's link names, read in the chat; the messages Claude drafts, sent by your second
 press; and a catch-up on Home. **Plugins** (Settings › Plugins) add your workplace's own tools, from a repo or a folder:
 [how to use one](docs/GUIDE.md#plugins), [how to write one](docs/PLUGINS.md).
