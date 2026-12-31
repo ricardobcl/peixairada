@@ -2,7 +2,7 @@
 // chat/slack-cards.js): each stands on the rows its plugin keeps for it, as high as it needs, goes where they go as the
 // chat scrolls and as another folds, and says what it says: of a PR of the chat's own that is merged, how far it is out,
 // as a plugin says it (ctx.out). Its chat is fakes/slacklab.mjs'. No Claude Code here, or one
-// too old, and it says so and passes.
+// too old, and it is skipped.
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';

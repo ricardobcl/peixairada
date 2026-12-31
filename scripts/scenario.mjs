@@ -20,7 +20,8 @@
 // without it, as text. Named either way (2026-12-13), so no scenario rests on the page's own default (on), its one-time
 // move to it (`gpuOn`) taken; a `meta.prefs` of its own wins, and a key set to undefined there is not named at all.
 // `meta.newHeadless` (2026-11-23): Chrome's new headless only — under chrome-headless-shell (lib/cdp.mjs) the scenario is
-// skipped, said so, exit 77: scenarios.mjs's SKIP, neither a pass nor a failure.
+// skipped, said so, exit 77: scenarios.mjs's SKIP, neither a pass nor a failure. So is one that returns
+// `{ skipped: '<why>' }`, what it checks not being here (2026-12-31).
 // Motion at ten times its pace (2026-12-14): the page's timelines run at MOTION_RATE (Animation.setPlaybackRate, which
 // holds across a reload), so a slide, a fade or a dialog's rise is over in a tenth of its time, and settle() waits that
 // much less. Timers keep the clock, and so does requestAnimationFrame: Chrome hands its callbacks the timeline's time,
@@ -376,6 +377,11 @@ try {
   }
 
   console.log(JSON.stringify(result ?? { ok: true }, null, 1));
+
+  if (!code && typeof result?.skipped === 'string') {
+    log(`SKIPPED: ${result.skipped}`);
+    code = 77;
+  }
 } catch (error) {
   code = 1;
   console.error(`[${name}] FAILED: ${error.stack || error}`);

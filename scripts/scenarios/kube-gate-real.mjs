@@ -2,7 +2,7 @@
 // (lib/keepgate, server/keep/kube.mjs) puts up Claude Code's own question over the exact command, over a rule of yours that
 // allows it; a yes runs it once, a no runs nothing; a free cluster and a read go on; a sub-agent's asks as well; in a turn
 // the board began, and in `claude -p`, it is a no Claude reads. A lab of its own (lib/reallab.mjs), its API and its kubectl
-// made up. No Claude Code here, or one too old, and it says so and passes.
+// made up. No Claude Code here, or one too old, and it is skipped.
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';

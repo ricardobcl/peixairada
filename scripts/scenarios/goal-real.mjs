@@ -1,7 +1,7 @@
 // A goal on the real Claude Code (2026-12-29): the three tools the board lends it are on its list and taken with their
 // whole input, nothing asked of you; its plan is on the sheet; Start begins two real chats on their briefs, one in a
 // worktree; a part's four lines reach the sheet and wake the main chat; a /clear carries the goal on. A lab of its own
-// (lib/reallab.mjs), its API made up. No Claude Code here, or one too old, and it says so and passes.
+// (lib/reallab.mjs), its API made up. No Claude Code here, or one too old, and it is skipped.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';

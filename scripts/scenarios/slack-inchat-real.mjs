@@ -3,7 +3,7 @@
 // thread folded; Send… is two presses and the board's own send; a Slack link pressed shows its thread under the message,
 // asked of the chat's connector when it was not read, and the page opens it when the chat cannot. The line under the
 // drawer is gone. Switched off, the cards go. Its chat is fakes/slacklab.mjs'. No Claude Code here, or one too old, and it
-// says so and passes.
+// is skipped.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { waitFor } from '../../lib/testserver.mjs';
 import { at, id, labFit, labMeta, linkOf, log, lost, place, plan, short, unread, words } from '../fakes/slacklab.mjs';

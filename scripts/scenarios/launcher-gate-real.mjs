@@ -2,7 +2,7 @@
 // the drawer: a Taskfile whose task sets its environment and starts claude with words of its own, then `{{.CLI_ARGS}}`.
 // kubectl that changes production asks, a plugin's tool is on Claude's list and asks, and nothing under the drawer says
 // that the gate is missing. A lab of its own (lib/reallab.mjs), its API, its kubectl and its database made up. No Claude
-// Code or go-task here, or one too old, and it says so and passes.
+// Code or go-task here, or one too old, and it is skipped.
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';

@@ -1,7 +1,7 @@
 // The real Claude Code in a drawer as the column changes shape (2026-11-05), in Chrome and then in WebKit by the window's own
 // frames: each change shows one new screen — not the old one cut to the new grid first, not a frame with half a repaint.
-// A lab of its own (lib/reallab.mjs): its own HOME and config, no API, nothing spent. No Claude Code here, or a locked
-// screen for the WebKit half, and it says so and passes.
+// A lab of its own (lib/reallab.mjs): its own HOME and config, no API, nothing spent. No Claude Code here and it
+// is skipped; a locked screen, its WebKit half alone.
 import { spawnSync } from 'node:child_process';
 import { FRAME_WATCH, looks } from '../../lib/framewatch.mjs';
 import { labChat, realLab } from '../../lib/reallab.mjs';

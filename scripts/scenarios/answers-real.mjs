@@ -4,7 +4,7 @@
 // nothing. Scrolled away while it is read, the terminal stays where you left it; and in another chat by then you stay
 // there, the card there when you are back. As the look turns, by the switch or with macOS, its rows' ground turns too, and
 // the card stands still. Where there is no room for one it goes beside. TERM_GPU=1 draws the terminal on the GPU. No Claude Code here, or
-// one too old, and it says so and passes.
+// one too old, and it is skipped.
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';

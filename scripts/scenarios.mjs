@@ -6,6 +6,8 @@
 //   npm run scenarios -- --no-retry   a failure is a failure, first time
 //   npm run scenarios -- --gpu        and the drawer-* ones again on the GPU, as the app draws them (TERM_GPU=1, a
 //                                     software one here): without it every scenario runs as text (2026-12-13)
+//   npm run scenarios -- -real --no-skip   a scenario that could check nothing here has failed: for a run that is there
+//                                     to check just those
 //   npm run scenarios -- --shard 2/4  every fourth of them in name order, from the second on: one of CI's four runners
 //                                     (2026-12-14; round robin, so the drawer-* run, the slowest, is spread out)
 //   npm run scenarios -- -j 3         three at a time (2026-12-14), each line said as its scenario ends
@@ -21,15 +23,16 @@
 // not the board — but the line stays in the output and in the summary, so a flake that becomes a habit is seen.
 // --no-retry is the honest gate for a bisect.
 //
-// A scenario that needs Chrome's new headless, run under chrome-headless-shell, exits 77 (2026-11-23; `meta.newHeadless`):
-// SKIP, never run again, counted apart — the verdict says which and why.
+// A scenario that checked nothing exits 77, saying why: it needs Chrome's new headless and CHROME is chrome-headless-shell
+// (2026-11-23; `meta.newHeadless`), or it returned `{ skipped: '<why>' }` — no Claude Code here, say (2026-12-31: those were
+// "ok" before). SKIP, never run again, counted apart: the verdict says which and why.
 import { execFileSync, spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const DIR = join(ROOT, 'scripts', 'scenarios');
+const DIR = process.env.SCENARIOS_DIR || join(ROOT, 'scripts', 'scenarios'); // its own test's folder
 const args = process.argv.slice(2);
 
 /** A flag's value, taken out of the arguments with it (so it is no pattern); null when the flag is not there. */
@@ -51,6 +54,7 @@ if (!(shards >= 1 && shard >= 1 && shard <= shards) || !(Number.isInteger(parall
 
 const retry = !args.includes('--no-retry');
 const gpu = args.includes('--gpu');
+const noSkip = args.includes('--no-skip');
 const pats = args.filter(argument => !argument.startsWith('--'));
 
 const all = readdirSync(DIR)
@@ -144,7 +148,11 @@ const leftovers = out => {
 };
 
 const secs = ms => `${(ms / 1000).toFixed(1)}s`;
-const SKIP = 77; // scenario.mjs's exit for a scenario this Chrome cannot run
+const SKIP = 77; // scenario.mjs's exit for a scenario that checked nothing
+
+/** Why a scenario checked nothing, in its own words. */
+const skippedFor = out => /SKIPPED: (.*)/.exec(out)?.[1] || 'no reason given';
+
 const t0 = Date.now();
 
 /** One scenario, again once if it failed: its line said as it goes when one runs at a time, at its end when several do
@@ -170,11 +178,18 @@ async function runOne(job) {
     result = { ...again, first: result.out };
   }
 
-  const state = result.code === SKIP ? 'SKIP' : result.code !== 0 ? 'FAIL' : flaky ? 'FLAKY' : 'ok';
+  const skip = result.code === SKIP ? skippedFor(result.out) : null;
+  const state = skip ? (noSkip ? 'FAIL' : 'SKIP') : result.code !== 0 ? 'FAIL' : flaky ? 'FLAKY' : 'ok';
 
-  say(
-    `${state} ${secs(result.ms)}${result.code !== 0 ? ` — ${why(result.out)}` : flaky ? ` — first run: ${flaky}` : ''}\n`,
-  );
+  const about = skip
+    ? ` — ${noSkip ? 'checked nothing: ' : ''}${skip}`
+    : result.code !== 0
+      ? ` — ${why(result.out)}`
+      : flaky
+        ? ` — first run: ${flaky}`
+        : '';
+
+  say(`${state} ${secs(result.ms)}${about}\n`);
 
   if (state === 'FAIL') say(`${tail(result.out)}\n`);
 
@@ -199,7 +214,7 @@ async function runOne(job) {
 
   for (const leak of leaks) say(`  LEAK ${leak}\n`);
   if (said) process.stdout.write(said);
-  return { name, state, ms: result.ms, flaky, leaks: leaks.length };
+  return { name, state, ms: result.ms, flaky, skip, leaks: leaks.length };
 }
 
 // `parallel` runners, each taking the next scenario as it is done with one; the verdict in the scenarios' order
@@ -226,9 +241,7 @@ console.log(
   `\n${results.length - skipped.length - bad.length}/${results.length - skipped.length} passed in ${secs(total)}${
     parallel > 1 ? ` (${secs(Date.now() - t0)} of wall, ${parallel} at a time)` : ''
   }${
-    skipped.length
-      ? ` · skipped (need Chrome's newer headless mode, CHROME is chrome-headless-shell): ${skipped.map(result => result.name).join(', ')}`
-      : ''
+    skipped.length ? ` · skipped: ${skipped.map(result => `${result.name} (${result.skip})`).join(', ')}` : ''
   }${flaky.length ? ` · flaky (passed on the second run): ${flaky.map(result => result.name).join(', ')}` : ''}${
     bad.length ? ` · failed: ${bad.map(result => result.name).join(', ')}` : ''
   }${leaky.length ? ` · left processes running: ${leaky.map(result => result.name).join(', ')}` : ''}`,

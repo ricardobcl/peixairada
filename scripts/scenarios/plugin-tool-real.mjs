@@ -3,7 +3,7 @@
 // it first" draws the rows for you alone and asks again; a yes gives them to Claude, a no and Esc nothing; what asks
 // nothing runs at once; a sub-agent's question says so, its rows over it; in a turn the board began nothing runs. A lab of
 // its own (lib/reallab.mjs), its API and its database made up. DARK=1 for the board's dark look, NARROW=1 for a narrow
-// column. No Claude Code here, or one too old, and it says so and passes.
+// column. No Claude Code here, or one too old, and it is skipped.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { labChat, realLab } from '../../lib/reallab.mjs';
