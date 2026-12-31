@@ -48,7 +48,7 @@ export default async function (ctx) {
   }
 
   await ctx.shot('about');
-  await ctx.evaluate(`document.querySelector('#aboutReport').scrollIntoView({ block: 'end' })`);
+  await ctx.evaluate(`document.querySelector('#aboutWhose').scrollIntoView({ block: 'end' })`);
   await ctx.shot('about-report');
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 

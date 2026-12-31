@@ -179,6 +179,8 @@ press; and a catch-up on Home. **Plugins** (Settings › Plugins) add your workp
 holds the working notes, [docs/DECISIONS.md](docs/DECISIONS.md) what is open, decided against and decided.
 [SECURITY.md](SECURITY.md) says how to report a hole, and what holds whatever runs without you.
 
+peixAIrada is an independent project, not made or endorsed by Anthropic. Claude and its mark are Anthropic's.
+
 No licence is given for the board's own code yet. What it carries of others, in `public/vendor/` and `lib/vendor/`, has
 its licence beside it.
 

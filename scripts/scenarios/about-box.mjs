@@ -59,6 +59,13 @@ export default async function (ctx) {
   );
 
   ctx.assert.deepEqual(out.box.rows, ['Release notes', 'Something wrong?', 'Report it'], 'and its rows');
+
+  // whose it is not (2026-12-31): the cards wear Claude's mark
+  ctx.assert.match(
+    await ctx.evaluate(`document.querySelector('#aboutWhose').textContent`),
+    /not made or endorsed by Anthropic/,
+  );
+
   ctx.assert.ok(out.box.moving >= 10, `its sea moves while it is in front: ${out.box.moving}`);
 
   await ctx.shot(
