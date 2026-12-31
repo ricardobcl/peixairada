@@ -644,6 +644,9 @@ export const forgotten = session => forGood(session) && isDone(session);
 /** Deleted from the board, and it stands: a word in it ends that, as any tick's, and so does a claude started on it. */
 export const removing = new Set(); // the chats whose claudes are being ended, or will be once a delete's hold is over
 export const removeHolds = new Map(); // chat → the delete that can still be taken back: its timer, the marks it had before
+export const doneHolds = new Map(); // chat → the timer of a tick whose ending is held back
+/** Ticked or deleted, and it can be taken back still: what goes with that goes once it stands (2026-12-31). */
+export const inHold = id => doneHolds.has(id) || removeHolds.has(id);
 export const isRemoved = session =>
   !!removedMarks[session.id] &&
   removedMarks[session.id] === doneMarks[session.id] &&

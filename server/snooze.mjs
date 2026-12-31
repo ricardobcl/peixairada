@@ -7,6 +7,7 @@ import { broadcast, schedulePush } from './sse.mjs';
 import {
   doneMarks,
   indexing,
+  inHold,
   isDone,
   isRemoved,
   saveState,
@@ -40,11 +41,13 @@ const unseen = (session, snooze) =>
  *  @returns {{ quiet?: true, kind?: string, why?: string } | null} */
 export function wakeWhy(session, snooze, now = Date.now()) {
   const at = isoMs(snooze.at);
+  const held = inHold(session.id);
 
-  if (isRemoved(session)) return QUIET_WAKE;
-  if (isDone(session) && isoMs(doneMarks[session.id]) > at) return QUIET_WAKE; // ticked since
+  if (!held && isRemoved(session)) return QUIET_WAKE;
+  if (!held && isDone(session) && isoMs(doneMarks[session.id]) > at) return QUIET_WAKE; // ticked since
   if (statusOf(session) === 'needs-input') return QUIET_WAKE; // the question's own alert speaks
   if (isoMs(session.lastUserAt) > at) return QUIET_WAKE; // you were back in it yourself
+  if (held) return null;
   if (snooze.until && isoMs(snooze.until) <= now) return { kind: 'time', why: 'its time came' };
   if (unseen(session, snooze)) return null; // read whole first (wakeAll)
   const known = snooze.pr ? session.prs.find(entry => entry.url === snooze.pr) : null;
@@ -120,7 +123,7 @@ export function wakeAll() {
   armSnoozes();
 }
 
-/** A snooze ended by a question that comes from beside the chat: a part's of the goal it holds. Its own alert speaks. */
+/** A snooze ended from beside the chat: by a question of a part's of the goal it holds, whose own alert speaks; by a tick. */
 export function endSnooze(session) {
   if (!snoozed[session.id]) return;
   delete snoozed[session.id];

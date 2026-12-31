@@ -530,6 +530,33 @@ test('a restart hears no old word again: Stop and a lower level hold, and what y
   }
 });
 
+test('a tick or a delete taken back within its hold leaves it going; one that stands ends it', async () => {
+  const { srv, chat, until, you } = await board();
+  const post = (what, body) => srv.post(`api/sessions/${chat.id}/${what}`, body);
+
+  try {
+    await until('GitHub said', session => session.prs[0]?.step);
+    you('keep reviewing all PRs in widgets, and approve when all good');
+    await until('it keeps going', session => session.keep?.on);
+
+    for (const [what, back] of [
+      ['done', { done: false }],
+      ['remove', { undo: true }],
+    ]) {
+      await post(what, { hold: 10_000 });
+      await sleep(500); // some of its ticks
+      await post(what, back);
+      await sleep(500);
+      assert.equal((await until('back', session => !session.done)).keep?.on, true, `${what}, taken back`);
+    }
+
+    await post('done', { hold: 300 });
+    await until('it stands', session => session.done && !session.keep?.on);
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('no word begins it but yours in that chat: not an agent’s report, nor what a branch of it was copied with', async () => {
   const { srv, chat, summary, until, you, gate } = await board();
   const words = 'keep reviewing all PRs in widgets, and approve when all good';

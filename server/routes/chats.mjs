@@ -21,7 +21,7 @@ import { unwaiveTurn, waiveTurn } from '../prs/turn.mjs';
 import { loadRegistry } from '../registry.mjs';
 import { repoUrls } from '../repos.mjs';
 import { projectList, sortedSummaries, summary } from '../sessions.mjs';
-import { armSnoozes, snoozeOf } from '../snooze.mjs';
+import { armSnoozes, endSnooze, snoozeOf } from '../snooze.mjs';
 import { setWait } from '../waits.mjs';
 import { answerOld } from '../wakes-kept.mjs';
 import { setKeep } from '../keep/keeps.mjs';
@@ -30,6 +30,7 @@ import {
   autoIcons,
   callsChat,
   chatLooks,
+  doneHolds,
   doneMarks,
   driftAcks,
   dropRemoveHold,
@@ -285,7 +286,6 @@ function lookIcon(text) {
 // waits for the Undo.
 const HOLD_MAX = 10_000;
 const holdOf = body => Math.min(Math.max(Number(body.hold) || 0, 0), HOLD_MAX);
-const doneHolds = new Map(); // chat → the timer of a tick whose ending is held back
 
 /** A tick's hold let go; whether there was one. */
 function dropDoneHold(id) {
@@ -293,8 +293,10 @@ function dropDoneHold(id) {
   return doneHolds.delete(id);
 }
 
-/** What a tick ends: the chat's drawers and its claude wherever it lives. */
+/** What a tick ends: the chat's snooze (2026-11-24, round XXX), its drawers and its claude wherever it lives. */
 function endDone(session) {
+  endSnooze(session);
+
   for (const term of terms.values()) if (term.sessionId === session.id && term.exited === null) killTerm(term);
 
   if (session.alive && session.live?.pid) {
@@ -542,11 +544,6 @@ export async function chatActionRoutes(req, res, url, path) {
 
       if (body.forGood === true) forGoodMarks[session.id] = at;
       else delete forGoodMarks[session.id]; // done for good (2026-10-11)
-
-      if (snoozed[session.id]) {
-        delete snoozed[session.id];
-        armSnoozes();
-      } // done is no snooze (2026-11-24, round XXX)
 
       // Done means done: the claude behind it stops too (2026-09-20) — the drawer's, and one live elsewhere (SIGTERM,
       // as closing that terminal would; a VS Code tab goes dead). Not awaited: the registry notices on its own.

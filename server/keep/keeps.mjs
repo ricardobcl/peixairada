@@ -11,7 +11,7 @@
 import { offline, OFFLINE_MS } from '../offline.mjs';
 import { ghRepoOf } from '../repos.mjs';
 import { schedulePush } from '../sse.mjs';
-import { forgotten, indexing, isDone, isRemoved, keeps, prLogs, saveState, sessions } from '../state.mjs';
+import { forgotten, indexing, inHold, isDone, isRemoved, keeps, prLogs, saveState, sessions } from '../state.mjs';
 import { runningTasks } from '../tasks.mjs';
 import { prParts } from '../loops/goals/kinds.mjs';
 import { repoPrs } from '../loops/goals/prs.mjs';
@@ -445,6 +445,7 @@ function takeRounds(session, keep, now) {
 
 // ---- the clock's turn --------------------------------------------------------------------------------------------------
 function tendKeep(session, now) {
+  if (inHold(session.id)) return; // a tick or a delete that can be taken back still
   if (isRemoved(session) || forgotten(session) || hiddenRun(session.id)) return stopKeep(session, 'done');
   if (!keepOn(session)) startsItself(session);
   const keep = keepOn(session);

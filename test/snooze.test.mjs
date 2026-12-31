@@ -398,6 +398,35 @@ test(
   },
 );
 
+test('a tick or a delete taken back within its hold leaves the snooze; one that stands ends it', async () => {
+  const fx = defaultFixture(tmpDir('peix-fx-'));
+  const [one, two] = fx.chats;
+  const srv = await startTestServer({ claudeDir: fx.dir, env: { REGISTRY_POLL_MS: '100' } });
+
+  try {
+    for (const [chat, what, back] of [
+      [one, 'done', { done: false }],
+      [two, 'remove', { undo: true }],
+    ]) {
+      const kept = () => JSON.parse(readFileSync(join(srv.dir, 'state.json'), 'utf8')).snoozed[chat.id];
+
+      await snooze(srv, chat.id, { until: Date.now() + 3_600_000 });
+      await srv.post(`api/sessions/${chat.id}/${what}`, { hold: 10_000 });
+      await sleep(500); // some looks at every snooze
+      await srv.post(`api/sessions/${chat.id}/${what}`, back);
+      await sleep(500);
+      const session = await summaryOf(srv, chat.id);
+
+      assert.deepEqual([session.done, !!session.snooze, session.wokeAt], [false, true, null], `${what}, taken back`);
+
+      await srv.post(`api/sessions/${chat.id}/${what}`, { hold: 200 });
+      await waitFor(() => !kept(), { what: `${what}, stood: the snooze gone` });
+    }
+  } finally {
+    await srv.stop();
+  }
+});
+
 test(
   "snoozed till Claude replies: the reply wakes it, said by the reply's own alert alone",
   { timeout: 40_000 },
