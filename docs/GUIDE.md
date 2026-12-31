@@ -163,10 +163,9 @@ setup file, and how the pictures are made.
   with a link to it. A click on a Slack link shows its
   thread under your message, and another puts it away; one Claude has not read is asked of Slack by that chat's own
   connector, and Claude hears nothing of it. ⌥-click, or *Open in Slack*, opens Slack. ⌃O shows Claude Code's own rows
-  again. The cards wear the board's dark or light look. The board draws them with a small plugin of its own, given to each
-  claude it starts while Settings › Slack is on
-  (Claude Code 2.1.358 or later), and writes nothing under `~/.claude`. A chat that was already running has it once it is
-  resumed, one a `task` started too.
+  again. The cards wear the board's dark or light look. The board draws them with
+  [a small plugin of its own](#what-a-claude-the-board-starts-is-given), while Settings › Slack is on. A chat that was
+  already running has it once it is resumed, one a `task` started too.
 - 🗂️ **Slack cards the board draws** — on trial, off until Settings › Experimental has them on:
   the same cards over the terminal's own rows, in the board's type, scrolling with the chat. *Edit* turns a draft's words into
   a text box in its place, and *Put Claude's back* undoes it; Esc gives the keys back to Claude. A thread's
@@ -1039,7 +1038,8 @@ selected, the menu is the Mac's.
 
 **You need** macOS (it is made and run on 27 with Apple silicon, its checks run on 15; an older one, or an Intel Mac, may
 work), the Xcode Command Line Tools (`xcode-select --install`), Node 22.16, or 24 and later (`brew install node`, or
-mise, nvm, asdf; the search of every chat, ⇧⌘F, is missing from 23 and from an older 22), and Claude Code, signed in.
+mise, nvm, asdf; the search of every chat, ⇧⌘F, is missing from 23 and from an older 22), and Claude Code 2.1.358 or
+later, signed in.
 Install from the shell you use every day — the server takes its `PATH` and its `node`, which is how it finds `claude`,
 `gh` and the rest (the commands are the [README's](../README.md#-install):
 `make install`, or its parts — `make server` the packages and the login agent, `make app` the app).
@@ -1124,6 +1124,19 @@ the board's log alone.
 **Removing**: `scripts/launchd.sh uninstall`, then delete `/Applications/peixAIrada.app` — and `~/.config/peixairada`
 and `~/Library/Application Support/peixAIrada` to forget your setup and the board's state. Awake with the lid closed is
 the Mac's own setting and stays on without the board: `sudo pmset -a disablesleep 0` turns it off.
+
+### What a Claude the board starts is given
+
+Nothing is installed in Claude Code. Each Claude the board starts gets two things of the board's as flags of that run,
+and nothing is written to your settings or under `~/.claude`; your own hooks and permissions stand.
+
+- **A plugin**, on Claude Code 2.1.358 or later. It draws Slack's cards in the chat, and hands Claude the tools your
+  plugins lend and, with goals on, a goal's.
+- **A hook**, asked before Claude runs a command, writes a file, sets a schedule or calls a connector. It lets all of it
+  through but in two places: a chat that keeps going, where it holds what you have not let the chat do, and a `kubectl`,
+  where a plugin has said which clusters may be changed freely.
+
+A Claude started in iTerm or VS Code has neither, till the board resumes its chat.
 
 ## Settings and setup
 

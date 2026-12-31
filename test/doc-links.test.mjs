@@ -52,6 +52,25 @@ test('the README links what a reader has to find', () => {
   }
 });
 
+test('both install sections name the Claude Code the board’s plugin needs, and neither says there is no plugin', () => {
+  const needs = /const OLDEST = \[(\d+), (\d+), (\d+)\]/.exec(
+    readFileSync(join(ROOT, 'server/slack/inchat.mjs'), 'utf8'),
+  );
+
+  const version = needs.slice(1).join('.');
+
+  for (const [doc, heading] of [
+    ['README.md', '🚀 Install'],
+    ['docs/GUIDE.md', 'Install in full'],
+  ]) {
+    const text = readFileSync(join(ROOT, doc), 'utf8').replace(/\s+/g, ' ');
+
+    assert.ok(text.split(`## ${heading}`)[1].slice(0, 1500).includes(`${version} or later`), `${doc}: ${version}`);
+    assert.doesNotMatch(text, /no Claude Code plugin/);
+    assert.match(text, /a hook/i, `${doc}: what a Claude it starts is given`);
+  }
+});
+
 // What the server asks the network for: each host its code names, by the guide's word for it. One that is not here is new:
 // it goes in the guide's list first. The two at the end are no address of the server's, and nobody asks them anything.
 const HOSTS = {

@@ -18,8 +18,9 @@
 </picture>
 
 Each chat is a card, sorted by who owes whom. Open one and everything it needs is beside it — Claude Code itself, a
-shell, its PR, its editor, its changes. It reads what Claude Code already writes to `~/.claude`: no Claude Code plugin,
-nothing to set up in Claude Code, and it writes nothing there but the skills and agents you edit.
+shell, its PR, its editor, its changes. It reads what Claude Code already writes to `~/.claude`, with nothing to
+install or set up in Claude Code, and writes nothing there but the skills and agents you edit. The Claudes it starts get a
+small plugin and a hook of the board's, [for that run alone](docs/GUIDE.md#what-a-claude-the-board-starts-is-given).
 
 ## 🚀 Install
 
