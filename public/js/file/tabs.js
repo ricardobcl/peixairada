@@ -242,10 +242,12 @@ function filePress(tab, event) {
   const at = /** @type {Element} */ (event.target);
   const go = /** @type {HTMLElement} */ (at.closest('[data-go]'));
   const link = /** @type {HTMLElement} */ (at.closest('a[data-raw]'));
+  const head = at.closest('.fvdoc a[href^="#"]');
 
-  if (!go && !link) return;
+  if (!go && !link && !head) return;
   event.preventDefault();
   event.stopPropagation();
+  if (head) return docGo(tab.body, head);
 
   if (go) return filePass(tab, { path: go.dataset.go, said: tab.said }, go);
   const { path, line, to } = pathParts(unURI(link.dataset.raw).replace(/\?[^#]*/, ''));

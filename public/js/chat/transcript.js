@@ -164,7 +164,7 @@ function mdPurify() {
 
 // Full GFM via marked, sanitised by DOMPurify (replies may contain raw HTML). Relative links —
 // Claude writes [file.ts:42](src/file.ts#L42) — are resolved against the session cwd and opened in the editor.
-function md(text, cwd) {
+function md(text, cwd, heads = false) {
   if (!hasMd) return { html: mdFallback(text), cls: '' };
   let html;
 
@@ -235,6 +235,13 @@ function md(text, cwd) {
 
   for (const link of /** @type {NodeListOf<HTMLAnchorElement>} */ (tpl.content.querySelectorAll('a[href]'))) {
     const href = link.getAttribute('href') || '';
+
+    // a heading's (2026-12-31): in a document, which goes to it (file/views.js); elsewhere there is none to go to, and a
+    // press on it opened the board's own address
+    if (href.startsWith('#')) {
+      if (!heads) link.replaceWith(...link.childNodes);
+      continue;
+    }
 
     if (ABS_URL.test(href)) {
       link.target = '_blank';

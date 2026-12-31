@@ -224,6 +224,7 @@ function docView(tab) {
     const rendered = md(
       front ? `\`\`\`yaml\n${front[1]}\n\`\`\`\n${tab.text.slice(front[0].length)}` : tab.text,
       fileDir(tab.path),
+      true,
     );
 
     const was = blocks;
@@ -291,6 +292,36 @@ function docView(tab) {
     },
     close: () => document.removeEventListener('selectionchange', selected),
   };
+}
+
+/** The heading a link of a document's names, `#its-words` as GitHub makes them, the second of the same words `-1`: found by
+ *  them, since md() leaves no id on anything. */
+function docHead(body, href) {
+  const wanted = unURI(href.slice(1)).toLowerCase();
+  const seen = new Map();
+
+  return [.../** @type {NodeListOf<HTMLElement>} */ (body.querySelectorAll('.fvdoc :is(h1, h2, h3, h4, h5, h6)'))].find(
+    head => {
+      const slug = head.textContent
+        .trim()
+        .toLowerCase()
+        .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '')
+        .replaceAll(' ', '-');
+
+      const times = seen.get(slug) || 0;
+
+      seen.set(slug, times + 1);
+      return (times ? `${slug}-${times}` : slug) === wanted;
+    },
+  );
+}
+
+/** A press on such a link: its heading at the top; a name no heading has says so. */
+function docGo(body, link) {
+  const head = docHead(body, link.getAttribute('href'));
+
+  if (!head) return note(link, 'No heading here has that name');
+  body.scrollTop += head.getBoundingClientRect().top - body.getBoundingClientRect().top - 12;
 }
 
 // ---- a table ------------------------------------------------------------------------------------------------------------
