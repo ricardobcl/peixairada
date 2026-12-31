@@ -1213,25 +1213,6 @@ What the board records as you use it — done ticks, titles, pins — stays in `
 with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › Usage keeps goes in `db/board.db` beside it,
 a SQLite file readable by you alone.
 
-**What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
-press in PRs: answers, reviews, a check run again, a merge; the lines each PR changes, while its pond shows), the plan-usage call (only with Settings › Usage › *Show your plan's usage* on: to Anthropic, with Claude Code's own
-login token, read from your keychain, kept nowhere else and sent nowhere else; while a page shows it, and on its
-own while Settings › Usage keeps it, a loop, a chat's look again or one that keeps going waits on it, or the morning brief or the fish asks), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), a Slack thread whose link you click in a chat, where Claude has not read it (asked by that chat's connector), `claude -p` for a Slack draft or an answer you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
-that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
-any of your chats' words go), for a question to the fish (as you ask: your words and the talk's last ones,
-your chats' titles, projects and states, the PRs in the PRs place, your plan's use, the names of the settings and keys)
-and for a plugin's question (when you press what asks it), the
-chat's GitHub calls (once you join one — with none, a look for an invitation every ten minutes) and, for a GIF a
-message links, its host's (Giphy, Tenor, Imgur), people's faces in PRs and the chat (GitHub's avatars), Wikipedia for
-the goal counter while the status bar shows it (every half hour at most), for lunch, once set up, the restaurants'
-Instagram pages and the pictures of menus given to Claude to read, for a loop, once you make one, its rounds' Claude
-(and what they look up on GitHub), a `git
-fetch` of the board's own checkout every half hour (its updates) and of each plugin cloned from GitHub, and, where you opened VS Code Web in the last 30 days, an hourly look at VS
-Code's update service: a new build is downloaded in the background (over 600 MB on disk each, kept by VS Code in
-`~/.vscode/cli`), the editor's server started for it on `127.0.0.1:7332`. A plugin you install reaches what it
-likes, as you. Transcripts hold everything Claude
-read: keep the server on `127.0.0.1` — past it, the key crosses your network unencrypted.
-
 <details>
 <summary>Environment variables</summary>
 
@@ -1258,6 +1239,47 @@ Done on them come from the agent, not the app: a board set up by `make install` 
 `scripts/launchd.sh install`, once more, puts it right.
 
 </details>
+
+### What leaves your machine
+
+A chat's words go to Claude as Claude Code sends them, with the board or without. What the board itself asks the network
+for, and what of yours goes along:
+
+- **GitHub**, through `gh` and `git`, signed in as you: PR states and a search for your open PRs, every few minutes;
+  clones, and the commits of a PR or a branch you open; what you press in PRs (answers, reviews, a check run again, a
+  merge) or said **Always** to; the lines each PR changes, while its pond shows; the chat's calls, once you join one (with
+  none, a look for an invitation every ten minutes); people's faces in PRs and the chat. A `git fetch` every half hour of
+  the board's own checkout, for its updates, and of each plugin cloned from there.
+- **Claude**, on your plan, as any of your chats' words go:
+  - a PR you have it review or fix: its words, its comments and its code, with what Claude reads in the checkout. With
+    Settings › PRs › *Read a PR before you open it* on (off at first), as soon as your review is asked
+  - a PR's second opinion (only with its switch in Settings › PRs on): the message that named the PR in a chat that does
+    not own it, the reply after it, both chats' titles and the PR's title, author and branch
+  - a Slack draft or an answer you send (its words and its place, through your Claude's Slack connector); at your press,
+    Home's catch-up (what it finds) and a thread's last word (the thread as the chat has it, the PRs' titles); the watch
+    over your chats' threads, while its switch is on
+  - a question to the fish, as you ask: your words and the talk's last ones, your chats' titles, projects and states, the
+    PRs in the PRs place, your plan's use, the names of the settings and keys
+  - a plugin's question, when you press what asks it; a loop's rounds, once you make one, and what they look up on
+    GitHub; the pictures of lunch's menus
+- **Anthropic**, for your plan's usage (only with Settings › Usage › *Show your plan's usage* on): asked with Claude Code's
+  own login token, read from your keychain, kept nowhere else and sent nowhere else; while a page shows it, and on its
+  own while Settings › Usage keeps it, a loop, a chat's look again or one that keeps going waits on it, or the morning
+  brief or the fish asks. And a connection opened to its API and closed with nothing sent, to tell that the network is
+  back for a reply it cut off.
+- **Jira**, once you set it up. **Slack**, for a thread whose link you click where Claude has not read it, asked by that
+  chat's connector.
+- **npm's registry**, on an update that changes the board's packages (`npm ci`), and **Homebrew**, where you pick Zed as
+  your editor and it is not here (`brew install --cask zed`): nothing of yours goes along.
+- **VS Code**'s update service, every hour where you opened VS Code Web in the last 30 days: a new build is downloaded in
+  the background (over 600 MB on disk each, kept by VS Code in `~/.vscode/cli`), the editor's server started for it on
+  `127.0.0.1:7332`.
+- **Instagram**, for the restaurants' pages, once lunch is set up; **Wikipedia**, for the goal counter while the status bar
+  shows it (every half hour at most); a GIF's host (Giphy, Tenor, Imgur), where a message of the chat links one.
+- **A plugin** you install reaches what it likes, as you.
+
+Transcripts hold everything Claude read: keep the server on `127.0.0.1` — past it, the key crosses your network
+unencrypted.
 
 ## What 1.x keeps
 

@@ -172,7 +172,7 @@ press; and a catch-up on Home. **Plugins** (Settings › Plugins) add your workp
   it never opens. A chat running elsewhere is never written to: take it over, or continue it where it is.
 - Your plan's usage is shown once you say so (Settings › Usage): the board then reads Claude Code's own login from your keychain,
   which macOS asks you about first, and sends it to Anthropic for those numbers alone.
-- What it asks the network for, and what of yours goes along, is one list: [What leaves your machine](docs/GUIDE.md#settings-and-setup).
+- What it asks the network for, and what of yours goes along, is one list: [What leaves your machine](docs/GUIDE.md#what-leaves-your-machine).
 
 **More**: [the guide](docs/GUIDE.md) — every feature, settings and the setup file, keys, updating, and
 [what 1.x keeps](docs/GUIDE.md#what-1x-keeps) from one release to the next; [CLAUDE.md](CLAUDE.md)

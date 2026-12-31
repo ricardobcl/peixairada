@@ -2,7 +2,7 @@
 // anchor, so a heading renamed takes its links along; and what a reader has to find is linked from the README.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,5 +47,46 @@ test('every link from one doc to another goes to a file and a heading that are t
 test('the README links what a reader has to find', () => {
   const links = linksOf('README.md').map(link => link.to);
 
-  for (const to of ['SECURITY.md', 'docs/GUIDE.md#what-1x-keeps']) assert.ok(links.includes(to), to);
+  for (const to of ['SECURITY.md', 'docs/GUIDE.md#what-1x-keeps', 'docs/GUIDE.md#what-leaves-your-machine']) {
+    assert.ok(links.includes(to), to);
+  }
+});
+
+// What the server asks the network for: each host its code names, by the guide's word for it. One that is not here is new:
+// it goes in the guide's list first. The two at the end are no address of the server's, and nobody asks them anything.
+const HOSTS = {
+  'api.anthropic.com': '**Anthropic**',
+  'api.github.com': '**GitHub**',
+  'avatars.githubusercontent.com': 'faces',
+  'en.wikipedia.org': '**Wikipedia**',
+  'github.com': '**GitHub**',
+  'media.giphy.com': 'Giphy',
+  'update.code.visualstudio.com': '**VS Code**',
+  'uploads.github.com': '**GitHub**',
+  'www.instagram.com': '**Instagram**',
+  'acme.atlassian.net': '**Jira**', // an example, in what Settings says of a site
+  'release.files.ghostty.org': '', // where lib/vendor's file came from
+};
+
+test('the guide’s list of what leaves the Mac has every host and program the server asks', () => {
+  const list = /^### What leaves your machine\n([\s\S]*?)^##/m.exec(
+    readFileSync(join(ROOT, 'docs/GUIDE.md'), 'utf8'),
+  )?.[1];
+
+  assert.ok(list, 'under a heading of its own');
+
+  const code = globSync(['server/**/*.mjs', 'lib/**/*.mjs'], { cwd: ROOT })
+    .map(file => readFileSync(join(ROOT, file), 'utf8'))
+    .join('\n');
+
+  const named = new Set([...code.matchAll(/https:\/\/([a-z0-9.-]+\.[a-z]{2,})/g)].map(([, host]) => host));
+
+  assert.deepEqual([...named].sort(), Object.keys(HOSTS).sort());
+  for (const [host, word] of Object.entries(HOSTS)) assert.ok(list.includes(word), `${host}: ${word}`);
+
+  for (const program of ['`npm ci`', '`brew install --cask zed`', '`gh`', '`git`']) {
+    assert.ok(list.includes(program), program);
+  }
+
+  assert.match(list, /a PR you have it review or fix/);
 });
