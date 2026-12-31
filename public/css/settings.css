@@ -24,13 +24,13 @@
   box-shadow:
     0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent) inset,
     0 30px 90px rgba(0, 0, 0, 0.45);
-}
-#settings[open] {
-  display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   outline: none;
 } /* its one row the dialog's height, not its content's: a long pane scrolls in .sbody (2026-10-18) */
+#settings[open] {
+  display: grid;
+}
 #settings .snav {
   display: flex;
   flex-direction: column;
@@ -678,7 +678,7 @@
   font-size: var(--fs-xs);
 }
 @media (max-width: 640px) {
-  #settings[open] {
+  #settings {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }

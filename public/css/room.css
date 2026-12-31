@@ -2,7 +2,7 @@
 /* A non-modal dialog at the left of the status bar, where its segment is: one chat (2026-10-18) — the messages, the box.
      The owner's people view takes the messages' place. Square to the board's other panels; the words are other people's,
      drawn plain — no images, no colours of their own. */
-#room[open] {
+#room {
   position: fixed;
   inset: auto auto 34px 8px;
   margin: 0;
@@ -11,11 +11,13 @@
   height: min(560px, calc(100vh - 92px));
   padding: 0;
   box-sizing: border-box;
-  display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   border-radius: var(--r-4);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
   overflow: hidden;
+}
+#room[open] {
+  display: grid;
 }
 #room [hidden] {
   display: none !important;
@@ -607,7 +609,7 @@
 }
 /* the picture large: its box as wide as the picture fitted to the window (never the dialogs' 600 px, which cropped a
      big one), the picture whole inside it, never past its own size */
-#rmview[open] {
+#rmview {
   width: fit-content;
   max-width: 94vw;
   max-height: 92vh;

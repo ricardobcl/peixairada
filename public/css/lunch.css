@@ -194,11 +194,11 @@
   background: transparent;
   overflow: visible;
   outline: none;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
 }
 #lunchd[open] {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 10px;
 }
 #lunchd::backdrop {
   background: color-mix(in srgb, var(--bg) 55%, transparent);

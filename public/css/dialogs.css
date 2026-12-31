@@ -23,7 +23,8 @@ dialog::backdrop {
      transition from, and `display` and `overlay` with allow-discrete hold the element — and its place in the top
      layer — until the exit has run. In 200 ms, rising 6 px from 97 % on a long tail (Graphite's), out in 100 ms; the
      backdrop fades with it. The pickers' rows inside stay instant: a keyboard move is never eased. The harness and the
-     Esc handler read the `open` attribute, which flips at once as before. */
+     Esc handler read the `open` attribute, which flips at once as before. A dialog's layout is on the dialog, never on
+     `[open]`, which has its `display` alone: what it laid out would fall apart while it fades (2026-12-31). */
 dialog {
   opacity: 1;
   transform: none;
@@ -237,11 +238,11 @@ dialog:not([open])::backdrop {
   padding: 16px 20px;
   margin-top: 6vh;
   display: none;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
 }
 #utable[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 12px;
 }
 #utable .uthd {
   display: flex;
@@ -355,11 +356,11 @@ dialog:not([open])::backdrop {
   padding: 16px 20px;
   margin-top: 5vh;
   display: none;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
 }
 #keysheet[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 12px;
 }
 #keysheet .kshd {
   display: flex;
