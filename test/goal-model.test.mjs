@@ -101,6 +101,31 @@ test('a plan said again leaves the parts a chat has, and drops those it no longe
   assert.deepEqual(waitsFor(goal, goal.parts[2]), [], 'what waits for a part left out waits no longer');
 });
 
+test('a goal that goes on takes more parts: the ones done count no longer against the most it may have', () => {
+  const goal = goalWith(
+    planned(
+      goalWith(),
+      Array.from({ length: 12 }, (_, one) => asked(`Part ${one + 1}`)),
+      here,
+    ).parts,
+  );
+
+  const add = (...titles) =>
+    planned(
+      goal,
+      titles.map(title => asked(title)),
+      here,
+    );
+
+  for (const part of goal.parts) Object.assign(part, { st: 'on', chat: `c${part.n}` });
+  assert.match(add('One more').error, /more than 12 parts not done/);
+  goal.parts[0].landed = at(1);
+  assert.equal(add('One more').parts.length, 13);
+  assert.match(add('One more', 'And another').error, /more than 12 parts not done/);
+  for (const part of goal.parts) part.landed = at(1);
+  assert.equal(add(...Array.from({ length: 12 }, (_, one) => `More ${one + 1}`)).parts.length, 24);
+});
+
 test('a decision changed names the parts that began before it', () => {
   const goal = goalWith(planned(goalWith(), [asked('One'), asked('Two'), asked('Three')], here).parts);
 

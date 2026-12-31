@@ -23,7 +23,7 @@
  *    since: string | null, fresh?: number | null, again?: number, over?: { at: string, by: string } | null, hold?: string | null,
  *    reached?: string | null, seen?: boolean }} Goal `reached`: since when every part is done; `seen`: you opened its chat since */
 
-export const PARTS_MAX = 12;
+export const PARTS_MAX = 12; // at once, the ones done aside: a long goal goes on
 export const WIDTH = 2; // parts at work at once, till you say otherwise
 export const WIDTH_MAX = 6;
 const TITLE = 80;
@@ -157,7 +157,11 @@ export function planned(goal, said, folderOf) {
   }
 
   if (wrong.length) return { error: wrong.join('; ') };
-  if (parts.filter(part => part.st !== 'cut').length > PARTS_MAX) return { error: `more than ${PARTS_MAX} parts` };
+
+  if (parts.filter(part => part.st !== 'cut' && !part.landed).length > PARTS_MAX) {
+    return { error: `more than ${PARTS_MAX} parts not done yet` };
+  }
+
   const round = circles(parts);
 
   if (round) return { error: `“${round.title}” waits for itself` };
