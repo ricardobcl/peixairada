@@ -84,10 +84,12 @@ export let woke = {};
 // its PRs were like as the wait began; and when the board first kept this: a turn ended before it looks at nothing.
 export let waits = {};
 export let waitsFrom = null;
-// What each chat's claude is set to wake for (2026-12-27, wakes-kept.mjs): sessionId -> { jobs, told? }, `told` when it was
-// said that no claude runs them any more.
-/** @type {Record<string, { jobs: import('./wakes-kept.mjs').Job[], told?: string }>} */
+// What each chat's claude is set to wake for (2026-12-27, wakes-kept.mjs): sessionId -> { jobs, told?, old? }, `told` when it
+// was said that no claude runs them any more, `old` for those from before the board kept them (`wakesFrom`), which it asks
+// you about (`asked`) till you let them go (`left`).
+/** @type {Record<string, import('./wakes-kept.mjs').Kept>} */
 export let wakesKept = {};
+export let wakesFrom = null;
 // The chats that keep going (2026-12-27, keep/keeps.mjs): sessionId -> at what, what each may do alone, its rounds, and
 // when it was stopped.
 /** @type {Record<string, import('./keep/keeps.mjs').Keep>} */
@@ -386,6 +388,8 @@ export function loadState() {
       ),
     );
 
+    wakesFrom = typeof st.wakesFrom === 'string' ? st.wakesFrom : null;
+
     keeps = Object.fromEntries(
       Object.entries(st.keeps && typeof st.keeps === 'object' ? st.keeps : {}).filter(
         ([, keep]) => Array.isArray(keep?.repos) && Array.isArray(keep.rounds) && keep.at && keep.known,
@@ -468,6 +472,7 @@ export function loadState() {
   }
 
   waitsFrom ??= new Date().toISOString();
+  wakesFrom ??= new Date().toISOString();
   stateRead = true;
 }
 
@@ -562,6 +567,7 @@ export function saveState() {
         waits,
         waitsFrom,
         wakes: wakesKept,
+        wakesFrom,
         keeps,
         slack: slackKept,
         projects,

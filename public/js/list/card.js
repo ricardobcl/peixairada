@@ -118,7 +118,7 @@ function cardHtml(session, slot = null, why = null, of = 0, found = null) {
       ? `<span class="lback" title="${esc(`Back from a snooze${session.wokeWhy ? `: ${session.wokeWhy}` : ''} — till you open it`)}">back</span>`
       : '') +
     (session.wakeKept
-      ? `<span class="snz wkheld" title="${esc(`${session.wakeKept.recurring ? `Its schedule (${session.wakeKept.cron})` : 'Its reminder'}${session.wakeKept.what ? `: ${session.wakeKept.what}` : ''}. ${session.wakeKept.hold ? `Not while ${session.wakeKept.hold}` : 'No Claude runs here, so the board tells it then'}`)}">${ICON.wake}<span>wakes ${esc(wakeWhen(session.wakeKept.at))}</span></span>`
+      ? `<span class="snz wkheld" title="${esc(`${session.wakeKept.recurring ? `Its schedule (${session.wakeKept.cron})` : 'Its reminder'}${session.wakeKept.what ? `: ${session.wakeKept.what}` : ''}. ${session.wakeKept.old ? 'It ended with its Claude: open the chat to have it again' : session.wakeKept.hold ? `Not while ${session.wakeKept.hold}` : 'No Claude runs here, so the board tells it then'}`)}">${ICON.wake}<span>${session.wakeKept.old ? 'was set to wake' : `wakes ${esc(wakeWhen(session.wakeKept.at))}`}</span></span>`
       : '');
 
   const pin = `<button type="button" class="ax pin${inPrio(session) ? ' on' : ''}" title="${inPrio(session) ? 'Unpin this chat' : 'Pin this chat — the list bar’s pin shows the pinned alone, in your order'} · ⌥⌘I">${ICON.prio}</button>`;

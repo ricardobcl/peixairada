@@ -22,6 +22,8 @@ setup file, and how the pictures are made.
   a wake-up lives in the chat's Claude, and once that ends the board has it: the card says *wakes tomorrow 09:07*, and at
   that time the board opens the chat and types it, once, however late if the Mac slept. A `/loop` with no interval goes on
   so too in [a chat that keeps going](#a-chat-that-keeps-going); in any other it ends with its Claude, and an alert says so.
+  One set before the board first kept them, in a chat whose Claude has ended, does not run by itself: the card says *was
+  set to wake*, and the chat's foot asks once, *Wake it then* or *Let it go*.
   After `/clear` a wake-up goes off in the chat you went on in;
   Idle and Done start folded, and a click on any lane's head folds or opens it. **+ Filter** in the list's bar shows only
   the chats Claude answered since you last looked (*New replies*), only the pinned (*Pinned only*), or only those whose

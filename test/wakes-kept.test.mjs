@@ -17,7 +17,8 @@ process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
 
 const { carryWakes, newSession, sessions, summary, tendWakes } = await import('../server.mjs');
-const { keeps } = await import('../server/state.mjs');
+const { keeps, wakesKept } = await import('../server/state.mjs');
+const { answerOld } = await import('../server/wakes-kept.mjs');
 const DAY = 86_400_000;
 
 /** The alerts, as a page hears them. */
@@ -299,6 +300,76 @@ test('its time come with no claude: typed into the chat, once, as the board’s 
 
     await srv.stop();
   }
+});
+
+test('set before the board kept them, in chats that ended since: none runs by itself, each is asked of once', async () => {
+  const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
+  const [hourly, once] = fx.chats;
+  const from = Date.now() - 2 * DAY;
+  const soon = Date.now() + 9000;
+
+  const sets = (chat, id, input, more) =>
+    appendFileSync(
+      chat.file,
+      `${toolLines({
+        id: chat.id,
+        cwd: chat.cwd,
+        name: 'CronCreate',
+        input,
+        result: `Scheduled task ${id}. Session-only.`,
+        toolUseResult: { id, durable: false, ...more },
+        at: new Date(from),
+      })
+        .map(line => JSON.stringify(line))
+        .join('\n')}\n`,
+    );
+
+  sets(hourly, 'ab12cd34', { cron: '7 * * * *', prompt: 'look at the cost report' }, { recurring: true });
+  sets(once, 'ef56ab78', { cron: '7 9 4 1 *', prompt: 'raise the fee work', recurring: false }, { nextFireAt: soon });
+
+  const srv = await startTestServer({
+    claudeDir: fx.dir,
+    fake: true,
+    env: { WAKE_OFF_MS: '500', REGISTRY_POLL_MS: '300' },
+  });
+
+  const kept = async chat =>
+    (await srv.api('api/sessions')).body.sessions.find(session => session.id === chat.id).wakeKept;
+
+  const answer = (chat, keep) => srv.post(`api/sessions/${chat.id}/old-wake`, { keep });
+
+  try {
+    await waitFor(async () => (await kept(hourly)) && kept(once), { what: 'both on their cards' });
+    assert.deepEqual([(await kept(hourly)).old, (await kept(hourly)).what], [true, 'look at the cost report']);
+    assert.equal((await kept(once)).old, true);
+
+    await sleep(soon + 1500 - Date.now());
+    assert.equal((await srv.terminals()).length, 0, 'its time came, and nothing was opened');
+    assert.doesNotMatch(readFileSync(once.file, 'utf8'), /was set to wake on/);
+    assert.equal(await kept(once), undefined, 'past, it is offered no more');
+
+    // let go of, for good
+    assert.equal((await answer(hourly, false)).status, 200);
+    assert.equal(await kept(hourly), undefined);
+    assert.equal((await answer(hourly, true)).status, 409);
+    await srv.restart();
+    await sleep(1500);
+    assert.equal(await kept(hourly), undefined, 'nor asked of again');
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('one from before, wanted: the board’s from its next time on', () => {
+  const session = chatWith('k13', {}, { alive: false, live: null });
+  const jobs = [{ key: 'cron:a', ...cron(t0 + 1000, { recurring: true, cron: '7 * * * *', ends: t0 + 8 * DAY }) }];
+
+  wakesKept.k13 = { jobs, told: new Date(t0 - DAY).toISOString(), old: 'asked' };
+  assert.equal(summary(session).wakeKept.old, true);
+  assert.ok(answerOld(session, true));
+  assert.equal(wakesKept.k13.old, undefined);
+  assert.ok(Date.parse(summary(session).wakeKept.at) > Date.now(), 'not for the times gone by');
+  delete wakesKept.k13;
 });
 
 test('a /clear takes the wake-ups along: they go off there, and a resume of the chat that set them brings them back', () => {

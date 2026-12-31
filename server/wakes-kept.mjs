@@ -8,6 +8,9 @@
 // claude. A /loop's own pace comes back with nothing, so it goes on by the board in a chat that keeps going, and is said to
 // have ended in any other. A chat you ticked done is told nothing.
 //
+// One set before the board first kept them (`wakesFrom`), in a chat whose claude ended since, had ended with it: none runs by
+// itself (2026-12-31). The chat's foot asks once whether the board is to have it (answerOld).
+//
 // A /clear leaves the claude running, and what it is set for goes off in the chat it went on in; a /resume into another
 // chat drops it, and a resume brings a cron back in the chat that set it alone (each tried on Claude Code 2.1.358). So the wake-ups go along (carryWakes), each with
 // its `home`, and once that claude is gone it is the home that is told, ticked done by the /clear or not (`went`).
@@ -19,7 +22,7 @@ import { hiddenRun } from './loops/store.mjs';
 import { alertProject, headed, hushOf, nativeNotify } from './notify.mjs';
 import { summary } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
-import { isDone, isRemoved, saveState, sessions, wakesKept } from './state.mjs';
+import { isDone, isRemoved, saveState, sessions, wakesFrom, wakesKept } from './state.mjs';
 import { sayTo } from './terminals/say.mjs';
 import { typedText } from './transcript/text.mjs';
 import { cronNext, hasWake, pruneWakes } from './wakes.mjs';
@@ -27,7 +30,8 @@ import { cronNext, hasWake, pruneWakes } from './wakes.mjs';
 const WAKE_OFF_MS = Number(process.env.WAKE_OFF_MS || 60_000); // a claude moved to a drawer, or started again, is none lost
 
 /** @typedef {{ key: string, kind: string, at: number, recurring: boolean, what: string, from: number, cron?: string,
- *    ends?: number, prompt?: string, delay?: number, home?: string, went?: boolean }} Job */
+ *    ends?: number, prompt?: string, delay?: number, home?: string, went?: boolean }} Job
+ *  @typedef {{ jobs: Job[], told?: string, old?: 'asked' | 'left' }} Kept */
 
 /** What the state file has of a chat, as its wake-ups: before its lines are read, which move them on. */
 export function keptWakes(id) {
@@ -43,12 +47,13 @@ const jobsOf = (session, holds) =>
 const signOf = kept =>
   JSON.stringify([
     kept?.told || '',
+    kept?.old || '',
     (kept?.jobs || []).map(job => [job.key, job.recurring || job.kind === 'loop' || job.at]),
   ]);
 
-/** Kept, or let go with none. True when the file has something new. */
-function keep(id, jobs, told = '') {
-  const kept = jobs.length ? { jobs, ...(told && { told }) } : null;
+/** Kept, or let go with none. True when the file has something new. @param {Kept['old']} [old] */
+function keep(id, jobs, told = '', old = undefined) {
+  const kept = jobs.length ? { jobs, ...(told && { told }), ...(old && { old }) } : null;
 
   if (signOf(kept) === signOf(wakesKept[id])) return false;
   if (kept) wakesKept[id] = kept;
@@ -183,9 +188,16 @@ async function sendDue(session, due, since, now) {
 }
 
 /** No claude has run it for long enough: the board has its wake-ups, and tells those whose time has come.
- *  @param {{ jobs: Job[], told?: string }} kept */
+ *  @param {Kept} kept */
 function holdWakes(session, kept, now) {
   if (telling.has(session.id)) return false;
+
+  if (kept.old) {
+    const ahead = kept.jobs.filter(job => (job.recurring ? job.ends : job.at) > now);
+
+    return keep(session.id, ahead, kept.told || new Date(now).toISOString(), kept.old);
+  }
+
   const gone = Number.isFinite(session.wakesGoneAt) ? session.wakesGoneAt : now;
   const since = Date.parse(kept.told || '') || gone;
   const mine = handHome(kept.jobs).filter(job => !isDone(session) || job.went);
@@ -245,7 +257,9 @@ export function tendWakes(session, now = Date.now()) {
           !(session.forkAt && wake.from < Date.parse(session.forkAt)),
     ).filter(job => !goesOffElsewhere(session.id, job.key));
 
-    return [pruneWakes(session, now), keep(session.id, jobs)].includes(true);
+    const old = !kept && jobs.every(job => job.from < Date.parse(wakesFrom || '')) ? 'asked' : undefined;
+
+    return [pruneWakes(session, now), keep(session.id, jobs, '', old)].includes(true);
   }
 
   const moved = pruneWakes(session, now);
@@ -260,11 +274,21 @@ const hasLoop = (session, born) => (session.wakes?.get('loop')?.from ?? -1) >= b
 const goesOffElsewhere = (id, key) =>
   Object.values(wakesKept).some(kept => kept.jobs.some(job => job.home === id && job.key === key));
 
+/** Your answer on one from before the board kept them: the board's from now on, or let go. Whether there was one. */
+export function answerOld(session, yes) {
+  const kept = wakesKept[session.id];
+
+  if (kept?.old !== 'asked' || session.alive) return false;
+  keep(session.id, kept.jobs, yes ? new Date().toISOString() : kept.told, yes ? undefined : 'left');
+  return true;
+}
+
 /** The next one the board has, claude or none: what a chat keeps going by (keep/keeps.mjs). @returns {Job | null} */
 export function heldWake(session) {
-  const jobs = session.alive
-    ? []
-    : (wakesKept[session.id]?.jobs || []).filter(job => job.kind === 'cron' || goesOn(session, job));
+  const jobs =
+    session.alive || wakesKept[session.id]?.old
+      ? []
+      : (wakesKept[session.id]?.jobs || []).filter(job => job.kind === 'cron' || goesOn(session, job));
 
   return jobs.length ? soonest(jobs) : null;
 }
@@ -273,7 +297,7 @@ export function heldWake(session) {
 export function wakeKept(session) {
   const kept = session.alive ? null : wakesKept[session.id];
 
-  if (!kept?.told || !kept.jobs.length) return null;
+  if (!kept?.told || !kept.jobs.length || kept.old === 'left' || (kept.old && isDone(session))) return null;
   const since = Date.parse(kept.told);
   const next = kept.jobs.map(job => ({ ...job, at: tellAt(job, since) })).sort((left, right) => left.at - right.at)[0];
   const no = holdOf({ id: 'wakes', do: 'wake' }, Date.now());
@@ -283,6 +307,7 @@ export function wakeKept(session) {
     recurring: next.recurring,
     what: next.what,
     ...(next.cron && { cron: next.cron }),
+    ...(kept.old && { old: true }),
     ...(no?.why === 'paused' && { hold: no.said }),
   };
 }

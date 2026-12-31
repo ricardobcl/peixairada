@@ -23,6 +23,7 @@ import { repoUrls } from '../repos.mjs';
 import { projectList, sortedSummaries, summary } from '../sessions.mjs';
 import { armSnoozes, snoozeOf } from '../snooze.mjs';
 import { setWait } from '../waits.mjs';
+import { answerOld } from '../wakes-kept.mjs';
 import { setKeep } from '../keep/keeps.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
 import {
@@ -744,6 +745,18 @@ export async function chatActionRoutes(req, res, url, path) {
 
     if (!session) return json(res, 404, { error: 'unknown session' });
     return json(res, 200, { ok: true, wait: setWait(session, await jsonBody(req)) });
+  }
+
+  // a schedule from before the board kept them (2026-12-31, wakes-kept.mjs): {keep}, the board's from now on, or let go
+  if (req.method === 'POST' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/old-wake$/))) {
+    const session = sessions.get(match[1]);
+    const { keep } = await jsonBody(req);
+
+    if (!session) return json(res, 404, { error: 'unknown session' });
+    if (typeof keep !== 'boolean') return json(res, 400, { error: 'expected {keep}' });
+    if (!answerOld(session, keep)) return json(res, 409, { error: 'it has no schedule to answer for now' });
+    schedulePush(session);
+    return json(res, 200, { ok: true });
   }
 
   // it keeps going till you stop it (2026-12-27, keep/keeps.mjs): {on}, and {may}, what it does alone

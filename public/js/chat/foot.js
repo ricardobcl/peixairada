@@ -1,7 +1,7 @@
 // ---- the open chat's foot (2026-12-24, server/foot.mjs) ------------------------------------------------------------------
 // One row under the chat, over the resume bar, and one thing in it at a time: its reply cut off, and when it goes on; the
 // standing yes about to answer its last one; the question that ended on, with Yes, the longer yes you usually give (`more`), Always… and Not now; for a heavy
-// chat, what makes it lighter; else what it keeps at (keeps.js, a second line of its own), on whom it waits (waitline.js),
+// chat, what makes it lighter; a schedule of its from before the board kept them; else what it keeps at (keeps.js, a second line of its own), on whom it waits (waitline.js),
 // or that a launcher started its Claude without the board's gate. An answer is typed into the chat as you would type
 // it, for the reply you read alone. Not now leaves it for this page's life, a question in the sitting too.
 //   · The row stands through the turn an answer begins, saying what you said, so the drawer over it is resized when a
@@ -86,6 +86,15 @@ function footCutHtml(session, { why, waits, goes }) {
 const footBareHtml = ({ task }) =>
   `<span class="t" role="status"><b>The board’s gate is not in this chat</b> <span title="${esc(`Its Taskfile does not hand on what the board gives: {{.CLI_ARGS}} after claude, in task ${task}, would`)}">${esc(`kubectl runs unasked: task ${task} starts Claude without it`)}</span></span>${footBtn('bare', 'OK')}`;
 
+/** A schedule from before the board kept them, gone with its Claude: the board's from now on, or let go
+ *  (server/wakes-kept.mjs). */
+function footOldWakeHtml(session) {
+  const { at, what, recurring } = session.wakeKept;
+  const wrong = foot.wrong.get(session.id);
+
+  return `<span class="t" role="status"><b>Was set to wake</b> <span${wrong ? ' class="no"' : ''} title="${esc(what)}">${esc(wrong || `${what} · ${recurring ? 'next ' : ''}${wakeWhen(at)}`)}</span></span>${footBtn('wakekeep', 'Wake it then', { tip: 'It ended with its Claude. The board opens the chat at that time and types it' })}${footBtn('wakeleave', 'Let it go')}`;
+}
+
 /** A standing yes on its way: to what, and in how long. */
 const footYesHtml = (session, yes) =>
   `<span class="t" role="status"><b>Yes goes <span class="outgo" data-goes="${esc(yes.goes)}"></span></b> <span title="${esc(session.closing)}">${ticks(esc(session.closing))}</span></span>${outBtns(yes.id)}`;
@@ -125,6 +134,7 @@ function renderFoot(session) {
   else if (said !== null && (!(session.wait || keeps) || foot.going?.id === id)) {
     html = `<span class="t" role="status"><b>${own ? 'You said' : 'Said for you'}</b> <span>“${ticks(esc(said))}”</span></span>`;
   } else if (part) html = part;
+  else if (session?.wakeKept?.old) html = footOldWakeHtml(session);
   else if (heavy) html = footHeavyHtml(session, heavy);
   else if (keeps) {
     bare = true;
@@ -205,6 +215,18 @@ async function footCut(session, go) {
   renderFoot(state.sessions.get(state.current));
 }
 
+/** Your answer on an old schedule. */
+async function footOldWake(session, keep) {
+  foot.wrong.delete(session.id);
+
+  try {
+    await api('POST', `/api/sessions/${session.id}/old-wake`, { keep });
+  } catch (error) {
+    foot.wrong.set(session.id, sentence(error.message));
+    renderFoot(state.sessions.get(state.current));
+  }
+}
+
 /** Always, and yes to this one. */
 async function footAlways(session) {
   try {
@@ -246,6 +268,7 @@ $('#waitline').addEventListener('click', event => {
 
   if (act === 'alwaysyes') return void footAlways(session);
   if ((act === 'go' || act === 'cut') && session.foot?.cut) return void footCut(session, act === 'go');
+  if (act === 'wakekeep' || act === 'wakeleave') return void footOldWake(session, act === 'wakekeep');
   if (act === 'compact' || act === 'review') return void footLighten(session, { [act]: true });
   if (act === 'both') return void footLighten(session, { compact: true, review: true });
 
