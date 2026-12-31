@@ -84,6 +84,21 @@ export function findBin(name, missingNote, morePath = '') {
   return path;
 }
 
+/** What to do once the Node this server runs on went from the disk, as an upgrade leaves it (2026-12-31): nothing starts
+ *  by it any more. Null while it is there. The login agent starts again by the path in its plist (`argv0`), only if a
+ *  Node is there; `agent`: whether this server is the agent's. */
+export function nodeGone(agent, argv0 = process.argv0) {
+  if (canRun(process.execPath)) return null;
+
+  const how = !agent
+    ? 'start the server again'
+    : canRun(argv0)
+      ? "run scripts/launchd.sh restart in the board's folder, and the chats in drawers stay"
+      : "run scripts/launchd.sh install in the board's folder, from a terminal outside the board";
+
+  return `the Node this server runs on is gone, upgraded or removed: ${how}`;
+}
+
 /** A shim, by its real path: another program (mise's shims are links to mise), a `shims` folder's (asdf's are scripts),
  *  or a loop round's own gh and git. Run in a round's place, it found the round's gh on the PATH and ran it again. */
 const isShim = file => {

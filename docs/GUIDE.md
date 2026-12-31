@@ -1083,7 +1083,8 @@ saying *Not a git checkout* while you run the board from your clone is the app's
 reopen peixAIrada and the login agent takes it (since 2026-11-25 the app hands it over by itself). Still saying it, a
 board from before 2026-11-25 installed from a path typed in another case than the disk's: the pull by hand above, once. After
 switching Node versions, or installing a CLI outside the `PATH` you installed with, run the last two install lines
-again.
+again. A chat or a shell that does not start because the Node under the server was upgraded away says which command puts
+it right.
 
 **A rewritten history** (November 2026): `main` was rewritten once — every commit made again and signed, the files as
 they were. A board updated since 2026-11-06 follows it by itself (*History rewritten* · *Update now*). One older says

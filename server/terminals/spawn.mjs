@@ -23,7 +23,7 @@ import { basename, dirname, join, sep } from 'node:path';
 import { userInfo } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { execFileP, ROOT, SCRATCH_DIR, STATE_FILE } from '../env.mjs';
-import { canRun, claudeBin, findBin } from '../bins.mjs';
+import { canRun, claudeBin, findBin, nodeGone } from '../bins.mjs';
 import { gateArgs } from '../keep/gate.mjs';
 import { cloneFor, cloneUnder, folderBack, putBack } from '../folders.mjs';
 import { privateDir } from '../key.mjs';
@@ -46,7 +46,7 @@ import {
   termsAvailable,
   termSummary,
 } from './terms.mjs';
-import { errText } from '../update.mjs';
+import { errText, UNDER_AGENT } from '../update.mjs';
 
 let termSeq = 0;
 
@@ -299,6 +299,9 @@ function binOf({ editor = null, shell = false, task = null } = {}) {
   const unrunnable = ptyHelper();
 
   if (unrunnable) return { bin: null, code: 500, error: unrunnable };
+  const gone = nodeGone(UNDER_AGENT); // a holder is a Node of its own
+
+  if (gone) return { bin: null, code: 500, error: gone };
 
   const bin = editor
     ? VIM_BIN

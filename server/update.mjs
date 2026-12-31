@@ -62,7 +62,7 @@ import { cleanEnv } from './terminals/terms.mjs';
 // UPDATE_DIR (the checkout), UPDATE_QUIET_MS, UPDATE_CHANNEL (the default of a board that never picked), UPDATE_RESTART_BIN
 // / UPDATE_BUILD_BIN / NPM_BIN, what is run to restart, rebuild and install, and BOARD_APP, the installed app (the tests'
 // stand-ins).
-const UNDER_AGENT = process.env.XPC_SERVICE_NAME === 'net.peixairada.server' && process.ppid === 1; // launchd's own child, not a server started from a drawer (whose environment is the agent's)
+export const UNDER_AGENT = process.env.XPC_SERVICE_NAME === 'net.peixairada.server' && process.ppid === 1; // launchd's own child, not a server started from a drawer (whose environment is the agent's)
 
 export const UPDATE_EVERY_MS = Number(process.env.UPDATE_EVERY_MS ?? (UNDER_AGENT ? 30 * 60_000 : 0));
 const UPDATE_QUIET_MS = Number(process.env.UPDATE_QUIET_MS ?? 2 * 60_000);
