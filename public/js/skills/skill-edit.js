@@ -9,6 +9,8 @@
 // untouched, the editor takes the new text and says so. Around it: what Claude sees of the skill as you type, its
 // header as a form, Write · Split · Preview, find and replace (⌘F), an unsaved edit kept in this browser (a dot on its
 // row, back on a reload), Ask Claude about a selection. Where the board may write is the server's word (`writeWhy`).
+// A file gone under an unsaved edit — a branch switched, a folder renamed — leaves the edit up, said over it (`gone`);
+// one let go since is on the overview (skLostHtml), to copy or discard.
 // An agent's file is edited the same way: what differs by kind — where a file is asked and saved, its header's keys and
 // form, what Claude sees of it, the page drawn again after a save — is in ED_KIND, never named in the editor itself.
 const ED_COLOUR = 100_000; // characters: past this, colouring each key would lag, and the text is a plain text field
@@ -135,7 +137,7 @@ const ED_KIND = {
 /** The kind of a skill, a command or an agent. */
 const edKind = item => ED_KIND[item.kind === 'agent' ? 'agent' : 'skill'];
 
-const ske = { doc: null, loading: '', pollT: 0 };
+const ske = { doc: null, loading: '', refused: '', pollT: 0 };
 let skDraftMap = null;
 
 const unCr = text => text.replace(/\r\n?/g, '\n'); // the text field's own line ends; the server writes CRLF back where it was
@@ -173,6 +175,52 @@ function skDraftSet(file, draft) {
 
 const skDraftOf = skill =>
   !!skill.dir && Object.keys(skDrafts()).some(file => file === skill.file || file.startsWith(`${skill.dir}/`));
+
+/** What a draft's path says of it: whose `.claude` it is in (`root`; yours is Claude Code's own), a skill or an agent, and
+ *  the name it goes by. */
+function skDraftAt(file) {
+  const home = (sk.data?.personal?.dir || '').replace(/\/skills$/, '');
+  const yours = !!home && file.startsWith(`${home}/`);
+  const root = yours ? home : file.slice(0, file.lastIndexOf('/.claude/'));
+  const [kind, ...rest] = file.slice(root.length + (yours ? 1 : '/.claude/'.length)).split('/');
+
+  return { root, yours, agent: kind === 'agents', name: rest.join('/').replace(/\/SKILL\.md$|\.md$/, '') };
+}
+
+/** Whether the lists would have a file, were it there: yours always, a project's while its folder is among those asked. */
+const skAsked = ({ root, yours }) => yours || sk.cwds.some(cwd => inFolder(cwd, root));
+
+/** The drafts whose file is no longer there, the tab's own, the newest first. */
+function skDraftsLost() {
+  const items = skaOn() ? ska.data?.agents : sk.data?.skills;
+
+  if (!items || !sk.data) return [];
+  const listed = file => items.some(item => file === item.file || (!skaOn() && file.startsWith(`${item.dir}/`)));
+
+  return Object.entries(skDrafts())
+    .map(([file, draft]) => ({ file, at: draft.at, ...skDraftAt(file) }))
+    .filter(draft => draft.agent === skaOn() && skAsked(draft) && !listed(draft.file))
+    .sort((left, right) => right.at - left.at);
+}
+
+const skEdDirty = doc => doc.text !== null && doc.buf !== doc.base.text;
+
+/** The skill or agent of the edit on screen, when the lists have it no longer and the edit is not saved: its page stays. */
+function skEdHeld() {
+  const { doc } = ske;
+
+  if (!doc || doc.item.id !== sk.sel || !skEdDirty(doc)) return null;
+  if (!doc.gone && !skAsked(skDraftAt(doc.file))) return null; // another project came into view
+  skEdGone(doc, true);
+  return doc.item;
+}
+
+/** Whether an open file is still on the disk, said over it as that changes. */
+function skEdGone(doc, gone) {
+  if (!!doc.gone === gone) return;
+  doc.gone = gone;
+  skEdPaint(doc);
+}
 
 function skDraftNow(doc) {
   clearTimeout(doc.draftT);
@@ -368,6 +416,8 @@ async function skEdOpen(skill, path, { edit = false, caret = null } = {}) {
   } catch (error) {
     if (ske.loading !== key) return;
     ske.loading = '';
+    ske.refused = `${key}\n${sk.loads}`; // not asked again by itself till the lists are read anew
+    if (path && skp.file === path) skp.file = null;
     skPageDraw();
     note($('#skpage .skph') || $('#skpage'), `Could not open it: ${error.message}`, true);
     return;
@@ -489,6 +539,7 @@ function skEdHtml(doc) {
     <p class="skedro" hidden></p>
     <div class="skedconfirm" hidden><span>Discard your edit? It goes for good.</span><button type="button" class="skbtn" data-ed="discard">Discard</button><button type="button" class="skbtn pri" data-ed="keep">Keep editing</button></div>
     <div class="skedclash" hidden><p><b>A chat changed this file while you were editing it.</b> Saving now would wipe out its change, so Save waits for you to choose.</p><pre class="skeddiff" hidden></pre><div class="acts"><button type="button" class="skbtn" data-ed="diff">Show what it changed</button><button type="button" class="skbtn" data-ed="theirs">Take theirs</button><button type="button" class="skbtn pri" data-ed="mine">Save mine over it</button></div></div>
+    <div class="skedgone" hidden><p><b>The board no longer finds this file.</b> A branch was switched, or a chat moved it. Your edit stays here and in this browser: copy it, or save it once the file is back.</p><button type="button" class="skbtn" data-ed="copy">Copy your edit</button></div>
     <p class="skedflash" hidden></p>
     <form class="skedask" hidden><label><span class="skl"></span><textarea rows="2" placeholder="Make this step check the migration against a copy first"></textarea></label><div class="acts"><button type="button" class="skbtn" data-ed="askno">Cancel</button><button type="submit" class="skbtn pri"></button></div></form>
     ${form}
@@ -859,24 +910,31 @@ function skEdEdit(doc, caret = null) {
 function skEdPaint(doc) {
   const root = doc.root;
   const $in = sel => root.querySelector(sel);
-  const dirty = doc.text !== null && doc.buf !== doc.base.text;
-  const state = doc.clash ? 'clash' : doc.saving ? 'saving' : dirty ? 'dirty' : doc.editing ? 'saved' : 'read';
+  const dirty = skEdDirty(doc);
+
+  const state = doc.gone
+    ? 'gone'
+    : doc.clash
+      ? 'clash'
+      : doc.saving
+        ? 'saving'
+        : dirty
+          ? 'dirty'
+          : doc.editing
+            ? 'saved'
+            : 'read';
+
   const chip = $in('.skedstate');
 
   chip.dataset.s = state;
 
   chip.lastChild.textContent =
-    state === 'clash'
-      ? 'Changed on disk'
-      : state === 'saving'
-        ? 'Saving…'
-        : state === 'dirty'
-          ? 'Unsaved'
-          : state === 'saved'
-            ? `Saved${doc.savedAt ? ` ${Date.now() - doc.savedAt < 10_000 ? 'just now' : `${rel(doc.savedAt)} ago`}` : ''}`
-            : doc.writeWhy
-              ? 'Read-only'
-              : 'Reading';
+    { gone: 'Gone from the disk', clash: 'Changed on disk', saving: 'Saving…', dirty: 'Unsaved' }[state] ||
+    (state === 'saved'
+      ? `Saved${doc.savedAt ? ` ${Date.now() - doc.savedAt < 10_000 ? 'just now' : `${rel(doc.savedAt)} ago`}` : ''}`
+      : doc.writeWhy
+        ? 'Read-only'
+        : 'Reading');
 
   if (doc.area) {
     doc.area.readOnly = !doc.editing;
@@ -890,7 +948,7 @@ function skEdPaint(doc) {
   root.classList.toggle('editing', doc.editing);
   $in('[data-ed="edit"]').hidden = doc.editing || !!doc.writeWhy || doc.text === null;
   $in('[data-ed="cancel"]').hidden = $in('[data-ed="save"]').hidden = !doc.editing;
-  $in('[data-ed="save"]').disabled = !dirty || !!doc.clash || !!doc.saving;
+  $in('[data-ed="save"]').disabled = !dirty || !!doc.gone || !!doc.clash || !!doc.saving;
   $in('[data-ed="ask"]').hidden = !!doc.writeWhy || doc.text === null;
   const form = $in('[data-ed="form"]');
 
@@ -904,7 +962,8 @@ function skEdPaint(doc) {
   readOnly.hidden = !doc.writeWhy;
   readOnly.textContent = doc.writeWhy ? `Read-only here: ${doc.writeWhy}.` : '';
   $in('.skedconfirm').hidden = !doc.confirm;
-  $in('.skedclash').hidden = !doc.clash;
+  $in('.skedgone').hidden = !doc.gone || !dirty;
+  $in('.skedclash').hidden = !doc.clash || !!doc.gone;
   const flash = $in('.skedflash');
 
   flash.hidden = !doc.flash;
@@ -1299,6 +1358,16 @@ async function skEdSave(stay) {
 
   if (!doc?.editing || doc.saving) return false;
 
+  if (doc.gone) {
+    note(
+      doc.root.querySelector('.skedgone'),
+      'Its file is gone: copy your edit, or save it once the file is back',
+      true,
+    );
+
+    return false;
+  }
+
   if (doc.clash) {
     note(doc.root.querySelector('.skedclash'), 'Choose first: take theirs, or save yours over it', true);
     return false;
@@ -1325,7 +1394,11 @@ async function skEdSave(stay) {
   } catch (error) {
     if (error.status === 409 && error.body?.hash) {
       doc.clash = { text: unCr(error.body.text || ''), hash: error.body.hash };
-    } else note(doc.root.querySelector('[data-ed="save"]'), `Not saved: ${error.message}`, true);
+    } else {
+      if (error.status === 404) doc.gone = true;
+      note(doc.root.querySelector('[data-ed="save"]'), `Not saved: ${error.message}`, true);
+    }
+
     return false;
   } finally {
     doc.saving = false;
@@ -1345,7 +1418,8 @@ function skEdStop(doc) {
   doc.flash = '';
   if (doc.find?.open) skEdFindClose(doc);
 
-  if (doc.main) {
+  if (doc.main || doc.gone) {
+    if (!doc.main) skp.file = null;
     skEdClose();
     skp.page = ska.page = null;
     skPageDraw();
@@ -1392,9 +1466,11 @@ async function skEdPoll() {
   try {
     const got = await api('GET', doc.kind.url(doc, doc.disk.hash));
 
-    if (ske.doc === doc && !got.same && !doc.saving && got.text !== undefined) skEdMoved(doc, unCr(got.text), got.hash);
-  } catch {
-    // the server away: the next poll asks again
+    if (ske.doc !== doc) return;
+    skEdGone(doc, false);
+    if (!got.same && !doc.saving && got.text !== undefined) skEdMoved(doc, unCr(got.text), got.hash);
+  } catch (error) {
+    if (error.status === 404 && ske.doc === doc) skEdGone(doc, true); // else the server away: the next poll asks again
   } finally {
     doc.polling = false;
   }
@@ -1433,7 +1509,7 @@ function skEdDiff(before, after) {
 
 // ---- the bar's buttons -------------------------------------------------------------------------------------------------
 function skEdAct(doc, act, button) {
-  const dirty = doc.text !== null && doc.buf !== doc.base.text;
+  const dirty = skEdDirty(doc);
 
   if (act === 'edit') return skEdEdit(doc);
   if (act === 'save') return skEdSave(false);
@@ -1452,6 +1528,8 @@ function skEdAct(doc, act, button) {
     skEdPaintText(doc);
     return skEdStop(doc);
   }
+
+  if (act === 'copy') return skEdCopy(doc.buf, button);
 
   if (act === 'keep') {
     doc.confirm = false;
@@ -1541,6 +1619,8 @@ function skEdAct(doc, act, button) {
     skEdFindShow(doc, true);
   }
 }
+
+const skEdCopy = (text, button) => copyText(text).then(ok => note(button, ok ? 'Copied' : 'Could not copy it', !ok));
 
 /** Ask Claude about the selection: a chat in the project with the file, the passage and your words — saved first. */
 async function skEdAskGo(doc, words) {

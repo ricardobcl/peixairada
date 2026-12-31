@@ -75,10 +75,10 @@ main.skills > #skpage.edlay {
 .skedstate[data-s='saving'] i {
   background: var(--accent);
 }
-.skedstate[data-s='clash'] {
+.skedstate:is([data-s='clash'], [data-s='gone']) {
   color: var(--needs);
 }
-.skedstate[data-s='clash'] i {
+.skedstate:is([data-s='clash'], [data-s='gone']) i {
   background: var(--needs);
 }
 .skedviews {
@@ -120,6 +120,7 @@ main.skills > #skpage.edlay {
   font-size: var(--fs-xs);
 }
 .skedconfirm,
+.skedgone,
 .skedclash,
 .skedflash,
 .skedask {
@@ -138,13 +139,17 @@ main.skills > #skpage.edlay {
 .skedconfirm span {
   flex: 1;
 }
+.skedgone,
 .skedclash {
-  display: grid;
-  gap: 8px;
   background: color-mix(in srgb, var(--needs) 9%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--needs) 30%, transparent);
 }
+.skedclash {
+  display: grid;
+}
+.skedgone p,
 .skedclash p {
+  flex: 1;
   margin: 0;
 }
 .skedclash .acts,

@@ -755,6 +755,13 @@ main.skills > #skpage {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.skline.lost {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  cursor: default;
+}
+.skline.lost:hover {
+  background: none;
+}
 .skways {
   display: flex;
   gap: 8px;

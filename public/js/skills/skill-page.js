@@ -4,7 +4,7 @@
 // Two more views from the list's head: what the listing costs each folder (budget), and the marketplaces' offer
 // (gallery, skill-new.js's to install). A page's SKILL.md is asked when it opens (GET /api/skills/page), kept while it
 // is the one in view.
-const skp = { tab: 'md', page: null, asking: null, gallery: null, gq: '' };
+const skp = { tab: 'md', page: null, asking: null, gallery: null, gq: '', dropping: null };
 
 const skScopeWord = skill =>
   skill.scope === 'project'
@@ -246,6 +246,28 @@ function skSkillHtml(skill) {
   </div><aside class="skside">${skFactsHtml(skill, uses)}</aside></div>`;
 }
 
+/** The unsaved edits whose file is gone, each to copy or to let go, asked first as the editor asks. */
+const skLostHtml = lost =>
+  lost
+    .map(
+      ({ file, root, yours, name, at }) =>
+        `<div class="skline lost" data-lost="${esc(file)}" title="${esc(homePath(file))} · edited ${dayOf(at)}"><b>${esc(name)}<i class="skdraft"></i></b>${
+          skp.dropping === file
+            ? '<span>Discard your edit? It goes for good.</span><button type="button" class="skbtn" data-lose="drop">Discard</button><button type="button" class="skbtn pri" data-lose="keep">Keep it</button>'
+            : `<span>${yours ? 'yours' : esc(skFolderName(root))} · unsaved, its file gone</span><button type="button" class="skbtn" data-lose="copy">Copy</button><button type="button" class="skbtn" data-lose="ask">Discard…</button>`
+        }</div>`,
+    )
+    .join('');
+
+/** A press on one of them. */
+function skLose(file, act, button) {
+  if (act === 'copy') return skEdCopy(skDrafts()[file]?.text || '', button);
+  skp.dropping = act === 'ask' ? file : null;
+  if (act === 'drop') skDraftSet(file, null);
+  skPageDraw();
+  $(`#skpage [data-lost="${CSS.escape(file)}"] ${act === 'ask' ? '[data-lose="keep"]' : 'button'}`)?.focus();
+}
+
 /** No skill open: what needs a look and what is used, and the ways to the rest. */
 function skOverviewHtml() {
   if (!sk.data) {
@@ -261,6 +283,8 @@ function skOverviewHtml() {
     .filter(([, health]) => health.length)
     .slice(0, 12);
 
+  const lost = skDraftsLost();
+
   const used = scoped
     .map(skill => [skill, skUsesOf(skill)])
     .filter(([, uses]) => uses.length)
@@ -272,7 +296,7 @@ function skOverviewHtml() {
   return `<div class="skover"><h2>${ICON.book}<span>${scoped.length} skills reach ${esc(scope)}</span></h2>
     <div class="skcounts">${['project', 'personal', 'synced', 'plugin', 'builtin'].map(key => `<div><b>${count(key)}</b><span>${esc(key === 'project' && sk.cwds.length !== 1 ? 'In projects' : SK_LABEL[key])}</span></div>`).join('')}</div>
     <p class="skmute">${sk.usage?.since ? `Uses from ${sk.usage.transcripts} transcripts, since ${dayOf(sk.usage.since)}${sk.usage.scanning ? ' — still reading' : ''}.` : 'Reading the transcripts…'}</p>
-    <div class="skcols"><section><h3>Needs a look <em>${looks.length}</em></h3>${looks.length ? looks.map(([skill, health]) => `<button type="button" class="skline" data-id="${esc(skill.id)}"><b>${esc(skill.call)}</b><span>${esc(health[0])}</span></button>`).join('') : '<p class="skmute">Nothing the board can see: no clash, no cut, nothing left unused for days.</p>'}</section>
+    <div class="skcols"><section><h3>Needs a look <em>${lost.length + looks.length}</em></h3>${skLostHtml(lost)}${lost.length + looks.length ? looks.map(([skill, health]) => `<button type="button" class="skline" data-id="${esc(skill.id)}"><b>${esc(skill.call)}</b><span>${esc(health[0])}</span></button>`).join('') : '<p class="skmute">Nothing the board can see: no clash, no cut, nothing left unused for days.</p>'}</section>
     <section><h3>Used most <em>${used.length}</em></h3>${used.length ? used.map(([skill, uses]) => `<button type="button" class="skline" data-id="${esc(skill.id)}"><b>${esc(skill.call)}</b><span>${uses.length} use${uses.length === 1 ? '' : 's'} · ${uses.filter(use => use.how === 'claude').length} by Claude</span></button>`).join('') : '<p class="skmute">No use in the transcripts kept.</p>'}</section></div>
     <div class="skways"><button type="button" class="skbtn pri" data-new="describe">New skill</button><button type="button" class="skbtn" data-act="budget">What the listing costs</button><button type="button" class="skbtn" data-act="gallery">Gallery</button></div></div>`;
 }
@@ -456,7 +480,8 @@ function skPageDraw() {
   if (!sk.on) return;
   if (skaOn()) return skaPageDraw(); // the Agents tab's (agents.js)
   const el = $('#skpage');
-  const skill = sk.sel && !['budget', 'gallery'].includes(sk.sel) ? skById(sk.sel) : null;
+  const found = sk.sel && !['budget', 'gallery'].includes(sk.sel) ? skById(sk.sel) : null;
+  let skill = found || skEdHeld();
 
   // the editor follows the page (2026-12-12): a skill's SKILL.md stays open in it while that skill is and no other file
   // of it is, a file while the Files tab shows it; anything else lets it go, an unsaved edit kept as a draft — which
@@ -466,12 +491,17 @@ function skPageDraw() {
   if (open) {
     const [dir, path] = open.split('\n');
 
-    if (skill?.dir !== dir || path !== (skp.tab === 'files' && skp.file ? skp.file : skMainPath(skill))) skEdClose();
+    if (skill?.dir !== dir || path !== (skp.tab === 'files' && skp.file ? skp.file : skMainPath(skill))) {
+      skEdClose();
+      skill = found;
+    }
   }
 
   if (skill?.dir && !ske.doc && !ske.loading) {
-    if (skp.tab === 'files' && skp.file) skEdOpen(skill, skp.file);
-    else if (skp.tab === 'md' && !skill.writeWhy && skDrafts()[skill.file]) skEdOpen(skill, skMainPath(skill));
+    const draft = skp.tab === 'md' && !skill.writeWhy && skDrafts()[skill.file];
+    const path = skp.tab === 'files' ? skp.file : draft ? skMainPath(skill) : null;
+
+    if (path !== null && ske.refused !== `${skill.dir}\n${path}\n${sk.loads}`) skEdOpen(skill, path);
   }
 
   if (sk.sel === 'gallery') skGalleryFetch();
@@ -637,6 +667,10 @@ $('#skpage').addEventListener('click', event => {
       note(copy, ok ? 'Copied' : 'Could not copy it', !ok),
     );
   }
+
+  const lose = target.closest('[data-lose]');
+
+  if (lose) return skLose(lose.closest('[data-lost]').dataset.lost, lose.dataset.lose, lose);
 
   const line = target.closest('.skline[data-id], .skbudrow[data-call]');
 

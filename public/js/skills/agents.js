@@ -486,6 +486,8 @@ function skaOverviewHtml() {
     .filter(([, health]) => health.length)
     .slice(0, 12);
 
+  const lost = skDraftsLost();
+
   const ran = scoped
     .map(agent => [agent, skaRunsOf(agent)])
     .filter(([, runs]) => runs.length)
@@ -497,7 +499,7 @@ function skaOverviewHtml() {
   return `<div class="skover"><h2>${ICON.book}<span>${scoped.length} agents reach ${esc(scope)}</span></h2>
     <div class="skcounts">${['project', 'personal', 'plugin', 'builtin'].map(key => `<div><b>${count(key)}</b><span>${esc(key === 'project' && sk.cwds.length !== 1 ? 'In projects' : SKA_LABEL[key])}</span></div>`).join('')}</div>
     <p class="skmute">${ska.usage?.since ? `Runs from the transcripts since ${dayOf(ska.usage.since)}${ska.usage.scanning ? ' — still reading' : ''}.` : 'Reading the transcripts…'}</p>
-    <div class="skcols"><section><h3>Needs a look <em>${looks.length}</em></h3>${looks.length ? looks.map(([agent, health]) => `<button type="button" class="skline" data-agent="${esc(agent.id)}"><b>${esc(agent.call)}</b><span>${esc(health[0])}</span></button>`).join('') : '<p class="skmute">Nothing the board can see: no clash, no mistyped key, nothing left unrun for days.</p>'}</section>
+    <div class="skcols"><section><h3>Needs a look <em>${lost.length + looks.length}</em></h3>${skLostHtml(lost)}${lost.length + looks.length ? looks.map(([agent, health]) => `<button type="button" class="skline" data-agent="${esc(agent.id)}"><b>${esc(agent.call)}</b><span>${esc(health[0])}</span></button>`).join('') : '<p class="skmute">Nothing the board can see: no clash, no mistyped key, nothing left unrun for days.</p>'}</section>
     <section><h3>Run most <em>${ran.length}</em></h3>${ran.length ? ran.map(([agent, runs]) => `<button type="button" class="skline" data-agent="${esc(agent.id)}"><b>${esc(agent.call)}</b><span>${runs.length} run${runs.length === 1 ? '' : 's'} · ${skaNum(runs.reduce((sum, run) => sum + (run.tokens || 0), 0))} tokens</span></button>`).join('') : '<p class="skmute">No run in the transcripts kept.</p>'}</section></div>
     <div class="skways"><button type="button" class="skbtn pri" data-new="describe">New agent</button><button type="button" class="skbtn" data-act="budget">What the listing costs</button><button type="button" class="skbtn" data-act="gallery">Gallery</button></div></div>`;
 }
@@ -573,15 +575,19 @@ async function skaPageFetch(agent) {
 /** The chat column on the Agents tab: an agent's page, the cost, the gallery, or the overview. */
 function skaPageDraw() {
   const el = $('#skpage');
-  const agent = sk.sel && !['budget', 'gallery'].includes(sk.sel) ? skaById(sk.sel) : null;
+  const found = sk.sel && !['budget', 'gallery'].includes(sk.sel) ? skaById(sk.sel) : null;
+  let agent = found || skEdHeld();
   const open = ske.doc?.key || ske.loading;
 
   // the editor follows the page: an agent's file stays open in it while its prompt's tab shows; anything else lets it
   // go, an unsaved edit kept as a draft — which comes back on its own
-  if (open && (!agent?.file || open !== `${agent.file}\n` || ska.tab !== 'prompt')) skEdClose();
+  if (open && (!agent?.file || open !== `${agent.file}\n` || ska.tab !== 'prompt')) {
+    skEdClose();
+    agent = found;
+  }
 
   if (agent?.file && !ske.doc && !ske.loading && ska.tab === 'prompt' && !agent.writeWhy && skDrafts()[agent.file]) {
-    skEdOpen(agent, '');
+    if (ske.refused !== `${agent.file}\n\n${sk.loads}`) skEdOpen(agent, '');
   }
 
   if (sk.sel === 'gallery') skGalleryFetch();

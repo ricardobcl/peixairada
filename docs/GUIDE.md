@@ -427,7 +427,8 @@ the description and its count, the tools); under it, what Claude sees — its li
 its share of the 1,536 characters. Write · Split · Preview; ⌘F finds and replaces. A file of its Files tab opens
 read-only, and Edit makes it writable. A save never goes over a change made since you opened the file — a chat's, a
 pull —: the editor shows it, and you take theirs or keep yours; if you had typed nothing, it takes the new text. An
-unsaved edit stays in this browser, a dot on its row, till you save it or Cancel. Select a passage, then *Ask
+unsaved edit stays in this browser, a dot on its row, till you save it or Cancel; if its file goes meanwhile — a
+branch switched, a folder renamed — the editor says so and gives you a copy, and Skills' first page lists it. Select a passage, then *Ask
 Claude…*: a chat starts in the project with it and your words. The board edits a project's skills and agents and
 yours in `~/.claude/skills` and `~/.claude/agents`, nothing else under `~/.claude`; claude.ai's and a Claude Code plugin's are
 read-only, since their sync rewrites them. Your own editor is on ···.
