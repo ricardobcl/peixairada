@@ -5,8 +5,9 @@
 // open it again whenever. A release's notes come the same way (2026-11-27, `relItem`): once the board's code is on a
 // release this page has not shown (`prefs.releaseSeen`; 0.1, the last before any, until then), a page a release since,
 // newest first, as CHANGELOG.md has them (GET /api/update/notes) — whatever moved it there, the board, make update or a
-// pull. A tour that names its release (`NEWS.release`) comes after its notes, in the same dialog. To somebody new nothing
-// here is news (2026-12-27, `newHere`): the welcome's tour is theirs, and the old notes tell of what may be gone.
+// pull. A tour that names its release (`NEWS.release`) comes after its notes, or a later release's when that one was passed
+// over, in the same dialog. To somebody new nothing here is news (2026-12-27, `newHere`): the welcome's tour is theirs, and
+// the old notes tell of what may be gone.
 const NEWS_STARS = [
   [40, 30],
   [120, 176],
@@ -85,7 +86,7 @@ const relCmp = (left, right) => {
   return 0;
 };
 
-/** What's new for a release's notes: a page a release, then the tour that names the newest (`tour`). */
+/** What's new for a release's notes: a page a release, then the tour not seen yet that names the newest or an older one. */
 function relItem(notes, running, withTour = true) {
   const pages = notes.map(release => ({
     title: `What’s new in ${relName(release.version)}`,
@@ -93,7 +94,7 @@ function relItem(notes, running, withTour = true) {
     md: release.md,
   }));
 
-  const tour = withTour && NEWS.release && !newsDone() && relCmp(NEWS.release, notes[0]?.version) === 0;
+  const tour = withTour && NEWS.release && !newsDone() && relCmp(NEWS.release, notes[0]?.version) <= 0;
 
   return {
     id: `release:${running}`,
