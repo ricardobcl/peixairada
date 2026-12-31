@@ -37,6 +37,7 @@ import {
   sessions,
   titles,
 } from '../state.mjs';
+import { claudeTrusts } from '../terminals/launchers.mjs';
 import { cannotSay, drawerOf, sayTo } from '../terminals/say.mjs';
 import { spawnTerm } from '../terminals/spawn.mjs';
 import { lookText, typedText } from '../transcript/text.mjs';
@@ -68,6 +69,7 @@ export const GOAL_TICK_MS = Number(process.env.GOAL_TICK_MS || 5000);
 const SETTLE_MS = Number(process.env.GOAL_SETTLE_MS || 60_000); // several reports, one waking; a report's PR, found
 const STUCK_MS = Number(process.env.GOAL_STUCK_MS || 5 * 60_000); // a turn over that long, with nothing to show for it
 const GOAL_PR_MS = Number(process.env.GOAL_PR_MS || 60_000);
+const TRUST_MS = Number(process.env.GOAL_TRUST_MS || 10_000); // what a claude has to be up before it is taken to ask
 const AGAIN_MS = 60_000; // after a start or a word that failed
 const LOOK_MS = Number(process.env.GOAL_LOOK_MS || 10 * 60_000); // a sheet left that long is looked at anew
 const FRESH_MS = 10 * 60_000; // how long a cleared chat may still be told the sheet
@@ -133,6 +135,16 @@ function limitOf(goal, now = Date.now()) {
   return last || null;
 }
 
+/** Whether a part's Claude stands at Claude Code's own first question, whether to trust the folder: it is in no registry
+ *  till that is answered, and only its screen says it. The plan's folder is asked about: a worktree is as trusted. */
+const asksTrust = (session, part) =>
+  !session.lastReplyAt &&
+  !session.alive &&
+  !!part.folder &&
+  Date.now() - msOf(part.at) > TRUST_MS &&
+  !!drawerOf(session) &&
+  !claudeTrusts(part.folder);
+
 /** Whether a part of the plan waits for this one. */
 const waitedFor = (goal, part) =>
   goal.parts.some(other => (other.st === 'wait' || other.st === 'plan') && other.after.includes(part.n));
@@ -161,8 +173,9 @@ const STEP_SAID = {
 /** Whose move a part is. `k`: `plan`, `cut`, `wait` (for a part, or its turn), `ask` (you, by a question), `yours`,
  *  `work` (Claude's), `others`, `over`. `at`: since when, where it is known. `lost`: nothing more comes of its chat by
  *  itself, so it can be begun again or left out. `stopped`: its turn stopped short, and goes on at a word of yours.
+ *  `trust`: its question is on its screen alone.
  *  @param {Goal} goal @param {Part} part
- *  @returns {{ k: string, said: string, at?: string | null, prs?: any[], seen?: string, lost?: boolean, stopped?: boolean }} */
+ *  @returns {{ k: string, said: string, at?: string | null, prs?: any[], seen?: string, lost?: boolean, stopped?: boolean, trust?: boolean }} */
 export function moveOf(goal, part) {
   if (part.st === 'plan' || part.st === 'cut') return { k: part.st, said: '' };
 
@@ -198,6 +211,10 @@ export function moveOf(goal, part) {
 
   if (status === 'working') return { k: 'work', said: 'at work', at: session.statusSince || part.at, ...more };
 
+  if (asksTrust(session, part)) {
+    return { k: 'ask', said: 'Claude Code asks whether to trust the folder', at: part.at, ...more, trust: true };
+  }
+
   const stop = stopOf(session, part);
 
   if (stop) return { k: 'yours', said: stopSaid(stop), at: stop.at, ...more, lost: true, stopped: true };
@@ -223,7 +240,7 @@ export function moveOf(goal, part) {
     return { k: 'over', said: merged ? 'merged' : 'done', at: part.landed, ...more };
   }
 
-  if (!session.lastReplyAt && Date.now() - msOf(part.at) < STUCK_MS) {
+  if (!session.lastReplyAt && Date.now() - Math.max(msOf(part.at), part.asked || 0) < STUCK_MS) {
     return { k: 'work', said: 'starts', at: part.at, ...more };
   }
 
@@ -652,10 +669,17 @@ function tend(goal, part, now) {
     part.byYou = true;
   }
 
+  const trust = asksTrust(session, part);
+
+  if (trust) part.asked = now; // its brief reaches it at your answer, and its time counts from there
+
   // one taken in and told nothing owes nobody a report; one just told, or cleared, has its time from then. One whose turn
   // stopped short is yours to tell to go on: its alert called you, and the main chat has nothing to think about
-  const over = Math.max(msOf(session.lastReplyAt), msOf(part.at), msOf(part.told), part.fresh || 0);
-  const quiet = idle && !!part.told && !part.report && !prs.length && !part.landed && !yours && !stopOf(session, part);
+  const from = Math.max(msOf(part.at), msOf(part.told), part.fresh || 0, part.asked || 0);
+  const over = Math.max(msOf(session.lastReplyAt), from);
+
+  const owes = idle && !!part.told && !part.report && !prs.length && !part.landed;
+  const quiet = owes && !yours && !trust && !stopOf(session, part);
 
   const halted =
     (idle && shut && !part.landed && 'its PR was closed, not merged') ||
@@ -677,7 +701,7 @@ function tend(goal, part, now) {
 
   part.prs = urls;
   if (move.k !== part.was && SAID[move.k]) noted(goal, part, SAID[move.k](part, move));
-  if (move.k === 'ask' && part.was !== 'ask' && !idle && mainOf(goal)) endSnooze(mainOf(goal)); // as one of its own would
+  if (move.k === 'ask' && part.was !== 'ask' && (!idle || trust) && mainOf(goal)) endSnooze(mainOf(goal)); // as one of its own would
   part.was = move.k;
   return JSON.stringify([part.landed, part.stuck, part.was, part.prs]) !== had;
 }

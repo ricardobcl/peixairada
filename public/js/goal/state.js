@@ -78,6 +78,7 @@ const goalCalls = goal => goalParts(goal).some(part => ['ask', 'yours', 'plan'].
 
 /** What a part asks you, to the letter as far as the board has it. */
 function partAsks(part) {
+  if (part.move.trust) return part.move.said;
   const chat = state.sessions.get(part.chat);
 
   return chat ? (asking(chat) ? askWords(chat) : chat.closing || '') : '';

@@ -731,8 +731,9 @@ out, or say in the chat what to change.
   or make a new one, and the sheet names the parts that began before it; *Tell* types it into them.
 - **A part's question comes to the foot of the main chat**, word for word, answered there by its number, or by *Yes*,
   while the row has room for all of it; a longer one has *Answer…*, which opens it whole. *Open it* shows the part over the
-  sheet, beside the main chat, and *‹ The sheet* goes back. **To**, at the sheet's foot, says your words to the main chat
-  or to a part.
+  sheet, beside the main chat, and *‹ The sheet* goes back. Whether to trust a folder new to Claude Code is asked on the
+  part's own screen alone: the row says so, and *Open it* is where you answer. **To**, at the sheet's foot, says your
+  words to the main chat or to a part.
 - **One card for the whole goal**, told by the plate with a flag on it: how much is done, a bar along its foot for each
   part, by whose move it is, and the most pressing thing in words. Gold is what is done, all of it once you are there.
   The plate stands beside the chat's title as well, and a press on it opens the sheet. Under *Same height* a goal's

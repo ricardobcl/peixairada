@@ -118,12 +118,13 @@ function reportHtml({ n: num, report, move }) {
 function partHtml(goal, part) {
   const { move } = part;
   const chat = state.sessions.get(part.chat);
-  const asks = move.k === 'ask' ? partAsks(part) : '';
+  const asks = move.k === 'ask' && !move.trust ? partAsks(part) : '';
   const data = ` data-n="${part.n}"`;
   const start = `${data}${planOf(goal)}`;
 
   const does = [
-    move.k === 'ask' && glBtn('answer', 'Answer', { main: true, data }),
+    move.trust && glBtn('open', 'Open it', { main: true, data, tip: 'Answered there: only its own screen has it' }),
+    move.k === 'ask' && !move.trust && glBtn('answer', 'Answer', { main: true, data }),
     move.stopped && glBtn('on', 'Go on', { main: true, data, tip: 'Types “continue” into it' }),
     move.k === 'wait' && glBtn('now', 'Start now', { data: start, tip: 'Whatever it waits for' }),
     move.k === 'wait' && glBtn('cut', 'Leave out', { data }),

@@ -21,7 +21,13 @@ const gft = {
   width: 0,
 };
 
-const partMark = chat => String(asking(chat) ? askedAt(chat) : Date.parse(chat.closingAt || chat.lastReplyAt));
+/** Which question a part asks, by when it was asked: whether to trust the folder has the part's own start. */
+const partMark = chat =>
+  String(
+    asking(chat)
+      ? askedAt(chat)
+      : Date.parse(chat.closingAt || chat.lastReplyAt || goalsIn.get(chat.id)?.part?.move.at || 0),
+  );
 
 /** The parts of the open chat's goal that ask you, the longest wait first. */
 function partsAsking(session) {
@@ -31,7 +37,7 @@ function partsAsking(session) {
     .filter(part => part.move.k === 'ask')
     .map(part => ({ goal, part, chat: state.sessions.get(part.chat) }))
     .filter(({ chat }) => chat && sit.left.get(`chat:${chat.id}`) !== partMark(chat))
-    .filter(({ chat }) => asking(chat) || (chat.closing && !chat.foot?.yes))
+    .filter(({ part, chat }) => part.move.trust || asking(chat) || (chat.closing && !chat.foot?.yes))
     .sort((left, right) => Number(partMark(left.chat)) - Number(partMark(right.chat)));
 }
 
@@ -66,6 +72,12 @@ function footPartHtml(session) {
 
   if (!first) return footPlanHtml(session);
   const { part, chat } = first;
+
+  // its own screen alone has that one, and the answer is typed there
+  if (part.move.trust) {
+    return `<span class="t" role="status"><b>${esc(part.title)}</b> <span>${esc(part.move.said)}</span></span><time data-at="${esc(part.move.at)}"></time><button type="button" class="btn main" data-part="open">Open it</button>`;
+  }
+
   const read = partScreen(chat);
   const sent = ofThis(gft.sent, chat, read?.ask);
   const wrong = ofThis(gft.wrong, chat, read?.ask)?.why;

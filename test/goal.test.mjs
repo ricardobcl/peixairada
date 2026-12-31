@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import WebSocket from 'ws';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { agentFiles, makeFixture, prLinkLine } from '../scripts/fixture.mjs';
 
@@ -84,6 +85,15 @@ async function board(more = {}) {
     { cwd: repo, title: 'The old one', prompt: 'an old thing', reply: 'It is all there.' },
   ]);
 
+  /** The folders you told Claude Code to trust. */
+  const trust = (...folders) => {
+    const projects = Object.fromEntries(folders.map(folder => [folder, { hasTrustDialogAccepted: true }]));
+
+    writeFileSync(join(dir, '.claude.json'), JSON.stringify({ projects }));
+  };
+
+  trust(repo);
+
   const srv = await startTestServer({
     claudeDir: dir,
     fake: true,
@@ -144,7 +154,7 @@ async function board(more = {}) {
       .map(({ message }) => (typeof message.content === 'string' ? message.content : message.content[0].text))
       .filter(text => text.includes('[peixAIrada typed this'));
 
-  return { dir, srv, page, main, other, repo, look, prs, call, press, part, moved, heard };
+  return { dir, srv, page, main, other, repo, look, prs, trust, call, press, part, moved, heard };
 }
 
 const asked = (title, more = {}) => ({ title, brief: `Do ${title}.`, done_when: 'it is merged', ...more });
@@ -970,6 +980,58 @@ describe('a goal at work', { concurrency: true }, () => {
       await srv.stop();
     }
   });
+
+  test(
+    'a part that stands at Claude Code’s own question, whether to trust the folder, asks you',
+    {
+      timeout: 90_000,
+    },
+    async () => {
+      const strange = join(tmpDir('peix-goal-trust-'), 'strange'); // while it is there the fake claude asks
+
+      const { srv, page, main, repo, trust, call, press, part, moved, heard } = await board({
+        ...{ FAKE_TRUST: strange, GOAL_TRUST_MS: '1500', GOAL_STUCK_MS: '4000' },
+      });
+
+      try {
+        const gateway = join(repo, '..', 'gateway');
+
+        mkdirSync(gateway);
+        git(gateway, 'init', '-q', '-b', 'main');
+        git(gateway, 'commit', '-q', '--allow-empty', '-m', 'a');
+
+        const plan = { aim: 'Limits', parts: [asked('One', { folder: gateway }), asked('Two', { after: ['One'] })] };
+
+        await call(main.id, 'goal_plan', plan);
+        await waitFor(() => page.goals.length, { what: 'the goal' });
+        writeFileSync(strange, '');
+        assert.equal((await press('start')).status, 200);
+        const one = await moved('One', 'ask');
+
+        assert.deepEqual([one.move.said, one.move.trust], ['Claude Code asks whether to trust the folder', true]);
+
+        // it stands there past what a part has to say something, and is not said to have ended
+        await new Promise(done => setTimeout(done, 5000));
+        assert.equal(part('One').move.k, 'ask');
+        assert.deepEqual(heard(main.id), []);
+
+        // answered in its drawer, it goes on as any
+        trust(repo, gateway);
+        const holder = srv.holders().find(({ sessionId }) => sessionId === one.chat);
+        const ws = new WebSocket(srv.ws(`api/terminals/${holder.id}/ws`));
+
+        await new Promise(done => ws.once('open', done));
+        ws.send(JSON.stringify({ t: 'in', d: '1' }));
+        await waitFor(() => page.sessions.get(one.chat)?.lastReplyAt, { what: 'its first turn' });
+        ws.close();
+        await moved('One', 'yours');
+        assert.equal(part('One').move.said, 'its turn is over');
+      } finally {
+        page.close();
+        await srv.stop();
+      }
+    },
+  );
 
   test('reached once every part is over: said once, till a part more', { timeout: 90_000 }, async () => {
     const { srv, page, main, call, press, part, moved } = await board();

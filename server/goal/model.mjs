@@ -9,9 +9,10 @@
  *  @typedef {{ n: number, title: string, folder: string, branch: string, brief: string, doneWhen: string, after: number[],
  *    st: 'plan' | 'wait' | 'on' | 'cut', chat?: string, tree?: string | null, at?: string, why?: string, told?: string,
  *    report?: Report | null, landed?: string | null, error?: string | null, was?: string, stuck?: string | null,
- *    fresh?: number | null, prs?: string[], had?: string[], again?: number, byYou?: boolean,
+ *    fresh?: number | null, asked?: number, prs?: string[], had?: string[], again?: number, byYou?: boolean,
  *    kept?: { url: string, label: string }[], place?: { cwd: string, tree: string | null } | null }} Part `had`: the PRs behind a
- *    chat taken in; `kept`: those its chat had before a /clear; `place`: a worktree made for a start that came to nothing */
+ *    chat taken in; `kept`: those its chat had before a /clear; `asked`: when it last stood at whether to trust its folder;
+ *    `place`: a worktree made for a start that came to nothing */
 
 /** @typedef {{ n: number, text: string, at: string, said: string, saidAt: string, chat: string, by: number | null, was?: { text: string, at: string } | null,
  *    toldTo: number[] }} Decision `by`: the part it was decided in; `toldTo`: the parts at work that you told since */
