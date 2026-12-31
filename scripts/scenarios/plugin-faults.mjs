@@ -86,6 +86,14 @@ export default async function (ctx) {
   assert.match(log, /SyntaxError.*syntax\/page\.js/);
   assert.match(log, /too early.*early\/page\.js/);
 
+  // the two made here, taken off the run's: any other still fails it
+  for (const made of [/^SyntaxError: Unexpected token ';'/, /^Error: too early/]) {
+    const at = ctx.exceptions.findIndex(text => made.test(text));
+
+    assert.ok(at >= 0, `${made}, seen by the harness too`);
+    ctx.exceptions.splice(at, 1);
+  }
+
   assert.ok(existsSync(broken));
   rmSync(broken);
   await ctx.evaluate(`document.querySelector('#plugBad [data-xact="restart"]').click()`);
