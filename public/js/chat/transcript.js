@@ -708,6 +708,7 @@ function renderLog() {
   logView.n = state.entries.length;
   if (live && arrived) noteMotion(state.current, 'msg', arrived);
   logEmptySay(log);
+  logTop();
   foldRounds(); // a kept chat's rounds with nothing for you (keeps.js)
 
   renderPresence();
@@ -732,10 +733,42 @@ $('#log').addEventListener('animationend', event => {
   if (event.animationName === 'msgin') /** @type {Element} */ (event.target).classList.remove('in');
 });
 
+// The page has a long chat's last entries alone, and its top read as the chat's beginning: a line there says it is not,
+// and a press brings the part before.
+const LOG_TOP = 'This chat began earlier · Show what came before';
+
+/** That line, there while something is missing over the oldest entry here: not while a chat just opened still fills. */
+function logTop() {
+  const log = $('#log');
+  const line = log.querySelector(':scope > .logtop');
+  const more = !!state.current && logOf.id === state.current && !logOf.rest && logFrom() > 0;
+
+  if (more === !!line) return;
+  const keep = log.scrollHeight - log.scrollTop;
+
+  if (line) line.remove();
+  else log.prepend(html2el(`<button type="button" class="sysline logtop">${LOG_TOP}</button>`));
+  log.scrollTop = log.scrollHeight - keep;
+}
+
+$('#log').addEventListener('click', async event => {
+  const line = /** @type {Element} */ (event.target).closest('.logtop');
+
+  if (!line || line.ariaBusy === 'true') return;
+  const from = logFrom();
+
+  line.ariaBusy = 'true';
+  line.textContent = 'Reading what came before…';
+  await olderFill(Math.max(0, from - OLDER_DRAW));
+  line.ariaBusy = 'false';
+  line.textContent = logFrom() < from ? LOG_TOP : 'What came before did not load · Try again';
+});
+
 /** The entries before the oldest one drawn, put on top (2026-12-21, find/chat.js): what is in sight stays where it is. */
 function logOlder(entries) {
   const log = $('#log');
-  const first = log.firstElementChild;
+  const top = log.querySelector(':scope > .logtop');
+  const first = top ? top.nextElementSibling : log.firstElementChild;
   const tail = { ...logView };
   const keep = log.scrollHeight - log.scrollTop;
   const today = new Date().toDateString();
@@ -771,6 +804,7 @@ function logOlder(entries) {
 
   state.entries.unshift(...entries);
   Object.assign(logView, { run, group, drawnRun, lastWho, dayKey, n: logView.n + entries.length });
+  logTop();
   foldRounds();
   log.scrollTop = log.scrollHeight - keep;
   watchBlocks();

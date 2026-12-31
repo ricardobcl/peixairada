@@ -106,8 +106,9 @@
 .card .kmarks i.ask {
   background: var(--needs);
 }
-/* the transcript's rounds with nothing for you: one line a run, which a press opens; searched, all of it is there */
-.qrounds {
+/* the transcript's rounds with nothing for you: one line a run, which a press opens; searched, all of it is there.
+   As the line over a long chat's oldest words here, which a press brings those before (logTop) */
+:is(.qrounds, .logtop) {
   display: block;
   padding: 2px 10px;
   border: 0;
@@ -117,7 +118,7 @@
   font-size: var(--fs-xs);
   cursor: pointer;
 }
-.qrounds:hover {
+:is(.qrounds, .logtop):hover {
   background: var(--ctl);
   color: var(--ink);
 }

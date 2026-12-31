@@ -145,8 +145,8 @@ async function olderDraw(entries, still, many = OLDER_DRAW) {
   return still();
 }
 
-/** The rest of a long chat just opened on its end alone (transcript/open.mjs): what the board keeps of it, from its
- *  entry number `from`, over what is here. */
+/** What comes before, from the chat's entry number `from`, over what is here: the rest of what the board keeps of one just
+ *  opened on its end alone (transcript/open.mjs), or a part more at a press (logTop). */
 async function olderFill(from) {
   const { current: id, entries } = state;
   const to = logFrom();
@@ -158,7 +158,7 @@ async function olderFill(from) {
 
     if (said && still() && logFrom() === to && said.gen === gen) await olderDraw(said.entries, still, OLDER_FILL);
   } catch (error) {
-    pageSay('find', `the older part of a chat just opened did not come: ${error.message}`);
+    pageSay('find', `a chat's older part did not come: ${error.message}`);
   }
 
   if (findsLog(state.sessions.get(state.current))) findAgain();

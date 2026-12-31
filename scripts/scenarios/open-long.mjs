@@ -1,5 +1,6 @@
 // A long chat opened (2026-12-25, transcript/open.mjs). What this checks: its end is drawn first and stands at its foot,
-// what the board keeps of the rest comes in over it with nothing in sight moved and nothing said twice, a chat left
+// what the board keeps of the rest comes in over it with nothing in sight moved and nothing said twice, a line on top says
+// the chat began earlier and brings what came before at a press, until its beginning is there, a chat left
 // meanwhile takes none of it, ⌘F counts the whole chat once it is read, asked before that or after, and a reply to a word
 // further up says how long it took once that is known. Of two matches of ⇧⌘F opened one after the other, each up in a long
 // chat, the second is the one you land on.
@@ -133,6 +134,42 @@ export default async function (ctx) {
     `its last words stood still as the rest came in (${JSON.stringify(out.seen)})`,
   );
 
+  // its top is not the chat's beginning: a line says so, and brings what came before, what you read staying where it is
+  const top = `document.querySelector('#log > :first-child')`;
+  const FIRST = 'This chat began earlier · Show what came before';
+
+  const atTop = question =>
+    ctx
+      .evaluate(
+        `JSON.stringify((() => {
+          const read = [...document.querySelectorAll('#log .msg.user')].find(el => el.querySelector('.text').textContent.trim() === '${question}');
+          return { line: ${top}.matches('.logtop') && ${top}.textContent, n: document.querySelectorAll('#log .msg').length, y: Math.round(read.getBoundingClientRect().top) };
+        })())`,
+      )
+      .then(JSON.parse);
+
+  await ctx.evaluate(`document.querySelector('#log').scrollTo({ top: 0, behavior: 'auto' })`);
+  const oldest = `Question ${TURNS - 400}`;
+  const before = await atTop(oldest);
+
+  ctx.assert.equal(before.line, FIRST);
+  await ctx.shot('top');
+
+  await ctx.evaluate(
+    `window.fetchWas = window.fetch; window.fetch = (url, ...rest) => /\\/entries\\?/.test(url) ? Promise.reject(new Error('no answer')) : window.fetchWas(url, ...rest); ${top}.click()`,
+  );
+
+  await ctx.waitFor(`${top}.textContent === 'What came before did not load · Try again'`, { what: 'that it failed' });
+  await ctx.evaluate(`window.fetch = window.fetchWas; ${top}.click()`);
+
+  await ctx.waitFor(`document.querySelectorAll('#log .msg').length === 1400 && ${top}.textContent === '${FIRST}'`, {
+    what: 'what came before',
+  });
+
+  ctx.assert.deepEqual(await atTop(oldest), { ...before, n: 1400 }, 'what was in sight stayed');
+  out.more = await look();
+  ctx.assert.deepEqual([out.more.twice, out.more.first], [0, `Question ${TURNS - 700}`]);
+
   // the count is the whole chat's
   await ctx.cmd('KeyF');
   await ctx.fill('.fbox input', 'penguin');
@@ -168,6 +205,7 @@ export default async function (ctx) {
   await ctx.sleep(600);
   out.short = await ctx.evaluate(`document.querySelectorAll('#log .msg').length`);
   ctx.assert.equal(out.short, 2, 'none of the long one’s');
+  ctx.assert.equal(await ctx.evaluate(`!!document.querySelector('.logtop')`), false, 'nothing before a short one');
 
   // …and opened again it is whole
   await ctx.openChat(other.id);
@@ -177,9 +215,10 @@ export default async function (ctx) {
   out.shot = await ctx.shot('long');
 
   // a turn that began further up than its end reaches: no time under its reply that is not the turn's
-  await ctx.evaluate(`window.__worked = []; (() => {
+  await ctx.evaluate(`window.__worked = []; window.__top = false; (() => {
     const step = () => {
       const foot = document.querySelector('#log[data-sid="${turn.id}"] > .msg:last-of-type .turnfoot')?.textContent;
+      window.__top ||= !!document.querySelector('#log[data-sid="${turn.id}"] > .logtop');
       if (foot && foot !== window.__worked.at(-1)) window.__worked.push(foot);
       requestAnimationFrame(step);
     };
@@ -207,6 +246,7 @@ export default async function (ctx) {
   );
 
   ctx.assert.deepEqual(out.heads, ['Started.', 'At run 0.'], 'who spoke, said once a turn');
+  ctx.assert.equal(await ctx.evaluate(`window.__top`), false, 'a chat the page has whole never says it began earlier');
   await ctx.shot('turn');
 
   // two matches up in long chats, the second pressed before the first chat was in: its message is the one lit
@@ -234,5 +274,16 @@ export default async function (ctx) {
   const lit = `[...(CSS.highlights.get('findnow') || [])][0]?.startContainer.parentElement.closest('.msg').textContent`;
 
   await ctx.waitFor(`/Question 10 about the penguin/.test(${lit})`, { what: 'the second match lit' });
+
+  // pressed until nothing is left before it, the line is gone
+  while (await ctx.evaluate(`!!document.querySelector('#log > .logtop')`)) {
+    const has = await ctx.evaluate(`document.querySelectorAll('#log .msg').length`);
+
+    await ctx.evaluate(`document.querySelector('#log > .logtop').click()`);
+    await ctx.waitFor(`document.querySelectorAll('#log .msg').length > ${has}`, { what: 'more of it' });
+    await ctx.waitFor(`document.querySelector('#log > .logtop')?.ariaBusy !== 'true'`, { what: 'all of that part' });
+  }
+
+  ctx.assert.equal(await ctx.evaluate(`document.querySelector('#log .msg .text').textContent.trim()`), 'Start');
   return out;
 }

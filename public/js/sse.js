@@ -54,7 +54,10 @@ function mergeEntries(batch) {
     if (batch.worked) logWorked(state.entries[batch.worked.at], batch.worked.ms);
     const { rest } = logOf;
 
-    olderFill(batch.from).finally(() => logOf.rest === rest && restIn()); // another chat's, opened meanwhile, is its own
+    olderFill(batch.from).finally(() => {
+      if (logOf.rest === rest) restIn(); // another chat's, opened meanwhile, is its own
+      logTop();
+    });
   } // the long chat this is the end of, read whole: the same entries, numbered in it
 
   if (batch.gen !== logOf.gen) {
