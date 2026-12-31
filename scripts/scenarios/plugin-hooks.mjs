@@ -90,6 +90,7 @@ export default async function (ctx) {
   );
 
   ctx.assert.deepEqual(out.bar, ['acme-dev ✓', true, true]);
+  await ctx.settle(); // the bar's others drawn: one that comes moves this one along
   await ctx.evaluate(`document.querySelector('#sbar .xseg').click()`);
 
   // …told where it is, its menu above it (API 4)
