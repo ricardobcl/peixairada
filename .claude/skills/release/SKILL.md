@@ -6,8 +6,8 @@ description: Cut a release of peixAIrada — draft its notes from the commits an
 # Cutting a release
 
 A release (decided 2026-11-27, docs/DECISIONS.md) is the signed commit that sets `package.json`'s version to the next
-minor (0.2, 0.3…) and puts its notes at the top of `CHANGELOG.md`, tagged `v0.N.0` and published on GitHub from the same
-notes. Every board on *Releases* (Settings › Updates & access › Follow, the default) takes the newest release and shows its notes:
+minor (0.2, 0.3…), or to the next major (1.0) when he asks for one, and puts its notes at the top of `CHANGELOG.md`,
+tagged `v0.N.0` and published on GitHub from the same notes. Every board on *Releases* (Settings › Updates & access › Follow, the default) takes the newest release and shows its notes:
 in Settings before it updates, in What's new after. The notes are for the people who use the board, not for the code.
 
 ## 1. Gather
@@ -17,6 +17,7 @@ In the main checkout, on `main`, with nothing staged:
 ```sh
 node scripts/release.mjs                 # since the last release
 node scripts/release.mjs --since <date>  # a narrower start, e.g. the first release
+node scripts/release.mjs --major         # for a major: the next one is 1.0, not 0.N
 ```
 
 It prints the last release and the next version, the `DECISIONS.md` entries since, and every commit since with the part
@@ -60,7 +61,7 @@ is good**: pushing a release is what every other board will take.
 
 ```sh
 node scripts/release.mjs cut <notes.md>   # CHANGELOG.md, package.json and the lock's version; one signed commit
-                                          # "Release 0.N"; a signed tag v0.N.0
+                                          # "Release 0.N"; a signed tag v0.N.0. A major takes --major here too
 node scripts/release.mjs publish          # pushes main and the tag to origin, then gh release create from the notes
 ```
 

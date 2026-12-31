@@ -1,14 +1,15 @@
-// A release of the board (2026-11-27): the signed commit that sets package.json's version — the next minor, 0.2, 0.3… —
-// and puts its notes at the top of CHANGELOG.md, tagged v0.N.0 and published on GitHub from the same notes. Boards on
-// Releases (Settings › Updates › Follow, the default) take the newest one and show its notes (server/update.mjs); the
-// notes are written for the people who use the board, drafted by Claude from what this prints and edited by you — the
-// /release skill (.claude/skills/release/SKILL.md) is the procedure.
+// A release of the board (2026-11-27): the signed commit that sets package.json's version — the next minor, 0.2, 0.3…, or
+// with --major the next major, 1.0 — and puts its notes at the top of CHANGELOG.md, tagged v0.N.0 and published on GitHub
+// from the same notes. Boards on Releases (Settings › Updates › Follow, the default) take the newest one and show its
+// notes (server/update.mjs); the notes are written for the people who use the board, drafted by Claude from what this
+// prints and edited by you — the /release skill (.claude/skills/release/SKILL.md) is the procedure.
 //
-//   node scripts/release.mjs [--since <date | ref>]      what the notes are drafted from: the last release, the next
-//                                                         version, the DECISIONS.md entries and the commits since
-//   node scripts/release.mjs cut <notes.md> [--date <d>]  the release commit and its tag, the notes the file's markdown
-//   node scripts/release.mjs publish                      main and the tag pushed to origin, the GitHub release made
+//   node scripts/release.mjs [--since <date | ref>] [--major]        what the notes are drafted from: the last release, the
+//                                                                    next, the DECISIONS.md entries, the commits since
+//   node scripts/release.mjs cut <notes.md> [--date <d>] [--major]   the release commit and its tag, the notes the file's
+//   node scripts/release.mjs publish                                 main and the tag to origin, the GitHub release made
 //
+// A word it does not know is refused: a version given to `cut` was passed over, and the next minor cut in its place.
 // Run in the checkout, on main. `cut` takes nothing but the release: a staged change, or one to the three files it
 // writes, is refused; `publish` only a release commit signed by a key in .github/allowed_signers — a board takes no
 // other, so an unsigned one pushed would stop every board on Releases. GH_BIN is the tests' gh.
@@ -87,12 +88,12 @@ function lastRelease() {
   return { version, sha, date: sha ? git('show', '-s', '--format=%cs', sha) : null };
 }
 
-/** The next release: the next minor (2026-11-27, V1: a fix that cannot wait is a minor too). */
-function nextVersion(version) {
+/** The next release: the next minor (2026-11-27, V1: a fix that cannot wait is a minor too), or the next major if asked. */
+function nextVersion(version, major) {
   const parts = verParts(version);
 
   if (!parts) die(`package.json's version, ${version}, is no x.y.z`);
-  return `${parts[0]}.${parts[1] + 1}.0`;
+  return major ? `${parts[0] + 1}.0.0` : `${parts[0]}.${parts[1] + 1}.0`;
 }
 
 /** The parts of the board a commit's files are (server/update.mjs' updateParts), or `notes` for none of them. */
@@ -124,9 +125,10 @@ function decisionsSince(since) {
     .map(match => ({ date: match[1], title: match[2].trim() }));
 }
 
-function draft(sinceArg) {
+/** @param {{ since?: string, major?: boolean }} opts */
+function draft({ since: sinceArg, major }) {
   const last = lastRelease();
-  const next = nextVersion(last.version);
+  const next = nextVersion(last.version, major);
 
   const dated = /^\d{4}-\d{2}-\d{2}$/.test(sinceArg || '');
   const from = sinceArg && !dated ? tryGit('rev-parse', '--verify', `${sinceArg}^{commit}`) : last.sha;
@@ -163,10 +165,11 @@ function draft(sinceArg) {
   for (const commit of log) console.log(`  ${commit.d} ${commit.h} [${commit.part}] ${commit.s}`);
 
   console.log(`\nThe notes: markdown, ### New / ### Changed / ### Security / ### Fixed; then
-  node scripts/release.mjs cut <notes.md>`);
+  node scripts/release.mjs cut <notes.md>${major ? ' --major' : ''}`);
 }
 
-function cut(file, date) {
+/** @param {string} file @param {{ date?: string, major?: boolean }} opts */
+function cut(file, { date, major }) {
   if (!file || !existsSync(file)) die('cut <notes.md>: the notes, as a markdown file');
   const notes = readFileSync(file, 'utf8').trim();
 
@@ -192,7 +195,7 @@ function cut(file, date) {
   if (branch !== 'main') console.warn(`(on ${branch || 'no branch'}, not main: boards follow origin's main)`);
 
   const last = lastRelease();
-  const next = nextVersion(last.version);
+  const next = nextVersion(last.version, major);
   const name = relName(next);
   const tag = `v${next}`;
 
@@ -286,19 +289,40 @@ function publish() {
   console.log(`published ${name}: main and ${tag} on origin, the GitHub release made`);
 }
 
-const [cmd, ...rest] = process.argv.slice(2);
+const USAGE =
+  'node scripts/release.mjs [--since <date | ref>] [--major] | cut <notes.md> [--date <d>] [--major] | publish';
 
-const opt = flag => {
-  const index = rest.indexOf(flag);
+/** The words after the command: its flags, and the rest by place. One it does not take, or a flag with no value, ends it.
+ *  @returns {{ opts: { since?: string, date?: string, major?: boolean }, rest: string[] }} */
+function wordsOf(args, takes, places) {
+  const opts = {};
+  const rest = [];
 
-  return index >= 0 ? rest[index + 1] : null;
-};
+  for (let index = 0; index < args.length; index++) {
+    const word = args[index];
+    const flag = word.startsWith('--') ? word.slice(2) : null;
 
-if (!cmd || cmd === '--since') draft(cmd ? rest[0] : null);
+    if (flag === null && rest.length < places) rest.push(word);
+    else if (flag === null || !takes.includes(flag)) die(`${word}: not known here\n${USAGE}`);
+    else if (flag === 'major') opts.major = true;
+    else {
+      opts[flag] = args[++index];
+      if (!opts[flag] || opts[flag].startsWith('--')) die(`${word}: with nothing after it\n${USAGE}`);
+    }
+  }
+
+  return { opts, rest };
+}
+
+const args = process.argv.slice(2);
+const cmd = args[0]?.startsWith('--') ? undefined : args.shift();
+
+if (cmd === undefined) draft(wordsOf(args, ['since', 'major'], 0).opts);
 else if (cmd === 'cut') {
-  cut(
-    rest.find(argument => !argument.startsWith('--') && argument !== opt('--date')),
-    opt('--date'),
-  );
-} else if (cmd === 'publish') publish();
-else die('node scripts/release.mjs [--since <date | ref>] | cut <notes.md> [--date <d>] | publish');
+  const { opts, rest } = wordsOf(args, ['date', 'major'], 1);
+
+  cut(rest[0], opts);
+} else if (cmd === 'publish') {
+  wordsOf(args, [], 0);
+  publish();
+} else die(USAGE);

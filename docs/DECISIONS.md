@@ -355,8 +355,8 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-11-29) Usage: nothing is estimated (no projections, weighted tokens, per-chat share or dollars); only what the
   endpoint says.
 - (2026-11-29) Cards show output tokens only; the panel shows all four (cache reads are ~98% of tokens).
-- (2026-11-27) Updates follow Releases by default; a release is a minor bump with notes for users, cut only when the
-  user asks.
+- (2026-11-27) Updates follow Releases by default; a release is a minor or major bump with notes for users, cut only
+  when asked.
 - (2026-11-25) A server behind its checkout is reported with a Restart button, never restarted by itself.
 - (2026-11-25) Menu bar: chats asking, Show Board, Quit.
 - (2026-11-25) Auto-tiling is off by default, tiles only zsh and vim, splits by the pane's shape, follows i3 for focus

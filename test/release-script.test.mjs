@@ -158,6 +158,41 @@ test(
     assert.match(asked, /^release create v0\.2\.0 --verify-tag --title peixAIrada 0\.2 --notes-file \S+notes\.md\n/);
     assert.match(asked, /\n### New\n\n- \*\*Space\*\* shows every chat as a node\.\n$/);
 
+    // a major, asked for by its flag; a version given any other way is refused, not passed over for the next minor
+    const head = git(repo, 'rev-parse', 'HEAD');
+
+    writeFileSync(notes, '- one point oh\n');
+
+    for (const words of [
+      ['cut', notes, '1.0.0'],
+      ['cut', '--version', '1.0.0', notes],
+      ['cut', notes, '--date'],
+      ['publish', '--major'],
+      ['1.0'],
+    ]) {
+      result = await run(...words);
+      assert.equal(result.code, 1, `${words.join(' ')}: ${result.out}`);
+      assert.match(result.out, /^node scripts\/release\.mjs \[--since/m, 'how it is asked');
+    }
+
+    assert.equal(git(repo, 'rev-parse', 'HEAD'), head, 'nothing cut');
+    result = await run('--major');
+    assert.match(result.out, /^peixAIrada: the last release 0\.2 .*; the next 1\.0$/m);
+    assert.match(result.out, /cut <notes\.md> --major$/m);
+    result = await run('cut', notes, '--major');
+    assert.equal(result.code, 0, result.out);
+    assert.match(result.out, /^cut 1\.0: [0-9a-f]{7} Release 1\.0, tagged v1\.0\.0$/m);
+    assert.equal(JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).version, '1.0.0');
+
+    assert.deepEqual(
+      changelogSections(readFileSync(join(repo, 'CHANGELOG.md'), 'utf8')).map(section => section.version),
+      ['1.0', '0.2'],
+    );
+
+    result = await run('publish');
+    assert.equal(result.code, 0, result.out);
+    assert.equal(git(origin, 'rev-parse', 'v1.0.0^{commit}'), git(repo, 'rev-parse', 'HEAD'));
+
     // a release no trusted key signed is not pushed: no board would take it
     git(repo, 'config', 'commit.gpgsign', 'false');
     writeFileSync(notes, '- three\n');
