@@ -218,9 +218,37 @@ test('a look: its rows checked, what is done left out with why, and when you loo
   play({ answer: { items: [], haiku: '' }, calls: [call(SEARCH, { query: 'to:me' }, 'ratelimited', true)] });
   assert.match((await looked('today')).error, /Slack answered: ratelimited/);
 
+  // …or not for the search that says what was sent to you: nothing read is not "nothing waits on you"
+  const { lookedAt } = (await srv.api('api/slack/catchup')).body;
+  const others = call(SEARCH, { query: 'from:me' }, searchSaid([own], 'from:me'));
+  const long = '<persisted-output>\nOutput too large (61.2KB). Full output saved to: /x/y.txt\n</persisted-output>';
+
+  for (const [result, failed, error] of /** @type {[string, boolean, RegExp][]} */ ([
+    ['ratelimited', true, /Slack answered: ratelimited/],
+    [long, false, /Slack answered: .*Output too large/],
+    ['{"messages":"none"}', false, /Slack answered: /],
+  ])) {
+    play({ answer: { items: [], haiku: '' }, calls: [call(SEARCH, { query: 'to:me' }, result, failed), others] });
+    const part = await looked('today');
+
+    assert.equal(part.state, 'failed', result);
+    assert.match(part.error, error);
+    assert.equal(part.lookedAt, lookedAt, 'no full look');
+  }
+
+  // one of the two on it is enough: its claude asked again, or the threads alone failed
+  const again = call(SEARCH, { query: 'to:me is:thread' }, searchSaid([], 'to:me is:thread'));
+
+  play({
+    answer: { items: [], haiku: '' },
+    calls: [call(SEARCH, { query: 'to:me' }, 'ratelimited', true), again, others],
+  });
+
+  assert.equal((await looked('today')).state, 'read');
+
   assert.equal((await ask('api/config', 'PUT', { slack: null })).status, 200);
   assert.equal((await srv.api('api/slack/catchup')).status, 409);
-  assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 3, 'one claude a press');
+  assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 7, 'one claude a press');
 });
 
 test('a look that leaves out what came since the last one does not move it', async ctx => {

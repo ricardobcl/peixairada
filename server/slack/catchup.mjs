@@ -14,7 +14,7 @@ import { broadcast } from '../sse.mjs';
 import { doneMarks, isDone, saveState, sessions, slackKept } from '../state.mjs';
 import { ticketsIn } from '../jira.mjs';
 import { checkoutHere, checkouts } from '../loops/goals/folder.mjs';
-import { permalink, plainSlack, readSearch, readThread, slackLinks } from './read.mjs';
+import { permalink, plainSlack, readSearch, readThread, slackLinks, wordsOf } from './read.mjs';
 import { notePlace, placeIn, slackOn, slackTool } from './threads.mjs';
 import { watchState } from './watch.mjs';
 
@@ -312,6 +312,11 @@ export const haikuOf = text =>
     .slice(0, 3)
     .join('\n');
 
+/** A search's words as the connector gives them, results or none: not an error's, nor an answer too long to be read whole. */
+const reads = call => !call.failed && wordsOf(call.text, 'results') !== null;
+
+const asksMe = call => /\bto:\s*me\b/.test(JSON.stringify(call.input));
+
 async function read(after, signal) {
   const { answer, calls } = await runReader({
     content: [{ type: 'text', text: ask(Math.floor(after / 1000)) }],
@@ -325,10 +330,13 @@ async function read(after, signal) {
 
   const searches = calls.filter(call => slackTool(call.name) === 'slack_search_public_and_private');
 
-  if (!searches.some(call => call.text != null && !call.failed)) {
+  // with no answer on what was sent to you, nothing found is no "nothing waits on you" (2026-12-31)
+  if (!searches.some(call => asksMe(call) && reads(call))) {
+    const wrong = searches.findLast(call => call.text && !reads(call));
+
     throw new Error(
       searches.length
-        ? `Slack answered: ${plainSlack(searches.findLast(call => call.text)?.text || 'nothing', 160)}`
+        ? `Slack answered: ${plainSlack(wrong?.text || 'nothing on what was sent to you', 160)}`
         : 'its claude could not search Slack: is the Slack connector on in Claude?',
     );
   }
