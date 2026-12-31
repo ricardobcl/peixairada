@@ -58,7 +58,7 @@ export default async function (ctx) {
     'what it reads, and all it writes there',
   );
 
-  ctx.assert.deepEqual(out.box.rows, ['Release notes', 'Something wrong?'], 'and its rows');
+  ctx.assert.deepEqual(out.box.rows, ['Release notes', 'Something wrong?', 'Report it'], 'and its rows');
   ctx.assert.ok(out.box.moving >= 10, `its sea moves while it is in front: ${out.box.moving}`);
 
   await ctx.shot(

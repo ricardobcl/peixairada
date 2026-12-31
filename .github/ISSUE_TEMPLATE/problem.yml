@@ -1,0 +1,24 @@
+name: Something wrong
+description: The board did something it should not, or did not do what it should
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Paste no chat, no log and no picture of one: say what happened in your own words, with made-up names. A security hole goes in [a private report](https://github.com/ricardobcl/peixairada/security), not here.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, step by step, and what the board did.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Settings › About › Copy details, pasted here. They hold the versions and the shape of the window; no chat, path or address.
+      render: text

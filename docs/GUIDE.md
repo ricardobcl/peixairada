@@ -1147,7 +1147,8 @@ the Mac's own setting and stays on without the board: `sudo pmset -a disableslee
 ## Settings and setup
 
 **Something wrong?** Settings › About has *Copy details*: the version, your chats' Claude Code, macOS and the shape of the window, for a report, and shown as it is copied.
-No chat, path or address goes with it.
+No chat, path or address goes with it. **Report…** under it opens the form it goes in, on GitHub in your browser, where
+anyone can read it: paste no chat and no log. A security hole has [a way of its own](../SECURITY.md#reporting-a-hole).
 
 **Settings** — ⌘, or the cog at the rail's foot — is a sidebar of sections with a search box on top (type *dark*, *zoom*
 or *key* to find a setting wherever it is):

@@ -1,6 +1,7 @@
 // About's Copy details (2026-11-04; Settings › About since 2026-12-16): what the page knows, in a browser and over the
 // bridge. The shell's own word is
 // shell-checks/details.mjs's; here an app that says nothing, older than the page, says that much.
+import { readFileSync } from 'node:fs';
 import { makeFixture } from '../fixture.mjs';
 
 export const meta = { server: true, fixture: 'auto' };
@@ -47,6 +48,8 @@ export default async function (ctx) {
   }
 
   await ctx.shot('about');
+  await ctx.evaluate(`document.querySelector('#aboutReport').scrollIntoView({ block: 'end' })`);
+  await ctx.shot('about-report');
   await ctx.evaluate(`document.querySelector('#settings').close()`);
 
   // The clipboard saying no: selected, for ⌘C, and the button says that.
@@ -96,6 +99,20 @@ export default async function (ctx) {
 
   ctx.assert.match(told, /^window: a normal window, 1440×900, the page 32 pt down, zoom 1$/m, 'its word');
   ctx.assert.match(told, /^screen: 1728×1117 @2×, a camera housing, 2 in all$/m, 'its screen');
+
+  // Where it goes (2026-12-31): the repository's own form, in the browser whatever the board opens beside a chat
+  await ctx.evaluate(`document.querySelector('#aboutReport').click()`);
+  const [out] = await ctx.evaluate(`window.__posts.filter(m => m.type === 'external')`);
+  const form = new URL(out.url);
+
+  ctx.assert.match(form.href, /^https:\/\/github\.com\/[\w-]+\/peixairada\/issues\/new\?/);
+
+  ctx.assert.match(
+    readFileSync(`.github/ISSUE_TEMPLATE/${form.searchParams.get('template')}`, 'utf8'),
+    /Paste no chat, no log/,
+    'a form that is there, and says what not to put in it',
+  );
+
   await ctx.evaluate(`document.querySelector('#settings').close()`);
   return { text };
 }

@@ -7,6 +7,10 @@
 // details for a report. Drawn as the pane comes to the front (settingsTab); the tour and the keys are the sidebar's foot.
 const ABOUT_COUNT_MS = 700;
 
+// The form a problem is reported in (2026-12-31, .github/ISSUE_TEMPLATE/problem.yml): in your browser, where you are
+// signed in to GitHub, whatever the links do.
+const REPORT_URL = 'https://github.com/ricardobcl/peixairada/issues/new?template=problem.yml';
+
 const aboutLink = () =>
   bar.conn
     ? '<span class="apill alink">connected</span>'
@@ -107,6 +111,7 @@ $('#spAbout').addEventListener('click', event => {
 
   if (event.target.closest('#aboutNotes')) relNotesOpen();
   else if (event.target.closest('#aboutCopy')) copyDetails();
+  else if (event.target.closest('#aboutReport')) openExternal(REPORT_URL, { way: 'out' });
   else if (pathEl) {
     copyText(pathEl.dataset.copy).then(ok => note(pathEl, ok ? 'Copied' : 'Could not copy it', !ok));
   }
