@@ -46,7 +46,6 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
   product isn't kept over time.
 - (2026-12-01) The usage endpoint's own rate limit is unknown; failures are logged to learn it.
 - (2026-12-01) The usage-tracking switches govern what is stored, not what is shown.
-- (2026-11-30) The board doesn't say when macOS has refused its notifications; Settings could point to System Settings.
 - (2026-11-29) Not built: an alert when a usage window turns ahead of pace.
 - (2026-11-27) A browser tab reloaded while another process holds port 7331 loads that page, which can read the key
   from the origin's storage. The app is unaffected.

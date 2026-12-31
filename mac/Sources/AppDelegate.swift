@@ -183,6 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   func applicationDidResignActive(_ note: Notification) { fillTick?.invalidate(); fillTick = nil; edgeSince = nil; topSince = nil; awaySince = nil; lightsUp("the app in the back"); toBoard("window.peixFront?.(false)", completionHandler: nil) }
   func applicationDidBecomeActive(_ note: Notification) {
     if handBack() { return }   // brought forward by no one: in front for a moment, nothing to do there
+    tellNotify()   // allowed or refused in System Settings meanwhile
     toBoard("window.peixFront?.(true)", completionHandler: nil)   // While you were out (2026-11-01, round XIX's M3)
     if fillOnceFront { fillOnceFront = false; if fillSaved == nil, !window.styleMask.contains(.fullScreen) { fillAsLeft() } }
     if fillSaved != nil && fillTick == nil && !window.isMiniaturized { startDockTick() }; tuckMenuBarSoon()   // down in the Dock, it waits for the window (windowDidDeminiaturize)

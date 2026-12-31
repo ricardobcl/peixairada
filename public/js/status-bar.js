@@ -817,7 +817,7 @@ setInterval(() => {
 
 // A mute shows (2026-11-01, round XIX's S7; an inhibit must be unmistakable, as the FAA has it), and every quiet with it
 // (2026-12-14, the proposal's quiet): one chip, right after the questions, for whatever keeps the board from calling you
-// — notifications off (a slash through the menu bar's fish too), or gone fishing (its sign stays in the lane) —,
+// — notifications off (a slash through the menu bar's fish too), refused by macOS, or gone fishing (its sign stays in the lane) —,
 // the stronger named, the other counted and in its tooltip. A click ends the one it names, as each ends anywhere.
 // Notifications off says how long past the first hour and nods once as each hour turns, so one left on by accident
 // gets noticed.
@@ -826,6 +826,11 @@ const QUIET = {
     said: `notifications off${hours ? ` · ${hours}h` : ''}`,
     tip: `Notifications are off${hours ? ` for ${hours} h` : ''}: chats still count here, no banner comes`,
     end: 'to turn them on',
+  }),
+  refused: () => ({
+    said: 'macOS blocks notifications',
+    tip: 'macOS does not let peixAIrada notify you: chats still count here, no banner comes',
+    end: 'to open System Settings',
   }),
   fishing: () => ({
     said: `quiet till ${hhmm(fishing.until)}`,
@@ -850,7 +855,7 @@ function quietSeg() {
   const hours = state.notifications ? 0 : Math.floor((Date.now() - prefs.mutedAt) / 3600e3);
 
   const whys = /** @type {(keyof typeof QUIET)[]} */ (
-    [!state.notifications && 'notify', fishing.until && 'fishing'].filter(Boolean)
+    [!state.notifications ? 'notify' : state.refused && 'refused', fishing.until && 'fishing'].filter(Boolean)
   );
 
   if (!whys.length) return [];
@@ -1301,6 +1306,7 @@ $('#sbar').addEventListener('click', event => {
     const why = quiet.dataset.quiet;
 
     if (why === 'notify') setNotify(true);
+    else if (why === 'refused') notifyAsk();
     else if (why === 'fishing') backFromFishing();
     return;
   } // the quiet it names ends (2026-12-14), as it ends anywhere

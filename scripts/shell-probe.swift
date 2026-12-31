@@ -75,6 +75,9 @@ private final class ProbeDrag: NSObject, NSDraggingInfo {
 
 private var probeBanners: [[String]] = []   // [heading, body]
 
+var probeRefused = false   // whether macOS refuses its notifications, for tellNotify
+var probeAsked = 0   // how many times System Settings would have opened for them
+
 private var probeHeld: [[String]] = []   // the banners Notification Center would hold: [id, category]
 
 extension AppDelegate {
@@ -377,6 +380,9 @@ extension AppDelegate {
       if text.isEmpty { bannerAnswer("peixYes", o["chat"] as? String ?? "", [""]) } else { bannerAnswer("peixReply", o["chat"] as? String ?? "", [text, ""], wrote: text) }
       reply(probeBanners, nil)
     case "banners": reply(probeBanners, nil)
+    case "refuse":   // macOS's word on its notifications, as the app comes forward to it; how often System Settings was asked for
+      if let on = o["on"] as? Bool { probeRefused = on; tellNotify() }
+      reply(probeAsked, nil)
     case "quit": exit(0)
     default: reply(nil, "no such thing to do: \(o["do"] ?? "?")")
     }

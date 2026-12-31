@@ -91,6 +91,8 @@ extension AppDelegate {
       paneNav(body["what"] as? String ?? "", key: body["key"] as? String, url: body["url"] as? String)
     case "fullscreen":   // Settings › Look's full screen (2026-10-14): the fill, or the system's in a Space of its own
       setSpaceMode(body["space"] as? Bool ?? false)
+    case "notifySettings":   // Settings › General, where macOS refuses the app's notifications
+      openNotifySettings()
     case "details":   // About's Copy details (2026-11-04)
       tellDetails()
     case "key":   // the lock's *Read the key again*, a new key made on the board (2026-10-16)

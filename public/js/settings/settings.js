@@ -288,8 +288,20 @@ const showNotify = () => {
   $('#gatherOn').disabled = !state.notifications;
   row.classList.toggle('off', !state.notifications);
   row.title = state.notifications ? '' : 'Notifications are off';
+  $('#notifySay').hidden = !(state.notifications && state.refused);
   if (state.snapshots) renderBar();
 };
+
+// macOS lets the app post none (the shell's word, as the board loads and as the app comes forward): said under the switch
+// and on the bar, while the switch is on
+window.peixNotify = refused => {
+  state.refused = !!refused;
+  showNotify();
+};
+
+const notifyAsk = () => post({ type: 'notifySettings' }); // the app's own pane of System Settings
+
+$('#notifyAsk').onclick = notifyAsk;
 
 function setNotify(on) {
   state.notifications = on;

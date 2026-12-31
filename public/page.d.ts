@@ -113,6 +113,7 @@ interface Window {
   peixFindWord: (word: string) => void;
   peixFolder: (path: string) => void;
   peixVoiceOver: (on: boolean) => void;
+  peixNotify: (refused: boolean) => void;
   peixDetails: (details: ShellDetails) => void;
 }
 

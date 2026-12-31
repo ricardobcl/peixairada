@@ -254,6 +254,7 @@ const state = {
   unread: new Map(),
   entries: [],
   notifications: true,
+  refused: false, // macOS lets the app post no notification (peixNotify, the shell's word)
   gather: false, // the replies that ask nothing in one banner (server/gather.mjs)
   findIndex: { on: true, left: null, bytes: 0, failed: '' }, // ⇧⌘F's index, the server's (2026-12-21)
   autoIcons: false, // Settings' Icons from titles, the server's (2026-12-11)

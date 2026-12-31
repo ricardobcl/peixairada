@@ -89,6 +89,7 @@ extension AppDelegate {
     }
     fillSaid = nil; tellFill()   // a reload forgets the fill
     tellVoiceOver()
+    tellNotify()
   }
   /// The page hears whether VoiceOver runs (2026-10-16, `peixVoiceOver`): the drawer reads its lines out while it does —
   /// the terminal's screen-reader mode, a switch in Settings › Terminal before, which a page alone cannot know to turn on.

@@ -51,9 +51,35 @@ extension AppDelegate {
     center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, error in
       DispatchQueue.main.async {
         self?.useUN = granted && error == nil
+        self?.tellNotify()
         logLine("notifications: granted=\(granted) error=\(error?.localizedDescription ?? "none") → useUN=\(granted && error == nil)")
       }
     }
+  }
+
+  /// Whether macOS refuses the app's banners, told to the page (`peixNotify`), which says so on its bar and in Settings: as
+  /// the board loads, as the app comes forward, and as an alert finds it out.
+  func tellNotify() {
+    #if PEIX_PROBE
+    toBoard("window.peixNotify?.(\(probeRefused))", completionHandler: nil)
+    #else
+    guard Bundle.main.bundleIdentifier != nil else { return }
+    UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+      let refused = settings.authorizationStatus == .denied
+      DispatchQueue.main.async { self?.toBoard("window.peixNotify?.(\(refused))", completionHandler: nil) }
+    }
+    #endif
+  }
+  /// The app's own pane of System Settings, where a refusal is taken back: the page can name no such address (kHandOn).
+  func openNotifySettings() {
+    #if PEIX_PROBE
+    probeAsked += 1
+    #else
+    guard let id = Bundle.main.bundleIdentifier,
+          let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(id)") else { return }
+    logLine("notify: System Settings › Notifications opened")
+    NSWorkspace.shared.open(url)
+    #endif
   }
 
   /// The banners of replies `read` and of questions `answered` taken out of Notification Center, a question's put off for
@@ -97,7 +123,7 @@ extension AppDelegate {
       DispatchQueue.main.async {
         guard let self else { return }
         self.useUN = status == .authorized || status == .provisional
-        if status == .denied { return logLine("notify: none (notifications are refused in System Settings)") }
+        if status == .denied { self.tellNotify(); return logLine("notify: none (notifications are refused in System Settings)") }
         guard self.useUN else {
           logLine("notify: falling back to osascript (authorization = \(status.rawValue))")
           return self.notifyViaAppleScript(heading, title, snippet)

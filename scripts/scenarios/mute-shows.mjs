@@ -3,7 +3,8 @@
 // (Focus was one too till Pinned only stopped holding the others, 2026-12-16). What this checks: notifications off is the chip, and past the first hour it says how long (and nods as the
 // hour turns); fishing too counts beside it and is in its tooltip; a click turns notifications on, the server hearing
 // it, and the chip is the fishing's, till when; a click on it comes back from fishing, the lane's sign going with it;
-// the pinned alone is no quiet: no chip.
+// the pinned alone is no quiet: no chip. macOS refusing the app's notifications is one too, said under Settings' switch as
+// well, unless they are off: then that is what is said.
 export const meta = { server: true, fixture: 'auto' };
 
 export default async function (ctx) {
@@ -86,5 +87,27 @@ export default async function (ctx) {
   ctx.assert.equal(await chip(), null, 'no chip for it');
   await ctx.key('KeyU');
   await ctx.waitFor(`window.peix.prefs().listFilter === null`, { what: 'every chat again' });
+
+  // macOS refuses them, by the shell's word
+  const row = `document.querySelector('#notifySay')`;
+
+  ctx.assert.equal(await ctx.evaluate(`${row}.hidden`), true);
+  await ctx.evaluate(`window.peixNotify(true)`);
+
+  await ctx.waitFor(`document.querySelector('#sbLeft .mute')?.dataset.quiet === 'refused'`, {
+    what: 'said on the bar',
+  });
+
+  ctx.assert.equal((await chip()).said, 'macOS blocks notifications');
+  await ctx.cmd('Comma');
+  await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
+  await ctx.settle();
+  await ctx.shot('2-refused');
+  ctx.assert.ok(await ctx.evaluate(`${row}.offsetHeight > 0`), 'and under the switch');
+  await ctx.evaluate(`document.querySelector('#notifyOn').click()`);
+  await ctx.waitFor(`document.querySelector('#sbLeft .mute')?.dataset.quiet === 'notify'`, { what: 'off, by you' });
+  ctx.assert.equal(await ctx.evaluate(`${row}.hidden`), true, 'off, nothing more to say');
+  await ctx.evaluate(`document.querySelector('#notifyOn').click(); window.peixNotify(false)`);
+  await ctx.waitFor(`!document.querySelector('#sbLeft .mute') && ${row}.hidden`, { what: 'allowed again' });
   return 'ok';
 }

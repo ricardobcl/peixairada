@@ -1,7 +1,6 @@
 # peixAIrada — the app's shell
 
-The notes for `mac/` alone: `Sources/`, `build.sh`, the icon. The
-[root CLAUDE.md](../CLAUDE.md) keeps what the page does across the bridge
+The notes for `mac/` alone. The [root CLAUDE.md](../CLAUDE.md) keeps what the page does across the bridge
 (`peixKey`, `peixFill`, `peixPane…`, the posts — its *Hotkeys and the pane*) and points here. Its rules hold here too,
 how a note is written among them. **This file stays under 20 000 characters** (`npm run check`). **A note here rebuilds
 nothing**: the app's stamp leaves `mac/*.md` out (`macSource` in server/update.mjs, build.sh's `SOURCE`).
@@ -117,9 +116,9 @@ nothing**: the app's stamp leaves `mac/*.md` out (`macSource` in server/update.m
   Graphite's frame (`wearBar`). In macOS's full screen the bar slides down over the head row on a ground of its own
   (`groundBar`): AppKit 27's opaque bar draws none. → `shell-checks/window-{ground,lights}.mjs`,
   `titlebar-full-screen.mjs` (`--space`).
-* **A banner is the app's own or none** (`notify`): the permission read as each alert comes (`getNotificationSettings` →
-  `useUN`), so one given in System Settings needs no relaunch; refused, nothing is posted (logged `notify: none`).
-  osascript's — Script Editor's icon and click — only for an app the system cannot post for.
+* **A banner is the app's own or none** (`notify`): the permission read as each alert comes (`useUN`), so one given in
+  System Settings needs no relaunch; refused, none is posted and the page says so (`tellNotify`). osascript's — Script
+  Editor's icon and click — only for an app the system cannot post for. → `shell-checks/notify-refused.mjs`
 * **A loop's run that waits on you is a `loop` banner**: Review opens its chat, or with none its loop's page
   (`peixLoop`, its `hash` `loop:<loop>:<run>`); Later posts it again an hour on.
 * **The badge and the Dock**: the page's `{type: 'state'}` is their number; `refreshBadges` redraws only on a change
