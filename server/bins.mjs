@@ -47,7 +47,8 @@ export const binCache = new Map();
 
 /** `<NAME>_BIN` in the environment (CLAUDE_BIN, GH_BIN) overrides the search. A file that can be run, not just a path
  *  that exists (a directory, a file without the bit: a spawn of it is an 'error' event); and none found is asked again
- *  a minute later rather than never — a gh installed while the board runs is found (2026-10-03). */
+ *  a minute later rather than never — a gh installed while the board runs is found (2026-10-03). One found is held to
+ *  it as well: a claude moved by another installer is looked for again (2026-12-31). */
 const BIN_RETRY_MS = 60_000;
 
 export const canRun = file => {
@@ -65,7 +66,7 @@ export function findBin(name, missingNote, morePath = '') {
   const key = morePath ? `login:${name}` : name;
   const hit = binCache.get(key);
 
-  if (hit && (hit.path || Date.now() - hit.at < BIN_RETRY_MS)) return hit.path;
+  if (hit?.path ? canRun(hit.path) : hit && Date.now() - hit.at < BIN_RETRY_MS) return hit.path;
   const env = process.env[`${name.toUpperCase()}_BIN`];
 
   const path =
@@ -79,7 +80,7 @@ export function findBin(name, missingNote, morePath = '') {
     ].find(canRun) || null;
 
   if (!path && !hit) console.error(`[peixairada] ${name} not found — ${missingNote}`);
-  binCache.set(key, { path, at: Date.now() });
+  if (path || !hit?.path) binCache.set(key, { path, at: Date.now() }); // gone a moment, as an update swaps it: no minute's wait
   return path;
 }
 
