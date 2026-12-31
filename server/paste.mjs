@@ -26,7 +26,7 @@ import { takenIn } from './transcript/text.mjs';
 
 const HOLD_MS = Number(process.env.PASTE_HOLD_MS || 10_000);
 const READ_MAX = 12; // chats read for your words, the newest first
-const SLACK = /^https:\/\/[\w-]+\.slack\.com\/archives\/([A-Z][A-Z0-9]{4,20})\/p(\d{16})(?:\?(\S*))?$/;
+const SLACK = /^https:\/\/[\w-]+(?:\.enterprise)?\.slack\.com\/archives\/([A-Z][A-Z0-9]{4,20})\/p(\d{16})(?:\?(\S*))?$/;
 
 /** @typedef {{ kind: 'pr' | 'slack', url: string, label: string, owner?: string, name?: string, channel?: string,
  *    stamps?: string[] }} Link */

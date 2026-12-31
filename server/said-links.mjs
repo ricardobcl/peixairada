@@ -174,7 +174,7 @@ export async function linksOf(session) {
   const mine = page =>
     !prs.has(GH_PULL.exec(page.url)?.[0].toLowerCase()) &&
     !tickets.has(pageOf(page.url)) &&
-    !(slackOn() && /^https:\/\/[\w-]+\.slack\.com\/archives\//.test(page.url));
+    !(slackOn() && /^https:\/\/[\w-]+(?:\.enterprise)?\.slack\.com\/archives\//.test(page.url));
 
   const named = [...paths].reverse();
 

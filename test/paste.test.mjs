@@ -22,6 +22,12 @@ test('which pasted words are a link of the board’s to send', () => {
   assert.equal(linkIn(PR).label, 'widgets#12');
   assert.deepEqual(linkIn(THREAD).stamps, ['1797334385083489']);
 
+  assert.deepEqual(
+    linkIn(THREAD.replace('acme.', 'acme.enterprise.')).stamps,
+    ['1797334385083489'],
+    'a workspace’s other form',
+  );
+
   assert.deepEqual(linkIn(`${THREAD}?thread_ts=1797330000.000100&cid=C0RATES01`).stamps, [
     '1797334385083489',
     '1797330000000100',

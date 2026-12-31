@@ -50,6 +50,21 @@ export default async function (ctx) {
 
   await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 1`, { what: 'the list' });
   assert.equal(await paste('good morning'), true, 'no link: left alone');
+
+  // a thread's, in both forms a workspace's address has
+  for (const workspace of ['acme', 'acme.enterprise']) {
+    const thread = `https://${workspace}.slack.com/archives/C0RATES01/p1797334385083489`;
+
+    assert.equal(await paste(thread), false, workspace);
+
+    await ctx.waitFor(`document.querySelector('#outbox .outt b')?.textContent.includes('Slack thread')`, {
+      what: thread,
+    });
+
+    await run(`document.querySelector('#outbox [data-out-act="stop"]').click()`);
+    await ctx.waitFor(`document.querySelector('#outbox').hidden`, { what: 'undone' });
+  }
+
   assert.equal(await paste(PR), false, 'taken');
   await ctx.waitFor(`document.querySelector('#outbox .outr')`, { what: 'in the outbox' });
   assert.equal(await text('#outbox .outt b'), 'Review: widgets#12');

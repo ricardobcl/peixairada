@@ -83,7 +83,7 @@ function useKind(url, ide = false) {
   if (/^mailto:/i.test(address)) return 'open:mail';
   if (/^[a-z-]+:\/\/file\//i.test(address)) return 'open:file';
   if (/^https?:\/\/(?:localhost|[\w-]+\.localhost|127\.[\d.]+|\[::1\])(?:[:/?#]|$)/i.test(address)) return 'open:local';
-  if (/^https:\/\/[\w-]+\.slack\.com\//i.test(address)) return 'open:slack';
+  if (/^https:\/\/[\w-]+(?:\.enterprise)?\.slack\.com\//i.test(address)) return 'open:slack';
   if (/^https:\/\/[^/]+\/browse\/[A-Z][A-Z\d]+-\d+/.test(address)) return 'open:ticket';
   return IN_PANE.test(address) ? 'open:page' : 'open:other';
 }

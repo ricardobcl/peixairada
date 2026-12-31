@@ -3,7 +3,7 @@
 // has it, or a new one in its folder — with your words for that kind (Settings › Loops). No dialog: it stands in the
 // outbox's line for ten seconds, with Undo and Send now (server/paste.mjs). Anything else pasted there is nothing, as ever.
 const PASTE_LINK =
-  /^https?:\/\/(?:www\.)?(?:github\.com\/[\w.-]+\/[\w.-]+\/pull\/[1-9]|[\w-]+\.slack\.com\/archives\/)\S*$/;
+  /^https?:\/\/(?:www\.)?(?:github\.com\/[\w.-]+\/[\w.-]+\/pull\/[1-9]|[\w-]+(?:\.enterprise)?\.slack\.com\/archives\/)\S*$/;
 
 /** Whether a paste now is the list's: nothing that takes words has the keys, and no place, dialog or fish's box is over it. */
 function pasteOnList() {

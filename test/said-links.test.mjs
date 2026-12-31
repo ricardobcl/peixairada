@@ -26,7 +26,10 @@ const made = new Map();
 let server;
 
 /** What a chat with these replies, a minute apart, is said to name. */
-async function linksIn(replies, { prompt = 'go on', lines = /** @type {(id: string) => any[]} */ (() => []) } = {}) {
+async function linksIn(
+  replies,
+  { prompt = 'go on', lines = /** @type {(id: string) => any[]} */ (() => []), config = {} } = {},
+) {
   const dir = tmpDir('peix-links-chats-');
 
   const { chats } = makeFixture(dir, [
@@ -44,6 +47,9 @@ async function linksIn(replies, { prompt = 'go on', lines = /** @type {(id: stri
 
   server = await startTestServer({ claudeDir: dir });
   made.set(server, dir);
+  const headers = { 'content-type': 'application/json' };
+
+  await server.api('api/config', { method: 'PUT', headers, body: JSON.stringify(config) });
   const { status, body } = await server.api(`api/sessions/${chats[0].id}/links`);
 
   assert.equal(status, 200);
@@ -105,6 +111,13 @@ test('no code, nothing made up, no file that is not there, no PR or ticket twice
   ]);
 
   assert.deepEqual(brief(links), []);
+});
+
+test('a Slack thread is among the threads, whichever form its workspace’s address has', async () => {
+  const thread = '/archives/C0RATES01/p1797334385083489';
+  const said = [`See https://acme.slack.com${thread} and https://acme.enterprise.slack.com${thread}.`];
+
+  assert.deepEqual(brief(await linksIn(said, { config: { slack: {} } })), []);
 });
 
 test('an artifact published by a tool, by its title, with no word on it', async () => {
