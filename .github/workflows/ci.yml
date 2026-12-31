@@ -1,8 +1,8 @@
-# The full suites after a push, so a run on the Mac can stay targeted: npm run check and npm test in one job, the
-# scenarios in four shards beside it (npm run scenarios -- --shard i/4), four of the drawers' on the GPU as well, as the
-# app draws them; and every night all of it again with every drawer on the GPU. macOS runners only: the code and its fakes are the Mac's (ps -o lstart, lsof,
-# cc for the drawers' launcher, swiftc for the app, node-pty's darwin build). Read-only, no secrets: the checks need
-# none, and a pull request from a fork runs with nothing to take.
+# The full suites after a push, so a run on the Mac can stay targeted: npm run check, npm test and the app's build in one
+# job, the scenarios in four shards beside it (npm run scenarios -- --shard i/4), four of the drawers' on the GPU as well,
+# as the app draws them; and every night all of it again with every drawer on the GPU. macOS runners only: the code and its
+# fakes are the Mac's (ps -o lstart, lsof, cc for the drawers' launcher, swiftc for the app, node-pty's darwin build).
+# Read-only, no secrets: the checks need none, and a pull request from a fork runs with nothing to take.
 name: ci
 
 on:
@@ -53,6 +53,10 @@ jobs:
       - run: npm test
         env:
           TEST_JOBS: '4'
+      # what every install and update makes on a Mac: compiled, bundled, pruned, signed (ad hoc); then the bundle's own server
+      - name: the app, built, and its server
+        if: ${{ !cancelled() }}
+        run: CODESIGN_ID=- mac/build.sh build && node scripts/app-check.mjs
 
   scenarios:
     name: scenarios ${{ matrix.shard }}/4
