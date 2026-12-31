@@ -375,6 +375,16 @@
 #room .rmfoot {
   position: relative;
 }
+#room .rmdown {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--working-ink);
+  font-size: var(--fs-xs);
+}
+#room .rmdown[hidden] {
+  display: none;
+}
 #room .rmediting {
   display: flex;
   align-items: center;

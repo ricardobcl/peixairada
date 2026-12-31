@@ -1576,6 +1576,9 @@ function chatDraw(toEnd = false) {
     chatUi.atEnd = true;
   }
 
+  // GitHub not answering (2026-12-31): the messages stand as they were, and read as all there were
+  $('#rmdown').hidden = !(chat.ready && chat.error);
+  if (chat.error) setHtml($('#rmdown'), `${BANG}<span>${esc(`Not up to date: ${chat.error}`)}</span>`);
   $('#rmediting').hidden = !chatUi.editing;
   $('#rmbox').placeholder = chatUi.editing ? 'Your message — ⏎ saves, esc cancels' : 'Message — ⏎ sends, ⇧⏎ a new line';
   const pics = chat.pics;

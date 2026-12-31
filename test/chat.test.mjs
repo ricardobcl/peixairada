@@ -708,6 +708,7 @@ test('the network gone and back: what was said meanwhile is told at the next loo
 
     gh.fault = () => ({ drop: ++tried > 0 });
     await waitFor(() => tried > 3, { what: 'asked again at its beat, nothing doubled' });
+    assert.equal((await srv.api('api/chat')).body.error, 'there is no network');
     gh.say('acme-chat/room', 1, 'ana', 'are you coming?');
     sse.mark();
     gh.fault = null;
@@ -717,6 +718,34 @@ test('the network gone and back: what was said meanwhile is told at the next loo
     await stop();
   }
 });
+
+test(
+  'let out of the chat: its repo said to be read no more, its words gone; let in again, back',
+  {
+    timeout: 60_000,
+  },
+  async () => {
+    const { gh, srv, stop } = await chatBoard();
+    const at = async () => (await srv.api('api/chat')).body;
+
+    try {
+      gh.fault = (_, path) => (path.startsWith('/repos/') ? { status: 404 } : null);
+      const out = await waitFor(async () => ((await at()).missing ? at() : null), { what: 'said missing' });
+
+      assert.deepEqual([out.ready, out.room], [false, null]);
+      assert.match(out.error, /^acme-chat\/room is not a repo you can read/);
+      assert.deepEqual((await srv.api('api/chat/messages')).body.msgs, []);
+
+      gh.fault = null;
+      const back = await waitFor(async () => ((await at()).ready ? at() : null), { what: 'back', timeout: 30_000 });
+
+      assert.deepEqual([back.missing, back.error], [false, null]);
+      assert.equal((await srv.api('api/chat/messages')).body.msgs.length, 2);
+    } finally {
+      await stop();
+    }
+  },
+);
 
 test(
   'a message GitHub took is sent, whatever becomes of the reads after it; one whose answer is lost may have gone',

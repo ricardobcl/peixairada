@@ -707,7 +707,13 @@ async function chatBoot(gen) {
   } catch (error) {
     if (error.status !== 404) throw error;
     await chatInvites(gen).catch(() => {});
-    if (gen === chat.gen) chat.missing = true; // Settings › Chat offers what it does with none (2026-10-18)
+
+    // Settings › Chat offers what it does with none (2026-10-18); what was read goes, when you were let out since
+    if (gen === chat.gen) {
+      Object.assign(chat, { missing: true, room: null, msgs: [] });
+      chat.tags.clear();
+    }
+
     throw Object.assign(chatNotThere(want), { quiet: true });
   }
 
@@ -720,6 +726,7 @@ async function chatBoot(gen) {
     me: { login: me.login, face: me.avatar_url || null },
     role: repo.permissions?.admin ? 'admin' : repo.permissions?.push ? 'write' : 'read',
     org: repo.owner?.type === 'Organization',
+    missing: false,
   });
 
   if (!chatQuiet.includes(chat.repo)) {
@@ -953,11 +960,21 @@ async function chatInvites(gen) {
     }));
 }
 
+/** What went wrong, for a person: fetch's own words say nothing of a network. */
+const chatWhy = error =>
+  offline(error.message)
+    ? 'there is no network'
+    : error.name === 'TimeoutError'
+      ? 'GitHub does not answer'
+      : error.status === 429 || /rate limit/i.test(error.message)
+        ? 'GitHub’s limit for you is reached for now'
+        : error.message;
+
 function chatFailed(error) {
   const was = chat.error;
 
-  if (setup.chat) chat.error = error.message;
-  if (!error.quiet && was !== error.message && setup.chat) console.error('[peixairada] chat:', error.message);
+  if (setup.chat) chat.error = chatWhy(error);
+  if (!error.quiet && was !== chat.error && setup.chat) console.error('[peixairada] chat:', error.message);
 
   // no network: nobody refused, so its next look is at its time (2026-12-31: up to ten minutes after the network was back)
   if (offline(error.message)) return;
@@ -975,6 +992,8 @@ async function chatTick() {
   chat.timer = null;
   if (chat.busy) return;
   const gen = chat.gen;
+
+  let gone = false;
 
   chat.busy = true;
 
@@ -994,11 +1013,14 @@ async function chatTick() {
       chat.error = null;
     }
   } catch (error) {
-    if (gen === chat.gen) chatFailed(error);
+    // a 404 where it was read (2026-12-31): the repo asked anew, and at once, which says whether it is still yours to read
+    gone = gen === chat.gen && error.status === 404 && chat.ready;
+    if (gone) chat.ready = false;
+    else if (gen === chat.gen) chatFailed(error);
   } finally {
     chat.busy = false;
-    chatSay();
-    chatNext(gen !== chat.gen ? 0 : null);
+    if (!gone) chatSay();
+    chatNext(gone || gen !== chat.gen ? 0 : null);
   }
 }
 
