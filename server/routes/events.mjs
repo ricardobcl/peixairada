@@ -35,6 +35,7 @@ import {
   usagePollMin,
 } from '../state.mjs';
 import { LOGIN_SHELL } from '../terminals/spawn.mjs';
+import { termSummary, unbornTerms } from '../terminals/terms.mjs';
 import { upd, updateState } from '../update.mjs';
 import { editorState } from '../zed.mjs';
 
@@ -88,6 +89,7 @@ export async function eventRoutes(req, res, url, path) {
       tracking,
       unsaved,
       github: prBlind,
+      unborn: unbornTerms().map(termSummary),
       usagePoll: usagePollMin,
       config: boardConfig(),
       chat: chatSummary(),

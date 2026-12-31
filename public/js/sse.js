@@ -215,6 +215,7 @@ async function connect() {
     showAutoIcons();
     state.unsaved = snapshot.unsaved || null;
     state.blind = snapshot.github || null;
+    bornIs(snapshot.unborn || []);
     state.tracking = snapshot.tracking || {};
     state.usagePoll = snapshot.usagePoll || 2;
     showTracking();
@@ -442,6 +443,8 @@ async function connect() {
 
   es.addEventListener('terminal', event => {
     const termNews = JSON.parse(event.data);
+
+    bornHeard(termNews);
     const term = termFor(termNews.id);
 
     if (!term) return;

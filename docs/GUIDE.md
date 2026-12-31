@@ -789,7 +789,8 @@ Code 2.1.358 or later. The board merges nothing.
   PRs; **+ Filter**, a menu of the project picker, the filters (*New replies*, *Pinned only*, *Keeps going*) and the people on the PRs
   in view (the status bar's faces too); **Save view**, which keeps the chips under a name as a button on the rail (in Filter's menu alone where the bar has no room); **Display**, how a chat is drawn
   — the card size, *Same height*, *Its words on one line*, *Larger when a chat needs you*, and which parts a card
-  shows; and **＋**, a new chat in the project in view (⌥⌘N).
+  shows; and **＋**, a new chat in the project in view (⌥⌘N). A new one that Claude Code asks about first (whether you
+  trust its folder, a login) has no card until you answer: a red row atop the list opens its terminal again.
 - 🗂️ **PRs, the ones that wait on you** — ⌥⌘Y, or the PR mark on the rail (a dot on it while something waits): every
   open PR on GitHub that is yours, that you reviewed or that asks you, whether a chat ever touched it or not, in the
   owners your project folders name (Settings › Projects). *Your turn* is sorted by what to do — *Reply*, *Fix*,

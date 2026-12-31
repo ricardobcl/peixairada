@@ -199,17 +199,15 @@ async function newChat(cwd, task = null, more = null, up = null) {
     return started;
   }
 
-  leaveChat(
-    `<h2>${noFolder(cwd) ? '' : `<span class="repo">${esc(folderName(cwd))}</span>`}<span class="sep"></span><span class="t">${more?.from?.length ? `merged from ${more.from.length} chats` : 'new chat'}${task ? ` · task ${esc(task)}` : ''}${more?.agent ? ` as @${esc(agentShort(more.agent))}` : ''}</span></h2>`,
-    '<div class="empty">Say something in the terminal below — the transcript shows up here once Claude has written it.</div>',
-    repoColor(cwd),
-  );
-
   if (!inProject({ cwd }, projectStub(prefs.project))) scopeTo(ALL); // so the new chat lands in view (2026-11-04, a filter never takes a value you did not give it)
   savePrefs();
-  renderBoard();
   if (ahead) ahead.id = started.terminal.id;
-  attachTerm(curTerm(), started.terminal);
+
+  showUnborn(
+    { ...started.terminal, cwd },
+    `${more?.from?.length ? `merged from ${more.from.length} chats` : 'new chat'}${task ? ` · task ${esc(task)}` : ''}${more?.agent ? ` as @${esc(agentShort(more.agent))}` : ''}`,
+  );
+
   if (ahead && !boxKeeps(document.activeElement) && !placeHolds()) focusTerm(); // the keys till its socket opens
   if (words && task) void extTyped('New chat', started, words, true); // a launcher takes no first prompt
   saidBack(started.back); // a merged chat's folder that was gone

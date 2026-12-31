@@ -775,6 +775,48 @@
 #slist > .gundo button:hover {
   background: var(--g-fill-hi);
 }
+/* A new chat that asks before it has a session (list/unborn.js): a question's red line, as on a card that asks */
+#slist > .gborn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0 0 6px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--needs) 8%, transparent);
+  box-shadow: inset 0 0 0 1px var(--needs);
+  font: inherit;
+  font-size: var(--fs-sm);
+  letter-spacing: inherit;
+  text-align: left;
+  color: var(--muted);
+  cursor: pointer;
+}
+#slist > .gborn:hover {
+  background: color-mix(in srgb, var(--needs) 14%, transparent);
+}
+#slist > .gborn.on {
+  background: color-mix(in srgb, var(--needs) 24%, transparent);
+  color: var(--ink);
+}
+#slist > .gborn b {
+  flex: none;
+  font-weight: 600;
+  color: var(--ink);
+}
+#slist > .gborn span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#slist > .gborn em {
+  flex: none;
+  font-style: normal;
+}
 #slist .none {
   color: var(--muted);
   font-size: var(--fs-sm);

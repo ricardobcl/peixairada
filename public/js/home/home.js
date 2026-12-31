@@ -47,9 +47,11 @@ function hotHome() {
   home.chats = false;
   const session = openChat();
 
-  if (state.current) {
+  // a new chat with no session yet too: its row on the list is the way back (list/unborn.js)
+  if (state.current || curTerm().id) {
     leaveChat();
     home.left = session && { id: session.id, away: putAway(session) };
+    if (!session) renderBoardSoon(); // the row, no longer lit
   } else {
     showHome();
     drawSides(); // Home lit again, if Chats was

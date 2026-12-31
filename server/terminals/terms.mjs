@@ -86,6 +86,12 @@ export function termIndex() {
   return bySession;
 }
 
+/** A claude up that no chat has heard of yet: it asks before it registers (whether you trust the folder, a login). */
+export const unbornTerms = () =>
+  [...terms.values()].filter(
+    term => !term.sessionId && !term.shell && !term.editor && !term.run && term.exited === null,
+  );
+
 export function termSummary(term) {
   return term
     ? {

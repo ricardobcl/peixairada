@@ -381,6 +381,32 @@ const register = (status = 'idle', waitingFor) =>
     }),
   );
 
+// FAKE_TRUST=<file>, while that file is there (2026-12-31): the folder is not trusted, and the question stands before
+// anything is registered, on No as Claude Code's starts: ⏎ ends it with its words, `1` goes on.
+if (process.env.FAKE_TRUST && existsSync(process.env.FAKE_TRUST)) {
+  process.stdin.setRawMode?.(true);
+  process.stdin.setEncoding('utf8');
+
+  process.stdout.write(
+    `Do you trust the files in this folder?\r\n${cwd}\r\n\r\n  1. Yes, proceed\r\n❯ 2. No, exit\r\n`,
+  );
+
+  const key = await new Promise(pressed => {
+    process.stdin.on('data', function heard(data) {
+      if (!/[1\r]/.test(String(data))) return;
+      process.stdin.off('data', heard);
+      pressed(String(data));
+    });
+  });
+
+  if (!key.includes('1')) {
+    process.stdout.write('\r\nClaude Code did not start: this folder is not trusted.\r\n');
+    process.exit(1);
+  }
+
+  process.stdout.write('\x1b[2J\x1b[H');
+}
+
 register();
 if (process.env.FAKE_BOOT_MS) await new Promise(up => setTimeout(up, Number(process.env.FAKE_BOOT_MS)));
 
