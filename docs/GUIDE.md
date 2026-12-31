@@ -860,7 +860,7 @@ server to run and a Mac that slept catches up when it wakes.
   someone — GitHub refuses it from anyone else's board too.
 - **Joining**: an invitation shows as *invited* in the status bar and in Settings › Chat, with *Join*; GitHub mails it
   too. A chat you're already in is listed under *Your chats*, with *Use*; any other by its repo, which the board checks
-  with GitHub first. A chat set up whose repo you can't read (not made yet, renamed, access gone) shows with *Forget
+  with GitHub first: a public one is refused, and one with no chat in it asks before anything is written there. A chat set up whose repo you can't read (not made yet, renamed, access gone) shows with *Forget
   it* above the same choices.
 - **Using it**: *chat* in the status bar opens the panel (its count is what you haven't read); ⏎ sends, ⇧⏎ is a new
   line, Esc closes. Markdown works and links open in your browser. A message from someone else while the panel isn't in

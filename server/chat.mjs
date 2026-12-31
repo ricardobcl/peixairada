@@ -711,6 +711,7 @@ async function chatBoot(gen) {
   }
 
   if (gen !== chat.gen) return;
+  chatPrivate(repo);
 
   Object.assign(chat, {
     repo: repo.full_name,
@@ -810,20 +811,25 @@ export async function chatPicsAgain() {
 }
 
 /** The admin's: the chat's files repo made if it is not there (private, empty, its mails off), and its people the chat's
- *  — each member and each one invited to the chat a writer there (invited), anyone else let go. */
+ *  — each member and each one invited to the chat a writer there (invited), anyone else let go. A repo of that name the
+ *  board did not make has people of its own: left alone. */
 async function filesKeep(gen) {
   const files = filesOf(chat.repo);
   const [owner, name] = files.split('/');
 
   const there = await ghRest('GET', `/repos/${files}`).then(
-    () => true,
+    response => response.data,
     error => {
-      if (error.status === 404) return false;
+      if (error.status === 404) return null;
       throw error;
     },
   );
 
   if (gen !== chat.gen) return;
+
+  if (there && !String(there.description || '').startsWith(FILES_MARK)) {
+    throw new Error('not made for the chat, so left as it is: the members have no place for pictures');
+  }
 
   if (!there) {
     await chatWrite(() =>
@@ -896,7 +902,7 @@ async function filesPeople(gen) {
 /** After the admin's change to the people: the files repo's put back to them, never failing the change itself. */
 const filesFollow = () =>
   chat.role === 'admin' && chat.org
-    ? filesPeople(chat.gen).catch(error => console.error("[peixairada] chat: the files repo's people:", error.message))
+    ? filesKeep(chat.gen).catch(error => console.error("[peixairada] chat: the files repo's people:", error.message))
     : null;
 
 const chatNotThere = want =>
@@ -906,6 +912,18 @@ const chatNotThere = want =>
       ? `you are invited to ${want} — join it in Settings › Chat`
       : `${want} is not a repo you can read — not made yet, or not shared with you`,
   );
+
+/** A chat's repo is private, or every message is anyone's to read: refused before a thing is written there. */
+function chatPrivate(repo) {
+  if (repo.private === false) {
+    throw chatErr(409, `${repo.full_name} is public: anyone could read the chat. Its repo has to be a private one`);
+  }
+}
+
+/** Whether a repo is a chat's: its description says so, or an issue there wears the label. */
+const isChat = async repo =>
+  String(repo.description || '').startsWith(ROOM_MARK) ||
+  (await ghRest('GET', `/repos/${repo.full_name}/issues?labels=${ROOM_LABEL}&state=all&per_page=1`)).data?.length > 0;
 
 /** The invitations waiting for you to a chat's repo — one whose description says it is one, or the setup's. */
 async function chatInvites(gen) {
@@ -1556,7 +1574,8 @@ export async function chatRoute(req, res, what, url) {
     }
 
     if (method === 'POST' && what === 'use') {
-      // a chat by its repo — one GitHub lets you read, never a name it does not know (2026-10-18)
+      // a chat by its repo — one GitHub lets you read, never a name it does not know (2026-10-18), nor a public one; one
+      // with no chat in it is asked about first (`start`), for the board writes in it (2026-12-31)
       const { setup: cleaned, error } = cleanSetup({ chat: { repo: body.repo } }, true);
 
       if (error || !cleaned?.chat) throw chatErr(400, error || 'which repo?');
@@ -1566,6 +1585,18 @@ export async function chatRoute(req, res, what, url) {
         await chatInvites(chat.gen).catch(() => {});
         throw chatNotThere(cleaned.chat.repo);
       });
+
+      chatPrivate(response.data);
+
+      if (!body.start && !(await isChat(response.data))) {
+        const { full_name: repo, permissions, owner } = response.data;
+        const files = owner?.type === 'Organization' ? filesOf(repo) : null; // made beside it, its people let in
+
+        return json(res, 409, {
+          error: `${repo} has no chat in it`,
+          start: { repo, admin: !!permissions?.admin, files },
+        });
+      }
 
       const failed = setChatRepo(response.data.full_name);
 

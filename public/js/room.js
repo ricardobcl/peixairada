@@ -35,6 +35,7 @@ const chatUi = {
   placesAsk: false,
   newRepo: null,
   useRepo: null,
+  start: null, // { repo, admin, files }: a repo named with no chat in it, asked about before the board writes there
   poll: null,
   voting: new Set(),
   out: [],
@@ -2244,6 +2245,19 @@ function chatAlert(alert) {
   };
 }
 
+/** A repo you named has no chat in it: asked before one is started there (2026-12-31). */
+function chatStartHtml() {
+  const { repo, admin, files } = chatUi.start || {};
+
+  if (!repo) return '';
+
+  const say = admin
+    ? `Start one? The board adds an issue to it${files ? `, makes ${esc(files)} for its people’s pictures` : ''} and turns off GitHub’s mails about the repo for you.`
+    : 'Only its admin can start one. Use it anyway? GitHub’s mails about the repo are turned off for you.';
+
+  return `<div class="ssure" id="chatStart" role="group" aria-labelledby="chatStartSay"><span id="chatStartSay">${esc(repo)} has no chat in it. ${say}</span><button type="button" class="btn" data-chat="nostart">Cancel</button><button type="button" class="btn" data-chat="start">${admin ? 'Start a chat in it' : 'Use it'}</button></div>`;
+}
+
 // Settings › Chat: off — the invitations waiting, the chats you can read already, a new one (its box filled with the
 // newest organization you own, 2026-10-18), a repo by name; the same under a setup's repo GitHub does not show you
 // (`missing`), with Forget it; on — the repo, who you are in it, the people (the admin's), and leaving. What is typed
@@ -2328,7 +2342,7 @@ function chatSetHtml() {
           row(
             found ? 'Another chat you are in' : 'A chat you are in',
             'Its repo, owner/name — one GitHub lets you read',
-            `<span class="schat"><input ${text} class="schatrepo" value="${esc(chatUi.useRepo ?? '')}" placeholder="acme-chat/room" aria-label="The chat's repo"><button type="button" class="btn" data-chat="use">Use</button></span>`,
+            `<span class="schat"><input ${text} class="schatrepo" value="${esc(chatUi.useRepo ?? '')}" placeholder="acme-chat/room" aria-label="The chat's repo"><button type="button" class="btn" data-chat="use">Use</button></span>${chatStartHtml()}`,
           ),
         `${chat.missing ? 'Off until the repo can be read.' : 'Off until a repo is set.'} A private GitHub repo is the chat: the comments on its issue labelled <code>room</code> are the messages, read with your <code>gh</code> login. Only its admin invites and removes people.`,
       )
@@ -2446,18 +2460,36 @@ $('#chatSet').addEventListener('click', event => {
         note(button, err.message, true);
       },
     );
-  } else if (act === 'use') {
-    const repo = button.dataset.repo || box.value.trim();
+  } else if (act === 'use' || act === 'start') {
+    const start = act === 'start';
+    const repo = start ? chatUi.start.repo : button.dataset.repo || box.value.trim();
+
+    chatUi.start = null;
+    $('#chatStart')?.remove(); // the last one's question
+
+    const asked = question => {
+      chatUi.start = question;
+      renderChatSet(true);
+      $('#chatStart .btn')?.focus();
+    };
 
     if (repo) {
-      api('POST', '/api/chat/use', { repo }).then(
+      api('POST', '/api/chat/use', { repo, start }).then(
         latest => {
           chatUi.useRepo = null;
           set(latest);
+          renderChatSet(true); // another pane now, wherever the keys were
         },
-        err => note(button.dataset.repo ? button : box, err.message, true),
+        err =>
+          err.body?.start
+            ? asked(err.body.start)
+            : note(button.dataset.repo ? button : $('#chatSet .schatrepo'), err.message, true),
       );
     }
+  } else if (act === 'nostart') {
+    chatUi.start = null;
+    renderChatSet(true);
+    $('#chatSet .schatrepo')?.focus();
   } else if (act === 'make') {
     const repo = box.value.trim();
 

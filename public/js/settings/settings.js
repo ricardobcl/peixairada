@@ -47,8 +47,9 @@ $('#settings').addEventListener('close', () => {
   window.CSS?.highlights?.delete('sfind');
   keySure(false);
 
-  if (chatUi.setSure) {
+  if (chatUi.setSure || chatUi.start) {
     chatUi.setSure = false;
+    chatUi.start = null;
     renderChatSet(true);
   }
 

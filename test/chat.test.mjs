@@ -797,6 +797,95 @@ test(
   },
 );
 
+test(
+  'a repo that is no chat: a public one is refused, one with no chat asked about first, and nothing is written meanwhile',
+  { timeout: 40_000 },
+  async () => {
+    const gh = await startFakeGitHub({
+      users: ['me', 'ana', 'rui'],
+      orgs: { acme: ['me'], 'acme-chat': ['me'] },
+      repos: {
+        'acme/site': { private: false, description: 'the site', perms: { ana: 'push' } },
+        'acme/open': { private: false }, // a chat once, made public on GitHub
+        'acme/widgets': { description: 'a product', perms: { ana: 'push' } },
+        'acme/widgets-files': { description: 'the product’s files', perms: { rui: 'push' } },
+        'acme-chat/bare': { description: 'made by hand', rooms: [{ title: 'Chat' }] },
+      },
+    });
+
+    const srv = await startTestServer({ env: { GITHUB_API: gh.url, FAKEGH_VIEWER: 'me', ...FAST } });
+    const ana = await startTestServer({ env: { GITHUB_API: gh.url, FAKEGH_VIEWER: 'ana', ...FAST } });
+    const writes = () => gh.calls.filter(call => !/^GET /.test(call));
+    const saved = async () => (await srv.api('api/config')).body.chat;
+
+    const isReady = () =>
+      waitFor(async () => (await srv.api('api/chat')).body.ready, { what: 'the chat read', timeout: 15_000 });
+
+    try {
+      for (const repo of ['acme/site', 'acme/open']) {
+        const refused = await srv.post('api/chat/use', { repo, start: true });
+
+        assert.equal(refused.status, 409, repo);
+        assert.match(refused.body.error, /is public: anyone could read the chat/);
+      }
+
+      const asked = await srv.post('api/chat/use', { repo: 'acme/widgets' });
+
+      assert.deepEqual(
+        [asked.status, asked.body],
+        [
+          409,
+          {
+            error: 'acme/widgets has no chat in it',
+            start: { repo: 'acme/widgets', admin: true, files: 'acme/widgets-files' },
+          },
+        ],
+      );
+
+      assert.equal((await ana.post('api/chat/use', { repo: 'acme/widgets' })).body.start.admin, false);
+      assert.deepEqual([writes(), await saved()], [[], null]);
+
+      // the same by a hand edit of the setup: read, and nothing written
+      await srv.api('api/config', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ chat: { repo: 'acme/open' } }),
+      });
+
+      const state = await waitFor(
+        async () => {
+          const current = (await srv.api('api/chat')).body;
+
+          return current.error && current;
+        },
+        { what: 'the public repo refused' },
+      );
+
+      assert.deepEqual([state.ready, state.missing], [false, false]);
+      assert.match(state.error, /acme\/open is public/);
+      assert.deepEqual(writes(), []);
+
+      // one with an issue labelled room is a chat, whatever its description
+      assert.equal((await srv.post('api/chat/use', { repo: 'acme-chat/bare' })).status, 200);
+      await isReady();
+
+      // yes, start one there: and the repo of the files' name is somebody's, with people of its own
+      assert.equal((await srv.post('api/chat/use', { repo: 'acme/widgets', start: true })).status, 200);
+      await isReady();
+      assert.equal((await srv.api('api/chat')).body.room, 1);
+      const files = gh.repo('acme/widgets-files');
+
+      assert.equal((await srv.post('api/chat/invite', { login: 'rui' })).status, 200);
+      assert.equal((await srv.post('api/chat/remove', { login: 'rui' })).status, 200);
+      assert.deepEqual([files.perms, files.invitations], [{ rui: 'push' }, []]);
+    } finally {
+      await srv.stop();
+      await ana.stop();
+      await gh.close();
+    }
+  },
+);
+
 test("a repo with no chat in it: its admin's board starts one, a member's waits", { timeout: 40_000 }, async () => {
   const gh = await startFakeGitHub({
     users: ['me', 'ana'],
@@ -891,6 +980,8 @@ test("the page's chat module draws words only: no drawer, no claude, no Reply…
 });
 
 // a picture of each kind, as small as each comes
+const FILES = 'Pictures for the peixAIrada chat in acme-chat/room';
+
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
@@ -1138,7 +1229,7 @@ test(
       orgs: { 'acme-chat': ['me'] },
       repos: {
         'acme-chat/room': { perms: { ana: 'pull' }, rooms: [{ title: 'Chat' }] },
-        'acme-chat/room-files': { description: 'pictures' },
+        'acme-chat/room-files': { description: FILES },
       },
     });
 
@@ -1178,7 +1269,7 @@ test('a member leaving leaves the files repo too', { timeout: 40_000 }, async ()
     orgs: { 'acme-chat': ['me'] },
     repos: {
       'acme-chat/room': { perms: { ana: 'pull' }, rooms: [{ title: 'Chat' }] },
-      'acme-chat/room-files': { perms: { ana: 'push' }, description: 'pictures' },
+      'acme-chat/room-files': { perms: { ana: 'push' }, description: FILES },
     },
   });
 

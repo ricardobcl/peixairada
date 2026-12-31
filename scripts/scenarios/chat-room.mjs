@@ -19,6 +19,7 @@ const gh = await startFakeGitHub({
   users: ['me', 'ana', 'rui', 'eva'],
   orgs: { 'acme-chat': ['me'], 'ana-chat': ['ana'] },
   repos: {
+    'acme-chat/shop': { description: 'a shop' },
     'acme-chat/room': {
       perms: { ana: 'pull' },
       rooms: [
@@ -173,6 +174,23 @@ export default async function (ctx) {
       what: 'Use refusing a repo you cannot read',
     });
 
+    // a repo of yours with no chat in it: asked first, in the pane, and Cancel leaves it as it was
+    const wrote = () => gh.calls.filter(call => /acme-chat\/shop/.test(call) && !call.startsWith('GET '));
+
+    await ctx.fill('#chatSet .schatrepo', 'acme-chat/shop');
+    await ctx.evaluate(`${query('#chatSet .schatrepo + [data-chat="use"]')}.click()`);
+
+    await ctx.waitFor(`${query('#chatStartSay')}?.textContent.startsWith('acme-chat/shop has no chat in it. Start')`, {
+      what: 'the question',
+    });
+
+    ctx.assert.equal(await ctx.evaluate('document.activeElement.textContent'), 'Cancel', 'the keys are on it');
+    await ctx.evaluate(`${query('.note')}?.remove()`);
+    await ctx.settle();
+    await ctx.shot('1-start-asked', await rect('#settings'));
+    await ctx.evaluate('document.activeElement.click()');
+    await ctx.waitFor(`!${query('#chatStart')}`, { what: 'the question gone' });
+    ctx.assert.deepEqual(wrote(), [], 'nothing written there');
     ctx.assert.equal((await ctx.server.api('api/config')).body.chat.repo, 'acme-chat/acme-chat', 'nothing saved');
     await ctx.evaluate(`${query('#chatSet [data-repo="acme-chat/room"]')}.click()`);
 
