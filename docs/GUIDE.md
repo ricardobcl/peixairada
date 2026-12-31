@@ -249,7 +249,8 @@ setup file, and how the pictures are made.
   double-click its name. It follows what Claude writes and holds the line you read; a bar marks what changed since your
   last word, and **changed** goes to the next. Press or drag over the line numbers, or select words, and Give to Claude
   names those lines. Edit opens your editor there; ⌘F finds in it. Nothing in it is ever written.
-- 🔒 **What a file's tab won't show** — an `.env`, a key or a file of credentials stays covered until you press Show.
+- 🔒 **What a file's tab won't show** — an `.env`, a key, a file of credentials or a text with a token in it stays covered
+  until you press Show.
   Claude Code's own keys and the board's folder are never shown, nor is a file outside the chat's folder and repo that
   neither the chat nor you have named: one you type in ⌥⌘L or a new tab opens wherever it is. A restart of the board's
   server forgets those: the tab says so, and its box opens the file again. One past 2 MB shows its end.

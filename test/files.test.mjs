@@ -192,12 +192,63 @@ test('an environment file and a key say what they are, and come when asked for',
     'credentials.json',
     'secrets.yaml',
     'acme.tfvars',
+    'application_default_credentials.json',
+    'secrets.production.yaml',
+    'values-secret.yaml',
+    'kubeconfig.yaml',
+    'terraform.tfstate',
+    'terraform.tfstate.backup',
+    '.dev.vars',
+    '.yarnrc.yml',
+    '.config/gh/hosts.yml',
   ]) {
     assert.ok(coveredWhy(`/x/${name}`), name);
   }
 
-  for (const name of ['.env.example', 'id_rsa.pub', 'environment.js', 'secrets-page.tsx', 'key.js', 'keys/index.js']) {
+  for (const name of [
+    '.env.example',
+    'id_rsa.pub',
+    'environment.js',
+    'secrets-page.tsx',
+    'key.js',
+    'keys/index.js',
+    'secretary.json',
+    'secrets.example.yaml',
+    'kubeconfig.go',
+    '.dev.vars.example',
+    'hosts.yml',
+    '.claude/settings.json',
+  ]) {
     assert.equal(coveredWhy(`/x/${name}`), null, name);
+  }
+});
+
+test('a text with a token in it is covered whatever its name; one that only names them is not', async () => {
+  const session = chat();
+  const token = (head, length) => head + 'a1B2'.repeat(10).slice(0, length);
+  const file = put(join(repo, 'src/auth.json'), `{ "github": "${token('ghp_', 36)}" }\n`);
+  const covered = await ask(session, file);
+
+  assert.deepEqual([covered.kind, covered.why, 'text' in covered], ['covered', 'It has a token in it', false]);
+  assert.equal((await ask(session, file, { show: true })).kind, 'text');
+
+  for (const text of [
+    token('gho_', 36),
+    token('github_pat_', 40),
+    `key = AKIA${'A1B2'.repeat(4)}`,
+    token('xoxb-', 30),
+    `{"refresh_token": "${token('', 40)}"}`,
+  ]) {
+    assert.equal(coveredWhy('/x/notes.md', text), 'It has a token in it', text);
+  }
+
+  for (const text of [
+    'ghp_…',
+    'it starts with xoxb- or AKIA',
+    '{ "refresh_token": "string" }',
+    'refresh_token: true',
+  ]) {
+    assert.equal(coveredWhy('/x/notes.md', text), null, text);
   }
 });
 

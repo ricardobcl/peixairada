@@ -197,16 +197,33 @@ export async function reach(session, path, said) {
 // ---- what is covered -------------------------------------------------------------------------------------------------
 /** @type {[RegExp, string][]} */
 const SECRET_NAMES = [
-  [/^\.env(?!.*\.(?:example|sample|template|dist|defaults?)$)(?:\..+)?$|^\.envrc$|\.env$/i, 'An environment file'],
+  [
+    /^\.(?:env|dev\.vars)(?!.*\.(?:example|sample|template|dist|defaults?)$)(?:\..+)?$|^\.envrc$|\.env$/i,
+    'An environment file',
+  ],
   [/^id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?$|\.(?:pem|key|p12|pfx|jks|keystore|ppk|kdbx|p8)$/i, 'A key'],
   [
-    /^\.(?:netrc|npmrc|pypirc|pgpass|git-credentials|htpasswd|my\.cnf|vault-token|claude\.json)$|^(?:credentials|secrets?)(?:\.\w+)?$|^kubeconfig$|\.tfvars$|^service-account.*\.json$/i,
+    /^\.(?:netrc|npmrc|yarnrc\.yml|pypirc|pgpass|git-credentials|htpasswd|my\.cnf|vault-token|claude\.json)$|^(?:credentials|secrets?)(?:\.\w+)?$|^kubeconfig(?:(?:\..+)?\.(?:ya?ml|json))?$|\.tf(?:vars|state(?:\.backup)?)$|^service-account.*\.json$/i,
+    'A file of credentials',
+  ],
+  // …or by a word of its name
+  [
+    /^(?!.*\b(?:example|sample|template)\b)(?:.*[^a-z])?(?:credentials?|secrets?)(?:[^a-z].*)?\.(?:json|ya?ml|toml)$/i,
     'A file of credentials',
   ],
 ];
 
-const SECRET_PATHS = /\/(?:\.kube\/config|\.docker\/config\.json|\.aws\/credentials)$/i;
-const SECRET_TEXT = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/;
+const SECRET_PATHS = /\/(?:\.kube\/config|\.docker\/config\.json|\.aws\/credentials|gh\/hosts\.yml)$/i;
+
+/** @type {[RegExp, string][]} */
+const SECRET_TEXTS = [
+  [/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/, 'It has a private key in it'],
+  // GitHub's, AWS's and Slack's, by how each begins, and a login's that gives new ones
+  [
+    /\b(?:gh[oprsu]_[A-Za-z0-9]{36}|github_pat_\w{36}|AKIA[0-9A-Z]{16}\b|xox[a-z]-[\w-]{20})|"refresh_token"\s*:\s*"[^"\s]{20}/,
+    'It has a token in it',
+  ],
+];
 
 /** What a file is that is shown only when asked for, or null. */
 export function coveredWhy(path, text = '') {
@@ -215,7 +232,8 @@ export function coveredWhy(path, text = '') {
   return (
     SECRET_NAMES.find(([like]) => like.test(name))?.[1] ||
     (SECRET_PATHS.test(path) ? 'A file of credentials' : null) ||
-    (SECRET_TEXT.test(text) ? 'It has a private key in it' : null)
+    SECRET_TEXTS.find(([like]) => like.test(text))?.[1] ||
+    null
   );
 }
 
