@@ -16,7 +16,7 @@ import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { alive, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { alive, movedClock, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { chatLines, defaultFixture, slugOf } from '../scripts/fixture.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -1555,3 +1555,30 @@ test(
     }
   },
 );
+
+test('a new chat ended at its first question says why, however long that stood', { timeout: 30_000 }, async () => {
+  const clock = movedClock();
+  const asks = join(tmpDir('peix-trust-'), 'asks');
+
+  writeFileSync(asks, '');
+  const srv = await startTestServer({ fake: true, env: { ...clock.env, FAKE_TRUST: asks } });
+
+  try {
+    const { terminal } = (await srv.post('api/terminals', { cwd: tmpDir('peix-new-') })).body;
+    const at = attach(srv, terminal.id, { timeout: 20_000 });
+
+    await waitFor(() => at.text().includes('No, exit'), { what: 'the question' });
+    clock.on(1); // read, thought over, and ⏎ on what it stands on: no
+    at.ws.send2({ t: 'in', d: '\r' });
+
+    const ended = await waitFor(
+      async () => (await srv.api('api/terminals')).body.terminals.find(term => term.exited !== null),
+      { what: 'its end' },
+    );
+
+    assert.equal(ended.exited, 1);
+    assert.match(ended.why, /did not start: this folder is not trusted/);
+  } finally {
+    await srv.stop();
+  }
+});

@@ -1409,10 +1409,11 @@ function detachTerm(tm) {
 }
 
 /** A claude that failed as it started: the code, and what it had printed. */
-const endedSays = (code, why) => `Claude ended as it started, exit ${code}${why ? ', saying' : ', and said nothing'}`;
+const endedSays = (code, why, when = 'as it started') =>
+  `Claude ended ${when}, exit ${code}${why ? ', saying' : ', and said nothing'}`;
 
-const endedHtml = (code, why) =>
-  `<p>${endedSays(code, why)}${why ? ':' : '.'}</p>${why ? `<pre class="endsaid">${esc(why)}</pre>` : ''}`;
+const endedHtml = (code, why, when) =>
+  `<p>${endedSays(code, why, when)}${why ? ':' : '.'}</p>${why ? `<pre class="endsaid">${esc(why)}</pre>` : ''}`;
 
 /** The same of a chat whose drawer did, until its next one (the server forgets it with the drawer, in minutes): null. */
 const endedOf = session => (session?.terminal?.exited && session.terminal.why != null ? session.terminal : null);
@@ -1436,7 +1437,7 @@ function termEnded(tm, code, why = null) {
 
   if (wasNew) {
     $('#log').innerHTML =
-      `<div class="empty">${why === null ? `It ended (exit ${code}) before a chat began. The server’s log says why: ${SERVER_LOG}` : endedHtml(code, why)}</div>`;
+      `<div class="empty">${why === null ? `It ended (exit ${code}) before a chat began.` : endedHtml(code, why, 'before a chat began')}</div>`;
   }
 
   const session = state.sessions.get(state.current);

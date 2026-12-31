@@ -158,7 +158,9 @@ function termRan(term, code) {
   if (session) schedulePush(session);
 }
 
-const SOON_MS = 15_000; // a claude that fails this soon after its start never got going: what it printed is why
+// A claude that fails this soon after its start never got going: what it printed is why. So is one that ends before its
+// chat has a session, however long its first question stood (2026-12-31).
+const SOON_MS = 15_000;
 const WHY_ROWS = 6;
 const WHY_MAX = 600;
 
@@ -201,7 +203,7 @@ function termExited(term, code) {
     term.exited < 128 && // a signal's: ended by someone
     !term.shell &&
     !term.editor &&
-    Date.now() - Date.parse(term.startedAt) < SOON_MS;
+    (!term.sessionId || Date.now() - Date.parse(term.startedAt) < SOON_MS);
 
   term.untold = failed;
 

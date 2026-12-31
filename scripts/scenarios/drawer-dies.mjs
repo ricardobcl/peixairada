@@ -44,7 +44,7 @@ export default async function (ctx) {
     { what: 'the new chat saying it ended', timeout: 15_000 },
   );
 
-  ctx.assert.match(log, /exit 2, saying:.*noclaude: this test server runs no claude/s);
+  ctx.assert.match(log, /ended before a chat began, exit 2, saying:.*noclaude: this test server runs no claude/s);
   await ctx.settle();
   await ctx.shot('new');
 
