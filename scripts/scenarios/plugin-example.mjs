@@ -124,5 +124,8 @@ export default async function (ctx) {
     what: 'its own section',
   });
 
+  // nothing of it threw: not its place's count, which names the handle its registering gives back
+  ctx.assert.deepEqual(ctx.server.logText().match(/the page \(plugin\).*/g) || [], []);
+
   return out;
 }

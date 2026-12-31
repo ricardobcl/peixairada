@@ -1177,6 +1177,21 @@ async function extEnds(name, what, drawn) {
   }
 }
 
+let extRailDue = false;
+
+/** The rail with the places of those that just registered, once each has the handle `register` gives back: its count and
+ *  its `asks`, asked for here, may name it (2026-12-31). */
+function extRailSoon() {
+  if (extRailDue) return;
+  extRailDue = true;
+
+  queueMicrotask(() => {
+    extRailDue = false;
+    railBuild();
+    drawSides();
+  });
+}
+
 function extPlaces(name, ext) {
   for (const given of Array.isArray(ext.hooks.places) ? ext.hooks.places : []) {
     if (!EXT_PLACE.test(String(given?.id)) || typeof given.open !== 'function') continue;
@@ -1294,8 +1309,7 @@ function extPlaces(name, ext) {
     place(spec);
   }
 
-  railBuild();
-  drawSides();
+  extRailSoon();
 }
 
 // ---- a plugin's tabs in a chat (2026-12-19) -------------------------------------------------------------------------
