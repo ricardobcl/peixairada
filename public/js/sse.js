@@ -159,6 +159,9 @@ async function connect() {
     state.snapshots++;
     if ($('#lock').open) $('#lock').close(); // the stream let in: the key holds
     state.sessions = new Map(snapshot.sessions.map(session => [session.id, heldTick(session)]));
+    // before anything draws the bar, which keeps since when they are off (quietSeg)
+    state.notifications = snapshot.notifications !== false;
+    state.gather = snapshot.gather === true;
     trialsNews(snapshot.trials || {}, true);
     sharesHeld(snapshot.shares);
     goalsNews(snapshot.goals, true);
@@ -208,8 +211,6 @@ async function connect() {
     if (colorsSync(state.config.colors)) retheme(); // your accent and ground (2026-12-13)
     iconSync();
     renderSetup();
-    state.notifications = snapshot.notifications !== false;
-    state.gather = snapshot.gather === true;
     showNotify();
     takeFindIndex(snapshot.findIndex || state.findIndex);
     state.autoIcons = snapshot.autoIcons === true;
