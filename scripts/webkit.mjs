@@ -16,8 +16,8 @@
 // --shot — what is a layer of its own, what paints again. The page starts from no prefs but auto-resume off (`PREFS`
 // over them): the app's defaults, tiles and the floating header on. `WAIT` (s) before the capture, 0.3 by default;
 // `TIMEOUT` (s) for the whole run, 30. The page is given the board's key as the app gives it: `KEY`, else the live board's
-// (2026-10-16). A locked screen hides the page and WebKit runs no frames: it says so and gives
-// up. The Swift is compiled on first use, and again when it changes, into node_modules/.cache.
+// (2026-10-16). A page that is hidden, by a screen asleep say, runs no frames: a run it was hidden
+// in at any time says so and fails. The Swift is compiled on first use, and again when it changes, into node_modules/.cache.
 import { spawnSync } from 'node:child_process';
 import { liveKey } from '../lib/cdp.mjs';
 import { existsSync, mkdirSync, statSync } from 'node:fs';

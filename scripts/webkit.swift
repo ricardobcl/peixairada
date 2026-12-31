@@ -4,7 +4,9 @@
 // drew it — CGWindowListCreateImage on its own window, which needs no Screen Recording grant. The window is opaque and
 // on screen by one pixel, in a corner of the main screen no other screen touches: wholly off a screen, WebKit hides
 // the page and runs no frames; at 1 % alpha the capture comes back premultiplied, its colours in steps of 85.
-// Floating, on every Space, no mouse; WK_PIDFILE is given the web process's pid. WK_BORDERS and WK_COUNTERS draw
+// Over all else, on every Space, no mouse, and never hidden for being covered (2026-12-31): a window over that one pixel hid
+// the page, whose clock stood still for the rest of the run, and nothing said so. A page hidden at any time all the same
+// fails the run. WK_PIDFILE is given the web process's pid. WK_BORDERS and WK_COUNTERS draw
 // WebKit's compositing borders and repaint counters into the page (what is a layer, what repaints), and a body can ask
 // this side for the compositor's layer tree, the web process's memory, or a line said at once (2026-10-13; see `Asks`),
 // and for what the window really showed, frame by frame, or a new size for it (2026-11-05; `burst`).
@@ -54,6 +56,7 @@ let shotTools = """
 // (2026-10-16).
 let seed = """
   window.PEIX_KEY = \((env["WK_KEY"] ?? "").debugDescription);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) window.__wkHid ??= Math.round(performance.now()); });
   window.__wkErrs = []; addEventListener('error', e => __wkErrs.push(String(e.message) + ' @' + e.lineno));
   addEventListener('unhandledrejection', e => __wkErrs.push('unhandled rejection: ' + String(e.reason)));
   try { const k = 'peixairada-prefs', p = JSON.parse(localStorage.getItem(k) || '{}'); if (!('newsSeen' in p)) p.newsSeen = ['space', 'panes']; Object.assign(p, \(env["WK_PREFS"] ?? "{}"));
@@ -122,7 +125,12 @@ final class Asks: NSObject, WKScriptMessageHandlerWithReply {
   }
 }
 wv.configuration.userContentController.addScriptMessageHandler(Asks(), contentWorld: .page, name: "wk")
-win.ignoresMouseEvents = true; win.level = .floating
+win.ignoresMouseEvents = true
+win.level = .screenSaver   // as the shell's probe: above the Dock and whatever else comes to that corner
+// …and what is covered is not hidden: a switch of WebKit's own, undeclared as the ones above
+let occlusion = Selector(("_setWindowOcclusionDetectionEnabled:"))
+if wv.responds(to: occlusion) { typealias Set = @convention(c) (AnyObject, Selector, Bool) -> Void; unsafeBitCast(wv.method(for: occlusion), to: Set.self)(wv, occlusion, false) }
+else { FileHandle.standardError.write("this WebKit has no _setWindowOcclusionDetectionEnabled:, a window over the page's corner hides it\n".data(using: .utf8)!) }
 win.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
 // one pixel of it on the main screen, in the first corner where the rest falls on no other screen
 if let main = NSScreen.screens.first {
@@ -197,8 +205,10 @@ func burst(ms: Double, rect r: [Double], dir: String, window: UInt32, points: Do
 }
 
 func finish() {
-  wv.evaluateJavaScript("JSON.stringify(window.__wkErrs || [])") { v, _ in
-    if let s = v as? String, s != "[]" { fail("page JS errors: " + s) }
+  wv.evaluateJavaScript("JSON.stringify([window.__wkErrs || [], window.__wkHid ?? null])") { v, _ in
+    let said = (v as? String).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [Any] } ?? []
+    if let errs = said.first as? [String], !errs.isEmpty { fail("page JS errors: \(errs)") }
+    if let at = said.last as? Int { fail("the page was hidden \(at) ms after its load began, and WebKit runs no frames then: what this printed, drew or measured is of a page that stood still") }
     exit(0)
   }
 }
