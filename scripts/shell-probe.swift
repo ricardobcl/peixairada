@@ -375,11 +375,14 @@ extension AppDelegate {
       let offered = web.validateUserInterfaceItem(item)
       if offered, o["press"] as? Bool == true { NSApp.sendAction(#selector(NSText.paste(_:)), to: web, from: nil) }
       reply(offered, nil)
-    case "answered":   // a banner answered (2026-12-26): Reply… with `text`, else Yes — then every banner the app would have shown so far
+    case "answered":   // a banner answered (2026-12-26): Reply… with `text`, Done with `done`, else Yes — then every banner the app would have shown so far
       let text = o["text"] as? String ?? ""
-      if text.isEmpty { bannerAnswer("peixYes", o["chat"] as? String ?? "", [""]) } else { bannerAnswer("peixReply", o["chat"] as? String ?? "", [text, ""], wrote: text) }
+      if o["done"] as? Bool == true { bannerAnswer("peixDone", o["chat"] as? String ?? "", [], not: "Not marked done") }
+      else if text.isEmpty { bannerAnswer("peixYes", o["chat"] as? String ?? "", [""]) } else { bannerAnswer("peixReply", o["chat"] as? String ?? "", [text, ""], wrote: text) }
       reply(probeBanners, nil)
     case "banners": reply(probeBanners, nil)
+    case "clicked":   // a banner clicked (2026-12-31): its chat opened
+      open(sessionId: o["chat"] as? String ?? ""); reply(true, nil)
     case "refuse":   // macOS's word on its notifications, as the app comes forward to it; how often System Settings was asked for
       if let on = o["on"] as? Bool { probeRefused = on; tellNotify() }
       reply(probeAsked, nil)

@@ -95,9 +95,13 @@ extension AppDelegate {
     open(sessionId: id)
   }
 
+  /// A chat, by its address. With the board not there yet — a banner of yesterday's opened the app — once it is
+  /// (2026-12-31: the click was lost, and the app opened on Home).
   func open(sessionId: String, hash: String = "") {
     showWindow(nil)
-    toBoard("location.hash = \(jsLit(hash.isEmpty ? sessionId : hash))", completionHandler: nil)
+    let at = hash.isEmpty ? sessionId : hash
+    guard boardShown else { openNext = at; return }
+    toBoard("location.hash = \(jsLit(at))", completionHandler: nil)
   }
 
   func refreshBadges() {

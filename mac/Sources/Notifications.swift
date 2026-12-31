@@ -179,15 +179,16 @@ extension AppDelegate {
     try? p.run()
   }
 
-  /// A banner's answer, given to the page (`peixReply`, `peixYes`), which says itself what it could not send. With no
-  /// page of the board's there to take it — still loading, the server down — it is said here, with the words you wrote.
-  func bannerAnswer(_ call: String, _ id: String, _ args: [String], wrote text: String = "") {
+  /// A banner's answer, given to the page (`peixReply`, `peixYes`), which says itself what it could not send, and its other
+  /// buttons (2026-12-31). With no page of the board's there to take it — still loading, the server down — it is said
+  /// here, with the words you wrote.
+  func bannerAnswer(_ call: String, _ id: String, _ args: [String], wrote text: String = "", not heading: String = "Reply not sent", chat: String? = nil) {
     let given = ([id] + args).map(jsLit).joined(separator: ", ")
     toBoard("!!window.\(call) && (window.\(call)(\(given)), true)") { [weak self] took, _ in
       guard took as? Bool != true else { return }
       logLine("notify: \(call) for \(id.prefix(8)) not taken: the board was not open")
-      self?.notify(kind: "unsent", heading: "Reply not sent", project: "", title: "",
-                   snippet: "the board was not open" + (text.isEmpty ? "" : ". You wrote: “\(text)”"), sessionId: id)
+      self?.notify(kind: "unsent", heading: heading, project: "", title: "",
+                   snippet: "the board was not open" + (text.isEmpty ? "" : ". You wrote: “\(text)”"), sessionId: chat ?? id)
     }
   }
 
@@ -201,7 +202,7 @@ extension AppDelegate {
     switch response.actionIdentifier {
     case let act where act.hasPrefix("x-act:"):   // a plugin's button (2026-12-19): to the page, which tells the plugin
       logLine("notify: plugin \(hash) \(act.dropFirst(6))")
-      toBoard("window.peixPluginAct?.(\(jsLit(hash)), \(jsLit(String(act.dropFirst(6)))), \(jsLit(id)))", completionHandler: nil)
+      bannerAnswer("peixPluginAct", hash, [String(act.dropFirst(6)), id], not: "Your press did nothing", chat: id)
     case _ where kind == "plugin":   // the banner itself: what its alert said to open (2026-12-20, `peixPluginOpen`), else its chat
       showWindow(nil)
       toBoard("window.peixPluginOpen?.(\(jsLit(hash)), \(jsLit(id))) ?? false") { [weak self] said, _ in
@@ -209,7 +210,7 @@ extension AppDelegate {
       }
     case "lunch-going", "lunch-snooze":
       logLine("notify: lunch \(response.actionIdentifier)")
-      toBoard("window.peixLunch?.(\(jsLit(response.actionIdentifier == "lunch-going" ? "going" : "snooze")))", completionHandler: nil)
+      bannerAnswer("peixLunch", response.actionIdentifier == "lunch-going" ? "going" : "snooze", [], not: "Your press did nothing", chat: "")
     case "lunch-menus":
       showWindow(nil); toBoard("window.peixLunch?.('menus')", completionHandler: nil)
     case _ where kind == "lunch":   // the banner itself: the menus
@@ -229,13 +230,13 @@ extension AppDelegate {
       bannerAnswer("peixYes", id, [at])
     case "done" where !id.isEmpty:
       logLine("notify: done \(id.prefix(8))")
-      toBoard("window.peixDone?.(\(jsLit(id)))", completionHandler: nil)
+      bannerAnswer("peixDone", id, [], not: "Not marked done")
     case "mute" where !id.isEmpty:
       logLine("notify: mute \(id.prefix(8))")
-      toBoard("window.peixMute?.(\(jsLit(id)))", completionHandler: nil)
+      bannerAnswer("peixMute", id, [], not: "Not muted")
     case "snooze-hour" where !id.isEmpty:   // the chat snoozed an hour, by the page (2026-11-24): the server wakes it, with its own banner
       logLine("notify: snooze \(id.prefix(8)) an hour")
-      toBoard("window.peixSnooze?.(\(jsLit(id)))", completionHandler: nil)
+      bannerAnswer("peixSnooze", id, [], not: "Not put off")
     case "snooze":
       let again = UNNotificationRequest(identifier: (id.isEmpty ? UUID().uuidString : id) + "-later", content: response.notification.request.content,
                                         trigger: UNTimeIntervalNotificationTrigger(timeInterval: 15 * 60, repeats: false))

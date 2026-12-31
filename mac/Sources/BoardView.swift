@@ -78,7 +78,9 @@ extension AppDelegate {
   }
 
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-    if AppDelegate.isBoard(webView.url) { boardShown = true }
+    guard AppDelegate.isBoard(webView.url) else { return }
+    boardShown = true
+    if let at = openNext { openNext = nil; toBoard("location.hash = \(jsLit(at))") }
   }
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
     if webView.url?.port == kPort {

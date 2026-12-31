@@ -294,6 +294,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   private var misses = 0
   private var recovering = false          // a start is in flight — don't race it with a second one
   var boardShown = false          // the board, not a message, is what the window shows: from its page's first byte on
+  var openNext: String?           // the chat asked for before the board was there (open)
   var boardAt: URL?               // the address the board was last at, the open chat in its hash (boardObs)
   var boardObs: NSKeyValueObservation?
   var boardDied: Date?            // when its web process last ended
