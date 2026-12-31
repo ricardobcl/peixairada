@@ -119,7 +119,9 @@ function renderResume(session) {
                 ? `Its folder, ${where}, is not there, and no folder of repos with an org holds it to clone from. Put it back, then resume.`
                 : inVsCode(session)
                   ? 'Last used in VS Code. Resuming moves it here; the tab there will not follow.'
-                  : '';
+                  : session.stopped?.why === 'cut'
+                    ? 'It ended before it had answered your last words. Resume it, and tell it to go on.'
+                    : '';
 
   const off = session.removed && !err; // found by ⌥⌘K, deleted from the board (2026-11-04): either button brings its card back
 

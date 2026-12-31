@@ -2,11 +2,12 @@
 // token limit cut, a refusal — a Ready card that says why, in words and the attention colour, at every card size, and no
 // lane of its own. Your next word clears it; at one height the words are the card's spoken ones alone. A plan limit
 // (2026-11-29) says which and when it is back, from the line's own reset time — a card part Settings can hide. A turn
-// Claude Code let wrap up on the limit (2026-12-01) ends on an answer, and is a limit stop all the same.
+// Claude Code let wrap up on the limit (2026-12-01) ends on an answer, and is a limit stop all the same. One whose Claude
+// went mid-turn, a restart of the Mac say (2026-12-31), says so on its card and at its foot, and not the reply before it.
 import { appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { apiErrorLines, makeFixture, replyLines, wrapUpLines } from '../fixture.mjs';
+import { apiErrorLines, chatLines, makeFixture, replyLines, toolLines, wrapUpLines } from '../fixture.mjs';
 
 export const meta = { server: true, fixture: 'auto' };
 
@@ -54,6 +55,19 @@ export default async function (ctx) {
             stop_reason: 'max_tokens',
           },
         },
+      ],
+    },
+    {
+      cwd: tmpdir(), // one that is there: a folder gone is what its foot says first
+      title: 'Cut by a restart',
+      prompt: 'what is left?',
+      reply: 'The build is left.',
+      at: at(250_000),
+      lines: id => [
+        ...chatLines({ id, cwd: tmpdir(), prompt: 'build it', reply: '', at: at(140_000) }).filter(
+          line => line.type === 'user',
+        ),
+        toolLines({ id, cwd: tmpdir(), name: 'Bash', input: { command: 'make' }, at: at(130_000) })[0],
       ],
     },
     { cwd, title: 'An answered one', prompt: 'what day is it?', reply: 'Saturday.', at: at(100_000) },
@@ -142,6 +156,25 @@ export default async function (ctx) {
   ctx.assert.equal(out.api.vh, 'Ready, stopped: API error · 529 · Overloaded — ', 'said to a screen reader too');
   ctx.assert.equal(out.cut.said, 'stoppedcut short at the token limit');
   ctx.assert.equal(out.ok.said, null, 'an answer says nothing');
+
+  const gone = chat('Cut by a restart');
+
+  ctx.assert.equal((await read(gone.id)).said, 'stoppedcut off mid-reply');
+
+  ctx.assert.deepEqual(
+    await ctx.evaluate(`[...${card(gone.id)}.querySelectorAll('.snip')].map(line => line.textContent)`),
+    ['build it'],
+    'your words, and no reply under them',
+  );
+
+  await ctx.openChat(gone.id);
+
+  await ctx.waitFor(`/ended before it had answered/.test(document.querySelector('#resume').textContent)`, {
+    what: 'its foot',
+  });
+
+  await ctx.settle();
+  await ctx.shot('cut');
 
   // a plan limit: which, and when it is back — the reset's time of day on the page's own clock, to the nearest minute
   // (2026-12-01: as Claude says it — the endpoint's resets land a fraction of a second either side of the hour)

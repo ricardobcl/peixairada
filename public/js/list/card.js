@@ -42,7 +42,8 @@ function cardHtml(session, slot = null, why = null, of = 0, found = null) {
   const color = chatColor(session);
   const un = state.unread.get(session.id) || 0;
 
-  const showReply = session.lastReply && session.status !== 'working';
+  // a turn cut off has no reply: the one before answers other words
+  const showReply = session.lastReply && session.status !== 'working' && session.stopped?.why !== 'cut';
   // Which of the two words is the older, for the cog's *medium* cards: Claude's reply is the last word once it came
   // after your last touch — a prompt, an answer, an Escape; before that it is the previous turn's, and yours leads.
   const replyLast = showReply && String(session.lastReplyAt || '') >= String(session.lastUserAt || '');

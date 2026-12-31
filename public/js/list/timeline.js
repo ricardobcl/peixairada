@@ -420,7 +420,11 @@ function askHtml(session) {
  *  token limit, a refusal — on a ready card, why in words and in the attention colour, at every card size; no lane of
  *  its own. Your next word clears it. A plan limit (2026-11-29) says which and when it is back, from Claude Code's own
  *  line (`resetsAt`), a card part of its own (`limit`); a turn it let wrap up (2026-12-01) as far as its notice said. */
-const STOP_SAID = { max_tokens: 'cut short at the token limit', refusal: 'declined to answer' };
+const STOP_SAID = {
+  max_tokens: 'cut short at the token limit',
+  refusal: 'declined to answer',
+  cut: 'cut off mid-reply',
+};
 
 const LIMIT_SAID = {
   five_hour: 'session limit',
@@ -453,7 +457,7 @@ function stopHtml(session) {
   if (!said) return '';
   const limit = session.stopped.why === 'limit';
 
-  return `<div class="state stopped${limit ? ' limit' : ''}" title="${esc(limit ? `Claude Code stopped on a plan limit${session.stopped.text ? `: ${session.stopped.text}` : ''} — ${said}. A word from you carries on` : `Its last turn stopped short, with no answer — ${said}. A word from you carries on`)}">${ICON.stop}<b>stopped</b><span class="q">${esc(said)}</span></div>`;
+  return `<div class="state stopped${limit ? ' limit' : ''}" title="${esc(limit ? `Claude Code stopped on a plan limit${session.stopped.text ? `: ${session.stopped.text}` : ''} — ${said}. A word from you carries on` : session.stopped.why === 'cut' ? 'Its Claude ended before it had answered your last words. Resume it, and a word from you carries on' : `Its last turn stopped short, with no answer — ${said}. A word from you carries on`)}">${ICON.stop}<b>stopped</b><span class="q">${esc(said)}</span></div>`;
 }
 
 /** The chat's PRs come round to you — those it is the home of (callsYou) —, the newest move first. */

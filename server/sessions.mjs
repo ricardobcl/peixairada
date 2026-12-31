@@ -225,6 +225,18 @@ export function statusOf(session) {
 
   return session.status;
 }
+
+/** Its claude gone mid-turn, a restart of the Mac say (2026-12-31): your last word has no answer, and the reply before it
+ *  is not one. Not a typed /compact, whose turn no reply closes. */
+const cutOff = session =>
+  !session.alive &&
+  session.status === 'working' &&
+  !session.compacting &&
+  !!session.lastUserAt &&
+  session.lastUserAt > (session.lastReplyAt || '')
+    ? { why: 'cut', at: session.statusSince }
+    : null;
+
 // A VS Code chat can be taken over like a CLI one (2026-09-20 — refused from 2026-09-19 on a misread of the
 // extension). Measured on 2.1.278: the extension launches a claude when a *tab mounts* a chat — the sessions
 // list, the /open URI for a chat that has no tab yet, a window restore — and can do so twice for one chat;
@@ -371,7 +383,7 @@ export function summary(session, ti = null) {
     woken: status === 'working' && !!session.woke,
     wake: nextWake(session),
     ...(off => off && { wakeKept: off })(wakeKept(session)), // …and one no claude runs any more, which the board tells it (2026-12-27)
-    stopped: status === 'working' || status === 'needs-input' ? null : session.stopped,
+    stopped: status === 'working' || status === 'needs-input' ? null : cutOff(session) || session.stopped,
     doing: status === 'working' ? doingOf(session) : null, // the turn's newest tool call: the card's live line (2026-10-11)
     todo: todoOf(session, !!session.alive), // its own checklist while it is unfinished, the items for a chat with a claude (2026-12-12)
     // the question it is waiting on and which tool asked, when the transcript has it; else only what the registry

@@ -52,6 +52,24 @@ test('a prompt then a reply: working → idle, snippets, model, cwd', () => {
   assert.equal(summary(session).rawStatus, 'idle');
 });
 
+test('a turn its claude did not live to end is cut off; a typed /compact, which no reply closes, is not', () => {
+  const session = newSession('s-cut', '/x/s-cut.jsonl');
+
+  fold(session, user('what day is it?'));
+  fold(session, assistant([{ type: 'text', text: 'Saturday.' }]));
+  assert.equal(summary(session).stopped, null, 'answered');
+
+  fold(session, user('build it', { i: 2 }));
+  fold(session, assistant([{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'make' } }], 'tool_use', 3));
+  session.alive = true;
+  assert.equal(summary(session).stopped, null, 'at work');
+  session.alive = false;
+  assert.equal(summary(session).stopped?.why, 'cut');
+
+  fold(session, user('/compact', { i: 4 }));
+  assert.equal(summary(session).stopped, null);
+});
+
 test('tool use keeps working; a question waits on the user; the answer is the user acting', () => {
   const session = newSession('s2', '/x/s2.jsonl');
 
