@@ -1,5 +1,6 @@
 // The scenarios' runner (scripts/scenarios.mjs), on a folder of made-up ones: a scenario that checked nothing is said with
-// its reason and counted apart, never among the passed, and fails a run asked to have none (--no-skip).
+// its reason and counted apart, never among the passed, and fails a run asked to have none (--no-skip); which drawers run
+// again on the GPU.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -46,3 +47,18 @@ test(
     assert.equal(none.status, 1);
   },
 );
+
+test('the drawers run again on the GPU: all of them, or the few a push has', () => {
+  // under chrome-headless-shell such a scenario ends before any browser starts
+  const source = `export const meta = { newHeadless: true };`;
+  const files = { 'drawer-colours': source, 'drawer-fit': source, 'list-order': source };
+
+  const again = (...args) =>
+    [...scenarios(files, args, { CHROME: '/nowhere/chrome-headless-shell' }).out.matchAll(/^(\S+) on the GPU/gm)].map(
+      match => match[1],
+    );
+
+  assert.deepEqual(again(), []);
+  assert.deepEqual(again('--gpu'), ['drawer-colours', 'drawer-fit']);
+  assert.deepEqual(again('--gpu-few'), ['drawer-fit']);
+});

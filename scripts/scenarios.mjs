@@ -6,6 +6,7 @@
 //   npm run scenarios -- --no-retry   a failure is a failure, first time
 //   npm run scenarios -- --gpu        and the drawer-* ones again on the GPU, as the app draws them (TERM_GPU=1, a
 //                                     software one here): without it every scenario runs as text (2026-12-13)
+//   npm run scenarios -- --gpu-few    …only the four whose drawer changes its size or its half (GPU_FEW): a push's
 //   npm run scenarios -- -real --no-skip   a scenario that could check nothing here has failed: for a run that is there
 //                                     to check just those
 //   npm run scenarios -- --shard 2/4  every fourth of them in name order, from the second on: one of CI's four runners
@@ -53,7 +54,13 @@ if (!(shards >= 1 && shard >= 1 && shard <= shards) || !(Number.isInteger(parall
 }
 
 const retry = !args.includes('--no-retry');
-const gpu = args.includes('--gpu');
+// What users have is the GPU's drawing, and all the drawers on it are the night's: these few are where one is drawn wrong
+const GPU_FEW = ['drawer-fit', 'drawer-reattach', 'drawer-repaint', 'drawer-switch'].map(name => `${name}.mjs`);
+
+const onTheGpu = args.includes('--gpu')
+  ? file => file.startsWith('drawer-')
+  : file => args.includes('--gpu-few') && GPU_FEW.includes(file);
+
 const noSkip = args.includes('--no-skip');
 const pats = args.filter(argument => !argument.startsWith('--'));
 
@@ -78,10 +85,10 @@ if (!names.length) {
   process.exit(0);
 }
 
-// Each scenario as text, then (--gpu) each drawer's on the GPU
+// Each scenario as text, then the drawers' asked for on the GPU
 const jobs = [
   ...names.map(file => ({ file, onGpu: false })),
-  ...(gpu ? names.filter(file => file.startsWith('drawer-')).map(file => ({ file, onGpu: true })) : []),
+  ...names.filter(onTheGpu).map(file => ({ file, onGpu: true })),
 ];
 
 const run = ({ file, onGpu }) =>
