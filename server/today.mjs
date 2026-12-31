@@ -38,7 +38,8 @@ function covered(spans, from, to) {
 }
 
 /** Every chat's day since `since` (ms): its spans, what it worked (turns, less the time they waited on you), what it
- *  waited, how many questions; and the board's totals — the median answer and the longest wait among them. */
+ *  waited, how many questions; and the board's totals — the questions you answered, the median and the longest wait of
+ *  them. */
 export function dayOf(list, since, now = Date.now()) {
   const chats = [];
   const waits = [];
@@ -72,13 +73,9 @@ export function dayOf(list, since, now = Date.now()) {
 
     const worked = Math.max(0, covered(work, since, now) - covered(asks, since, now));
 
-    for (const ask of asks) {
-      waits.push({
-        ms: (ask.to ? Date.parse(ask.to) : now) - Date.parse(ask.from),
-        id: session.id,
-        at: ask.from,
-        open: !ask.to,
-      });
+    // the ones you answered: one still open is no answer of yours, and Home has a row for it
+    for (const ask of asks.filter(span => span.to)) {
+      waits.push({ ms: Date.parse(ask.to) - Date.parse(ask.from), id: session.id, at: ask.from });
     }
 
     const sm = summary(session);

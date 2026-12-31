@@ -103,6 +103,25 @@ test('a turn, a question inside it, a monitor; the totals', () => {
   assert.equal(day.totals.longest.id, asking.id);
 });
 
+test('a question still open is none you answered', () => {
+  const session = newSession(randomUUID(), null);
+  const ask = { questions: [{ question: 'Which?', options: [{ label: 'x' }] }] };
+
+  for (const line of [user(0, 'do it'), tool(5, 'q1', 'AskUserQuestion', ask)]) fold(session, line);
+  session.alive = true;
+  session.live = { status: 'waiting' };
+  const now = T0 + 45 * 60_000;
+  const open = dayOf([session], T0, now);
+
+  assert.equal(open.chats[0].waited, 40 * 60_000, 'it waits on you, and its chat does not work meanwhile');
+  assert.deepEqual([open.totals.questions, open.totals.median, open.totals.longest], [0, null, null]);
+
+  for (const line of [result(10, 'q1'), tool(12, 'q2', 'AskUserQuestion', ask)]) fold(session, line);
+  const { totals } = dayOf([session], T0, now);
+
+  assert.deepEqual([totals.questions, totals.median, totals.longest.ms], [1, 5 * 60_000, 5 * 60_000]);
+});
+
 test('what is going on now runs to now; what ended before the day is not there', () => {
   const session = newSession(randomUUID(), null);
 
