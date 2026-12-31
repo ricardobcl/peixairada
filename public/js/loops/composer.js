@@ -78,7 +78,7 @@ function lpCompose(loop, draft = null) {
     tried: null,
   };
 
-  if (!lp.on) lpOpen(loop?.id || lp.sel);
+  if (!lp.on) lpOpen(loop?.id || (trialOn('kinds') ? lp.sel : null)); // what Cancel goes back to, if anything
   $('#lpAll').hidden = false;
   lcDraw();
   $('#lcName')?.focus();
@@ -287,7 +287,7 @@ function lcHtml() {
     )
     .join('');
 
-  return `<div class="lpph lccomp"><div class="lpph-top"><h2>${draft.id ? 'Edit loop' : 'New loop'}</h2><span class="grow"></span><input type="text" id="lcName" value="${esc(draft.name)}" placeholder="${esc(lcGuessName(draft))}" aria-label="Its name" maxlength="60"></div>${sentence}${told}<div class="lcreads" aria-live="polite">${lcReadsHtml(draft)}</div><div class="lcweek" aria-live="polite"></div><div class="lctried" aria-live="polite"></div><div class="lcfoot"><span class="lcrecipes">${draft.id ? '' : `<button type="button" class="sklink" data-lc="say">Say it in words</button> or from a recipe: ${recipes}`}</span><span class="grow"></span><button type="button" class="btn" data-lc="week" title="When it would have run in the last seven days. Nothing runs for it">Last week with it</button>${draft.do === 'asker' ? '' : '<button type="button" class="btn" data-lc="try">Run it once now</button>'}<button type="button" class="btn" data-lc="cancel">Cancel</button><button type="button" class="btn pri" data-lc="save">Save loop</button></div></div>`;
+  return `<div class="lpph lccomp"><div class="lpph-top"><h2>${draft.id ? 'Edit loop' : 'New loop'}</h2><span class="grow"></span><input type="text" id="lcName" value="${esc(draft.name)}" placeholder="${esc(lcGuessName(draft))}" aria-label="Its name" maxlength="60"></div>${sentence}${told}<div class="lcreads" aria-live="polite">${lcReadsHtml(draft)}</div><div class="lcweek" aria-live="polite"></div><div class="lctried" aria-live="polite"></div><div class="lcfoot"><span class="lcrecipes">${draft.id ? '' : `${trialOn('kinds') ? '<button type="button" class="sklink" data-lc="say">Say it in words</button> or from' : 'From'} a recipe: ${recipes}`}</span><span class="grow"></span><button type="button" class="btn" data-lc="week" title="When it would have run in the last seven days. Nothing runs for it">Last week with it</button>${draft.do === 'asker' ? '' : '<button type="button" class="btn" data-lc="try">Run it once now</button>'}<button type="button" class="btn" data-lc="cancel">Cancel</button><button type="button" class="btn pri" data-lc="save">Save loop</button></div></div>`;
 }
 
 /** The blanks as the page has them now, into the draft. */

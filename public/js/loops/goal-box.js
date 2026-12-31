@@ -6,6 +6,7 @@ const LG_PR = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 
 /** Open the box: new, or a goal loop of yours to change. */
 function lgBox(loop = null, say = '') {
+  if (!loop && !trialOn('kinds')) return lpCompose(null, say ? { prompt: say } : null); // a clock's alone
   const { id, name, goal, args, cwd, when, night, perDay, say: yours } = loop || {};
 
   lcAside();

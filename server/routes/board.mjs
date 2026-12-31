@@ -27,7 +27,7 @@ import {
   TRIAL_KINDS,
   trials,
 } from '../state.mjs';
-import { switchTrials } from '../trials.mjs';
+import { kindsGoOn, switchTrials } from '../trials.mjs';
 
 /** The board's lists and its switches: pinned projects, Pinned chats, hidden projects, notifications, icons from titles. */
 export async function boardRoutes(req, res, url, path) {
@@ -113,6 +113,11 @@ export async function boardRoutes(req, res, url, path) {
     const asked = TRIAL_KINDS.filter(kind => typeof body[kind] === 'boolean');
 
     if (!asked.length) return json(res, 400, { error: `expected one of ${TRIAL_KINDS.join(', ')}, true or false` });
+
+    if (body.kinds === false && kindsGoOn()) {
+      return json(res, 409, { error: 'one of them is on: switch it off first, in Settings › Loops' });
+    }
+
     switchTrials(Object.fromEntries(asked.map(kind => [kind, body[kind]])));
     return json(res, 200, { ok: true, trials });
   }

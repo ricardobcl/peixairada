@@ -215,7 +215,7 @@ export default async function (ctx) {
   await pane();
 
   assert.deepEqual(
-    await read(`[...document.querySelectorAll('#spTrials .srow b')].map(name => name.textContent)`),
+    await read(`[...document.querySelectorAll('#spTrials .srow:not([hidden]) b')].map(name => name.textContent)`),
     NAMES,
   );
 

@@ -102,7 +102,7 @@ async function hbPress(act) {
 
     hb.over =
       act === 'never'
-        ? { said: 'It won’t come up again', more: 'You can still say it yourself, in Loops.' }
+        ? { said: 'It won’t come up again', more: 'You can still make it yourself, in Settings › Loops.' }
         : {
             said: 'On, from now',
             more: offer.loop

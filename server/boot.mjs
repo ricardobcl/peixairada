@@ -134,8 +134,8 @@ export async function main() {
   } // a reply before the board kept what it showed is no new one (2026-10-12)
 
   loadConfig();
-  settleTrials(); // what is on trial, before anything of it begins (2026-12-31)
   loadStore(); // the loops' runs (2026-12-14): before the transcripts, so a run's chat is known for one as it is read
+  settleTrials(); // what is on trial, before anything of it begins (2026-12-31)
   // The setup's plugins (2026-11-27) start in processes of their own, about half a second for all of them, and the
   // transcripts are read meanwhile (2026-12-26): one up after some were read is told all that was said in them (noteText).
   const plugs = loadPlugins();

@@ -285,7 +285,7 @@ function lsAll() {
           ...auto.always.map(rule => [rule.id, rule]),
         ]
       : []),
-    ...(lp.data?.loops || []).filter(loop => !lsAside(loop)).map(loop => [loop.id, loop]),
+    ...(lp.data?.loops || []).filter(loop => !lsAside(loop) || !trialOn('kinds')).map(loop => [loop.id, loop]),
   ];
 
   const at = ([, one]) => (one.work?.ended ? 2 : one.on === false ? 1 : 0);
@@ -403,6 +403,13 @@ function lsDraw() {
 
   if (!lp.sel || (lp.data && !lpLoop(lp.sel) && !lsHabit(lp.sel))) {
     lp.sel = null;
+
+    // the page of every sentence goes with the kinds it was for (2026-12-31): Settings › Loops has those there are
+    if (lp.data && !trialOn('kinds')) {
+      lpClose();
+      return true;
+    }
+
     lgKids(page, lsParts());
   } else if (lsHabit(lp.sel) && !lpLoop(lp.sel)) {
     lpRunsFresh(lp.sel, lsHabit(lp.sel).did);

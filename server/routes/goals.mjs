@@ -8,6 +8,7 @@ import { goalOf, itemOf, patchItem } from '../loops/goals/items.mjs';
 import { treeDiff } from '../loops/goals/mine.mjs';
 import { draftSaid, understand } from '../loops/goals/read.mjs';
 import { itemChats, saveStore } from '../loops/store.mjs';
+import { trialOn } from '../state.mjs';
 
 const firstLine = error =>
   String(error.stderr || error.message)
@@ -15,8 +16,14 @@ const firstLine = error =>
     .split('\n')[0]
     .slice(0, 300);
 
+export const KINDS_OFF = 'loops with a goal are off: Settings › Experimental';
+
 export async function goalRoutes(req, res, url, path) {
   let match;
+
+  if (req.method === 'POST' && /^\/api\/loops\/(understand|handover)$/.test(path) && !trialOn('kinds')) {
+    return json(res, 409, { error: KINDS_OFF });
+  }
 
   if (req.method === 'POST' && path === '/api/loops/understand') {
     const body = await jsonBody(req);
@@ -54,7 +61,7 @@ export async function goalRoutes(req, res, url, path) {
   const [, loopId, what, itemId, act] = match;
   const loop = loopById(loopId);
 
-  if (!loop || loop.do !== 'goal') return json(res, 404, { error: 'no such loop' });
+  if (!loop || loop.do !== 'goal' || !trialOn('kinds')) return json(res, 404, { error: 'no such loop' });
 
   if (req.method === 'POST' && what === 'look') {
     lookNow(loop);

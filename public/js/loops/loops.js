@@ -204,7 +204,8 @@ function lpHoldHtml() {
 /** The head and the page: drawn as the data and what is open say, only what changed. */
 function lpDraw() {
   if (!lp.on) return;
-  $('#lpAll').hidden = !lp.sel && !lp.box && !lp.compose;
+  $('#lpAll').hidden = !trialOn('kinds') || (!lp.sel && !lp.box && !lp.compose);
+  $('#lpFind').hidden = !trialOn('kinds'); // it narrows the sentences
   $('#lpPause').textContent = lp.data?.rules?.paused ? 'Resume all' : 'Pause all';
   $('#lpPause').setAttribute('aria-pressed', String(!!lp.data?.rules?.paused));
   setHtml($('#lphold'), lpHoldHtml());
@@ -312,6 +313,7 @@ function lpOpen(sel = null) {
   $('#loops').hidden = false;
   emit('place:changed');
   lpDraw();
+  if (!lp.on) return; // nothing of it to show (lsDraw)
   lpLoad();
   repostPane(); // the chat's pages go: its column is the loop's now
   $('#lppage').focus({ preventScroll: true }); // esc leaves
@@ -389,7 +391,7 @@ function lpBack() {
     $('#lppage')._drawn = null;
     lpPageDraw();
   } else if (lp.box) lgBoxClose();
-  else if (lp.sel) lpSelect(null);
+  else if (lp.sel && trialOn('kinds')) lpSelect(null);
   else return false;
   return true;
 }
@@ -436,7 +438,11 @@ place({
     },
   },
 
-  find: LOOPS_FIND,
+  // with no page of sentences there is nothing it could narrow
+  get find() {
+    return trialOn('kinds') ? LOOPS_FIND : null;
+  },
+
   rail: {
     tip: 'Keeps going — the chats that go on without you, in every project · ⌥⌘Z',
     lit: () => listFilter() === FILTERS.keeps && !prefs.listHidden && !prefs.space,
@@ -553,6 +559,12 @@ function lrDraw() {
   const rules = lp.data?.rules || state.config?.loopRules;
 
   if (!rules) return;
+
+  $('#lrMore').innerHTML = trialOn('kinds')
+    ? '<b>Their page</b><small>What each did, run by run, and a new one. The chats that keep going are the list’s, ⌥⌘Z</small>'
+    : '<b>A new one</b><small>At its time a command runs, or a claude reads or fixes. A press on one above has what it did, run by run</small>';
+
+  $('#lrPage').textContent = trialOn('kinds') ? 'Open it' : 'New loop';
   $('#lrPause').checked = !!rules.paused;
   $('#lrLine').value = rules.usageLine == null ? '' : String(rules.usageLine);
   $('#lrQuiet').checked = !!rules.quiet;
@@ -619,8 +631,17 @@ $('#lrOwn').addEventListener('click', event => {
 
 $('#lrPage').addEventListener('click', () => {
   settingsOpen(false);
-  lpOpen();
+  if (trialOn('kinds')) lpOpen();
+  else lpCompose(null);
 });
+
+// what the three with rows of their own did, run by run
+for (const link of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#settings [data-ls-did]'))) {
+  link.addEventListener('click', () => {
+    settingsOpen(false);
+    loopsAt(link.dataset.lsDid);
+  });
+}
 
 // …and the chats that wait (2026-12-23): the setup's `auto.looks`
 function lkDraw() {

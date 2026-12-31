@@ -5,7 +5,7 @@
 import { SCRATCH_DIR } from '../../env.mjs';
 import { queuePr } from '../../prs/status.mjs';
 import { checkoutHere } from './folder.mjs';
-import { boardLoops } from '../engine.mjs';
+import { liveLoops } from '../engine.mjs';
 import { deskHas } from './desk.mjs';
 import { addDrops, addItem, clearWork, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
 import { asksOf, prParts, reviews } from './kinds.mjs';
@@ -16,7 +16,7 @@ import { slackLook } from './slack.mjs';
 /** The loop that reviews a PR already, but for `butId`: one chat a PR, whichever loop found it first. One that is off
  *  holds it only while it asks; the PRs place's own, while a round of it is at work or asks (desk.mjs). */
 export const reviewerOf = (url, butId = '') =>
-  boardLoops().find(
+  liveLoops().find(
     loop =>
       loop.id !== butId &&
       reviews(loop) &&

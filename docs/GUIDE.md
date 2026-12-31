@@ -391,8 +391,7 @@ the next match and ⇧⏎ to the one before; ⌘G and ⇧⌘G do the same with t
 - **A shell** is searched through all 5,000 lines it keeps, from the newest up. What you had typed at its prompt stays.
 - **The changes** are searched across every file, their names too, with a count on each file's head and in the list.
 - **The timeline** is read from its end, nothing folded while the box is open.
-- **PRs** and **Loops** narrow as the list does: a PR by its title, number, repository, people or chat, a loop by its
-  name, what it does, its folder or what it works on. Skills and Space have boxes of their own, and ⌘F goes to them.
+- **PRs** narrows as the list does: a PR by its title, number, repository, people or chat. Skills and Space have boxes of their own, and ⌘F goes to them.
 - **A page** beside the chat has the same box in the app, on the same word. VS Code keeps its own ⌘F.
 
 **⇧⌘F searches every chat**: what you and Claude said in all of them, done ones too, listed in the chat list's place, the
@@ -476,52 +475,20 @@ the same, and a chat begun with "review" and a PR's link offers it.
 - **Its card** says what it did last, with a mark for each of its last rounds: green did something, grey found nothing,
   red asked you. It is over once you tick the chat done, or no PR of its is open any more.
 
-### Loops of the board's
+### Loops on a clock
 
-**Settings › Loops** says **what goes on without you** besides those chats, a sentence each. **Open it** there, or a
-sentence pressed, brings their page beside the chat list, with what each did and the box for a new one:
-*Look again in every chat when its PR moves.* *Post reviews that ask for changes in widgets without asking, after 5 min
-in the outbox.* *Review every open PR in acme/widgets at xhigh effort until each is ready to approve.*
+**Settings › Loops** says **what goes on without you** besides those chats, a sentence each: the loops with a time of
+their own and your standing yeses. *Run `npm outdated` in widgets on Mondays at 09:00, and leave it on Home.* *Post
+reviews that ask for changes in widgets without asking, after 5 min in the outbox.*
 
 - **The coloured words are yours to change**, right there, and are kept at once: how often, at what time, in which
-  folder, at what effort, what it asks you.
+  folder, what it does with what it finds.
 - **The switch** at the right turns it on and off. What is off stays under what is on, and says since when.
-- **The line under it** says what it did in the last week, and what holds it if something does. Press it, or the row, for
-  its history. A loop's page also has what it works on, its questions and what it remembers.
-- **N ask you** opens those questions [in one sitting](#every-question-in-one-sitting).
+- **The line under it** says what it did in the last week, and what holds it if something does. Press it for its page,
+  beside the chat list: its runs, and what each found. Esc is the chat again. *What it did*, by *Looks again by itself*,
+  *Goes on by itself* and *Read a PR before you open it*, opens theirs.
 
-**Say another, in your own words** in the box at the foot, or press **＋**. ⏎ and Claude reads it and says what it
-understood: the goal, what it looks at, what each round does, what it asks you, what it never does, when it ends. ⏎
-again starts it; **Try one round** works once and leaves the loop off; **Edit by hand** shows its fields. When something
-is missing, such as which of two people, it asks. Under ＋ are also the ones that come with the board and you have not
-switched on: **Stale sweep** and **Asking while you're out**. What a loop can keep doing:
-
-| | What it keeps doing | What it asks |
-|---|---|---|
-| One PR until it's ready | reviews it, then again when its author pushes or answers | before it posts, and when it's ready to approve (or as you set it, below) |
-| Every PR in a repo | the same for each open PR but yours; a draft once it is up | the same |
-| PRs sent on Slack | the same for each PR the people or channels you name send, from now on | the same |
-| Env branches on master | rebases the repo's environment branches at your time, and watches their builds | when it settled a conflict by judgement, or a branch looks abandoned. A clean rebase it pushes itself |
-| Error channel triage | once a day, reads the channel's new errors and the code, and ranks what to fix | before it starts a fix or makes a ticket |
-| Chase a review | asks for the review on Slack, and nudges till it lands | before the first message; the nudges are the ones you approved |
-| My PRs until they merge | red CI, conflicts and what reviewers asked for, fixed in the PR's own worktree | before every push; it answers no reviewer |
-| My PRs, rebased | rebases one of yours that conflicts with its base, or has to be on its tip to merge. While git finds no conflict the board does it alone, with no tokens. One whose folder has commits GitHub doesn't, files not committed or a chat open in it is left alone, says so, and is tried again every ten minutes | when Claude settled a conflict: you see how. A clean one goes by the outbox (or asks too, as you set it) |
-| Slack threads that need me | looks into what people ask you, and drafts the answer | before it sends |
-
-A loop works in rounds, one chat a PR, branch or thread through all of them, and those chats stay off the list. When
-it has a question, one row stands over the chat list, however many questions it has; Home, the rail's dot and the
-Dock's count say it too. Answer where you read it (all of them [in one sitting](#every-question-in-one-sitting), if you like): the exact text is there, each point to edit or drop, then a button,
-or your own words instead. Nothing is posted, sent or pushed before that, but for the three in the table — a clean
-rebase, of an environment branch or of your own PR, and a nudge you approved — and a review you let go on alone. A review's **Asks you** is yours to set,
-in its **Edit** or in the sentence: before it posts (the default); only before it approves, its reviews and replies
-going by the outbox as they were written; or only when it needs you, approving too. No loop ever merges. Those limits hold outside the prompt: a round has a
-`gh` that only reads and a `git` with nowhere to push, it runs in macOS's sandbox with the board, its key, its drawers and
-your setup out of its reach, and the board does what you press, or let it do. (Claude Code's own sandbox can't start inside
-that one: with it on in your settings, a round's commands are refused.) What you drop and say, it notes under **What it remembers**, which you can edit; every round reads it first. A
-thing's name opens its rounds and its chat; in the app, **Open it on GitHub** puts the PR on a tab beside the loop's
-page, as a chat's PR opens — esc or the first tab is the loop again, ⌘W closes it.
-
-**On a clock.** The board's loops run while no chat does, and hand you a result only when there is one. Three come with it, off until you switch
+They run while no chat does, and hand you a result only when there is one. Three come with it, off until you switch
 one on:
 **Morning catch** (weekdays 08:45: what merged overnight, the PRs at your move, the chats asking you, how much of the
 week's plan is left; a short turn of Claude's in a chat of its own, or on Home with no tokens), **Stale sweep** (Fridays 17:00: worktrees whose work landed, merged branches untouched for two
@@ -535,7 +502,7 @@ there. It [keeps going](#a-chat-that-keeps-going) by its clock: its foot says wh
 next time; while it asks you something, is at work, or holds a draft of yours, the next one waits. Deleted or done for good, a new one is begun. A morning
 with nothing to say types nothing.
 
-**＋**, then **Edit by hand** writes one as a sentence of menus: *When it is a weekday, 09:00, in widgets, a claude
+**New loop**, there and in ⌥⌘L, writes one as a sentence of menus: *When it is a weekday, 09:00, in widgets, a claude
 reads and reports, and leaves it on Home*. It can be a command, a claude that only reads, or a claude that fixes things
 in a fresh worktree of its own (never your checkout, never a push); what the claude is told is under it, what it costs
 and risks beside it, and **Run it once now**. Its page has **Run now**, **Pause**, **Edit**, **Delete** and its runs:
@@ -567,7 +534,7 @@ says that it goes on.
   in PRs. Opened from elsewhere, the sitting ends with the questions.
 - *Not now* leaves a chat's question till it asks another, or the page is loaded again.
 
-The row over the chat list opens it on that loop's question; the status bar's list of who asks and ⌥⌘L open it too.
+The status bar's list of who asks and ⌥⌘L open it too.
 
 ### A yes at the chat's foot
 
@@ -591,7 +558,7 @@ from you. The board types it, marked as its own, once the Mac is awake with you 
   other error is yours, as before, and so is a chat with a draft of yours in its prompt or one cut off three times in a
   row: the foot then has *Go on*.
 - It does not call you for the cut, only for the reply that comes after. **Settings › Loops** turns it off, and so does
-  its sentence in Loops, which lists what it picked up.
+  its sentence under *What it did* there, over a list of what it picked up.
 
 ### A chat that has grown heavy
 
@@ -660,14 +627,14 @@ sent), more as the talk grows, and what it thinks and writes back on top. The li
 ### The board notices what you repeat
 
 At most once a day, Home has a line under what wants you: something you typed by hand again and again this last week,
-and a loop that would do it. *You typed “rebase” 5 times in the last week, for 4 PRs. Keep your open PRs rebased?*
+and what would do it for you. *You typed “check again” 6 times in the last week, in 3 chats. Have a chat that waits on somebody look again by itself, once its PR moves?*
 
 - **See last week with it** plays the last seven days back: a mark for each time it would have run, green where it would
   have acted alone, red where it would have asked you. **Switch it on** starts it; **Never offer this** is for good,
   however you put it next time. One you pass by comes back a week later at the earliest.
-- **Every loop has its last week** before you start it: **Last week with it** is in the box that makes one, in *Edit by
-  hand*, and on the page of one that is off.
-- It notices four things: rebases; reviews you ask a chat for after somebody asked you; “check again”, while chats do not
+- **Every loop has its last week** before you start it: **Last week with it** is where one is written, and on the page of
+  one that is off.
+- It notices three things: reviews you ask a chat for after somebody asked you; “check again”, while chats do not
   look by themselves; and the same words on three days or more, at about the same time in one project.
 - Counting your words costs no tokens, and they stay in memory on this Mac. The week is read from what the board
   already has, so it says when a round would have begun, never what it would have found.
@@ -683,7 +650,7 @@ read already opens in the PRs place instead.
 
 ### A yes can be the last time it asks
 
-Beside an answer that posts, approves or pushes there is **Always…**, in Loops and in the PRs place. It unfolds into one
+In the PRs place, beside an answer that posts, approves or pushes, there is **Always…**. It unfolds into one
 sentence — *Post reviews that ask for changes in widgets without asking, after 5 min in the outbox* — whose blanks are
 yours: which reviews, in that repo, in every repo of its owner or on that PR only, and how long they wait. **Always, and
 post this one** gives it. After five yeses in a row with nothing edited or dropped, the board points at the button, once.
@@ -692,8 +659,7 @@ post this one** gives it. After five yeses in a row with nothing edited or dropp
   something: what goes, where, and in how long, with **Stop** and **Send now**. Press the line to read it whole.
 - **Stop turns the yes off.** The thing is a question in front of you, and that kind asks again from then on. The yes is
   a sentence in [Loops](#loops): change its words, switch it on again, see what it sent, or take it back for good.
-- A push of its author's meanwhile, a no of GitHub's, or its loop switched off or told to ask makes it a question again
-  too: a loop that is off sends nothing, whatever you said **Always** to. *Pause every loop* holds the outbox, and one the
+- A push of its author's meanwhile or a no of GitHub's makes it a question again too. *Pause every loop* holds the outbox, and one the
   Mac slept past waits its whole time once more.
 - A merge is never one of them, nor is anything on Slack.
 
@@ -707,7 +673,7 @@ it covers that alone.
   new PR, `main` or any branch but the PR's, a tag, `--no-verify`, a migration, a secret), when the words before it have a doubt, when the reply
   asks you something else too, for an approval while CI is red, and for a review whose verdict it does not say.
 - **Whatever you type in the chat first takes it back**, and so does a push to the PR, or its end.
-- A yes given here is for chats alone, and one given in Loops or in the PRs place never answers a chat.
+- A yes given here is for chats alone, and one given in the PRs place never answers a chat.
 
 ### A chat that waits looks again by itself
 
@@ -720,7 +686,8 @@ PRs is one wait: one look, told which moved.
 - **Nothing new stays quiet.** The card keeps its place and says *looked 14:10, nothing new*: no alert, no bold title,
   a tick stands. Anything to decide is a reply like any other.
 - **Its switch and its words are at the foot.** Press the words to change them for that chat (*check again, and rebase
-  if it needs it*); **Settings › Loops** has both for every chat, and its sentence in Loops makes it pinned chats only.
+  if it needs it*); **Settings › Loops** has both for every chat, and its sentence under *What it did* there makes it
+  pinned chats only.
 - **When it looks**: two minutes after the last push or comment, once the checks of a new push are done, so several
   pushes make one look. Each is a turn of Claude's: they hold in the quiet hours, as loops do, and past 95 % of the
   week's plan, where loops stop at your own line. 8 a day at most for one chat and 40 over all.
@@ -819,7 +786,10 @@ Code 2.1.358 or later. The board merges nothing.
   pressed there, *Claude* is a tab. Going down the list goes through the chats too, and the chat you came from is back
   when you leave. A PR no chat has offers to start one, in its checkout, with words you can change. **Have Claude fix it**
   works on yours and shows its commit before you push it. Nothing is written on GitHub but at your press, or by the
-  outbox for what you said **Always** to, and a PR that moved since you opened it is shown again instead. Settings › PRs picks the skill that reviews.
+  outbox for what you said **Always** to, and a PR that moved since you opened it is shown again instead. That holds outside the prompt: the Claude that reads or
+  fixes one has a `gh` that only reads and a `git` with nowhere to push, in macOS's sandbox, with the board, its key, its
+  drawers and your setup out of its reach. (Claude Code's own sandbox can't start inside that one: with it on in your
+  settings, its commands are refused.) Settings › PRs picks the skill that reviews.
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place
   (*Pinned · 2nd of 4*), project, folder, branch, model, where it runs, when it started and its last word; its
   checklist; its PRs by what each needs — Reply, Fix, Review, Merge, Waiting, Drafts, the done folded —, a stack as
@@ -1171,12 +1141,12 @@ or *key* to find a setting wherever it is):
 - **PRs** — whether Claude reads a PR before you open it, how many a day, at what effort and with which skill of yours; and whether Haiku is asked which chat a PR lives on. Both off at first.
 - **Chat** — the chat's repo: a new one, one you're in, an invitation to join; or leaving it ([Chat with the people you share it with](#chat-with-the-people-you-share-it-with)).
 - **Lunch** (while it is on, under Experimental) — the reminder's time and days, and the places whose menus are read ([Lunch](#lunch)).
-- **Loops** — the page of what goes on without you, all of it paused at once, the week's use past which they hold, quiet hours and runs a day; whether a chat that waits looks again by itself, and a reply cut off goes on; and what a link pasted on the list starts.
+- **Loops** — what goes on without you and a new one, all of it paused at once, the week's use past which they hold, quiet hours and runs a day; whether a chat that waits looks again by itself, and a reply cut off goes on; and what a link pasted on the list starts.
 - **Plugins** — the ones you have, each with its settings, and a box to add one ([Plugins](#plugins)).
 - **Experimental** — what is on trial, each part with its switch, off at first: goals, a talk with the fish, a button on a
   query or a command, the board's own Slack cards, pointing at a page and sharing its tab, lunch, PRs' pond and Space.
   Each may change, or go. One that is off has no key, no menu row and nothing at work. A board that had used one before
-  the switches came (1.0) kept it on.
+  the switches came (1.0) kept it on. *The older kinds of loops* have a row only where the setup has one.
 - **Updates & access** — where the board's update stands, what it follows (releases, or every commit) and whether it
   updates itself (off to begin with: the status bar says when a release came, and *Update now* takes it), whether the board's key is required yet and a new key
   (every browser then asks for it again), and where the setup file is.

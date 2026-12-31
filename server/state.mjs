@@ -195,7 +195,7 @@ export function setTracking(value) {
 // What is on trial (2026-12-31): parts that may still change or go, each off until you turn it on in Settings ›
 // Experimental. `goals`, a goal and its parts; `talk`, the fish's; `pages`, a thing pointed at in a page and a tab shared
 // with Claude; `lunch`; `space`. Null: a board from before the switches, or a new one, not looked at yet (trials.mjs).
-export const TRIAL_KINDS = ['goals', 'talk', 'pages', 'lunch', 'space'];
+export const TRIAL_KINDS = ['goals', 'talk', 'pages', 'lunch', 'space', 'kinds'];
 /** @type {Record<string, boolean> | null} */
 export let trials = null;
 

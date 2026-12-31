@@ -13,7 +13,7 @@ import { deskSoon } from '../prs/desk.mjs';
 import { statusOf, summary } from '../sessions.mjs';
 import { setup } from '../setup.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
-import { isRemoved, keeps, notificationsOn, saveState, sessions, titles } from '../state.mjs';
+import { isRemoved, keeps, notificationsOn, saveState, sessions, titles, trialOn } from '../state.mjs';
 import { planUsage } from '../usage.mjs';
 import { away, wokeAlone } from './away.mjs';
 import { morningBrief } from './brief.mjs';
@@ -65,8 +65,10 @@ const STRIP = 14; // the runs a loop's row shows
 export const setupLoops = () => setup.loops ?? DEFAULT_LOOPS;
 /** Every loop: the setup's, and those that end by themselves, the board's to keep. */
 export const boardLoops = () => [...setupLoops(), ...store.once];
+/** …less those with a goal while they are off (Settings › Experimental): in the setup still, neither run nor shown. */
+export const liveLoops = () => boardLoops().filter(loop => loop.do !== 'goal' || trialOn('kinds'));
 /** …and the PRs place's own two (goals/desk.mjs), which the clock runs and nothing lists: never the setup's to save. */
-export const everyLoop = () => [...boardLoops(), ...deskLoops()];
+export const everyLoop = () => [...liveLoops(), ...deskLoops()];
 /** The limits, the setup's over the defaults. */
 export const loopRules = () => ({ ...DEFAULT_RULES, ...(setup.loopRules || {}) });
 export const loopById = id => boardLoops().find(loop => loop.id === id) || null;
@@ -81,7 +83,7 @@ function usageWeek(now) {
   const wanted =
     autoOf(setup).looks.on ||
     openGoals().length ||
-    boardLoops().some(loop => loop.on && spends(loop)) ||
+    liveLoops().some(loop => loop.on && spends(loop)) ||
     Object.values(keeps).some(keep => keep.on);
 
   if (!usage.asking && now - usage.at > USAGE_LOOK_MS && wanted) {
@@ -489,7 +491,7 @@ export function loopsSummary(now = Date.now()) {
   const rules = loopRules();
   const usageNow = usageHold(rules, now);
 
-  const loops = boardLoops().map(loop => {
+  const loops = liveLoops().map(loop => {
     const mark = markOf(loop.id);
     const runs = runsOf(loop.id);
     const run = running.get(loop.id);

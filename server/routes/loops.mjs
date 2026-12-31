@@ -5,7 +5,7 @@ import { json, jsonBody, NEXT } from '../http.mjs';
 import { boardConfig, configError, reloadConfig, saveConfig, setSetup, setup, tildePath } from '../setup.mjs';
 import { CONFIG_FILE } from '../env.mjs';
 import { broadcast, schedulePush } from '../sse.mjs';
-import { sessions } from '../state.mjs';
+import { sessions, trialOn } from '../state.mjs';
 import {
   boardLoops,
   loopById,
@@ -23,7 +23,7 @@ import { outboxTick } from '../loops/outbox.mjs';
 import { weekOf } from '../loops/week.mjs';
 import { forgetLoop, LOOPS_DIR, markOf, patchRun, runById, runsOf, saveStore, store } from '../loops/store.mjs';
 import { cleanLoop, cleanRules, cronWords, inQuiet, nextDue } from '../loops/model.mjs';
-import { goalRoutes } from './goals.mjs';
+import { goalRoutes, KINDS_OFF } from './goals.mjs';
 import { lookNow, stopLoop, tryOne } from '../loops/goals/engine.mjs';
 import { dropTrees } from '../loops/goals/envs.mjs';
 import { endsItself } from '../loops/goals/kinds.mjs';
@@ -87,6 +87,8 @@ function addLoop(raw, once = false) {
   const { loop, error } = cleanLoop(raw, true, new Set(boardLoops().map(one => one.id)));
 
   if (error) return { code: 400, error };
+
+  if (loop.do === 'goal' && !trialOn('kinds')) return { code: 409, error: KINDS_OFF };
 
   if (loop.do === 'goal') {
     const taken = loop.goal === 'pr' && reviewerOf(loop.args.url);

@@ -11,7 +11,7 @@ import { autoOf } from '../auto.mjs';
 import { prStatus } from '../prs/status.mjs';
 import { projectDir } from '../sessions.mjs';
 import { setup } from '../setup.mjs';
-import { indexing, prLogs, sessions } from '../state.mjs';
+import { indexing, prLogs, sessions, trialOn } from '../state.mjs';
 import { boardLoops, sayLoops } from './engine.mjs';
 import { prsIn, reviewIn } from './goals/kinds.mjs';
 import { hiddenRun, saveStore, store } from './store.mjs';
@@ -126,7 +126,8 @@ function sameWords(words) {
 /** Each habit: whether something does it already, what the week has of it, and what a yes makes. */
 const KINDS = {
   rebase: {
-    done: () => boardLoops().some(loop => loop.goal === 'rebase' || (loop.goal === 'mine' && loop.on)),
+    done: () =>
+      !trialOn('kinds') || boardLoops().some(loop => loop.goal === 'rebase' || (loop.goal === 'mine' && loop.on)),
 
     find(words) {
       const asked = rebaseWords(words);

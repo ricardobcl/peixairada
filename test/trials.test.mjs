@@ -10,7 +10,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture } from '../scripts/fixture.mjs';
 
-const NONE = { goals: false, talk: false, pages: false, lunch: false, space: false };
+const NONE = { goals: false, talk: false, pages: false, lunch: false, space: false, kinds: false };
 const LUNCH = { on: true, at: '13:00', days: [0, 1, 2, 3, 4, 5, 6], places: [{ name: 'Tasca', instagram: 'tasca' }] };
 
 const chatIn = () =>
@@ -68,6 +68,8 @@ test('a new board has none of it, and a part switched off lets go', { timeout: 9
   assert.equal((await srv.post(`api/sessions/${chat.id}/terminal`, { cols: 80, rows: 24 })).status, 201);
   assert.deepEqual(lentIn(srv), [], 'no tool of a goal is lent');
 
+  const repo = { do: 'goal', goal: 'repo', args: { repo: 'acme/widgets' } };
+
   const shut = async (path, body) => {
     const { status, body: said } = await srv.post(path, body);
 
@@ -80,6 +82,8 @@ test('a new board has none of it, and a part switched off lets go', { timeout: 9
   await shut(`api/sessions/${chat.id}/goal`);
   await shut('api/fish/ask', { text: 'what waits?' });
   await shut('api/shares', share);
+  await shut('api/loops', { loop: repo });
+  await shut('api/loops/understand', { say: 'review every PR of widgets' });
   assert.equal((await srv.api('api/fish/talk')).status, 409);
   assert.equal((await srv.post('api/fish/said', { keys: [] })).status, 200, 'what waits is said all the same');
 
@@ -118,6 +122,7 @@ test('a board from before the switches keeps what it has used', { timeout: 90_00
     const { trials: _none, ...before } = stateOf(srv);
 
     before.tracking = { uses: true }; // what is counted, while it is
+    before.favChats = {};
 
     await srv.restart(() => {
       const db = new DatabaseSync(join(srv.dir, 'db', 'board.db'));
@@ -165,12 +170,49 @@ test('a board from before the switches keeps what it has used', { timeout: 90_00
   assert.deepEqual(await after(({ setup }) => (setup.lunch = LUNCH)), { ...NONE, lunch: true });
   assert.deepEqual(await after(({ before }) => (before.favChats = { x: '2026-12-01' })), { ...NONE, space: true });
   assert.deepEqual(await after(({ db }) => use(db, 'key:altcmd:KeyX')), { ...NONE, space: true });
+
+  // the older kinds of loops: one that is on keeps them; one switched off is kept in the setup, not shown and not run
+  const clock = { id: 'counts', name: 'Counts', do: 'shell', cmd: 'true', cwd: srv.dir, when: { cron: '0 9 * * 1' } };
+  const kind = { id: 'widgets', do: 'goal', goal: 'repo', args: { repo: 'acme/widgets' } };
+  const loopsNow = async () => (await srv.api('api/loops')).body.loops.map(loop => loop.id);
+
+  assert.deepEqual(await after(({ setup }) => (setup.loops = [clock, kind])), { ...NONE, kinds: true });
+  assert.deepEqual(await loopsNow(), ['counts', 'widgets']);
+  const refused = await switched(srv, { kinds: false });
+
+  assert.deepEqual([refused.status, refused.body.error.includes('switch it off first')], [409, true]);
+
+  assert.deepEqual(await after(({ setup }) => (setup.loops = [clock, { ...kind, on: false }])), NONE);
+  assert.deepEqual(await loopsNow(), ['counts']);
+  await switched(srv, { kinds: true });
+  assert.deepEqual(await loopsNow(), ['counts', 'widgets'], 'there again, as it was');
+  assert.equal((await switched(srv, { kinds: false })).status, 200, 'and away, none being on');
+
+  // a table its boot could not make, for a lock say: the board is up all the same, and asks again at the next start
+  assert.deepEqual(
+    await after(({ db, before }) => {
+      before.favChats = { x: '2026-12-01' };
+      db.exec('DROP TABLE goals');
+    }),
+    {},
+  );
+
+  assert.ok(!stateOf(srv).trials, 'not settled by half');
+
+  await srv.restart(() => {
+    const db = new DatabaseSync(join(srv.dir, 'db', 'board.db'));
+
+    db.exec("DELETE FROM migrations WHERE name = 'goals'");
+    db.close();
+  });
+
+  assert.deepEqual((await snapshot(srv)).trials, { ...NONE, space: true });
 });
 
 test('the words say the Claude Code that goals and a plugin’s tool need', () => {
   const from = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
   const oldest = /const OLDEST = \[([\d, ]+)\]/.exec(from('server/slack/inchat.mjs'))[1].split(', ').join('.');
-  const row = from('public/index.html').match(/id="trialGoals"|for="trialGoals".*?<\/small>/)[0];
+  const row = from('public/index.html').match(/for="trialGoals".*?<\/small>/)[0];
 
   const under = (file, head) =>
     from(file)

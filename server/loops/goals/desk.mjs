@@ -12,7 +12,7 @@ import { prStatus } from '../../prs/status.mjs';
 import { codeAt, prDiff } from '../../prs/look.mjs';
 import { autoOf } from '../../auto.mjs';
 import { boardConfig, setup } from '../../setup.mjs';
-import { boardLoops } from '../engine.mjs';
+import { liveLoops } from '../engine.mjs';
 import { runsOf, store } from '../store.mjs';
 import { answerItem, goalTick, itemSaid } from './engine.mjs';
 import { addItem, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
@@ -89,7 +89,7 @@ function works() {
 
   if (!store.loaded) return byPr;
 
-  for (const loop of [...deskLoops(), ...boardLoops()]) {
+  for (const loop of [...deskLoops(), ...liveLoops()]) {
     if (!loop.desk && !reviews(loop) && loop.goal !== 'mine') continue;
 
     for (const item of store.goals[loop.id]?.items || []) {

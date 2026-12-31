@@ -202,7 +202,11 @@ const actionRows = () => {
           },
         ]
       : []),
-    { name: 'New loop', sub: ' — say what it should keep doing', fn: () => lgBox() },
+    {
+      name: 'New loop',
+      sub: trialOn('kinds') ? ' — say what it should keep doing' : ' — on a clock: a command, or a claude',
+      fn: () => lgBox(),
+    },
     { name: 'Home — the day', hint: '⌥⌘0', fn: hotHome },
     { name: 'About peixAIrada', fn: aboutOpen },
     ...(state.chat.on ? [{ name: 'The chat', sub: ` — ${state.chat.repo}`, fn: () => chatOpen() }] : []),

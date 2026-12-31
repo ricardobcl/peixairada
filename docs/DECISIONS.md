@@ -273,7 +273,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-12-14) Loops with a goal: never merge; nothing sent unasked but a clean environment rebase, a nudge you approved
   and what you let go by the outbox.
 - (2026-12-27) A loop is a chat that keeps going, begun and stopped by your words: no form, no kinds, never hidden. A merge is refused by a hook, not by asking. The board wakes it, so its Claude's own timer on PRs is refused. A
-  question of its own stops neither it nor Look again. The kinds, their box and page go once these have done their job for a week (G3); till then Settings › Loops opens the page.
+  question of its own stops neither it nor Look again. The kinds, their box and page go once these have done their job for a week (G3); till then they show only where one is on.
 - (2026-12-14) A PR lives on one chat, its home: the one that opened it, is on its branch or acted on it (a push, a
   review, a checkout); one you named in a prompt works there only while no other chat owns it. Its move un-ticks,
   raises and alerts the home alone, and a chat that only names it wears a hollow square. A PR nobody owns stays with
