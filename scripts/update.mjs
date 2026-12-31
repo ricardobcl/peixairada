@@ -6,13 +6,10 @@
 // rebuild. Nothing answering, it says so and pulls nothing: a pull by hand takes any tip, signed or not, and is yours to run.
 // On releases (2026-11-27, the board's default) what it takes is the newest release, and the notes of what it took are
 // printed after. PORT (7331) and STATE_FILE (the key beside it) as scripts/board.sh has them. Exit 0: up to date or updated.
-import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
+import { boardProven, keyNow, NOT_IT, PORT, STATE } from '../lib/boardproof.mjs';
 import { relName } from '../lib/changelog.mjs';
 
-const PORT = process.env.PORT || '7331';
-const STATE = process.env.STATE_FILE || join(homedir(), 'Library', 'Application Support', 'peixAIrada', 'state.json');
 const RESTART_MS = Number(process.env.UPDATE_RESTART_WAIT_MS || 90_000); // the agent back from its restart
 const BUILD_MS = 15 * 60_000; // the app's rebuild: swiftc, the bundle, the signature
 const EVERY_MS = 400;
@@ -33,25 +30,23 @@ const them = list => (list?.length === 1 ? 'it' : 'them');
 const and = list => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-const key = () => {
-  try {
-    return readFileSync(join(dirname(STATE), 'key'), 'utf8').trim();
-  } catch {
-    return '';
-  }
-};
-
 const BY_HAND =
   'git pull --ff-only && npm ci && scripts/launchd.sh restart (and mac/build.sh install when mac/ changed)';
 
-/** The updater's state, or with a body its answer to *Update now*. `null`: nothing answers on the port. */
+/** The updater's state, or with a body its answer to *Update now*. `null`: nothing answers on the port. What answers is
+ *  proved each time, before it is sent the key: the update itself has the server leave the port and come back. */
 async function ask(body, path = '/api/update') {
+  const key = keyNow();
+  const proven = !key || (await boardProven(key));
+
+  if (proven === null) return null;
+  if (!proven) throw new Error(NOT_IT);
   let response;
 
   try {
     response = await fetch(`http://127.0.0.1:${PORT}${path}`, {
       method: body ? 'POST' : 'GET',
-      headers: { 'x-peix-key': key(), ...(body && { 'content-type': 'application/json' }) },
+      headers: { 'x-peix-key': key, ...(body && { 'content-type': 'application/json' }) },
       body: body && JSON.stringify(body),
       signal: AbortSignal.timeout(body ? BUILD_MS : 5000),
     });

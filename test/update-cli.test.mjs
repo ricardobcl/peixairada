@@ -1,11 +1,13 @@
 // `make update` (2026-11-27, scripts/update.mjs): the board's *Update now* asked from a terminal, against a throwaway
 // checkout (test/update-project.mjs) — its steps said, the restart and the app's rebuild waited out, a tip not signed
-// left where it is and said, and nothing pulled when no board answers.
+// left where it is and said, and nothing pulled when no board answers. What answers is sent the key, by it and by
+// scripts/board.sh, only once it has shown that it holds it.
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { freePort, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { PAGE, ROOT, TINY, project } from './update-project.mjs';
@@ -22,6 +24,39 @@ const update = (port, dir, env = {}) =>
       (error, out, err) => res({ code: error ? error.code : 0, out: out + err }),
     ),
   );
+
+/** scripts/board.sh asked for /api/key, against this port and state folder. */
+const board = (port, dir) =>
+  new Promise(res =>
+    execFile(
+      join(ROOT, 'scripts', 'board.sh'),
+      ['/api/key'],
+      { env: { ...process.env, PORT: String(port), STATE_FILE: join(dir, 'state.json') } },
+      (error, out, err) => res({ code: error ? error.code : 0, out, err }),
+    ),
+  );
+
+/** Another program on the board's port: it answers all, with a proof of nothing, and writes down each path it is asked,
+ *  and `the key` wherever that came with it. */
+async function otherProgram(port, key) {
+  const asked = [];
+
+  const server = createServer((req, res) => {
+    asked.push(JSON.stringify([req.url, req.headers]).includes(key) ? 'the key' : req.url);
+    res.writeHead(200, { 'content-type': 'application/json', 'x-peix-proof': '0'.repeat(64) });
+    res.end('{}');
+  });
+
+  await /** @type {Promise<void>} */ (
+    new Promise((res, rej) => server.once('error', rej).listen(port, '127.0.0.1', res))
+  );
+
+  return {
+    port,
+    asked,
+    close: () => new Promise(res => (server.close(res), server.closeAllConnections())),
+  };
+}
 
 test(
   'make update: up to date; a pull with its steps; the restart and the rebuild waited out; a tip not signed left',
@@ -90,6 +125,14 @@ test(
         what: 'the restart asked for',
       });
 
+      // the port, free while the server starts again, taken by another program: it is asked for its proof, and no more
+      srv.proc.kill('SIGTERM');
+      await waitFor(() => srv.proc.exitCode !== null || srv.proc.signalCode !== null, { what: 'the server gone' });
+      const other = await otherProgram(srv.port, srv.key);
+
+      await waitFor(() => other.asked.length > 1, { what: 'the asks while it is away' }).finally(other.close);
+      assert.deepEqual([...new Set(other.asked)], ['/api/alive']);
+
       await srv.restart(); // what launchd.sh restart does: the same port, a new process
       result = await run;
       assert.equal(result.code, 0, result.out);
@@ -120,7 +163,7 @@ test('make update with no board answering pulls nothing and says what to run', a
   assert.match(result.out, /^nothing answers on 127\.0\.0\.1:\d+ — scripts\/launchd\.sh status .*git pull --ff-only/m);
 });
 
-test('make update with the wrong key says so', { timeout: 20_000 }, async () => {
+test('make update with no key says so', { timeout: 20_000 }, async () => {
   const srv = await startTestServer();
 
   try {
@@ -132,3 +175,37 @@ test('make update with the wrong key says so', { timeout: 20_000 }, async () => 
     await srv.stop();
   }
 });
+
+test(
+  'make update and board.sh send the key to nothing that has not shown it holds it',
+  { timeout: 60_000 },
+  async () => {
+    const dir = tmpDir('peix-');
+
+    writeFileSync(join(dir, 'key'), 'a'.repeat(64));
+    const other = await otherProgram(await freePort(), 'a'.repeat(64));
+
+    try {
+      const make = await update(other.port, dir);
+
+      assert.equal(make.code, 1, make.out);
+      assert.match(make.out, /^not updated: what answers on 127\.0\.0\.1:\d+ did not show that it holds the key/m);
+      const asked = await board(other.port, dir);
+
+      assert.deepEqual([asked.code, asked.out], [1, '']);
+      assert.match(asked.err, /^what answers on 127\.0\.0\.1:\d+ did not show/);
+      assert.deepEqual([...new Set(other.asked)], ['/api/alive']);
+    } finally {
+      await other.close();
+    }
+
+    assert.equal((await board(other.port, dir)).code, 7, 'nothing there');
+    const srv = await startTestServer();
+
+    try {
+      assert.equal(JSON.parse((await board(srv.port, srv.dir)).out).required, true, 'the board, asked as ever');
+    } finally {
+      await srv.stop();
+    }
+  },
+);

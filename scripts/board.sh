@@ -8,6 +8,8 @@ set -eu
 P="${1#/}"; shift
 STATE="${STATE_FILE:-$HOME/Library/Application Support/peixAIrada/state.json}"
 KEY=$(cat "$(dirname "$STATE")/key" 2>/dev/null || true)
+# What answers proves first that it holds the key (2026-12-31): another program may have the port while the board is down.
+node "$(dirname "$0")/../lib/boardproof.mjs" || exit $?
 # The key goes to curl as a config line on its stdin, never an argument (2026-11-06): ps shows every account's arguments.
 # printf is the shell's own, no process of its own.
 printf 'header = "x-peix-key: %s"\n' "$KEY" | curl -s -K - "http://127.0.0.1:${PORT:-7331}/$P" "$@"

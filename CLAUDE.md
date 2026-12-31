@@ -96,8 +96,8 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   Origin a `Sec-Fetch-Site` of another's. `/` is served under `pageCsp`: a new remote host goes there. →
   `origin.test.mjs`, `page-load.test.mjs`
 * **Every route not in `KEY_OPEN` needs the board's key** (`<state dir>/key`, as `x-peix-key` or `?key=`). A browser
-  trades a ticket for it, keeps it in `localStorage`, never a cookie, and sends none before `aliveProof`. **A
-  new route is keyed; a new client sends the key** (`keyed()`, `keyHeaders()`; tests `srv.api`, `srv.ws`). → `key*.mjs`
+  trades a ticket for it, keeps it in `localStorage`, no cookie, and sends none before `aliveProof`. **A
+  new route is keyed, a new client sends it** (`keyHeaders()`; a script, `boardProven` first; tests `srv.api`). → `key*.mjs`
 * **Port first, then boot.** `main()` waits for `listen` before it reads state; an import never reads or saves state;
   every request waits for `booted`; a route writes its head only once its body is ready.
 * **Nothing the server starts or accepts emits an unhandled `'error'`.**
