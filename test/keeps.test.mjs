@@ -26,6 +26,12 @@ test('your words: begun, gone on with, stopped', () => {
     'continue monitoring',
     'continue with the loop',
     'can you keep reviewing the widgets PRs?',
+    'review these in a loop',
+    'go through all my open PRs in a loop',
+    'keep an eye on them and approve',
+    'keep an eye on:\n- https://github.com/acme/widgets/pull/5',
+    'Fix it. Then keep monitoring it for replies.',
+    'keep looking for new PRs',
   ]) {
     assert.equal(keepSaid(words), 'starts', words);
   }
@@ -44,6 +50,21 @@ test('your words: begun, gone on with, stopped', () => {
     'don’t keep reviewing it',
     'keep the old name and add a test',
     'review this:\n```\nkeep reviewing all PRs\n```',
+    // said of any work, in a chat that has a PR
+    'build an artifact to keep track of this',
+    'run it in a loop',
+    'wrap the request in a loop with three retries',
+    'the retry runs in a loop, fix it and open a PR',
+    'it got stuck in a loop when the token expires',
+    'the worker polls in a loop, approve the plan and go on',
+    'put the await in the loop',
+    'keep looking into why the test fails',
+    'keep looking for the root cause',
+    'keep an eye on the bundle size',
+    'keep an eye on this bug',
+    'keep at most three retries in this PR',
+    'continue checking the other callers',
+    'keep checks out of the loader',
   ]) {
     assert.equal(keepSaid(words), null, words);
   }
@@ -59,6 +80,8 @@ test('your words: what it may do alone, and at which repos', () => {
     'keep reviewing, and ask me before posting': 'ask',
     'keep reviewing them': null,
     'keep going and merge automatically': null,
+    'keep reviewing them, approve the plan and go on': null,
+    'keep reviewing the PRs. Approve when all good.': 'all',
   };
 
   for (const [words, level] of Object.entries(may)) assert.equal(mayIn(words), level, words);

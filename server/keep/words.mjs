@@ -34,19 +34,50 @@ const spoken = text =>
     .replace(/^>.*$/gm, ' ')
     .slice(0, 4000);
 
-const VERBS = 'review|check|monitor|watch|look|babysit|track';
+// "wrap it in a loop", "keep looking into it", "keep an eye on the bundle size" are said of any work: words begin it only
+// with what it would look at, a PR or "them", said of what the chat has (2026-12-31).
+const PRS = /\bPRs?\b|\bpull requests?\b|#\d/i;
+const PR_LINK = /https?:\/\/(?:[\w-]+\.)*github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d\S*/gi;
 
-const STARTS = new RegExp(
-  [
-    `\\bkeep(?:\\s+on)?\\s+(?:${VERBS})\\w*`,
-    '\\bkeep\\s+(?:an\\s+eye\\s+on|at)\\s+(?:it|this|that|these|those|them|the|all|every|my)\\b',
-    `\\bcontinue\\s+(?:to\\s+)?(?:${VERBS})\\w*`,
-    '\\b(?:in|on)\\s+a\\s+loop\\b',
-    '\\b(?:add|put|include)\\b[^.\\n]{0,80}\\b(?:to|in|into)\\s+(?:the|your)\\s+(?:review\\s+)?loop\\b',
-    '\\bcontinue\\s+(?:with\\s+)?(?:the\\s+|this\\s+)?(?:review\\s+)?loop\\b',
-  ].join('|'),
+const KEEPS =
+  /\b(?:keep(?:\s+on)?|continue(?:\s+to)?)\s+((?:review|check|monitor|watch|babysit)(?:t?ing)?|look(?:ing)?(?:\s+(?:at|after))?|an\s+eye\s+on|at(?=\s+(?:it|this|that|these|those|them|the|all|every|my)\b))\b(.*)/i;
+
+const INTO_LOOP = /\b(?:add|put|include)\b(.*?)\b(?:to|in|into)\s+(?:the|your)\s+(review\s+)?loop\b(\s*:.*)?/i;
+const IN_A_LOOP = /^(.*?)\b(?:in|on)\s+a\s+loop\b(.*)/i;
+const LOOKS = /\b(?:review|check|monitor|watch|babysit)(?:t?ing)?\b(.*)/i;
+const LOOP_ON = /\bcontinue\s+(?:with\s+)?(?:(?:the|this|your)\s+)?(?:review\s+)?loop\b/i;
+const NEXT = 'and|as|please|too|also|now|again|so|or|every|each|while|till|until|when|if|once';
+
+/** "it", "them", "these two": what the chat has, and no noun after it. */
+const ITS = new RegExp(
+  `^\\s*(?:(?:it|them)\\b|(?:this|that|these|those)(?:\\s+(?:ones?|two|three|four|five))?(?=\\s*(?:$|[,.;:!?)]|(?:${NEXT}|for|in|by|after|to)\\b)))`,
   'i',
 );
+
+const NOTHING = new RegExp(
+  `^\\s*(?:$|[,.;:!?)]|(?:${NEXT}|for\\s+(?:now|new|any|changes|comments|replies|pushes))\\b)`,
+  'i',
+);
+
+/** Whether a sentence of yours begins it. */
+function begins(sentence) {
+  const [, verb, what] = KEEPS.exec(sentence) || [];
+
+  if (verb && (/^reviewing/i.test(verb) || PRS.test(sentence) || ITS.test(what))) return true;
+  if (/^(?:check|monitor|watch|babysit)/i.test(verb || '') && NOTHING.test(what)) return true;
+  if (LOOP_ON.test(sentence)) return true;
+  const [added, whole, review, after = ''] = INTO_LOOP.exec(sentence) || [];
+
+  if (added && (review || !whole.trim() || ITS.test(whole) || PRS.test(whole + after))) return true;
+  const [looped, before, then] = IN_A_LOOP.exec(sentence) || [];
+
+  if (!looped) return false;
+  const looks = LOOKS.exec(before)?.[1];
+
+  // …of the PRs in the same words, not of one named after a comma
+  if (PRS.test(before.split(/[,;]/).at(-1) + then.split(/[,;]/)[0])) return true;
+  return looks !== undefined && (!looks.trim() || ITS.test(looks));
+}
 
 const GOES_ON =
   /^(?:ok(?:ay)?[,.\s]+|yes[,.\s]+)?(?:please\s+)?(?:continue|go on|keep going|carry on|resume)(?:\s+(?:please|now|it))?[.!\s]*$/i;
@@ -64,7 +95,10 @@ export function keepSaid(text) {
   if (!said) return null;
   if (said.length < 80 && STOPS.test(said)) return 'stops';
   if (said.length < 40 && GOES_ON.test(said)) return 'goes on';
-  return STARTS.test(said) && !NOT_NOW.test(said) && !ASKED.test(said) ? 'starts' : null;
+  if (NOT_NOW.test(said) || ASKED.test(said)) return null;
+  const sentences = said.replace(PR_LINK, ' #1 ').split(/(?<=[.!?])\s+|(?<!:\s*)\n+/);
+
+  return sentences.some(sentence => begins(sentence.replaceAll('\n', ' '))) ? 'starts' : null;
 }
 
 export const LEVELS = ['ask', 'post', 'all']; // it asks before it posts · posts, but asks before it approves · posts and approves
@@ -81,10 +115,16 @@ const NO_POST = new RegExp(`\\b${NO}\\s[^.,;\\n]{0,30}\\b(?:post|submit|comment|
 const POSTS =
   /\b(?:auto[- ]?)?(?:post|submit)\b|\bautomatic(?:ally)?\b|\bwithout asking\b|\brequest(?:ing)? changes\b|\bask for changes\b|\bresolve\b[^.\n]{0,40}\b(?:comments?|threads?)\b|\brepl(?:y|ies) (?:to|on)\b/i;
 
+// "approve the plan and go on" is no right to approve PRs
+const APPROVES_ELSE =
+  /\bapprov\w*\s+(?:the|this|that|my|your|its|an?)\s+(?:[\w-]+\s+){0,2}?(?:plan|design|proposal|spec|budget|command|workflow|payment|transaction|order|invoice|contract|migration|deploy\w*|release)\b/gi;
+
 /** What your words let it do alone, or null where they say nothing of it. What they say of merging is left out: that is
  *  never its to do. */
 export function mayIn(text) {
-  const said = spoken(text).replace(/[^.,;\n]*\bmerg\w*[^.,;\n]*/gi, ' ');
+  const said = spoken(text)
+    .replace(/[^.,;\n]*\bmerg\w*[^.,;\n]*/gi, ' ')
+    .replace(APPROVES_ELSE, ' ');
 
   if (/\bapprove?\b/i.test(said) && !NO_APPROVE.test(said)) return 'all';
   if (NO_POST.test(said)) return 'ask';

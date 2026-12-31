@@ -436,7 +436,8 @@ as they find a skill. The book on the rail opens the tab you used last.
 
 Say it in the chat, as you would anyway: *keep reviewing all open PRs in widgets*, *add this to the loop: <link>*, a
 `/loop` on PRs. Or its Claude sets a monitor, a schedule or a script that watches PRs. The board sees it, and the chat
-keeps going till you stop it, on your list like any other. **Keep going** in the header's menu (⌥⌘L has it too) does
+keeps going till you stop it, on your list like any other. Words that name no PR, nor *them*, begin nothing: *run it in a
+loop* is any work's. **Keep going** in the header's menu (⌥⌘L has it too) does
 the same, and a chat begun with "review" and a PR's link offers it.
 
 - **Two lines at its foot** say what it keeps at (the repos your words name, or the chat's own PRs), what it may do by
