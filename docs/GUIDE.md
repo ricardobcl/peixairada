@@ -442,7 +442,9 @@ the same, and a chat begun with "review" and a PR's link offers it.
   itself, and what wakes it. **Stop** is there; "stop" in the chat does it too, and "continue" goes on.
 - **What it may do by itself** is one of three: *asks before it posts*; *posts, but asks before it approves*; *posts and
   approves*. It begins with what your words say, else with what the chat did alone so far, else it asks. It is refused
-  the rest whatever its Claude decides, and what you ask for yourself in the chat goes through.
+  the rest whatever its Claude decides, and what you ask for yourself in the chat goes through. At any of the three, a
+  `gh` command that is neither a read nor a post to a PR, an issue or a release (a workflow started, a repo deleted or
+  made public) waits for you.
 - **It never merges.** The board starts its Claude with merging refused, by any command it runs itself. A script it runs
   that merges inside is not seen; a Claude that was already running, or runs elsewhere, is only told, and the foot says
   *told never to merge* till you open the chat anew.

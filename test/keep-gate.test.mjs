@@ -114,6 +114,54 @@ test('alone, a post waits for you where it asks before it posts, an approval whe
   }
 });
 
+test('alone, a gh that is neither a read nor a post is refused at every level', () => {
+  for (const command of [
+    'gh workflow run deploy.yml -f env=production',
+    'gh repo delete acme/widgets --yes',
+    'gh repo edit acme/widgets --visibility public --accept-visibility-change-consequences',
+    'gh -R acme/widgets secret set TOKEN --body x',
+    'gh gist create --public notes.md',
+    'gh label delete later',
+    'gh alias set ship "pr comment"',
+    'gh ship 5',
+    'cd /x/widgets && gh workflow run deploy.yml',
+    'sh -c "gh workflow run deploy.yml"',
+    'for name in a b; do gh workflow run "$name.yml"; done',
+    'echo deploy.yml | xargs -I{} gh workflow run {}',
+    'id=$(gh workflow run deploy.yml)',
+    'bash <<EOF\ngh repo delete acme/widgets\nEOF',
+  ]) {
+    for (const may of ['ask', 'post', 'all']) assert.match(why(command, { may }) || '', /run it\?$/, command);
+    assert.equal(why(command, { may: 'ask', alone: false }), null, `your turn: ${command}`);
+  }
+
+  // as much as a push does
+  for (const command of ['gh pr update-branch 5', 'gh run rerun 77 --failed']) {
+    assert.match(why(command, { may: 'ask' }) || '', /asked before anything is posted/, command);
+    assert.equal(why(command, { may: 'post' }), null, command);
+  }
+
+  for (const command of [
+    'gh pr diff 5 | head -200',
+    'gh pr checks 5 --watch',
+    'gh -R acme/widgets run view 77 --log-failed',
+    'gh run download 77',
+    'gh workflow list',
+    'gh search prs --repo acme/widgets retry',
+    'gh repo clone acme/widgets',
+    'gh auth status',
+    'gh workflow run --help',
+    'gh --version',
+    'grep -rn "gh workflow run" .github',
+    'git log --grep "gh repo delete"',
+    'git commit -m "gh workflow run is said now"',
+    'which gh && brew install gh',
+    'gh pr view 5 --json title -q ".title" # gh repo delete',
+  ]) {
+    assert.equal(why(command, { may: 'ask' }), null, command);
+  }
+});
+
 test('alone, it never pushes to the main branch, asks in a dialog, nor sets a clock for its PRs', () => {
   for (const command of [
     'git push origin main',
