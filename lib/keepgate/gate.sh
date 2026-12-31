@@ -1,20 +1,24 @@
 #!/bin/sh
-# Before every tool a drawer's claude calls that could post, merge, set a clock or change a cluster (2026-12-27;
-# server/keep/gate.mjs gives it to each claude the board starts): $1 is node, $2 the file with the chats that keep going;
-# beside it, kubectl.json, the clusters kubectl may change unasked, there while a plugin says so (server/keep/kube.mjs). A
-# chat that does not keep going, with no kubectl in its call, goes on at once: node starts for the others alone. No answer
-# from node lets the call on, but never one with a merge in it, nor a kubectl that changes something.
+# Before every tool a drawer's claude calls that could post, merge, set a clock, write a file or change a cluster
+# (2026-12-27; server/keep/gate.mjs gives it to each claude the board starts): $1 is node, $2 the file with the chats that
+# keep going; beside it, kubectl.json, the clusters kubectl may change unasked, there while a plugin says so
+# (server/keep/kube.mjs). A chat that does not keep going, with no kubectl in its call, goes on at once: node starts for the
+# others alone. No answer from node lets the call on, but never one with a merge in it, nor a kubectl that changes something.
 kube=${2%/*}/kubectl.json
 [ -s "$2" ] || [ -s "$kube" ] || exit 0
 call=$(cat)
 kept=
 asks=
+edits= # a file written: whose it is alone is asked, for no word in it is a command
+case $call in
+  *'"tool_name":"Edit"'* | *'"tool_name":"MultiEdit"'* | *'"tool_name":"Write"'* | *'"tool_name":"NotebookEdit"'*) edits=1 ;;
+esac
 if [ -s "$2" ]; then
   id=${call#*\"session_id\":\"}
   id=${id%%\"*}
   grep -qF "\"$id\"" "$2" 2>/dev/null && kept=$2
 fi
-case $call in *kubectl*) [ -s "$kube" ] && asks=$kube ;; esac
+[ -n "$edits" ] || case $call in *kubectl*) [ -s "$kube" ] && asks=$kube ;; esac
 [ -n "$kept$asks" ] || exit 0
 printf '%s' "$call" | "$1" "${0%/*}/gate.mjs" "$kept" "$asks" &
 node=$!
@@ -26,7 +30,7 @@ wait "$node" 2>/dev/null
 code=$?
 { kill "$guard" && wait "$guard"; } 2>/dev/null # waited for: the shell would say that it was terminated
 case $code in 0 | 2) exit $code ;; esac
-if [ -n "$kept" ]; then
+if [ -n "$kept" ] && [ -z "$edits" ]; then
   case $call in
     *merge* | *Merge*)
       echo "the board could not check this, and a chat that keeps going never merges" >&2

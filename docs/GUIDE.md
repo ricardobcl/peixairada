@@ -444,7 +444,8 @@ the same, and a chat begun with "review" and a PR's link offers it.
   approves*. It begins with what your words say, else with what the chat did alone so far, else it asks. It is refused
   the rest whatever its Claude decides, and what you ask for yourself in the chat goes through. At any of the three, a
   `gh` command that is neither a read nor a post to a PR, an issue or a release (a workflow started, a repo deleted or
-  made public) waits for you.
+  made public) waits for you, and so does whatever goes for the board itself: its address, its key, its files. That reads
+  what Claude runs and writes; a script can hide from it, as with a merge.
 - **It never merges.** The board starts its Claude with merging refused, by any command it runs itself. A script it runs
   that merges inside is not seen; a Claude that was already running, or runs elsewhere, is only told, and the foot says
   *told never to merge* till you open the chat anew.

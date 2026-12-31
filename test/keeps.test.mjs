@@ -302,7 +302,16 @@ async function board({ reply = 'Reading it.', env = {} } = {}) {
         .filter(line => line.includes('peixAIrada typed this'))
         .map(line => JSON.parse(line).message.content[0].text),
     look: text => writeFileSync(files.look, text),
-    gate: () => (existsSync(join(dir, 'keeps.json')) ? JSON.parse(readFileSync(join(dir, 'keeps.json'), 'utf8')) : {}),
+    gate: () => {
+      const told = existsSync(join(dir, 'keeps.json')) ? JSON.parse(readFileSync(join(dir, 'keeps.json'), 'utf8')) : {};
+
+      for (const may of Object.values(told)) {
+        assert.equal(`${may.port}`, new URL(srv.url).port, 'where the board answers, for the gate to know it by');
+        delete may.port;
+      }
+
+      return told;
+    },
     state: () => JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')),
   };
 }

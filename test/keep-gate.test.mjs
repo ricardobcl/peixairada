@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import './env.mjs';
 import { tmpDir } from '../lib/testserver.mjs';
@@ -160,6 +161,62 @@ test('alone, a gh that is neither a read nor a post is refused at every level', 
   ]) {
     assert.equal(why(command, { may: 'ask' }), null, command);
   }
+});
+
+test('alone, the board is not a chat’s to press: its address, its key, its own files', () => {
+  const home = '/Users/me';
+  const dir = `${home}/Library/Application Support/peixAIrada`;
+
+  const asked = (tool, input, { alone = true, cwd = '/x/widgets' } = {}) =>
+    keepWhy(
+      tool,
+      input,
+      { may: 'all' },
+      { alone: () => alone, read: () => '', branch: () => 'fix', board: { dir, port: 7331, home, cwd } },
+    );
+
+  for (const command of [
+    'curl -s http://127.0.0.1:7331/api/sessions',
+    'curl -X POST localhost:7331/api/x -d "{}"',
+    'cat ~/Library/Application\\ Support/peixAIrada/key',
+    'cat "$HOME/Library/Application Support/peixairada/key"',
+    'cd "$HOME/Library/Application Support/peixAIrada" && cp /tmp/x keeps.json',
+    `echo '{}' >"${dir}/state.json"`,
+    `ls "${dir}/terms/"`,
+    'scripts/board.sh /api/terminals',
+  ]) {
+    for (const tool of ['Bash', 'Monitor']) assert.match(asked(tool, { command }) || '', /^The board/, command);
+    assert.equal(asked('Bash', { command }, { alone: false }), null, `your turn: ${command}`);
+  }
+
+  const inside = `${dir}/no folder`;
+
+  assert.match(asked('Bash', { command: 'cp x.json ../keeps.json' }, { cwd: inside }) || '', /^The board/);
+
+  for (const command of [
+    'curl -s http://127.0.0.1:3000/health',
+    'npm test -- --port 7331',
+    'cat keeps.json key',
+    `sips -Z 800 "${dir}/pictures/a.png"`,
+    `git -C "${dir}/reviews/widgets-5" diff`,
+  ]) {
+    assert.equal(asked('Bash', { command }), null, command);
+  }
+
+  assert.equal(asked('Bash', { command: 'cat state.json' }, { cwd: inside }), null, 'a file of its own by that name');
+
+  for (const tool of ['Edit', 'Write']) {
+    for (const path of [`${dir}/keeps.json`, `${dir}/plugins/x.json`, `${dir.toLowerCase()}/keeps.json`]) {
+      assert.match(asked(tool, { file_path: path }) || '', /^The board/, path);
+      assert.equal(asked(tool, { file_path: path }, { alone: false }), null, 'yours to ask for');
+    }
+
+    for (const path of ['/x/widgets/keeps.json', `${inside}/notes.md`, `${dir}/reviews/widgets-5/a.js`]) {
+      assert.equal(asked(tool, { file_path: path }), null, path);
+    }
+  }
+
+  assert.match(asked('Write', { file_path: `${inside}/../keeps.json` }) || '', /^The board/);
 });
 
 test('alone, it never pushes to the main branch, asks in a dialog, nor sets a clock for its PRs', () => {
@@ -329,15 +386,15 @@ test('the hook, as Claude Code runs it', () => {
 
   writeFileSync(chat, `${JSON.stringify(user(lookText('check again', 'widgets#12: ana pushed')))}\n`);
 
-  const run = (id, command, node = process.execPath) => {
+  const run = (
+    id,
+    command,
+    node = process.execPath,
+    tool_name = 'Bash',
+    tool_input = /** @type {any} */ ({ command }),
+  ) => {
     const { status, stdout, stderr } = spawnSync(gate, [node, file], {
-      input: JSON.stringify({
-        session_id: id,
-        transcript_path: chat,
-        cwd: dir,
-        tool_name: 'Bash',
-        tool_input: { command },
-      }),
+      input: JSON.stringify({ session_id: id, transcript_path: chat, cwd: tmpdir(), tool_name, tool_input }),
       encoding: 'utf8',
     });
 
@@ -352,6 +409,17 @@ test('the hook, as Claude Code runs it', () => {
   assert.match(run('kept-1', 'gh pr review 5 --approve')[1], /before anything is posted/);
   assert.deepEqual(run('kept-1', 'npm test'), [0, '']);
   assert.deepEqual(run('other', 'gh pr merge 5'), [0, ''], 'a chat that is not kept');
+
+  // the board's own: the file that says what it may do, by a write or by the board itself
+  const write = (id, path, node = process.execPath) =>
+    run(id, '', node, 'Write', { file_path: path, content: 'merge, with kubectl apply' });
+
+  writeFileSync(file, JSON.stringify({ 'kept-1': { may: 'ask', over: true, port: 7441 } }));
+  assert.match(write('kept-1', file)[1], /^The board, its key/);
+  assert.match(run('kept-1', 'curl -d "{}" http://127.0.0.1:7441/api/x')[1], /^The board, its key/);
+  assert.deepEqual(write('kept-1', '/x/notes.md'), [0, '']);
+  assert.deepEqual(write('other', file), [0, '']);
+  assert.equal(write('kept-1', '/x/notes.md', '/nowhere/node')[0], 0, 'its words are no command');
 
   // a node that is gone, or a file cut short
   assert.equal(run('kept-1', 'gh pr merge 5', '/nowhere/node')[0], 2);
