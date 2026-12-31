@@ -440,6 +440,9 @@ as they find a skill. The book on the rail opens the tab you used last.
 
 ## Loops
 
+What holds each thing the board does without you, and what does not, is one table in
+[SECURITY.md](../SECURITY.md#what-runs-without-you).
+
 ### A chat that keeps going
 
 Say it in the chat, as you would anyway: *keep reviewing all open PRs in widgets*, *add this to the loop: <link>*, a

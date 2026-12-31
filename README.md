@@ -177,6 +177,7 @@ press; and a catch-up on Home. **Plugins** (Settings › Plugins) add your workp
 **More**: [the guide](docs/GUIDE.md) — every feature, settings and the setup file, keys, updating, and
 [what 1.x keeps](docs/GUIDE.md#what-1x-keeps) from one release to the next; [CLAUDE.md](CLAUDE.md)
 holds the working notes, [docs/DECISIONS.md](docs/DECISIONS.md) what is open, decided against and decided.
+[SECURITY.md](SECURITY.md) says how to report a hole, and what holds whatever runs without you.
 
 No licence is given for the board's own code yet. What it carries of others, in `public/vendor/` and `lib/vendor/`, has
 its licence beside it.
