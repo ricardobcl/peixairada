@@ -393,6 +393,7 @@ export async function terminalRoutes(req, res, url, path) {
         const result = await endClaude(rival);
 
         if (!result.ok) return json(res, result.code, { error: result.error });
+        if (rival.status === 'busy') session.cutAt = Date.now();
       }
 
       loadRegistry();

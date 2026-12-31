@@ -141,11 +141,11 @@
   opacity: 0.6;
   cursor: default;
 }
-#resume .rgo.arm,
-#resume .rgo.arm:hover {
+:is(#resume .rgo, #rival .btn).arm,
+:is(#resume .rgo, #rival .btn).arm:hover {
   background: var(--needs);
   color: #fff;
-} /* Take over, pressed once (2026-11-04): the next press ends that claude */
+} /* Take over, or end it, pressed once (2026-11-04): the next press ends that claude */
 #resume::before {
   content: '';
   position: absolute;

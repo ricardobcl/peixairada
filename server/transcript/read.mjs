@@ -111,6 +111,7 @@ export async function readSliced(fd, start, end, onLine, dec, lead = '') {
 const CARRIED = [
   'live',
   'rivals',
+  'cutAt',
   'alive',
   'startedAt',
   'openedAt',

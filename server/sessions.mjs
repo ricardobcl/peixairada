@@ -132,6 +132,7 @@ export function newSession(id, file) {
     entrypoint: null,
     entrypointAt: null, // last 'entrypoint' a user/assistant line carried ('claude-vscode' | 'cli'), and when
     rivals: [], // other live processes on this chat (registry entries beyond `live`) — the page's hasRival
+    cutAt: null, // when one of those was ended mid-turn, in ms
     entries: [],
     entryCount: 0,
     loaded: false,
@@ -215,13 +216,11 @@ export function statusOf(session) {
   // compacted, no assistant line — no end_turn. A process that went idle after your last word (`shell`: idle, a command
   // of its own running on) is not clauding, whatever the last line reads. Only after: a prompt lands in the transcript a beat before the registry says busy, and the
   // idle before it is the last turn's. The board's own words are no word of yours, but begin a turn as one does.
-  if (
-    session.status === 'working' &&
-    (session.live?.status === 'idle' || session.live?.status === 'shell') &&
-    session.live.statusAt >=
-      Date.parse(session.look?.at || session.typed?.at || session.lastUserAt || session.statusSince)
-  ) {
-    return 'idle';
+  // Nor is a turn of another claude's on the chat, ended with it from here (`cutAt`, 2026-12-31).
+  if (session.status === 'working' && (session.live?.status === 'idle' || session.live?.status === 'shell')) {
+    const began = Date.parse(session.look?.at || session.typed?.at || session.lastUserAt || session.statusSince);
+
+    if (session.live.statusAt >= began || session.cutAt >= began) return 'idle';
   }
 
   return session.status;

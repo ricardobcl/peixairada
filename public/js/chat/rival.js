@@ -15,6 +15,7 @@ const rivalsIn = (session, of) =>
   session.rivals.filter(rival => (of === 'vs' ? rival.entrypoint === 'claude-vscode' : rival.kind === 'bg')).length;
 
 let rivalEnding = null; // the chat whose others are being ended: the bar says so across the updates until the answer
+let rivalSure = null; // …the one whose others were pressed once, with a reply of theirs under way
 
 function renderRival(session) {
   const box = $('#rival');
@@ -25,6 +26,8 @@ function renderRival(session) {
   }
 
   const ending = rivalEnding === session.id;
+  const busy = session.rivals.some(rival => rival.status === 'busy');
+  const armed = busy && rivalSure === session.id;
 
   const vs = session.rivals.filter(rival => rival.entrypoint === 'claude-vscode');
   const other = session.rivals.length - vs.length;
@@ -55,10 +58,24 @@ function renderRival(session) {
   setHtml(
     box,
     `<span class="t"><b>${who}</b> (${esc(pids)})${vs.length ? ' — it starts one whenever the chat is opened there' : ''}${other && vs.length ? `, and ${other} more elsewhere` : ''}. ${vs.length ? 'Its tab does not see what happens here, and a' : 'A'}nything typed there forks the transcript${wrote ? ' — <b>and it has written to it since the take-over</b>' : ''}. ${vs.length ? 'Close the chat in VS Code, then' : 'Then'} end ${session.rivals.length === 1 ? 'it' : 'them'} here.</span>
-      <button class="btn" id="rivalEnd"${ending ? ' disabled' : ''} title="End ${esc(session.rivals.map(rival => rival.pid).join(', '))} — what closing that chat amounts to; it comes back only if the chat is opened there again">${ending ? 'ending…' : `end ${session.rivals.length === 1 ? 'it' : 'them'}`}</button>`,
+      <button class="btn${armed ? ' arm' : ''}" id="rivalEnd"${ending ? ' disabled' : ''} title="End ${esc(session.rivals.map(rival => rival.pid).join(', '))} — what closing that chat amounts to; it comes back only if the chat is opened there again">${ending ? 'ending…' : armed ? 'sure? it is mid-reply' : `end ${session.rivals.length === 1 ? 'it' : 'them'}`}</button>`,
   );
 
   box.querySelector('#rivalEnd').onclick = async () => {
+    if (busy && !armed) {
+      rivalSure = session.id;
+      renderRival(session);
+
+      setTimeout(() => {
+        if (rivalSure !== session.id) return;
+        rivalSure = null;
+        if (state.current === session.id) renderRival(state.sessions.get(session.id) || session);
+      }, 6000);
+
+      return;
+    }
+
+    rivalSure = null;
     rivalEnding = session.id;
     renderRival(session);
 

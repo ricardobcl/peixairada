@@ -6,8 +6,9 @@
 // what ends with it, a question or a command, named before the first press (2026-12-31); a
 // background session's Attach, one press, the session still running when the drawer closes.
 import { execFileSync, spawn } from 'node:child_process';
-import { rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { chatLines } from '../fixture.mjs';
 
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
@@ -194,9 +195,44 @@ export default async function (ctx) {
       'no VS Code in it',
     );
 
-    second.kill();
-    rmSync(regSecond, { force: true });
+    // a turn typed into it, its reply under way (2026-12-31): the first press says so, the second ends it, and the chat
+    // is not at work after it: its own Claude is idle
+    const [folder] = readdirSync(join(ctx.fixture.dir, 'projects')).filter(name =>
+      existsSync(join(ctx.fixture.dir, 'projects', name, `${twoPrs.id}.jsonl`)),
+    );
+
+    appendFileSync(
+      join(ctx.fixture.dir, 'projects', folder, `${twoPrs.id}.jsonl`),
+      chatLines({ ...twoPrs, prompt: 'and the third?', reply: '', at: new Date(Date.now() + 60_000) }) // its prompt a minute before
+        .filter(line => line.type === 'user')
+        .map(line => `${JSON.stringify(line)}\n`)
+        .join(''),
+    );
+
+    writeFileSync(regSecond, JSON.stringify({ ...JSON.parse(readFileSync(regSecond, 'utf8')), status: 'busy' }));
+    const status = `window.peix.session(${sid(twoPrs.id)}).status`;
+
+    await ctx.waitFor(
+      `${status} === 'working' && window.peix.session(${sid(twoPrs.id)}).rivals[0]?.status === 'busy'`,
+      {
+        what: 'at work in the other',
+      },
+    );
+
+    await ctx.evaluate(`document.querySelector('#rivalEnd').click()`);
+
+    await ctx.waitFor(`document.querySelector('#rivalEnd').textContent === 'sure? it is mid-reply'`, {
+      what: 'the reply it would end, said',
+    });
+
+    ctx.assert.equal(second.signalCode, null, 'nothing has ended yet');
+    await ctx.settle();
+    await ctx.shot('rival-sure');
+    await ctx.evaluate(`document.querySelector('#rivalEnd').click()`);
     await ctx.waitFor(`document.querySelector('#rival').hidden`, { what: 'the rival gone' });
+    ctx.assert.ok(second.signalCode, 'ended');
+    await ctx.waitFor(`${status} === 'idle'`, { what: 'the chat idle, as its own Claude is' });
+    rmSync(regSecond, { force: true });
   } finally {
     try {
       other.kill();
