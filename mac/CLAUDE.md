@@ -169,7 +169,7 @@ nothing**: the app's stamp leaves `mac/*.md` out (`macSource` in server/update.m
   never over one there. → `shell-checks/pane-downloads.mjs`.
 * **A page of this Mac's (`isLocalPage`) is never in the default store**, where any port's script reads VS Code Web's
   token: they share `localStore`, a web tab sent to one a new tab (`isStray`). → `shell-checks/local-pages.mjs`.
-* **Hardened runtime, no entitlements** (`build.sh`'s codesign; the bundled node keeps its own signature).
+* **Hardened runtime, no entitlements** (`build.sh`'s codesign; `bundle-node.sh`'s node keeps its own signature).
   `PEIXAIRADA_PORT` and `PEIXAIRADA_NODE` only under `PEIX_PROBE`; the bundled server's environment drops `DYLD_*` and
   `NODE_OPTIONS`. Reply…, Yes, Done and Mute are `.authenticationRequired`; a reply or a yes is for its banner's turn
   (`at`), and a chat that starts asking takes its reply banners back (`state`). `logLine` writes through `redacted()`

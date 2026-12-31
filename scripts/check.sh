@@ -64,6 +64,7 @@ echo "› shell"
 for f in scripts/launchd.sh scripts/check.sh scripts/worktree.sh scripts/board.sh lib/keepgate/gate.sh lib/loopgate/bin/gh lib/loopgate/bin/git \
     scripts/fakes/fakepmset.mjs scripts/fakes/fakecaffeinate.mjs; do sh -n "$f"; done
 bash -n mac/build.sh
+sh -n mac/bundle-node.sh
 sh -n mac/icon/compile.sh
 sh -n mac/icon/dock.sh
 # The notes' budgets, in characters as Claude Code counts them. CLAUDE.md is loaded into every session in this repo;

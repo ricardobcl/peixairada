@@ -98,12 +98,9 @@ cp "$DIR/icon/$ICON/Assets.car" "$DIR/icon/$ICON/AppIcon.icns" "$APP/Contents/Re
 cp "$ROOT/server.mjs" "$APP/Contents/Resources/server.mjs"
 cp -R "$ROOT/server" "$APP/Contents/Resources/server"   # its modules (2026-11-25)
 cp -R "$ROOT/lib" "$APP/Contents/Resources/lib"   # the terminal holder and the plumbing the server imports
-# The node that runs the server travels with the app: the one on PATH here, which is the one that
-# ran npm install, so node-pty's native addon matches its ABI. The app never looks for node again.
-NODE_BIN=$(command -v node) || { echo "node not found on PATH — it is copied into the bundle"; exit 1; }
-cp "$(readlink -f "$NODE_BIN")" "$APP/Contents/Resources/node"
-chmod +x "$APP/Contents/Resources/node"
-echo "  node $("$APP/Contents/Resources/node" --version) bundled"
+# The node that runs the server travels with the app, the one that ran npm install, so node-pty's native addon matches its
+# ABI. The app never looks for node again.
+"$DIR/bundle-node.sh" "$APP/Contents/Resources/node"
 cp "$ROOT/package.json" "$APP/Contents/Resources/package.json"
 # the bundled server has no history to count: its package.json says the version it was built at
 node -e 'const fs = require("fs"), [f, v] = process.argv.slice(1), p = JSON.parse(fs.readFileSync(f, "utf8")); p.version = v; fs.writeFileSync(f, JSON.stringify(p, null, 2) + "\n")' "$APP/Contents/Resources/package.json" "$VERSION"
