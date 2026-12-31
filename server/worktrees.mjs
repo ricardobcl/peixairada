@@ -78,6 +78,23 @@ const gitSaid = error =>
     .trim()
     .split('\n')[0];
 
+/** Where a branch nobody named a base for starts, a full ref: the default branch as this checkout has it, where that is
+ *  ahead of origin's (its own commits not pushed yet), else as origin's was last fetched. */
+async function defaultStart(repo, dflt) {
+  const here = `refs/heads/${dflt}`;
+  const there = `refs/remotes/origin/${dflt}`;
+
+  const [hasHere, hasThere] = await Promise.all(
+    [here, there].map(ref => gitOr(repo, ['rev-parse', '--verify', '--quiet', ref])),
+  );
+
+  if (!hasThere) return hasHere ? here : 'HEAD';
+  if (!hasHere || hasHere === hasThere) return there;
+  const ahead = (await gitOr(repo, ['merge-base', '--is-ancestor', there, here], false)) !== false;
+
+  return ahead ? here : there;
+}
+
 const wtAsking = new Map(); // one making per repo and branch at a time: a second ask waits for the first's tree
 
 export async function ensureWorktree({
@@ -245,8 +262,8 @@ async function makeWorktree(trees, { want, refs, branch, detach, fresh, base = n
     }
 
     if (!start.length) {
-      // a new branch (a new chat on one): from the base asked for (2026-10-28; origin's as origin has it now), else from
-      // origin's default branch as origin has it now — tracking nothing yet
+      // a new branch (a new chat on one): from the base asked for (2026-10-28; origin's as origin has it now), else from the
+      // default branch, this checkout's or origin's as origin has it now (defaultStart) — tracking nothing yet
       const theirs = base ? /^refs\/remotes\/origin\/(.+)$/.exec(base)?.[1] : trees.dflt;
 
       if (theirs && !unasked) {
@@ -268,13 +285,7 @@ async function makeWorktree(trees, { want, refs, branch, detach, fresh, base = n
         }
       }
 
-      const from =
-        base ||
-        ((await gitOr(main, ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${theirs}`]))
-          ? `refs/remotes/origin/${theirs}`
-          : 'HEAD'); // full refs: never a branch of that name
-
-      start = ['--no-track', '-b', branch, null, from];
+      start = ['--no-track', '-b', branch, null, base || (await defaultStart(main, trees.dflt))];
     }
   }
 
@@ -400,17 +411,7 @@ export async function restoreTree(path, said) {
     else if (branch && (await has(`refs/remotes/origin/${branch}`))) {
       start = ['--track', '-b', branch, real, `refs/remotes/origin/${branch}`];
     } else {
-      const here = `refs/heads/${trees.dflt}`;
-      const there = `refs/remotes/origin/${trees.dflt}`;
-      const [hasHere, hasThere] = await Promise.all([has(here), has(there)]);
-
-      const from =
-        hasHere &&
-        (!hasThere || (await gitOr(trees.main, ['merge-base', '--is-ancestor', there, here], false)) !== false)
-          ? here
-          : hasThere
-            ? there
-            : 'HEAD'; // full refs: never a branch of that name
+      const from = await defaultStart(trees.main, trees.dflt);
 
       start = branch ? ['--no-track', '-b', branch, real, from] : ['--detach', real, from];
     }

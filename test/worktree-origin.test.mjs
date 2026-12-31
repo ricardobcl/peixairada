@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../lib/testserver.mjs';
 
@@ -119,6 +119,46 @@ test(
       /no upstream|fatal/,
       'feat/theirs is another branch',
     );
+  },
+);
+
+test(
+  'no base asked for: the default branch here where it is ahead of origin’s, else origin’s as it is now',
+  {
+    timeout: 20_000,
+  },
+  async () => {
+    const co = clone();
+
+    const commit = (cwd, file) => {
+      writeFileSync(join(cwd, file), 'x\n');
+      git(cwd, 'add', '.');
+      git(cwd, 'commit', '-q', '-m', file);
+    };
+
+    // landed here and not pushed yet, the checkout left on another branch
+    commit(co, 'part1.js');
+    git(co, 'checkout', '-q', '-b', 'mine', 'HEAD~1');
+    const next = await ensureWorktree({ cwd: co, branch: 'part/two', fresh: true });
+
+    assert.equal(next.made, true, JSON.stringify(next));
+    assert.ok(existsSync(join(next.path, 'part1.js')), 'built on what landed here');
+
+    // merged on origin meanwhile, which this checkout has not fetched: the two went apart, and origin's is the one shared
+    commit(seed, 'theirs.js');
+    git(seed, 'push', '-q', origin, 'main');
+    const after = await ensureWorktree({ cwd: co, branch: 'part/three', fresh: true });
+
+    assert.deepEqual(
+      ['part1.js', 'theirs.js'].map(file => existsSync(join(after.path, file))),
+      [false, true],
+    );
+
+    // behind it, origin's too
+    git(co, 'branch', '-f', 'main', 'mine');
+    const last = await ensureWorktree({ cwd: co, branch: 'part/four', fresh: true });
+
+    assert.ok(existsSync(join(last.path, 'theirs.js')));
   },
 );
 
