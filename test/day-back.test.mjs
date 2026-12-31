@@ -77,7 +77,7 @@ test('the turn it is in counts from where it began, and what is said meanwhile s
 
   session.alive = true;
   session.live = { status: 'busy' };
-  assert.ok(session.turnStart > at(0), 'the boot knows the end of it');
+  session.turnStart = at(3); // as of a turn longer than the boot looks back for its first word
 
   const reading = readDay(session, T0);
 

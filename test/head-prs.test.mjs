@@ -104,3 +104,33 @@ test("the head's PRs are read as the whole file reads them; the rest of the head
 
   assert.equal(tail.entryCount < whole.entryCount, true);
 });
+
+test('a chat deep in a long turn is read back to your last word, not to the last tool call alone', () => {
+  const work = Array.from({ length: 30 }, (_, index) =>
+    assistant(
+      [{ type: 'tool_use', name: 'Bash', id: `w${index}`, input: { command: 'x'.repeat(600) } }],
+      10 + index,
+      'tool_use',
+    ),
+  );
+
+  const read = lines => {
+    const file = join(tmp, `turn-${lines.length}.jsonl`);
+
+    writeFileSync(file, lines.map(line => `${JSON.stringify(line)}\n`).join(''));
+    return indexFile(file);
+  };
+
+  const session = read([user('before', 0), assistant([{ type: 'text', text: 'Yes.' }], 1), user('go', 2), ...work]);
+
+  assert.deepEqual([session.lastPrompt, session.lastUserAt, session.lastActivity], ['go', ts(2), ts(39)]);
+  assert.equal(read([user('go', 2), ...work, ...work]).lastUserAt, ts(2), 'or to its start');
+
+  const answered = read([user('go', 2), ...work, assistant([{ type: 'text', text: 'Done.' }], 50)]);
+
+  assert.deepEqual(
+    [answered.lastReply, answered.lastUserAt],
+    ['Done.', null],
+    'a reply in the tail is a word: no further',
+  );
+});

@@ -138,6 +138,8 @@ export function stopTimers(session) {
   for (const timer of ['pushTimer', 'notifyTimer', 'driftTimer']) clearTimeout(session[timer]);
 }
 
+const WORD_BYTES = 16 << 20; // how far back a last word is looked for: a file of that many reads in a tenth of a second
+
 /**
  * Read the tail (or all) of a transcript and rebuild the session from it. A chat the board already holds keeps what
  * the transcript cannot say — its process, its sub-agents — and its timers are stopped, so
@@ -146,7 +148,9 @@ export function stopTimers(session) {
  * TAIL_BYTES fired "Claude replied" for its last, old reply, since the full re-read folds every line with `indexing`
  * long over). A chat the registry made a placeholder for has had no transcript read yet: its first lines are news.
  * A tail nobody speaks in is read again from twice as far back, until someone does: a compaction at rest writes more than
- * TAIL_BYTES after the last word, and the chat read as an empty one, an old tick as still good, its card gone.
+ * TAIL_BYTES after the last word, and the chat read as an empty one, an old tick as still good, its card gone. So is one
+ * deep in a long turn, up to WORD_BYTES: with neither your word nor a reply in it, its place in the list was its last
+ * tool call's, and moved with each.
  */
 export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
   let st;
@@ -205,7 +209,12 @@ export function indexFile(file, { full = false, tail = TAIL_BYTES } = {}) {
     session.reading = false;
   }
 
-  if (start > 0 && !session.lastActivity) return indexFile(file, { tail: tail * 2 });
+  const wordless = !session.lastUserAt && !session.lastReplyAt;
+
+  if (start > 0 && (!session.lastActivity || (wordless && tail < WORD_BYTES))) {
+    stopTimers(session);
+    return indexFile(file, { tail: tail * 2 });
+  }
 
   session.offset = st.size;
   session.newEntries = []; // initial load: nothing is "new"
