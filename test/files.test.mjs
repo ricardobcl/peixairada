@@ -142,6 +142,35 @@ test('outside it, only what the chat’s words or its tools name', async () => {
   assert.equal((await ask(tool, path)).kind, 'text', 'one of its tools was given it');
 });
 
+test('a name typed or said in another case, or with its accent in the other form, is the file it finds', async () => {
+  const notes = put(join(root, 'away', 'Notes.txt'), 'the notes\n');
+  const report = put(join(root, 'away', 'Relato\u0301rio.txt'), 'o relatório\n');
+
+  /** @type {[string, string, string][]} */
+  const ways = [
+    [join(root, 'AWAY', 'notes.txt'), notes, 'the notes\n'],
+    [join(root, 'away', 'relat\u00f3rio.txt'), report, 'o relatório\n'],
+  ];
+
+  for (const [typed, real, text] of ways) {
+    // found by the box, which offers it
+    const boxed = chat();
+
+    await refused(ask(boxed, typed), 403, /outside the chat’s folder/);
+    assert.equal((await filesFor(boxed, typed)).length, 1, 'the box finds it');
+    assert.equal((await ask(boxed, typed)).text, text);
+    assert.equal((await ask(boxed, real)).text, text);
+
+    // named by the chat's words
+    assert.equal((await ask(chat(`see ${typed} for it`), typed, { said: typed })).text, text);
+  }
+
+  // a chat whose folder is held in another case: its files are still its own
+  const elsewhere = Object.assign(chat(), { cwd: join(root, 'Storefront', 'src') });
+
+  assert.equal((await ask(elsewhere, join(repo, 'src/a.js'))).kind, 'text');
+});
+
 test('a link is followed first: out of the folder it is refused, to a covered file it is covered', async () => {
   const session = chat('see way-out.txt');
 

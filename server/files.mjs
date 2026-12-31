@@ -31,9 +31,11 @@ export const REF_NAME = /^(?!-)(?!.*\.\.)[^\s~^:?*[\\\p{Cc}]{1,200}$/u;
 
 export const inside = (path, dir) => path === dir || path.startsWith(dir === '/' ? dir : `${dir}/`);
 
+/** Where a path really is, in the disk's own letters: it finds a name in another case, or an accent in its other form, and
+ *  `reach` judges by the disk's too. */
 export const realOr = path => {
   try {
-    return realpathSync(path);
+    return realpathSync.native(path);
   } catch {
     return path; // not there, so nothing is in it
   }
@@ -128,13 +130,14 @@ async function nameIt(session, word, roots) {
   named.set(session.id, had);
   if (!(await saidIn(session, word))) return had;
   const [said] = (await pathsOf(session, [word])).answers;
-  const end = word.replace(/^file:\/\//, '').replace(/^~?(?:\.{0,2}\/)*/, '');
+  const plain = text => text.normalize('NFC').toLowerCase(); // as the disk compares names
+  const end = plain(word.replace(/^file:\/\//, '').replace(/^~?(?:\.{0,2}\/)*/, '')).replace(/\/+$/, '');
 
   for (const path of said?.files?.map(file => file.path) || (said?.path ? [said.path] : [])) {
     const real = realOr(path);
 
     if (real === '/' || inside(homedir(), real)) continue; // a folder all of yours is in names nothing
-    if (roots.some(root => inside(real, root)) || real.endsWith(`/${end.replace(/\/+$/, '')}`)) had.add(real);
+    if (roots.some(root => inside(real, root)) || plain(real).endsWith(`/${end}`)) had.add(real);
   }
 
   return had;
