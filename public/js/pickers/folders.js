@@ -249,6 +249,50 @@ function pickOpen(mode = 'project', ctx = {}) {
   }
 }
 
+/** What each picker is, for a screen reader. */
+const PICK_NAME = {
+  project: 'Projects',
+  pr: 'The chat’s PRs',
+  chat: 'Find a chat',
+  new: 'New chat: where?',
+  folder: 'Which folder?',
+  env: 'Which environment?',
+  chats: () => `Chats in ${pick.ctx.name}`,
+  base: () => `What ${pick.ctx.branch} starts from`,
+  launch: 'Launcher',
+  toggle: 'Switches',
+  prs: 'Every chat’s PRs',
+  asking: 'Chats asking you',
+  chatpick: () => pick.ctx.ask,
+  agent: 'Which agent?',
+};
+
+// in a row's name none of its buttons, but for what they say of it: that it is pinned, which way a switch stands
+const PICK_UNSAID =
+  '.pkrow :is(.g, .pkx, .pked, .pkdone, .pkchat, .pkpin[aria-pressed="false"], [role="radio"][aria-checked="false"])';
+
+/** The rows as a screen reader has them (2026-12-31): the box a combobox over them, on the one ⏎ takes. */
+function pickSays() {
+  const list = $('#picklist');
+  const name = PICK_NAME[pick.mode];
+  const label = typeof name === 'function' ? name() : name;
+
+  for (const el of [$('#pick'), list]) el.setAttribute('aria-label', label);
+  for (const head of list.querySelectorAll('.pkhd')) head.setAttribute('role', 'presentation');
+  for (const part of list.querySelectorAll(PICK_UNSAID)) part.setAttribute('aria-hidden', 'true');
+
+  for (const row of /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.pkrow'))) {
+    row.id = `pkrow${row.dataset.i}`;
+    row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', String(row.classList.contains('sel')));
+  }
+
+  const on = list.querySelector('.pkrow.sel');
+
+  if (on) $('#pickq').setAttribute('aria-activedescendant', on.id);
+  else $('#pickq').removeAttribute('aria-activedescendant');
+}
+
 /** `keep`: a redraw the server caused, not the keys — the selection stays on the chat it was on, wherever the list
  *  moved it; a chat that left gives its place to the one that slid up into it. */
 function pickRender(keep = false) {
@@ -476,7 +520,7 @@ function pickRender(keep = false) {
 
     if (!pick.ctx.bases) {
       $('#picklist').innerHTML = `<div class="none">${esc(pick.ctx.err || 'reading the branches…')}</div>`;
-      return;
+      return pickSays();
     }
 
     row = (base, index) =>
@@ -622,6 +666,7 @@ function pickRender(keep = false) {
     }</div>`;
 
   fillAges($('#picklist'));
+  pickSays();
   $('#picklist .pkrow.sel')?.scrollIntoView({ block: 'nearest' });
 }
 

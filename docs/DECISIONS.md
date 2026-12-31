@@ -79,8 +79,8 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-10-13) Perf: opening a chat restyles the whole board once; something repaints at rest; a perf run's 1.0–1.2 GB
   peak is untraced.
 - (2026-10-12) An update does not reinstall the launch agent's plist when `scripts/launchd.sh` changes.
-- (2026-10-12) Not picked from the UI/UX review, still open: a motion budget, keyboard-reachable cards, pickers a
-  screen reader can use, and type-to-resume.
+- (2026-10-12) Not picked from the UI/UX review, still open: a motion budget, keyboard-reachable cards, and
+  type-to-resume.
 - (2026-10-11) Orphaned VS Code Web servers from old builds are never cleaned up.
 - (2026-10-09) ⌘Z as Claude Code's undo in the drawer. The Edit menu owns ⌘Z, so it would have to ask the board first,
   as it does for ⌘W.
