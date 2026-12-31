@@ -229,6 +229,7 @@ const plainPlugin = (dir, entry) => ({
   errors: 0,
   slips: {},
   unsettled: false, // refused for its clone's commit (settleClones): looked at again at the next sync
+  namesake: false, // …and for its name, another's: that one may be off or gone by then (2026-12-31)
   api: null, // the plugin API it asks for
   server: null,
   page: null,
@@ -311,6 +312,7 @@ async function startPlugin(plugin) {
     const manifest = readManifest(plugin.dir);
 
     if (plugins.some(other => other !== plugin && other.name === manifest.name && !other.error && !other.off)) {
+      plugin.namesake = true;
       throw Object.assign(new Error(`another plugin is named ${manifest.name}`), { manifest });
     }
 
@@ -538,7 +540,7 @@ export function syncPlugins() {
     const keys = new Set(want.map(folderKey));
 
     for (const plugin of [...plugins]) {
-      if (keys.has(pluginKey(plugin)) && !plugin.unsettled) continue;
+      if (keys.has(pluginKey(plugin)) && !plugin.unsettled && !plugin.namesake) continue;
       stopPlugin(plugin);
       plugins.splice(plugins.indexOf(plugin), 1);
     }

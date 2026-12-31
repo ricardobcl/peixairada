@@ -3,7 +3,7 @@
 // is not held back for it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, realpathSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, tmpDir } from '../lib/testserver.mjs';
 import { repoOf, SERVER } from './plugin-repo.mjs';
@@ -66,5 +66,41 @@ test('plugins: one of a source switched off, the others running on', async () =>
   } finally {
     await srv.stop();
     rmSync(github, { recursive: true, force: true });
+  }
+});
+
+test('two sources with one plugin name: the second runs once the first is off, by itself', async () => {
+  const dir = tmpDir('peix-');
+
+  const [first, second] = ['first', 'second'].map(word => {
+    const folder = join(dir, word, 'deploys');
+
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'plugin.json'), JSON.stringify({ name: 'deploys', api: 8, server: 'server.mjs' }));
+    writeFileSync(join(folder, 'server.mjs'), SERVER(word));
+    return join(dir, word);
+  });
+
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [first, second] }));
+  const srv = await startTestServer({ dir });
+  const word = async () => (await srv.api('api/x/deploys/')).body.word;
+  const its = async () => (await srv.api('api/plugins')).body.entries.map(entry => entry.plugins[0]);
+
+  try {
+    assert.equal(await word(), 'first');
+    assert.equal((await its())[1].error, 'another plugin is named deploys');
+
+    const { id } = (await srv.api('api/plugins')).body.entries[0];
+
+    await srv.post('api/plugins/set', { id, on: false });
+    assert.equal(await word(), 'second');
+    assert.deepEqual([(await its())[1].ok, (await its())[1].error], [true, null]);
+
+    // back on, it is the one refused: the running one is left as it is
+    await srv.post('api/plugins/set', { id, on: true });
+    assert.equal(await word(), 'second');
+    assert.equal((await its())[0].error, 'another plugin is named deploys');
+  } finally {
+    await srv.stop();
   }
 });
