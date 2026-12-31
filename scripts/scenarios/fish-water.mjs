@@ -232,7 +232,9 @@ export default async function (ctx) {
   assert.deepEqual([(await waves()).calm, (await drawn()).tall], [false, 58]);
   await press();
 
-  // ---- 31 December: three stars, once
+  // ---- 31 December: three stars, once. Run on the day itself, the box has had them at its first opening above
+  await run(`localStorage.removeItem('peixairada-fish-eve')`);
+
   await run(
     `(real => { window.RealDate = real; window.Date = class extends real { constructor(...given) { super(...(given.length ? given : [new real(2026, 11, 31, 18).getTime()])); } }; })(Date)`,
   );
