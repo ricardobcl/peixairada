@@ -722,8 +722,9 @@ out, or say in the chat what to change.
   part is (*Yours, Claude's, Somebody else's, Waiting, Done*), its PRs, and what moved **since you looked**. Drawing it
   costs no tokens. What only Claude knows, it says: a part ends with four lines, what it did, how it checked, what it
   assumed and what is open, and what the board can see for itself stands beside them.
-- **Decided** keeps what you decided, each linked to your words. Change one, or make a new one, and the sheet names the
-  parts that began before it; *Tell* types it into them.
+- **Decided** keeps what you decided, each linked to your words. A Claude can note one only in a turn where you said
+  something, or answered its question: on the board's words alone, a part's brief among them, it is refused. Change one,
+  or make a new one, and the sheet names the parts that began before it; *Tell* types it into them.
 - **A part's question comes to the foot of the main chat**, word for word, answered there by its number, or by *Yes*,
   while the row has room for all of it; a longer one has *Answer…*, which opens it whole. *Open it* shows the part over the
   sheet, beside the main chat, and *‹ The sheet* goes back. **To**, at the sheet's foot, says your words to the main chat

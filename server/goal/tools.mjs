@@ -1,10 +1,13 @@
 // What a Claude may do to a goal (2026-12-29): three tools the board lends every chat it starts. It says what the goal is
 // and what its parts are, what you decided, and what a part came to; it cannot start a part, end one or say how far one is.
-import { basename } from 'node:path';
+// A decision stands on your words, or is none: a part is briefed with it as yours, and may begin with nobody there.
+import { basename, join } from 'node:path';
+import { execFileP, ROOT } from '../env.mjs';
 import { homeOf } from '../sessions.mjs';
 import { overhear } from '../sse.mjs';
 import { sessions, trialOn } from '../state.mjs';
 import { lendOwn } from '../plugin-tools.mjs';
+import { plainSnippet } from '../transcript/text.mjs';
 import { changed, folderNamed, moveOf, noted, owe, seenOf } from './engine.mjs';
 import { aimOf, decide, listed, notTold, planned, reported, sheetText } from './model.mjs';
 import { goalOf, goalsWhyNot, newGoal } from './store.mjs';
@@ -184,11 +187,32 @@ Nothing starts by this: the user reads the plan, unticks parts and presses Start
   },
 };
 
+/** Your own words in the turn a chat's Claude is at, `{ said, at }`, or null. Read off its transcript in a process of its
+ *  own (lib/keepgate/turn.mjs): what cannot be told is no word of yours. */
+async function wordNow(chat, prompt) {
+  const file = sessions.get(chat)?.file;
+
+  if (!file) return null;
+
+  try {
+    const turn = join(ROOT, 'lib', 'keepgate', 'turn.mjs');
+    const { stdout } = await execFileP(process.execPath, [turn, file, chat, prompt, 'words'], { timeout: 10_000 });
+
+    return JSON.parse(stdout);
+  } catch (error) {
+    console.error(`[peixairada] chat ${chat}: whose turn it is was not read: ${error.message}`);
+    return null;
+  }
+}
+
+const NOT_THEIRS =
+  'Not kept: the user said nothing in this turn, so this is no decision of theirs. If it is theirs to make, end your answer with the question. If you chose it yourself, say so in your report, under what you assumed.';
+
 const DECIDE = {
   name: 'goal_decide',
   title: 'Note a decision',
   description:
-    'Keep a decision the user made about a goal, on the sheet its parts are briefed from. Only in a chat that holds a goal or is a part of one, only for what the user decided in their own words, and only where another part or a later one has to know. Never your own choices.',
+    'Keep a decision the user made about a goal, on the sheet its parts are briefed from. Only in a chat that holds a goal or is a part of one, only for what the user decided in their own words, and only where another part or a later one has to know. Call it in the turn they said it in: their words are kept beside it, and with none it is refused. Never your own choices.',
   input: {
     type: 'object',
     properties: {
@@ -197,16 +221,17 @@ const DECIDE = {
     },
     required: ['decision'],
   },
-  run(input, { chat }) {
-    const at = goalOf(chat);
+  async run(input, { chat, prompt }) {
+    const word = goalOf(chat) && (await wordNow(chat, prompt));
+    const at = goalOf(chat); // the goal as it is by now
 
     if (!at) throw new Error('this chat is in no goal');
+    if (!word) throw new Error(NOT_THEIRS);
     const { goal, part } = at;
     const instead = input.instead_of == null ? null : Number(input.instead_of);
-    const said = sessions.get(chat);
 
     const { decision, error } = decide(goal, {
-      ...{ text: input.decision, instead, said: said?.lastPrompt || '', saidAt: said?.lastUserAt || '' },
+      ...{ text: input.decision, instead, said: plainSnippet(word.said, 200), saidAt: word.at },
       ...{ chat, by: part?.n ?? null, at: now() },
     });
 

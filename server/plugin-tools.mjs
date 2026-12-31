@@ -31,7 +31,7 @@ const KEEP_MS = 24 * 3600_000; // a question may wait a night
 const lent = new Map();
 
 /** @typedef {{ name: string, title: string, description: string, input: any,
- *    run: (input: any, at: { chat: string }) => any }} OwnTool */
+ *    run: (input: any, at: { chat: string, prompt: string }) => any }} OwnTool `prompt`: the id of the one it answers */
 
 /** @type {Map<string, OwnTool>} the board's own, by name */
 const own = new Map();
@@ -210,7 +210,9 @@ export async function askTool({ term, call, tool: full, input, chat, path, promp
 
     const does = { own: own.get(String(full)), input: input && typeof input === 'object' ? input : {} };
 
-    calls.set(`${term} ${call}`, { what: { ...does, at: { chat: String(chat || '') } }, asks: false, at: Date.now() });
+    const from = { chat: String(chat || ''), prompt: String(prompt || '') };
+
+    calls.set(`${term} ${call}`, { what: { ...does, at: from }, asks: false, at: Date.now() });
     return { run: true };
   }
 

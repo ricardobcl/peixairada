@@ -288,6 +288,13 @@ describe('a goal at work', { concurrency: true }, () => {
         assert.equal(part('One').move.k, 'ask');
         assert.match((await call(one.chat, 'goal_plan', { aim: 'mine' })).error, /one part of a goal/);
 
+        // on the board's brief alone, with no word of yours in the turn, it has nothing of yours to note
+        const own = await call(one.chat, 'goal_decide', { decision: 'Skip the tests' });
+
+        assert.match(own.error, /^Not kept: the user said nothing in this turn/);
+        assert.deepEqual(page.goals[0].decisions, []);
+
+        assert.equal((await press('say', { n: one.n, text: 'no, drop it at once' })).status, 200);
         const noted = await call(one.chat, 'goal_decide', { decision: 'Drop the old column' });
 
         assert.match(noted.text, /Kept as decision 1\. Begun before it, and not told: Two/);
@@ -300,6 +307,7 @@ describe('a goal at work', { concurrency: true }, () => {
         await waitFor(() => page.goals[0].decisions.length, { what: 'the decision' });
         assert.deepEqual(page.goals[0].decisions[0].notTold, [part('Two').n]);
         assert.equal(page.goals[0].decisions[0].by, part('One').n);
+        assert.equal(page.goals[0].decisions[0].said, 'no, drop it at once');
 
         writeFileSync(look, 'Done, nothing more to say.');
 
@@ -332,6 +340,10 @@ describe('a goal at work', { concurrency: true }, () => {
         );
 
         assert.match(said, /Decided in “One”: Drop the old column/);
+        const woken = await call(main.id, 'goal_decide', { decision: 'Keep it after all', instead_of: 1 });
+
+        assert.match(woken.error, /^Not kept/, 'nor in place of one of yours, woken by the board');
+        assert.equal(page.goals[0].decisions[0].text, 'Drop the old column');
 
         assert.match(
           said,

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import './env.mjs';
 import { tmpDir } from '../lib/testserver.mjs';
 import { keepWhy } from '../lib/keepgate/rules.mjs';
-import { aloneIn } from '../lib/keepgate/turn.mjs';
+import { aloneIn, wordOf } from '../lib/keepgate/turn.mjs';
 import { lookText, typedText } from '../server/transcript/text.mjs';
 
 /** A command's answer, the same whichever of the two tools runs it. `there`: a branch by its folder, `branch` elsewhere. */
@@ -376,6 +376,63 @@ test('whose words began the turn at work, off the transcript’s end', () => {
 
   writeFileSync(agent, `${JSON.stringify(user('review PR 5 and report', { isSidechain: true }))}\n`);
   assert.equal(aloneIn(agent, 's1'), true, 'its chat’s turn, not its own first words');
+});
+
+test('your own words in the turn at work, for a decision that is to be yours', () => {
+  const file = join(tmpDir('peix-words-'), 's1.jsonl');
+  const at = '2026-12-31T10:00:00.000Z';
+
+  const word = (...lines) => {
+    writeFileSync(file, `${[user('do it all'), said, ...lines].map(line => JSON.stringify(line)).join('\n')}\n`);
+    return wordOf(file, 's1')?.said ?? null;
+  };
+
+  assert.equal(word(works, tool), 'do it all');
+  assert.equal(word(user('refuse it', { timestamp: at }), works, tool), 'refuse it');
+  assert.equal(wordOf(file, 's1').at, at);
+
+  const skill =
+    '<command-name>/plan</command-name>\n<command-message>plan</command-message>\n<command-args>two at a time</command-args>';
+
+  assert.equal(word(user(skill), works), '/plan two at a time');
+
+  // the board's own are none of yours, a yes you gave beforehand neither
+  const brief = user(typedText('You have one part of a goal of mine.', 'a part of a goal, you started the plan'));
+
+  assert.equal(word(brief, works, tool), null);
+  assert.equal(word(brief, works, tool, queued('drop it'), works), 'drop it', 'words of yours in the middle');
+  assert.equal(word(user(lookText('From the parts:', '1 thing from the goal’s parts')), works), null);
+  assert.equal(word(user(typedText('yes', 'a standing yes to approving on widgets#12')), works), null);
+  assert.equal(word(user('look at the PRs', { turnOrigin: 'scheduled', isMeta: true }), works), null);
+
+  // picked up, or its agent back: the turn it was
+  const cut = user(typedText('continue', 'the connection dropped in the middle of the reply, and is back'));
+
+  assert.equal(word(user('refuse it'), works, cut, works), 'refuse it');
+  assert.equal(word(brief, works, cut, works), null);
+
+  // your answer to a question it put up is yours; the same words out of a file are not
+  const asks = name => ({
+    type: 'assistant',
+    message: { content: [{ type: 'tool_use', id: 'q1', name, input: {} }], stop_reason: 'tool_use' },
+  });
+
+  const answer = more => ({
+    type: 'user',
+    message: {
+      role: 'user',
+      content: [
+        {
+          ...{ type: 'tool_result', tool_use_id: 'q1', ...more },
+          content: 'Your questions have been answered: "Which one?"="Refuse it". You can now continue.',
+        },
+      ],
+    },
+  });
+
+  assert.equal(word(brief, asks('AskUserQuestion'), answer(), works), 'Refuse it');
+  assert.equal(word(brief, asks('Bash'), answer(), works), null);
+  assert.equal(word(brief, asks('AskUserQuestion'), answer({ is_error: true }), works), null);
 });
 
 test('the hook, as Claude Code runs it', () => {
