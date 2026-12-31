@@ -710,6 +710,9 @@ out, or say in the chat what to change.
 - **Two parts work at once**, the rest wait their turn (··· on the sheet: one to four). One that waits for another's
   merge starts by itself once it is merged. Nothing starts by itself in the quiet hours, nor once the week's plan is
   nearly spent, where loops stop too. A part works in a worktree of its own when another chat is in that checkout.
+- **A part that stops on your plan's limit holds the goal** till the limit is back: the sheet says when, and no other
+  part begins to stop on it too. One stopped on that, or on an error, calls you, keeps its place and has **Go on**, which
+  types *continue* into the same chat; the board never does that by itself.
 - **A part is over when every PR it opened is merged.** One with no PR is over when it reports that it is done; if
   another waits for it, that is yours to say, with *It is done*. One that stopped with nothing said, whose PR was closed
   or whose chat is gone can **start again**, in a new chat on the same brief, or be left out.

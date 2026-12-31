@@ -120,6 +120,7 @@ function partHtml(goal, part) {
 
   const does = [
     move.k === 'ask' && glBtn('answer', 'Answer', { main: true, data }),
+    move.stopped && glBtn('on', 'Go on', { main: true, data, tip: 'Types “continue” into it' }),
     move.k === 'wait' && glBtn('now', 'Start now', { data, tip: 'Whatever it waits for' }),
     move.k === 'wait' && glBtn('cut', 'Leave out', { data }),
     move.k === 'yours' && !part.chat && glBtn('now', 'Try again', { data }),
@@ -370,6 +371,7 @@ const GOAL_PRESS = {
   answer: (goal, button) => partAnswer(goal, Number(button.dataset.n)),
   now: (goal, button) => goalDo(goal, 'part', { n: Number(button.dataset.n), does: 'start' }, button),
   cut: (goal, button) => goalDo(goal, 'part', { n: Number(button.dataset.n), does: 'cut' }, button),
+  on: (goal, button) => goalDo(goal, 'say', { n: Number(button.dataset.n), text: 'continue' }, button),
   over: (goal, button) => goalDo(goal, 'part', { n: Number(button.dataset.n), does: 'over' }, button),
   told: (goal, button) => goalDo(goal, 'part', { n: Number(button.dataset.n), does: 'tell' }, button),
   tell: (goal, button) => goalDo(goal, 'tell', { decision: Number(button.dataset.d) }, button),

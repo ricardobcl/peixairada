@@ -299,21 +299,38 @@ function userLine(text) {
   parent = uuid;
 }
 
+// An answer that is an error, written as Claude Code writes one of its own: a plan's limit, back FAKE_LIMIT_S later, or the
+// API's (2026-12-31)
+const errorOf = text =>
+  /^You’ve hit your .*limit/.test(text)
+    ? {
+        ...{ isApiErrorMessage: true, error: 'rate_limit' },
+        quotaLimits: {
+          ...{ status: 'rejected', rateLimitType: 'five_hour' },
+          resetsAt: Math.floor(Date.now() / 1000) + Number(process.env.FAKE_LIMIT_S || 7200),
+        },
+      }
+    : /^API Error:/.test(text)
+      ? { isApiErrorMessage: true, error: 'server_error' }
+      : null;
+
 function assistantLine(text, stop = 'end_turn') {
   const uuid = randomUUID();
+  const error = errorOf(text);
 
   line({
     parentUuid: parent,
     isSidechain: false,
     type: 'assistant',
     message: {
-      model: 'fake-1',
+      model: error ? '<synthetic>' : 'fake-1',
       id: `msg_${uuid.slice(0, 8)}`,
       type: 'message',
       role: 'assistant',
       content: [{ type: 'text', text }],
-      stop_reason: stop,
+      stop_reason: error ? 'stop_sequence' : stop,
     },
+    ...error,
     uuid,
     timestamp: now(),
     entrypoint: 'cli',

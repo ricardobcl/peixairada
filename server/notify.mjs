@@ -100,7 +100,8 @@ function alertOf(session, kind) {
     ...((forYou || (kind === 'reply' && saidForYou(session) && !sum.closing)) && { quiet: true }), // …nor does what came of one
     ...(kind === 'reply' && pickingUp(session) && { quiet: true }), // cut off, and about to go on by itself (2026-12-24)
     ...(kind === 'reply' && startedByClaude(session.id) && { quiet: true }), // the chat that started it hears it; its question is still yours
-    ...(kind === 'reply' && !sum.closing && foldedIn(session.id) && { quiet: true }), // …as a goal's main chat hears its parts' (2026-12-29)
+    // …as a goal's main chat hears its parts' (2026-12-29), but for one that stopped short: that is yours to go on with
+    ...(kind === 'reply' && !sum.closing && !sum.stopped && foldedIn(session.id) && { quiet: true }),
   };
 
   // it only reports: said with the others of its quarter of an hour, if you have them gathered (2026-12-24)

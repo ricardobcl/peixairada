@@ -363,6 +363,115 @@ describe('a goal at work', { concurrency: true }, () => {
     },
   );
 
+  test(
+    'the plan’s limit holds the goal: none begins to stop on it, and each stopped is told to go on',
+    {
+      timeout: 90_000,
+    },
+    async () => {
+      const { srv, page, main, look, call, press, part, heard } = await board({ GOAL_STUCK_MS: '1500' });
+
+      try {
+        await call(main.id, 'goal_plan', {
+          aim: 'Limits',
+          parts: ['One', 'Two', 'Three', 'Four'].map(one => asked(one)),
+        });
+
+        await waitFor(() => page.goals.length, { what: 'the goal' });
+        writeFileSync(look, 'You’ve hit your session limit · resets 11pm (Europe/Lisbon)');
+        await press('start');
+
+        await waitFor(() => part('One').move.stopped && part('Two').move.stopped, { what: 'both stopped' });
+        const [one, two] = [part('One'), part('Two')];
+
+        assert.match(one.move.said, /^stopped on the session limit, back (?:at )?\S+/);
+        assert.equal(one.move.k, 'yours');
+        await new Promise(done => setTimeout(done, 3000));
+        assert.deepEqual([part('Three').chat, part('Four').chat], [null, null], 'nothing more began');
+        assert.match(part('Three').move.said, /^held: the session limit, back /);
+        assert.ok(part('One').move.stopped, 'not said to have ended with no report');
+        assert.deepEqual(heard(main.id), [], 'nor the main chat woken, to stop on it too');
+
+        const called = page.alerts.find(({ sessionId }) => sessionId === one.chat);
+
+        assert.equal(called?.quiet, false, 'you are told');
+
+        // told to go on, in the same chat; the other holds its place and the goal still
+        writeFileSync(look, 'It is under way.');
+        assert.equal((await press('say', { n: one.n, text: 'continue' })).status, 200);
+        await waitFor(() => !part('One').move.stopped, { what: 'One going on' });
+        assert.equal(part('One').chat, one.chat);
+
+        // a turn that ended well says the limit is over: there is a place for one more, and no more than one
+        const next = await waitFor(() => part('Three').chat && part('Three'), { what: 'Three' });
+
+        assert.equal(next.why, 'a place came free');
+        assert.ok(part('Two').move.stopped);
+        assert.equal(part('Two').chat, two.chat);
+      } finally {
+        page.close();
+        await srv.stop();
+      }
+    },
+  );
+
+  test(
+    'the limit back, the goal goes on, and what stopped on it waits for your word',
+    { timeout: 90_000 },
+    async () => {
+      const { srv, page, main, look, call, press, part } = await board({ FAKE_LIMIT_S: '8' });
+
+      try {
+        await call(main.id, 'goal_plan', { aim: 'Limits', parts: [asked('One'), asked('Two')] });
+        await waitFor(() => page.goals.length, { what: 'the goal' });
+        await press('width', { width: 1 });
+        writeFileSync(look, 'You’ve hit your session limit · resets 11pm (Europe/Lisbon)');
+        await press('start');
+        await waitFor(() => part('One').move.stopped, { what: 'One stopped' });
+        const { chat, move } = part('One');
+
+        await press('width', { width: 2 });
+        await waitFor(() => /^held: the session limit/.test(part('Two').move.said), { what: 'Two held, a place free' });
+        writeFileSync(look, 'It is under way.');
+        const two = await waitFor(() => part('Two').chat && part('Two'), { what: 'Two, once it is back' });
+
+        assert.ok(Date.parse(two.at) >= Date.parse(move.at) + 7000, 'not before');
+        assert.deepEqual([part('One').chat, part('One').move.stopped], [chat, true], 'nothing typed into it by itself');
+        assert.equal(part('One').move.said, 'stopped on the session limit, back by now');
+      } finally {
+        page.close();
+        await srv.stop();
+      }
+    },
+  );
+
+  test('a part stopped on an error keeps its place, and is not called ended', { timeout: 90_000 }, async () => {
+    const { srv, page, main, look, call, press, part, heard } = await board({ GOAL_STUCK_MS: '1000' });
+    let again = null;
+
+    try {
+      await call(main.id, 'goal_plan', { aim: 'Limits', parts: [asked('One'), asked('Two')] });
+      await waitFor(() => page.goals.length, { what: 'the goal' });
+      await press('width', { width: 1 });
+      writeFileSync(look, 'API Error: 529 Overloaded. Try again in a moment.');
+      await press('start');
+      await waitFor(() => part('One').move.stopped, { what: 'One stopped' });
+      assert.equal(part('One').move.said, 'stopped on an error: 529 · Overloaded.');
+
+      await srv.restart();
+      again = await listen(srv);
+      await new Promise(done => setTimeout(done, 2500));
+      const [one, two] = again.goals[0].parts;
+
+      assert.deepEqual([one.move.stopped, two.chat, two.move.said], [true, null, 'waits for a free place']);
+      assert.deepEqual(heard(main.id), []);
+    } finally {
+      page.close();
+      again?.close();
+      await srv.stop();
+    }
+  });
+
   test('begun by your press, and a report is not the end while its PR is on its way', { timeout: 90_000 }, async () => {
     const { srv, page, main, prs, call, press, part, moved } = await board({ GOAL_SETTLE_MS: '4000' });
     const stop = new AbortController();

@@ -3,7 +3,8 @@
 // write (tools.mjs); where each part stands is read here, off its chat and GitHub, and never off what a Claude says of it.
 //   · What starts: nothing before you press Start. Then the parts that wait for none, `width` at once; the others as a
 //     place comes free and what they wait for is merged. What starts by itself obeys the limits every loop does (holdOf);
-//     what your press starts does not.
+//     what your press starts does not. A part whose turn stopped short keeps its place, and is yours to tell to go on; one
+//     stopped on the plan's limit holds the whole goal till that is back (limitOf).
 //   · Where: the folder its plan names, in a worktree of its own when another chat is in that checkout.
 //   · What wakes the main chat: a report, a part that stopped without one, a decision made in a part's chat, once
 //     SETTLE_MS passed with none more; never a merge, a check or a part that started. Marked as the board's (lookText).
@@ -33,14 +34,17 @@ import { whom } from '../waits.mjs';
 import { ensureWorktree } from '../worktrees.mjs';
 import {
   afterSaid,
+  backAt,
   briefText,
   cutPart,
   freshText,
   goesOnText,
+  limitSaid,
   newsText,
   notTold,
   partOf,
   sheetText,
+  stopSaid,
   takenText,
   tellText,
   waitsFor,
@@ -93,6 +97,32 @@ function prsOf(session, part) {
 /** A question its last reply ended on and you did not answer, however long ago: a part is not over with one. */
 const leftAsking = session => !!session.closing && !(session.lastUserAt > session.lastReplyAt);
 
+/** How a part's last turn stopped short, or null. Not one let wrap up on a limit that reported its part done in it. */
+const stopOf = (session, part) =>
+  session.stopped &&
+  !part.landed &&
+  !(session.stopped.kind === 'wrap_up' && part.report?.finished && part.report.at > (session.turnFrom || ''))
+    ? session.stopped
+    : null;
+
+/** The plan's limit a chat of the goal stopped on, till it is back: another begun meanwhile would stop on its first word.
+ *  Over sooner where a turn that began after it ended well. */
+function limitOf(goal, now = Date.now()) {
+  const chats = [goal.chat, ...goal.parts.filter(part => part.st === 'on').map(part => part.chat)]
+    .map(id => sessions.get(id))
+    .filter(Boolean);
+
+  const well = chats.filter(({ stopped, turnFrom, lastReplyAt }) => !stopped && turnFrom && lastReplyAt > turnFrom);
+  const passed = Math.max(0, ...well.map(({ turnFrom }) => msOf(turnFrom)));
+
+  const [last] = chats
+    .map(({ stopped }) => stopped)
+    .filter(stop => stop?.why === 'limit' && msOf(stop.at) > passed && backAt(stop) > now)
+    .sort((left, right) => backAt(right) - backAt(left));
+
+  return last || null;
+}
+
 /** Whether a part of the plan waits for this one. */
 const waitedFor = (goal, part) =>
   goal.parts.some(other => (other.st === 'wait' || other.st === 'plan') && other.after.includes(part.n));
@@ -120,9 +150,9 @@ const STEP_SAID = {
 
 /** Whose move a part is. `k`: `plan`, `cut`, `wait` (for a part, or its turn), `ask` (you, by a question), `yours`,
  *  `work` (Claude's), `others`, `over`. `at`: since when, where it is known. `lost`: nothing more comes of its chat by
- *  itself, so it can be begun again or left out.
+ *  itself, so it can be begun again or left out. `stopped`: its turn stopped short, and goes on at a word of yours.
  *  @param {Goal} goal @param {Part} part
- *  @returns {{ k: string, said: string, at?: string | null, prs?: any[], seen?: string, lost?: boolean }} */
+ *  @returns {{ k: string, said: string, at?: string | null, prs?: any[], seen?: string, lost?: boolean, stopped?: boolean }} */
 export function moveOf(goal, part) {
   if (part.st === 'plan' || part.st === 'cut') return { k: part.st, said: '' };
 
@@ -158,6 +188,9 @@ export function moveOf(goal, part) {
 
   if (status === 'working') return { k: 'work', said: 'at work', at: session.statusSince || part.at, ...more };
 
+  const stop = stopOf(session, part);
+
+  if (stop) return { k: 'yours', said: stopSaid(stop), at: stop.at, ...more, lost: true, stopped: true };
   const [open] = prs.filter(isOpen);
 
   if (open) {
@@ -198,8 +231,13 @@ export function moveOf(goal, part) {
   return { k: 'yours', said, at: session.lastReplyAt, ...more, lost: !!part.stuck };
 }
 
-/** Whether a part has a place among those at work: Claude is at it, or stopped on a question of its own. */
-const hasPlace = (goal, part) => part.st === 'on' && ['work', 'ask'].includes(moveOf(goal, part).k);
+/** Whether a part has a place among those at work: Claude is at it, or stopped, on a question of its own or short. */
+function hasPlace(goal, part) {
+  if (part.st !== 'on') return false;
+  const { k: kind, stopped } = moveOf(goal, part);
+
+  return !!stopped || kind === 'work' || kind === 'ask';
+}
 
 /** The goal's own chat, while it is one that can hold it. */
 const mainOf = goal => {
@@ -400,13 +438,13 @@ async function startDue(goal, pressed = false) {
     return;
   }
 
-  const hold = pressed ? null : holdOf(GOALS, Date.now());
-
-  goal.hold = hold ? `held: ${hold.said}` : null;
-  if (hold) return;
-
   for (const part of due) {
     if (goal.over || !mainOf(goal)) break; // ended, or ticked done, while the one before it began
+    const limit = limitOf(goal); // …or that one stopped on it
+    const hold = limit ? limitSaid(limit) : pressed ? null : holdOf(GOALS, Date.now())?.said;
+
+    goal.hold = hold ? `held: ${hold}` : null;
+    if (hold) return;
     if (goal.parts.filter(one => hasPlace(goal, one)).length >= goal.width) break;
     if (part.st !== 'wait' || (!pressed && (part.again || 0) > Date.now())) continue;
     await startPart(goal, part, pressed ? 'you started the plan' : whyNow(goal, part));
@@ -597,9 +635,10 @@ function tend(goal, part, now) {
   // merged as it was at work, it is over all the same: what waits for it needs its code, not its last words
   if (!part.landed && (merged || (bare && idle))) land(goal, part);
 
-  // one taken in and told nothing owes nobody a report; one just told, or cleared, has its time from then
+  // one taken in and told nothing owes nobody a report; one just told, or cleared, has its time from then. One whose turn
+  // stopped short is yours to tell to go on: its alert called you, and the main chat has nothing to think about
   const over = Math.max(msOf(session.lastReplyAt), msOf(part.at), msOf(part.told), part.fresh || 0);
-  const quiet = idle && !!part.told && !part.report && !prs.length && !part.landed;
+  const quiet = idle && !!part.told && !part.report && !prs.length && !part.landed && !stopOf(session, part);
 
   const halted =
     (idle && shut && !part.landed && 'its PR was closed, not merged') ||
@@ -664,7 +703,7 @@ async function wake(goal, now) {
     return;
   }
 
-  if (holdOf(GOALS, now) || cannotSay(main)) return;
+  if (holdOf(GOALS, now) || limitOf(goal, now) || cannotSay(main)) return;
   const owed = goal.owed.filter(({ k, n }) => k !== 'stuck' || partOf(goal, n)?.stuck); // it went on since
 
   if (!owed.length) {

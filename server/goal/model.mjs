@@ -196,6 +196,42 @@ export const listed = names =>
 export const afterSaid = (goal, part) =>
   listed(waitsFor(goal, part).map(other => other.title)).replace(/^./, 'after $&');
 
+// ---- a turn that stopped short ---------------------------------------------------------------------------------------------
+
+const LIMITS = {
+  ...{ five_hour: 'the session limit', seven_day: 'the week’s limit' },
+  ...{ seven_day_opus: 'Opus’s week limit', seven_day_sonnet: 'Sonnet’s week limit' },
+};
+
+const LIMIT_MS = 5 * 3_600_000; // one that did not say when it is back: a session's window, at most
+
+/** When a plan's limit is back, by the stop it made (transcript/fold.mjs). */
+export const backAt = stop => Date.parse(stop.resetsAt || '') || (Date.parse(stop.at || '') || 0) + LIMIT_MS;
+
+const clockOf = (ms, now) => {
+  const date = new Date(ms);
+  const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  const today = date.toDateString() === new Date(now).toDateString();
+
+  return today ? `at ${time}` : `${date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}, ${time}`;
+};
+
+/** A plan's limit in words, and when it is back. */
+export function limitSaid(stop, now = Date.now()) {
+  const name = LIMITS[stop.limit] || 'the plan’s limit';
+
+  if (backAt(stop) <= now) return `${name}, back by now`;
+  return stop.resetsAt ? `${name}, back ${clockOf(backAt(stop), now)}` : name;
+}
+
+const STOPS = { max_tokens: 'cut short at the token limit', refusal: 'Claude declined to answer' };
+
+/** How a part's last turn stopped short, in words. */
+export const stopSaid = (stop, now = Date.now()) =>
+  stop.why === 'limit'
+    ? `stopped on ${limitSaid(stop, now)}`
+    : STOPS[stop.why] || `stopped on an error${stop.text ? `: ${stop.text}` : ''}`;
+
 // ---- decisions -----------------------------------------------------------------------------------------------------------
 
 /** The parts at work that began, or were last told, before a decision: they do not know of it. */

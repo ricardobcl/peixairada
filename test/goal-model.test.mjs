@@ -12,6 +12,7 @@ import {
   planned,
   reported,
   sheetText,
+  stopSaid,
   tellText,
   waitsFor,
 } from '../server/goal/model.mjs';
@@ -167,6 +168,22 @@ test('a report is four lines, each said', () => {
   assert.match(reported({ ...said, open: ' ' }, at(1)).error, /open is empty/);
   assert.match(reported({ ...said, finished: undefined }, at(1)).error, /is your part finished/);
   assert.match(reported({ finished: true, done: 'x' }, at(1)).error, /checked, assumed and open are empty/);
+});
+
+test('a turn that stopped short is said, a plan’s limit with when it is back', () => {
+  const now = new Date(2026, 11, 29, 21, 0).getTime();
+  const iso = (...time) => new Date(2026, 11, ...time).toISOString();
+  const limit = more => ({ why: 'limit', limit: 'five_hour', resetsAt: null, at: iso(29, 20, 0), ...more });
+
+  assert.equal(stopSaid(limit({ resetsAt: iso(29, 23, 5) }), now), 'stopped on the session limit, back at 23:05');
+  assert.match(stopSaid(limit({ resetsAt: iso(30, 1, 0) }), now), /back Wed,? 30, 01:00$/);
+  assert.equal(stopSaid(limit({ resetsAt: iso(29, 20, 30) }), now), 'stopped on the session limit, back by now');
+
+  // one that does not say when: a session's five hours at most
+  assert.equal(stopSaid(limit({ limit: null }), now), 'stopped on the plan’s limit');
+  assert.equal(stopSaid(limit({ limit: null, at: iso(29, 15, 0) }), now), 'stopped on the plan’s limit, back by now');
+  assert.equal(stopSaid({ why: 'api', text: '529 · Overloaded' }), 'stopped on an error: 529 · Overloaded');
+  assert.equal(stopSaid({ why: 'refusal', text: null }), 'Claude declined to answer');
 });
 
 test('what the board types is read back as its own, whatever is in it', () => {
