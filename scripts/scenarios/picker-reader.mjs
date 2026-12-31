@@ -78,7 +78,7 @@ export default async function (ctx) {
     await down();
     const next = await tree();
 
-    assert.equal(next.on, first.rows[first.rows.indexOf(first.on) + 1], 'the next one');
+    assert.equal(next.on, next.rows[first.rows.indexOf(first.on) + 1], 'the next one'); // by place: a count may come late
     assert.deepEqual(next.picked, [next.on]);
     out[name] = next.on;
     await ctx.evaluate(`document.querySelector('#pick').close()`);
