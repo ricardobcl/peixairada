@@ -859,6 +859,57 @@ describe('a goal at work', { concurrency: true }, () => {
     },
   );
 
+  test(
+    'a part merged as its last words ask you something keeps no place from what waited for it',
+    {
+      timeout: 90_000,
+    },
+    async () => {
+      const { srv, page, main, look, prs, call, press, part, moved } = await board();
+
+      try {
+        const mine = { title: 'One', author: { login: 'me', __typename: 'User' } };
+        const later = new Date(Date.now() + 60_000).toISOString();
+
+        const github = state =>
+          writeFileSync(prs, JSON.stringify({ 'acme/widgets#12': { ...mine, state, updatedAt: later } }));
+
+        github('OPEN');
+        writeFileSync(look, 'The PR is open.\n\nShall I delete the old branch as well?');
+
+        await call(main.id, 'goal_plan', {
+          aim: 'Limits',
+          parts: [asked('One'), asked('Two', { after: ['One'] }), asked('Three', { after: ['One'] })],
+        });
+
+        await waitFor(() => page.goals.length, { what: 'the goal' });
+        assert.equal((await press('width', { width: 1 })).status, 200);
+        assert.equal((await press('start')).status, 200);
+        const one = await waitFor(() => part('One').chat && part('One'), { what: 'One' });
+
+        await moved('One', 'ask');
+        appendFileSync(page.sessions.get(one.chat).file, `${JSON.stringify(prLinkLine({ id: one.chat, url: PR }))}\n`);
+        await waitFor(() => part('One').move.prs?.[0]?.state === 'open', { what: 'its PR' });
+        await new Promise(done => setTimeout(done, 800));
+        assert.equal(part('Two').chat, null, 'not merged yet');
+
+        github('MERGED');
+        const two = await waitFor(() => part('Two').chat && part('Two'), { what: 'Two, on the merge' });
+
+        assert.equal(two.why, 'One is merged');
+        assert.equal(part('One').move.k, 'ask', 'its question is one still');
+
+        // …but one that asks and is not over keeps its place
+        await moved('Two', 'ask');
+        await new Promise(done => setTimeout(done, 800));
+        assert.deepEqual([part('Three').chat, part('Three').move.said], [null, 'waits for a free place']);
+      } finally {
+        page.close();
+        await srv.stop();
+      }
+    },
+  );
+
   test('reached once every part is over: said once, till a part more', { timeout: 90_000 }, async () => {
     const { srv, page, main, call, press, part, moved } = await board();
     let again = null;

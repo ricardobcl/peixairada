@@ -231,11 +231,13 @@ export function moveOf(goal, part) {
   return { k: 'yours', said, at: session.lastReplyAt, ...more, lost: !!part.stuck };
 }
 
-/** Whether a part has a place among those at work: Claude is at it, or stopped, on a question of its own or short. */
+/** Whether a part has a place among those at work: Claude is at it, or stopped, on a question of its own or short. One that
+ *  is over has none for the words it ended on, only while its Claude is up to something. */
 function hasPlace(goal, part) {
   if (part.st !== 'on') return false;
   const { k: kind, stopped } = moveOf(goal, part);
 
+  if (part.landed && kind === 'ask') return ['working', 'needs-input'].includes(statusOf(sessions.get(part.chat)));
   return !!stopped || kind === 'work' || kind === 'ask';
 }
 
