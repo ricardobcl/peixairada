@@ -76,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   var findButtons: [NSView] = []               // the glyphs, in the quieter ink
   var findMiss = NSColor.systemRed             // …and what a miss is said in: the board's (`peixFindBar`)
   var findMuted = NSColor.secondaryLabelColor
+  var fillOnceFront = false                    // up behind another app, the full screen it was left in waits for you (kBehind)
   var findAsked = 0                            // the last search asked for: an earlier one's count is not said
   var findWide: NSLayoutConstraint!
   var findQuery = ""                           // what was last searched for — ⌘G carries on with it after the bar closes
@@ -183,6 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, WKScri
   func applicationDidBecomeActive(_ note: Notification) {
     if handBack() { return }   // brought forward by no one: in front for a moment, nothing to do there
     toBoard("window.peixFront?.(true)", completionHandler: nil)   // While you were out (2026-11-01, round XIX's M3)
+    if fillOnceFront { fillOnceFront = false; if fillSaved == nil, !window.styleMask.contains(.fullScreen) { fillAsLeft() } }
     if fillSaved != nil && fillTick == nil && !window.isMiniaturized { startDockTick() }; tuckMenuBarSoon()   // down in the Dock, it waits for the window (windowDidDeminiaturize)
     if !away.isEmpty { away.removeAll(); showAway() }   // in front again: someone is looking, whatever was missed
     // In front with the keys nowhere (2026-10-28): ⌘-Tab to the board now and then left typing going nowhere, or to the

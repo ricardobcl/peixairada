@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build peixAIrada.app — a native WKWebView shell that bundles the board and its server.
 #   mac/build.sh            build mac/build/peixAIrada.app
-#   mac/build.sh install    build, then move it into /Applications and open it
+#   mac/build.sh install    build, then move it into /Applications and open it (the board's own rebuild: as it was)
 #   mac/build.sh icon       give the installed app the icon the setup picks, nothing compiled: it quits and opens again
 #   mac/build.sh clean      remove build artefacts
 # Requires the Xcode command line tools (swiftc) and node: the node that runs this is bundled, with node_modules.
@@ -174,6 +174,15 @@ echo "  signature OK"
 
 if [ "${1:-build}" != build ]; then
   echo "› install"
+  # Asked for at a terminal, it opens in front. The board's own (--detached: an update, an icon picked, a build from a
+  # drawer) puts the app back as it was: closed, behind the app you are in, or in front (2026-12-31).
+  WAS=front
+  if [ "${2:-}" = --detached ]; then
+    if ! pgrep -xq peixAIrada; then WAS=closed
+    elif FRONT=$(lsappinfo info -only bundleid "$(lsappinfo front)" 2>/dev/null) && [ -n "$FRONT" ]; then
+      case "$FRONT" in *net.peixairada.app*) ;; *) WAS=behind;; esac
+    fi
+  fi
   osascript -e 'quit app "peixAIrada"' 2>/dev/null || true
   for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -xq peixAIrada || break; sleep 0.5; done   # the copy must not land on a running app (a fixed second did not always cover the quit)
   if pgrep -xq peixAIrada; then echo "peixAIrada is still running after 5 s — quit it and run this again (nothing was replaced)" >&2; exit 1; fi
@@ -187,7 +196,11 @@ if [ "${1:-build}" != build ]; then
   /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
     -f /Applications/peixAIrada.app 2>/dev/null || true
   [ -z "$NEW_ICON" ] || "$DIR/icon/dock.sh" || echo "  the Dock may show the old icon until mac/icon/dock.sh is run" >&2
-  open /Applications/peixAIrada.app
+  case "$WAS" in
+    front) open /Applications/peixAIrada.app;;
+    behind) open -g /Applications/peixAIrada.app --args --behind;;
+    closed) echo "  the app was closed, and stays so";;
+  esac
   echo "installed → /Applications/peixAIrada.app"
 else
   echo "built → $APP"

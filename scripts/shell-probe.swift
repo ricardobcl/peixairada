@@ -205,6 +205,9 @@ extension AppDelegate {
       _ = class_replaceMethod(BoardWindow.self, #selector(getter: NSWindow.isMainWindow), imp_implementationWithBlock(says), "B@:")
       NotificationCenter.default.post(name: on ? NSWindow.didBecomeMainNotification : NSWindow.didResignMainNotification, object: window)
       reply(window.isMainWindow, nil)
+    case "front":   // AppKit's word that the app came forward (2026-12-31), the front not taken
+      applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
+      reply(true, nil)
     case "space":   // AppKit's word of its full screen (2026-12-23), the screen not taken: willEnter, didEnter, willExit, didExit
       let note = Notification(name: NSWindow.willEnterFullScreenNotification, object: window)
       switch o["step"] as? String ?? "" {

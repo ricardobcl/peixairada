@@ -97,9 +97,10 @@ extension AppDelegate {
     window.collectionBehavior = spaceMode ? [.fullScreenPrimary] : [.fullScreenNone]
     window.delegate = self
     window.makeKeyAndOrderFront(nil)
-    NSApp.activate(ignoringOtherApps: true)
-    if UserDefaults.standard.bool(forKey: kFillKey) {   // as it was left
-      if spaceMode { DispatchQueue.main.async { self.window.toggleFullScreen(nil) } } else { toggleFill(nil) }
+    let filled = UserDefaults.standard.bool(forKey: kFillKey)   // as it was left
+    if kBehind { fillOnceFront = filled } else {
+      NSApp.activate(ignoringOtherApps: true)
+      if filled { fillAsLeft() }
     }
     // Filling the screen, the frame is the screen's: it follows the window to another display (Mission Control can
     // drag it there) and through a change of resolution, and the page hears where the housing is now. The board's own

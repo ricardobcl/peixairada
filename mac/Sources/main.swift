@@ -31,6 +31,8 @@ let kURL = URL(string: "http://127.0.0.1:\(kPort)/")!
 let kFrameName = "peixairada.main"   // the window's frame in the defaults — off while ⌃⌘F fills the screen
 let kFillKey = "peixairada.fill"      // whether the board was full screen (either kind) when it was last up: a relaunch comes back so
 let kSpaceKey = "peixairada.space"    // ⌃⌘F is the system's full screen, in a Space of its own, not the fill (2026-10-14, Settings › Look)
+/// Opened again by the board's own rebuild while you were in another app (2026-12-31, mac/build.sh): it comes up behind.
+let kBehind = CommandLine.arguments.contains("--behind")
 let kDarkKey = "peixairada.dark"      // the board's own appearance when it last said one (none: it follows macOS), for the next launch
 /// The board's key (2026-10-16): a file beside the server's state, this user's alone, made at the server's first boot.
 /// The app's page gets it from a script of the app's own before the page's runs (`giveKey`), and the probe sends it.

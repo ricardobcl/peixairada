@@ -1,7 +1,7 @@
 # peixAIrada — the app's shell
 
-The notes for `mac/` alone: `Sources/`, `build.sh`, the icon. Claude Code loads this file once a session reads a file
-under `mac/`; the [root CLAUDE.md](../CLAUDE.md), loaded into every session, keeps what the page does across the bridge
+The notes for `mac/` alone: `Sources/`, `build.sh`, the icon. The
+[root CLAUDE.md](../CLAUDE.md) keeps what the page does across the bridge
 (`peixKey`, `peixFill`, `peixPane…`, the posts — its *Hotkeys and the pane*) and points here. Its rules hold here too,
 how a note is written among them. **This file stays under 20 000 characters** (`npm run check`). **A note here rebuilds
 nothing**: the app's stamp leaves `mac/*.md` out (`macSource` in server/update.mjs, build.sh's `SOURCE`).
@@ -26,10 +26,12 @@ nothing**: the app's stamp leaves `mac/*.md` out (`macSource` in server/update.m
   (`wearIcon` in server/update.mjs). → `test/app-icon.test.mjs`, `app-icon.mjs`
 * **The Dock never looks for a new icon by itself** (`icon/dock.sh`): an install that changes `Assets.car` deletes the
   Dock's own picture cache and restarts the Dock, once, and only with the app in the Dock. → `test/dock-icon.test.mjs`
+* **The board's own rebuild puts the app back as it was** (build.sh's `--detached`): closed, behind (`kBehind`)
+  or in front. → `shell-checks/opened-behind.mjs`
 * **What the split holds to**: top-level code in `main.swift` alone, and its globals stay there — initialised in order as
   it runs, where another file's are lazy; an extension holds no stored property, so the class's are all in
   `AppDelegate.swift`; a member another file calls is internal, never `private`. build.sh, check.sh and shell.mjs take
-  every `Sources/*.swift` in C's order as one module (`-wmo`: per file, no call into another is inlined), and
+  every `Sources/*.swift` in C's order as one module (`-wmo`), and
   check-page.mjs reads `boardKeys`, `cmdKeys` and `hotkeyCode` in `Keys.swift`.
 
 ## Keys and menus

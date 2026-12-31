@@ -29,6 +29,10 @@ extension AppDelegate {
       window.collectionBehavior = [.fullScreenNone]
     }
   }
+  /// The full screen it was left in, of either kind, on again.
+  func fillAsLeft() {
+    if spaceMode { DispatchQueue.main.async { self.window.toggleFullScreen(nil) } } else { toggleFill(nil) }
+  }
   // The system's full screen (2026-10-14): a Space of its own — Mission Control's tile, a swipe between desktops, the
   // menu bar and the title bar coming down together at the top edge, the Dock as full screen has it — all the
   // system's, so the fill's machinery (dockTick, the lights, the tuck) stays off. The window sits below the housing:

@@ -177,8 +177,14 @@ test(
     const fake = (path, body = '') =>
       writeFileSync(path, `#!/bin/sh\necho "${path.split('/').pop()} $*" >> "${marks}"\n${body}\n`, { mode: 0o755 });
 
-    for (const name of ['osascript', 'open', 'lsregister', 'security']) fake(join(bin, name));
-    fake(join(bin, 'pgrep'), 'exit 1'); // it has quit
+    for (const name of ['open', 'lsregister', 'security']) fake(join(bin, name));
+    // it runs until it is asked to quit; the app in front is the one the file says
+    const up = join(root, 'up');
+    const front = join(root, 'front');
+
+    fake(join(bin, 'pgrep'), `[ -e "${up}" ]`);
+    fake(join(bin, 'osascript'), `rm -f "${up}"`);
+    fake(join(bin, 'lsappinfo'), `[ "$1" = front ] && echo ASN:0x0-0x1: || cat "${front}"`);
     fake(join(root, 'mac/icon/dock.sh'));
 
     cpSync('/usr/bin/true', join(app, 'Contents/MacOS/peixAIrada'));
@@ -194,10 +200,10 @@ test(
       }),
     );
 
-    const run = () => {
+    const run = (...more) => {
       writeFileSync(marks, '');
 
-      const ran = spawnSync(join(root, 'mac/build.sh'), ['icon'], {
+      const ran = spawnSync(join(root, 'mac/build.sh'), ['icon', ...more], {
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CONFIG_FILE: setup, __CFBundleIdentifier: '', CODESIGN_ID: '-' },
         encoding: 'utf8',
       }); // prettier-ignore
@@ -221,5 +227,16 @@ test(
     execFileSync('codesign', ['--verify', '--deep', app]);
     assert.match(first, /osascript -e quit app[^\n]*\n[\s\S]*dock\.sh[\s\S]*open .*peixAIrada\.app/);
     assert.doesNotMatch(run(), /dock\.sh/, 'the same icon: the Dock is left alone');
+
+    // the board's own rebuild puts it back as it was: closed, behind the app you are in, or in front
+    const opened = (running, bundle) => {
+      if (running) writeFileSync(up, '');
+      writeFileSync(front, `    bundleID="${bundle}"\n`);
+      return /^open (.*)$/m.exec(run('--detached'))?.[1].replace(app, 'APP') ?? null;
+    };
+
+    assert.equal(opened(false, 'com.example.editor'), null, 'closed, it stays so');
+    assert.equal(opened(true, 'com.example.editor'), '-g APP --args --behind');
+    assert.equal(opened(true, 'net.peixairada.app'), 'APP');
   },
 );

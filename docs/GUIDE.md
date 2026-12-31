@@ -1068,7 +1068,7 @@ the *Claude Code-credentials* keychain item (your plan usage — *Always Allow*)
 shows what it brings, and What's new shows the notes once you have it (⌥⌘L › Release notes, again). *Every commit*
 follows `main` as it lands instead. Click the status bar's word and it takes what came — a fast-forward that leaves
 your own changes as they are — and restarts only what changed: the packages, the server (your chats stay open),
-the page, the app. When a file you changed is one the commits change too, or your branch has commits of its own,
+the page, the app, which opens again as it was: behind the app you are in, or not at all if you had closed it. When a file you changed is one the commits change too, or your branch has commits of its own,
 Settings › Updates & access says so, with the command that clears the way under Details. *Update automatically* pulls on its own once you've left the
 board be for two minutes, no loop is running and no plugin is at work — the pane says what it waits for —, and never
 while a file is changed here. **Only signed commits are taken**: the newest one

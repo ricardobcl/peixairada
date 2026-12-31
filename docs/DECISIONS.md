@@ -363,7 +363,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-11-24) In Space a tick never moves to another chat; Space and the list are never shown together.
 - (2026-11-24) The board types only into its own drawers, never another terminal.
 - (2026-11-23) The board opens no browser window of its own; the lunch reader never logs in to Instagram.
-- (2026-11-07) The app comes forward only when told: launch, Dock, menu bar, a notification, a drop.
+- (2026-11-07) The app comes forward only when told: a launch of yours, Dock, menu bar, a notification, a drop.
 - (2026-11-06) The self-update takes only tips signed by a key in `.github/allowed_signers`, with `--ignore-scripts`,
   exact versions and npm's seven-day cooldown.
 - (2026-11-04) Delete keeps the transcript. ⌥ on a card's done button means delete.
