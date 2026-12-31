@@ -24,8 +24,18 @@ const exts = new Map(); // name → {hooks, links, on: Map(event → [fn]), hand
 const EXT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 const EXT_API = 13; // the server's PLUGIN_API
 
+// …counted beside its server part's, in Settings › Plugins (2026-12-31)
+const plugSlips = Object.assign(new Map(), { soon: /** @type {ReturnType<typeof setTimeout> | 0} */ (0) });
+
+function plugSlipsSay() {
+  plugSlips.soon = 0;
+  plugDraw();
+}
+
 /** A plugin's own fault: said in the console, and in the server's log, as the app's web view has no inspector. */
 function extSlip(name, what, error) {
+  plugSlips.set(name, (plugSlips.get(name) || 0) + 1);
+  plugSlips.soon ||= setTimeout(plugSlipsSay, 500); // a hook may throw at every draw
   console.error(`[peixairada] the ${name} plugin — ${what}:`, error);
   pageSay('plugin', `the ${name} plugin — ${what}: ${error?.message || error}`, '', error?.stack);
 }
@@ -1908,6 +1918,17 @@ function plugPut(parent, nodes) {
 /** A plugin that should run and does not, one to be started again in a moment among them. */
 const plugDown = plugin => !plugin.ok && !plugin.off;
 
+/** One whose page part this page has, and which did not start (2026-12-31): its syntax, or a throw before `register`. It
+ *  read as running, and showed nothing. */
+const plugMute = plugin =>
+  plugin.ok &&
+  plugin.page &&
+  document.readyState === 'complete' &&
+  PLUG_SERVED[plugin.name] === plugin.stamp &&
+  !exts.has(plugin.name);
+
+addEventListener('load', () => plugDraw());
+
 const PLUG_ROW = `<div class="sfold xplug"><div class="srow set xline"><button type="button" class="sl xopen" data-xact="open" aria-expanded="false"></button><span class="xacts"></span><input type="checkbox" class="sw" role="switch" data-xact="plugin"></div><div class="sfolded"><div class="xabout"></div><div class="xrail"></div><div class="xset" hidden><div class="slist"></div></div></div></div>`;
 
 /** A plugin's line, and what a click on it unfolds. */
@@ -1916,6 +1937,8 @@ function plugRow(entry, plugin) {
   const node = plugNode(`${entry.id}\0${plugin.dir}`, PLUG_ROW);
   const at = sel => /** @type {HTMLElement} */ (node.querySelector(sel));
   const down = plugDown(plugin);
+  const mute = plugMute(plugin);
+  const errors = plugin.errors + (plugSlips.get(plugin.name) || 0);
   const parts = ['server', 'page', 'css'].filter(part => plugin[part]).join(' · ');
 
   const again = plugin.server ? plugBtn('restart', 'Start again', ` data-dir="${esc(plugin.dir)}"`) : ''; // what its manifest refused, a start does not mend
@@ -1927,13 +1950,13 @@ function plugRow(entry, plugin) {
 
   setHtml(
     at('.xopen'),
-    `${ICON.forward}<b>${esc(name)}${plugin.version ? ` <span class="xver">${esc(plugin.version)}</span>` : ''}</b><small${down ? ' class="serr"' : ''}>${esc(down ? plugin.error || 'not loaded' : plugin.description || parts)}</small>`,
+    `${ICON.forward}<b>${esc(name)}${plugin.version ? ` <span class="xver">${esc(plugin.version)}</span>` : ''}</b><small${down || mute ? ' class="serr"' : ''}>${esc(down ? plugin.error || 'not loaded' : mute ? `Its page part did not start: ${SERVER_LOG} says why` : plugin.description || parts)}</small>`,
   );
 
   const stat = plugin.retryAt
     ? '<span class="xstat warn">starting again</span>'
-    : plugin.errors && plugin.ok
-      ? `<span class="xstat warn">${plugin.errors} error${plugin.errors > 1 ? 's' : ''}</span>`
+    : errors && plugin.ok
+      ? `<span class="xstat warn">${errors} error${errors > 1 ? 's' : ''}</span>`
       : ''; // one that is not running is under those words
 
   setHtml(at('.xline > .xacts'), `${down && !plugin.retryAt ? again : ''}${stat}`);

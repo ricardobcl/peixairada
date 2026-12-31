@@ -1,6 +1,7 @@
 // A plugin that is off for good: its button is gone from the rail and its alerts with it, and Settings alone said so. What
 // this checks: the status bar names it, a click opens Settings › Plugins on what is not running, and started again there,
-// the word goes; one that is up, or switched off by you, is never said.
+// the word goes; one that is up, or switched off by you, is never said. And one whose page part does not load, for its
+// syntax or a throw before it registers, says so in its row, with its name in the log; one whose hook throws counts it.
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpDir } from '../../lib/testserver.mjs';
@@ -31,6 +32,14 @@ export const start = () => { if (existsSync(${JSON.stringify(broken)})) throw ne
 });
 
 plugin('fine', { server: 'export const start = () => {};' });
+plugin('syntax', { page: 'const half = ;' });
+plugin('early', { page: `throw new Error('too early');` });
+
+plugin('throws', {
+  page: `window.peix.ext.register('throws', { bar: () => { throw new Error('no such field'); } });`,
+});
+
+plugin('page-fine', { page: `window.peix.ext.register('page-fine', {});` });
 writeFileSync(config, JSON.stringify({ plugins: [join(root, 'plugins')] }));
 
 export const meta = { server: true, fixture: 'auto', env: { CONFIG_FILE: config } };
@@ -53,6 +62,29 @@ export default async function (ctx) {
 
   await ctx.settle();
   await ctx.shot('2-pane');
+
+  const row = name =>
+    ctx.evaluate(
+      `(at => [at.querySelector('.xopen small').textContent, at.querySelector('.xstat')?.textContent ?? null])(document.querySelector('#plugList .xplug[data-name="${name}"]'))`,
+    );
+
+  const mute = 'Its page part did not start: ~/Library/Logs/peixairada.log says why';
+
+  assert.deepEqual(
+    [await row('syntax'), await row('early')],
+    [
+      [mute, null],
+      [mute, null],
+    ],
+  );
+
+  assert.deepEqual(await row('page-fine'), ['page', null]);
+  assert.match((await row('throws'))[1], /^\d+ errors?$/);
+
+  const log = ctx.server.logText();
+
+  assert.match(log, /SyntaxError.*syntax\/page\.js/);
+  assert.match(log, /too early.*early\/page\.js/);
 
   assert.ok(existsSync(broken));
   rmSync(broken);

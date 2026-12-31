@@ -165,7 +165,7 @@ test('plugins: loaded or refused, their routes, words, page parts and events', {
     // the page: its CSS and its script after the board's, the script's hash in the page's policy
     const page = await fetch(srv.url, { headers: { 'x-peix-key': srv.key } });
     const html = await page.text();
-    const block = `\n// the hello plugin's page\n${HELLO_PAGE}\n`;
+    const block = `\n// the hello plugin's page\n${HELLO_PAGE}\n//# sourceURL=hello/page.js\n`;
 
     assert.ok(html.includes(`<script>${block}</script>`), 'its script is put in');
     assert.ok(html.indexOf(`<script>${block}`) > html.indexOf('})();\n</script>'), "…after the page's own");

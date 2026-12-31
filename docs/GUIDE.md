@@ -968,7 +968,8 @@ see.
 
 A folder can be **watched while you build it**: each file you save starts it again and reloads the board. A plugin whose
 server part crashes, or is slow to start, is started again by itself, three times in ten minutes at most, then it is off
-until you press **Start again**, as the status bar says; the board goes on without it. A place switched off the rail is still in ⌥⌘L, and its
+until you press **Start again**, as the status bar says; the board goes on without it. One
+whose page part does not start says so in its row, and the errors of both parts are counted there. A place switched off the rail is still in ⌥⌘L, and its
 button comes back while it is open or asks you something. One in another's menu has its switch off till you pin it.
 
 The list is the setup file's `plugins`, and each one's settings are its `x.<name>` there. Writing a plugin:

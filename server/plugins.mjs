@@ -1520,7 +1520,11 @@ export function boardPage() {
     const script = plugin.page && partText(plugin, 'page');
 
     if (style) css += `<style data-plugin="${plugin.name}">\n${style}\n</style>\n`;
-    if (script) js += `<script>\n// the ${plugin.name} plugin's page\n${script}\n</script>\n`;
+
+    // named (2026-12-31), so that an error in it says whose it is: one in its syntax said a line of the board's page
+    if (script) {
+      js += `<script>\n// the ${plugin.name} plugin's page\n${script}\n//# sourceURL=${plugin.name}/page.js\n</script>\n`;
+    }
   }
 
   const served = Object.fromEntries(live.map(plugin => [plugin.name, partsStamp(plugin)]));
