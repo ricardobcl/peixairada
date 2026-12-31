@@ -264,14 +264,32 @@ function docView(tab) {
     if (now) tab.body.scrollTop += topOf(now) - stood;
   };
 
+  /** The words selected in it, kept as the button that gives them is pressed: that press may let go of them. Gone once
+   *  others are selected, or you write somewhere else. */
+  let words = null;
+
+  const selected = () => {
+    const { isCollapsed, anchorNode, focusNode } = getSelection();
+    const inIt = doc.contains(anchorNode) && doc.contains(focusNode);
+
+    if (isCollapsed && !inIt && !document.activeElement?.matches('input, textarea')) return;
+    const had = words;
+
+    words = (inIt && !isCollapsed && getSelection().toString().trim()) || null;
+    if (!words !== !had) fileBarDraw(tab);
+  };
+
   tab.body.replaceChildren(doc);
   draw();
+  document.addEventListener('selectionchange', selected);
 
   return {
+    words: () => words,
     update() {
       draw();
       findDrawn('file');
     },
+    close: () => document.removeEventListener('selectionchange', selected),
   };
 }
 

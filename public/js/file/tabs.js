@@ -428,18 +428,25 @@ const fileLines = ({ from, to }) => (from === to ? `line ${from}` : `lines ${fro
 const fileSize = size =>
   size < 1000 ? `${size} B` : size < 1e6 ? `${Math.round(size / 1000)} KB` : `${(size / 1e6).toFixed(1)} MB`;
 
-/** What Claude is given of a file: its name, with the lines picked; the lines themselves where it cannot read them. */
+/** What Claude is given of a file: its name, with the lines picked; the lines themselves where it cannot read them, and the
+ *  words selected in a document, which has no lines to name, as a quote. */
 function fileGive(tab) {
   const session = state.sessions.get(tab.sid);
   const cwd = session?.cwd;
   const name = cwd && tab.path.startsWith(`${cwd}/`) ? tab.path.slice(cwd.length + 1) : tab.path;
-  const lines = tab.sel;
-  const title = `${lines ? fileLines(lines).replace(/^l/, 'L') : 'All'} of ${fileName(tab.path)}`;
+  const words = tab.view?.words?.();
+  const lines = words ? null : tab.sel;
+  const title = `${words ? 'Words' : lines ? fileLines(lines).replace(/^l/, 'L') : 'All'} of ${fileName(tab.path)}`;
 
   const at = lines ? `#L${lines.from}${lines.to > lines.from ? `-${lines.to}` : ''}` : '';
 
-  const text =
-    tab.ref && lines
+  const text = words
+    ? `${tab.ref ? `${name} on the branch ${tab.ref}` : atMention(name)}\n${words
+        .replace(/\n{3,}/g, '\n\n')
+        .split('\n')
+        .map(line => `> ${line}`.trim())
+        .join('\n')}\n`
+    : tab.ref && lines
       ? `${name}, ${fileLines(lines)}, on the branch ${tab.ref}:\n${tab.text
           .split('\n')
           .slice(lines.from - 1, lines.to)
@@ -543,7 +550,7 @@ function fileBarDraw(tab) {
             {
               id: 'give',
               t: 'Give to Claude',
-              tip: tab.sel ? `${fileLines(tab.sel)}, typed and not sent` : 'Its name, typed and not sent',
+              tip: `${tab.view?.words?.() ? 'The words you selected' : tab.sel ? fileLines(tab.sel) : 'Its name'}, typed and not sent`,
               fn: () => fileGive(tab),
             },
           ]

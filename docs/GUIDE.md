@@ -258,7 +258,7 @@ setup file, and how the pictures are made.
   a log is followed at its end. The next file takes the same tab, its name slanted, until you scroll in it or
   double-click its name. It follows what Claude writes and holds the line you read. In a file's text (Source, for a
   document) a bar marks what changed since your last word, and **changed** goes to the next. Press or drag over the line numbers, or select words, and Give to Claude
-  names those lines. Edit opens your editor there; ⌘F finds in it. Nothing in it is ever written.
+  names those lines; words selected in a document go under its name as a quote. Edit opens your editor there; ⌘F finds in it. Nothing in it is ever written.
 - 🔒 **What a file's tab won't show** — an `.env`, a key, a file of credentials or a text with a token in it stays covered
   until you press Show.
   Claude Code's own keys and the board's folder are never shown, nor is a file outside the chat's folder and repo that

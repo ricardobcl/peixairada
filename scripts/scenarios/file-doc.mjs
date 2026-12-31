@@ -114,6 +114,48 @@ export default async function (ctx) {
   near(await heading('Part 40, said again'), stood, 'the part read, rewritten');
   ctx.assert.equal(await selected(), words, 'the words selected still');
 
+  // ---- the words given to Claude, under the document's name; with none selected, its name alone
+  const give = `[...${view}.querySelectorAll('button')].find(at => at.textContent.trim() === 'Give to Claude')`;
+
+  const sheet = async () => {
+    const at = await ctx.evaluate(`(rect => ({ x: rect.left + 9, y: rect.top + 9 }))(${give}.getBoundingClientRect())`);
+
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await ctx.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+    }
+
+    await ctx.waitFor(`document.querySelector('#give').open`, { what: 'the sheet' });
+    return ctx.evaluate(`document.querySelector('#giveText').value`);
+  };
+
+  out.tip = await ctx.evaluate(`(give => give.dataset.tip ?? give.title)(${give})`);
+  ctx.assert.match(out.tip, /^The words you selected/);
+  await ctx.evaluate(`getSelection().removeAllRanges()`); // as a press on a button may do
+  ctx.assert.equal(await sheet(), `@PLAN.md\n> ${words.trim()}\n`);
+  await ctx.settle();
+  await ctx.shot('given');
+  await ctx.evaluate(`document.querySelector('#give').close()`);
+
+  await ctx.waitFor(`/^Its name/.test((give => give.dataset.tip ?? give.title)(${give}))`, {
+    what: 'the words let go, once given',
+  });
+
+  ctx.assert.equal(await sheet(), '@PLAN.md ');
+  await ctx.evaluate(`document.querySelector('#give').close()`);
+
+  // over two blocks, each its own lines of the quote
+  await ctx.evaluate(`(() => {
+    const [head, words] = ['h2', 'p'].map(tag => [...${view}.querySelectorAll(tag)].find(at => /^(?:Part|Paragraph) 43/.test(at.textContent)));
+    getSelection().setBaseAndExtent(head.firstChild, 0, words.firstChild, 12);
+  })()`);
+
+  await ctx.waitFor(`/^The words/.test((give => give.dataset.tip ?? give.title)(${give}))`, {
+    what: 'others selected',
+  });
+
+  ctx.assert.equal(await sheet(), '@PLAN.md\n> Part 43\n> Paragraph 43\n');
+  await ctx.evaluate(`document.querySelector('#give').close()`);
+
   // ---- in the dark
   await ctx.evaluate(`document.documentElement.dataset.theme = 'dark'`);
   await ctx.settle();
