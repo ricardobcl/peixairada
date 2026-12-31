@@ -67,7 +67,7 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `alert({id, title, body, chat, actions, open})`, `onAlert(fn)` | a notification, buttons and all (below) |
 | `startChat({cwd, text, task})` | a new chat, for a button pressed with no page to start it: `claude` in `cwd`, a folder there under the setup's roots (no clone or agent) — through `task` when it names one of `launchers(cwd)`, for what that task sets up; one the folder does not list, which it lists only where Claude Code trusts the folder, is refused —, its `text` typed once its claude is up — text, never keys, 4000 characters at most, **never sent**. Only from `onAlert`: within a minute of a press of one of its alerts, **one chat a press**, a second call refused. A promise of `{terminal, sessionId, typed, why}`: `typed` false and `why` when its claude did not come up within a minute or asks you |
 | `reader({prompt, schema, timeout, model})` | Claude asked once (below) |
-| `readState()`, `writeState(value)` | its own file in the board's state folder |
+| `readState()`, `writeState(value)` | its own file in the board's state folder; one that no longer parses reads as null and is kept beside it, as `.bad-<number>` |
 | `dataDir` | a folder of its own there, for a cache, a database, a clone: made the first time it is read, 0700, yours alone |
 | `gate({kubectl: {free}})` | what kubectl may change unasked (below) |
 | `tool({name, title, description, input, ask, run})` | something Claude may ask of the plugin (below) |

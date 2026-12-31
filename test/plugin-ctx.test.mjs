@@ -5,7 +5,16 @@
 // its own work, and where they are out as a plugin says it (API 13, `own` and ctx.out).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  chmodSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture, prLinkLine, replyLines, toolLines } from '../scripts/fixture.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
@@ -17,6 +26,11 @@ export function start(ctx) {
   ctx.onChats((chats, { changed, gone }) => heard.push({ chats, changed, gone }));
   ctx.route(async ({ path }) => {
     if (path === '/chats') return { body: { heard, listed: await ctx.chats() } };
+    if (path === '/state') {
+      const read = ctx.readState();
+      ctx.writeState({ count: (read?.count || 0) + 1 });
+      return { body: { read } };
+    }
     if (path !== '/keep') return null;
     const file = join(ctx.dataDir, 'kept.txt');
     writeFileSync(file, 'acme');
@@ -38,6 +52,31 @@ function acmePlugin() {
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ plugins: [plugs] }));
   return dir;
 }
+
+test('plugins: a file of its own that does not read is kept, not written over', { timeout: 30_000 }, async () => {
+  const srv = await startTestServer({ dir: acmePlugin() });
+  const count = async () => (await srv.api('api/x/acme-data/state')).body.read;
+
+  try {
+    assert.equal(await count(), null);
+    assert.deepEqual(await count(), { count: 1 });
+    const [file] = globSync(join(srv.dir, '**', 'acme-data.json'));
+
+    chmodSync(file, 0o000);
+    assert.equal(await count(), null);
+    chmodSync(file, 0o600);
+    assert.deepEqual(await count(), { count: 2 }, 'left as it was');
+
+    writeFileSync(file, '{"count": 3');
+    assert.equal(await count(), null);
+    const bad = globSync(`${file}.bad-*`);
+
+    assert.deepEqual([bad.length, readFileSync(bad[0], 'utf8')], [1, '{"count": 3']);
+    assert.deepEqual(await count(), { count: 1 });
+  } finally {
+    await srv.stop();
+  }
+});
 
 test('plugins: a folder of its own for its server part, made on first use', { timeout: 30_000 }, async () => {
   const dir = acmePlugin();

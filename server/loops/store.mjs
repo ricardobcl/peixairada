@@ -6,8 +6,9 @@
 // A claude a run starts is a chat on disk (its transcript is Claude Code's), so the board keeps which chats are runs
 // (`runOfChat`, a goal loop's by its item: `itemChats`): hidden from the list until the run lands as one or you continue it, and passed over by the registry
 // while it runs (`ownRun`).
-import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { readKept } from '../../lib/keptfile.mjs';
 import { STATE_FILE } from '../env.mjs';
 import { privateDir } from '../key.mjs';
 import { schedulePush } from '../sse.mjs';
@@ -63,13 +64,21 @@ export const itemChats = new Map(); // a goal loop's chat → { loop, name, item
 export const runPids = new Set(); // the claudes and commands a run has going: the registry passes over them
 
 let saveTimer = null;
+let unread = false; // the file is there and could not be opened (2026-12-31): nothing is saved over it
 
 export function loadStore() {
   store.loaded = true;
+  const { value: read, bad, why, ...rest } = readKept(LOOPS_FILE);
 
-  try {
-    const read = JSON.parse(readFileSync(LOOPS_FILE, 'utf8'));
+  unread = !!rest.unread;
 
+  if (why) {
+    console.error(
+      `[peixairada] ${LOOPS_FILE} not read (${why}) — ${bad ? `kept as ${bad}, the loops start afresh` : 'left as it is, and nothing of the loops is saved'}`,
+    );
+  }
+
+  if (read) {
     store.runs = read?.runs && typeof read.runs === 'object' ? read.runs : {};
     store.marks = read?.marks && typeof read.marks === 'object' ? read.marks : {};
     store.offers = read?.offers && typeof read.offers === 'object' ? read.offers : {};
@@ -82,8 +91,6 @@ export function loadStore() {
     const { now = null, day = 0, last = {}, never = [] } = read?.habits || {};
 
     store.habits = { now, day, last, never };
-  } catch (error) {
-    if (error.code !== 'ENOENT') console.error(`[peixairada] ${LOOPS_FILE} not read — ${error.message}`);
   }
 
   byId.clear();
@@ -116,6 +123,7 @@ export function saveStore(now = false) {
 function writeStore() {
   clearTimeout(saveTimer);
   saveTimer = null;
+  if (unread) return;
   const tmp = `${LOOPS_FILE}.${process.pid}.tmp`;
 
   try {

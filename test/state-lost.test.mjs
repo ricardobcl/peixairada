@@ -1,12 +1,13 @@
 // A state file that did not read as the server began (2026-12-31): one that does not parse is set aside and said on every
-// page, one that could not be read is left as it is, and what only a switch of yours lets go is kept meanwhile.
+// page, one that could not be read is left as it is, and what only a switch of yours lets go is kept meanwhile. The loops'
+// file goes by the same rule.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { startTestServer, waitFor } from '../lib/testserver.mjs';
+import { sleep, startTestServer, waitFor } from '../lib/testserver.mjs';
 
 const TRACKING = Object.fromEntries(
   ['usage', 'tokens', 'names', 'projects', 'model', 'uses'].map(kind => [kind, true]),
@@ -171,6 +172,36 @@ test('with no state file the board starts as a new one, with nothing to say', as
   try {
     await lose(file => rmSync(file));
     assert.deepEqual([await pins(), await lost(), bad()], [[], null, []]);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('a loops file that does not read is kept, though the loops’ clock saves at its first look', async () => {
+  const srv = await startTestServer({ env: { LOOPS_TICK_MS: '100' } });
+  const file = join(srv.dir, 'loops.json');
+  const never = { habits: { never: [{ kind: 'rebase', at: '2026-12-30T10:00:00.000Z' }] } };
+  const read = () => JSON.parse(readFileSync(file, 'utf8'));
+  const bad = () => readdirSync(srv.dir).filter(name => name.startsWith('loops.json.bad-'));
+  const looked = { what: 'the clock’s first save' };
+
+  try {
+    await srv.restart(() => writeFileSync(file, JSON.stringify(never)));
+    await waitFor(() => read().marks, looked);
+    assert.deepEqual(read().habits.never, never.habits.never, 'one that reads goes on');
+    const whole = readFileSync(file, 'utf8');
+
+    await srv.restart(() => chmodSync(file, 0o000));
+    await waitFor(() => /loops\.json not read .* left as it is/.test(srv.logText()), { what: 'said' });
+    await sleep(700); // a look, and its save
+    chmodSync(file, 0o600);
+    assert.equal(readFileSync(file, 'utf8'), whole);
+    assert.deepEqual(bad(), []);
+
+    await srv.restart(() => writeFileSync(file, whole.slice(0, 40)));
+    await waitFor(() => existsSync(file) && read().marks, looked);
+    assert.equal(bad().length, 1);
+    assert.equal(readFileSync(join(srv.dir, bad()[0]), 'utf8'), whole.slice(0, 40));
   } finally {
     await srv.stop();
   }

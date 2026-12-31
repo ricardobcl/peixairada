@@ -1115,7 +1115,8 @@ kept beside itself as `state.json.bad-<number>`; the board starts afresh, its st
 that file is, and what it kept of your usage stays till you click that away. One it cannot read is left as it is: the
 bar says *state not read*, and nothing you change is kept until it can be read and the board is started again. To put a
 file back, quit the app, then in the checkout `scripts/launchd.sh uninstall`, the file back as `state.json`, and
-`scripts/launchd.sh install`.
+`scripts/launchd.sh install`. What your loops did, `loops.json` in the same folder, is kept the same way, with a line in
+the board's log alone.
 
 **Removing**: `scripts/launchd.sh uninstall`, then delete `/Applications/peixAIrada.app` — and `~/.config/peixairada`
 and `~/Library/Application Support/peixAIrada` to forget your setup and the board's state. Awake with the lid closed is
