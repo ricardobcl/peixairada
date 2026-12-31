@@ -1,5 +1,5 @@
 // Lunch (2026-10-18): the reminder, and the menus of the places you go — each picture read by claude -p.
-import { mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { CLAUDE_DIR, ROOT, STATE_FILE } from './env.mjs';
@@ -387,6 +387,32 @@ export const readerEnv = settings => ({
   ...(!settings && { CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1' }),
 });
 
+// …but how claude signs in (2026-12-31): a key or a gateway in ~/.claude/settings.json's `env`, or its `apiKeyHelper`,
+// signed your chats in and left such a reader, the fish's too, at "Not logged in". Only what signs in or routes is taken.
+const LOGIN_ENV =
+  /^(?:ANTHROPIC_\w+|AWS_\w+|CLAUDE_CODE_USE_\w+|CLAUDE_CODE_SKIP_\w+_AUTH|CLAUDE_CODE_OAUTH_TOKEN|CLOUD_ML_REGION|NODE_EXTRA_CA_CERTS|(?:HTTPS?|ALL|NO)_PROXY)$/i;
+
+const LOGIN_FILE = join(LUNCH_DIR, 'login.json'); // the helper, a command that may hold a key: no argument of a process
+
+export function readerLogin(configDir = process.env.CLAUDE_CONFIG_DIR || CLAUDE_DIR) {
+  let given = null;
+
+  try {
+    given = JSON.parse(readFileSync(join(configDir, 'settings.json'), 'utf8'));
+  } catch {
+    // none, or none to read: claude's own login
+  }
+
+  return {
+    env: Object.fromEntries(
+      Object.entries(given?.env || {})
+        .filter(([name, value]) => LOGIN_ENV.test(name) && ['string', 'number', 'boolean'].includes(typeof value))
+        .map(([name, value]) => [name, String(value)]),
+    ),
+    helper: typeof given?.apiKeyHelper === 'string' ? given.apiKeyHelper : '',
+  };
+}
+
 // The user's allow rules come with the Slack reader (2026-11-27, the external audit's lead 4): dontAsk runs what a rule
 // allows, so `mcp__notion__create_page` in ~/.claude/settings.json was the reader's to call on a coworker's post's say
 // (proved in the real-CLI lab: a stand-in server's tool, allowed by the user, was called). `--setting-sources project`
@@ -479,6 +505,7 @@ export function runReader({
       return reject(error);
     }
 
+    const login = tools ? { env: {}, helper: '' } : readerLogin(); // the Slack one has your settings whole
     let args;
 
     try {
@@ -488,6 +515,11 @@ export function runReader({
         model: model || lunchCfg()?.model || 'haiku',
         deny: tools ? readerDenies() : [],
       });
+
+      if (login.helper) {
+        writeFileSync(LOGIN_FILE, JSON.stringify({ apiKeyHelper: login.helper }), { mode: 0o600 });
+        args.push('--settings', LOGIN_FILE);
+      } else rmSync(LOGIN_FILE, { force: true });
     } catch (error) {
       return reject(error);
     }
@@ -495,7 +527,11 @@ export function runReader({
     let child;
 
     try {
-      child = spawn(bin, args, { cwd: LUNCH_WORK, env: readerEnv(!!tools), stdio: ['pipe', 'pipe', 'pipe'] });
+      child = spawn(bin, args, {
+        cwd: LUNCH_WORK,
+        env: { ...readerEnv(!!tools), ...login.env },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
     } catch (error) {
       return reject(error);
     }
@@ -566,6 +602,16 @@ export function runReader({
 
       // its words are not said: they could be the prompt's, and an error is logged
       if (res && !res.is_error) return end(new Error('claude did not answer in the shape asked for'));
+
+      // its advice is /login, the wrong one for a key exported in your shell: never taken from there, as claude -p would
+      // bill it unasked
+      if (/not logged in/i.test(res?.result || '')) {
+        return end(
+          new Error(
+            'claude is not signed in for the board, which uses its /login or what ~/.claude/settings.json signs in with, and no key your shell exports',
+          ),
+        );
+      }
 
       end(
         new Error(
