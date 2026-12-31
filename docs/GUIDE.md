@@ -691,7 +691,7 @@ the outbox and at the chat's foot, then the board types it, says in the chat tha
 it covers that alone.
 
 - **It asks you as ever** when the question has anything more in it (a condition, a merge, a Slack message, several PRs, a
-  new PR, `main` or any branch but the PR's, a tag, `--no-verify`), when the words before it have a doubt, when the reply
+  new PR, `main` or any branch but the PR's, a tag, `--no-verify`, a migration, a secret), when the words before it have a doubt, when the reply
   asks you something else too, for an approval while CI is red, and for a review whose verdict it does not say.
 - **Whatever you type in the chat first takes it back**, and so does a push to the PR, or its end.
 - A yes given here is for chats alone, and one given in Loops or in the PRs place never answers a chat.

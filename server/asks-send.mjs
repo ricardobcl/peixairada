@@ -116,17 +116,38 @@ const FIX_ELSEWHERE = new RegExp(
   'i',
 );
 
+// what a fix on its way to a push may be of: the PR's code and its words, nothing that runs or lies elsewhere
+const WORK =
+  '(?:fix(?:es|ups?)?|changes?|edits?|updates?|corrections?|tweaks?|tests?|specs?|assertions?|comments?|points?|nits?|findings?|suggestions?|typos?|imports?|conflicts?|lint(?:ing)?|formatting|typ(?:es?|ings?)|wording|docs?|snapshots?|fixtures?|mocks?|lockfile|renam(?:es?|ing)|refactor(?:ing)?|names?|fields?|functions?|methods?|class(?:es)?|lines?|files?|calls?|checks?|guards?|conditions?|variables?|constants?|helpers?|parameters?|arguments?|errors?|bugs?|warnings?|regex|patch|same|FILE)';
+
+const ITS_FIX = new RegExp(
+  String.raw`^\w+\s+(?:(?:it|this|that|these|those)(?=$|\s+(?:in|on|to|for|as|now|first|here|too)\b)|(?:[^\s,]+\s+){0,4}?${WORK}\b)`,
+  'i',
+);
+
+const FIX_PLACE = new RegExp(
+  String.raw`\b(?:to|into|onto|on|over|from|at|against)\b(?!\s+(?:${ITS_BRANCH}|(?:[^\s,]+\s+){0,3}?${WORK}\b))`,
+  'i',
+);
+
+const RUNS_ELSEWHERE =
+  /\b(?:migrat\w+|databases?|db|tables?|clusters?|kubectl|terraform|helm|servers?|vault|payouts?|payments?|transfers?|balances?|accounts?|users?|permissions?|access|public|private|visibility)\b/i;
+
+const SECRET = /\b(?:secrets?|passwords?|credentials?|keys?|tokens?)\b/i;
+
 // what stands in backticks: a command is a push and nothing more, or it is not read
 const OWN_PUSH = /^git (?:push|commit)(?: (?:--force|--force-with-lease|--force-if-includes|--amend|--no-edit))*$/;
 
 /** Code as the question is read with: a path, a flag and everybody's branches as they stand, a file or a call as FILE,
- *  any other as NAME — no word of the question, a field called merge, and maybe a branch's. */
+ *  any other as NAME — no word of the question, a field called merge, and maybe a branch's. A secret is said to be one. */
 const codeSaid = code =>
-  /^-|\//.test(code) || /^(?:main|master|develop|staging|production)$/i.test(code)
+  /^-|\/|^\.env\b/.test(code) || /^(?:main|master|develop|staging|production)$/i.test(code)
     ? code
-    : /\s|\.[a-z]\w*$|\)$/i.test(code)
-      ? 'FILE'
-      : 'NAME';
+    : /^[A-Z\d_]*(?:KEY|TOKEN|SECRET|PASSWORD)S?$|\.(?:pem|key)$/.test(code)
+      ? 'a secret'
+      : /\s|\.[a-z]\w*$|\)$/i.test(code)
+        ? 'FILE'
+        : 'NAME';
 
 /** What one part of the question sends: a kind, '' for nothing by itself, null for what is not known. */
 function partSends(part, question, reply) {
@@ -157,7 +178,9 @@ function partSends(part, question, reply) {
       part,
     )
   ) {
-    return FIX_ELSEWHERE.test(part) ? null : 'fix';
+    const its = ITS_FIX.test(part) && !FIX_PLACE.test(part) && !RUNS_ELSEWHERE.test(part);
+
+    return its && !FIX_ELSEWHERE.test(part) ? 'fix' : null;
   }
 
   return NOUN.test(part) ? '' : null;
@@ -204,7 +227,11 @@ export function asksToSend(closing, reply = '') {
     .map(part => part.trim())
     .filter(Boolean);
 
-  const sends = parts.map(part => partSends(part, said, reply));
+  const sends = parts.map(part => {
+    const kind = partSends(part, said, reply);
+
+    return /^(?:comment|fix|)$/.test(kind ?? '') && SECRET.test(part) ? null : kind;
+  });
 
   if (sends.includes(null) || !sends[0]) return null;
   const kinds = new Set(sends.filter(Boolean));
