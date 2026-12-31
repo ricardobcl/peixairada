@@ -158,6 +158,15 @@ export default async function (ctx) {
         );
       }
 
+      // the places it names are the rail's own (2026-12-31: it said Loops, and the button Keeps going)
+      if (view.step === 'rail') {
+        const unknown = await ctx.evaluate(
+          `(tips => [...document.querySelectorAll('#tour p b')].map(b => b.textContent).filter(name => !tips.some(tip => tip.startsWith(name))))([...document.querySelectorAll('#rail button')].map(b => b.getAttribute('aria-label') || ''))`,
+        );
+
+        ctx.assert.deepEqual(unknown, [], `${label}: every place it names is on the rail, by that name`);
+      }
+
       if (view.next === 'Done') break;
       await arrow('ArrowRight');
 

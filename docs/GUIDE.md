@@ -1311,7 +1311,7 @@ the setup), what the plugin API has from 10 on, the server's HTTP routes, and th
 (`scripts/readme/board.mjs`), never yours: `npm run scenario -- scripts/readme/shots.mjs` redraws the stills, and
 `npm run scenario -- scripts/readme/clips.mjs --timeout 900000 [-- <clip>…]` the README's clips (animated WebP, by
 libwebp's `img2webp` — `brew install webp`); VS Code Web's want the `code` CLI. The browser checks drive Google Chrome
-(`CHROME` points at another; under chrome-headless-shell three scenarios that need Chrome's newer headless are skipped); `npm run webkit` runs the board in WebKit, the app's engine, and `npm run perf` measures
+(`CHROME` points at another; under chrome-headless-shell the one scenario that needs Chrome's newer headless is skipped); `npm run webkit` runs the board in WebKit, the app's engine, and `npm run perf` measures
 what it costs there on a busy made-up board (`-- --against <commit>` beside an older one, `-- --app` the app as it
 runs). The API from a terminal wants the key too: `scripts/board.sh /api/terminals` sends it; `npm run verify` and
 `npm run webkit` hand the page the live board's (`KEY=` for another). [CLAUDE.md](../CLAUDE.md) holds the working
