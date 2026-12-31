@@ -7,7 +7,7 @@ import { execFileP } from './env.mjs';
 import { offline, OFFLINE_MS, slept } from './offline.mjs';
 import { prEvery } from './prs/status.mjs';
 import { jiraSite, setup } from './setup.mjs';
-import { schedulePush } from './sse.mjs';
+import { broadcast, schedulePush } from './sse.mjs';
 import { indexing, jiraTokenSite, saveState, sessions, setJiraTokenSite } from './state.mjs';
 
 // ---- Jira tickets named in the chat (2026-10-08) -----------------------------------------------------------------------
@@ -136,6 +136,17 @@ let jiraPause = 0;
 let jiraSweptAt = 0;
 let jiraError = null;
 let jiraMe = null;
+
+// Jira's words as it refuses the login, a token's year being over (2026-12-31): its tickets then went stale, or away after
+// a restart, and Settings alone said why. On the status bar.
+export let jiraRefused = null;
+
+function sayRefused(why) {
+  if (why === jiraRefused) return;
+  jiraRefused = why;
+  broadcast('jira', { refused: why });
+}
+
 let jiraProjectsAt = 0;
 let jiraGen = 0; // one per jiraReset (2026-10-14): an answer asked for before one is the old site's or login's, and dropped
 
@@ -186,10 +197,12 @@ export async function sweepTickets() {
     const gen = jiraGen;
 
     try {
+      await jiraWho(gen); // first: a dead token may have its projects answered as nobody's, none, and no refusal
       const keys = await jiraProjectKeys();
 
       if (gen !== jiraGen) return;
       jiraProjects = keys;
+      sayRefused(null);
     } catch (error) {
       if (gen !== jiraGen) return;
       jiraProjectsAt = offline(error.message) ? 0 : Date.now() - 55 * 60_000; // again in five minutes, or with the next sweep
@@ -333,6 +346,12 @@ async function jiraAsk(path, body) {
   return data;
 }
 
+async function jiraWho(gen) {
+  const myself = await jiraAsk('/rest/api/3/myself');
+
+  if (gen === jiraGen) jiraMe = { id: myself?.accountId || null, name: myself?.displayName || null };
+}
+
 async function jiraProjectKeys() {
   const keys = new Set();
 
@@ -351,6 +370,12 @@ function jiraFailed(error) {
   const was = jiraError;
 
   jiraError = error.message;
+
+  if (error.status === 401) {
+    jiraMe = null; // asked again before any ticket
+    sayRefused(error.message);
+  }
+
   if (!error.quiet && was !== jiraError) console.error('[peixairada] jira:', error.message);
   const noNet = offline(error.message);
 
@@ -375,11 +400,7 @@ async function drainTickets() {
   const gen = jiraGen;
 
   try {
-    if (!jiraMe) {
-      const myself = await jiraAsk('/rest/api/3/myself');
-
-      if (gen === jiraGen) jiraMe ??= { id: myself?.accountId || null, name: myself?.displayName || null };
-    }
+    if (!jiraMe) await jiraWho(gen);
 
     const data = await jiraAsk('/rest/api/3/issue/bulkfetch', {
       issueIdsOrKeys: batch,
@@ -390,6 +411,7 @@ async function drainTickets() {
     jiraError = null;
     jiraPause = 0;
     jiraPauseUntil = 0;
+    sayRefused(null);
 
     const now = Date.now();
     const got = new Map((data?.issues || []).map(issue => [String(issue.key), issue]));
@@ -450,6 +472,7 @@ export function jiraReset() {
   jiraError = null;
   jiraPause = 0;
   jiraPauseUntil = 0;
+  sayRefused(null);
   ticketStatus.clear();
   noTicket.clear();
   ticketQueue.clear();
@@ -467,9 +490,7 @@ export async function jiraInfo() {
 
   if (jira && tok?.token && !jiraMe && !jiraError) {
     try {
-      const myself = await jiraAsk('/rest/api/3/myself');
-
-      if (gen === jiraGen) jiraMe = { id: myself?.accountId || null, name: myself?.displayName || null };
+      await jiraWho(gen);
     } catch (error) {
       if (gen === jiraGen) jiraError = error.message;
     }

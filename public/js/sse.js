@@ -215,6 +215,7 @@ async function connect() {
     showAutoIcons();
     state.unsaved = snapshot.unsaved || null;
     state.blind = snapshot.github || null;
+    state.jiraRefused = snapshot.jira || null;
     bornIs(snapshot.unborn || []);
     state.tracking = snapshot.tracking || {};
     state.usagePoll = snapshot.usagePoll || 2;
@@ -385,6 +386,11 @@ async function connect() {
     state.blind = JSON.parse(event.data).blind;
     renderBar();
     homeSoon();
+  });
+
+  es.addEventListener('jira', event => {
+    state.jiraRefused = JSON.parse(event.data).refused;
+    renderBar();
   });
 
   es.addEventListener('autoIcons', event => {

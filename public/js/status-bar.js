@@ -973,6 +973,12 @@ function blindSeg() {
 const blindAsk = () =>
   api('POST', '/api/prs/again', {}).catch(error => note($('#sbar .blind'), `Not asked: ${error.message}`, true));
 
+/** Jira's refusal of your token (2026-12-31): amber as well, and a click opens where another is pasted. */
+const jiraSeg = () =>
+  state.jiraRefused
+    ? `<button class="seg blind jira" title="${esc(`Jira says: ${state.jiraRefused}. A token lasts a year at most; until it has a new one, a chat’s tickets are old, or not shown. Click for Settings › Jira`)}">${BANG}<span class="wd">Jira refused your token</span></button>`
+    : '';
+
 function renderBar() {
   if (!state.snapshots) return;
 
@@ -1010,6 +1016,7 @@ function renderBar() {
         ]
       : []),
     blindSeg(),
+    jiraSeg(),
     ...[...state.clones.values()].map(
       clone =>
         `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}<span class="wd">cloning <b>${esc(clone.ref)}</b></span><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,
@@ -1334,6 +1341,7 @@ $('#sbar').addEventListener('click', event => {
     return;
   }
 
+  if (event.target.closest('.seg.blind.jira')) return void settingsAt('jira', '#jiraSet');
   if (event.target.closest('.seg.blind')) return void blindAsk();
   const quiet = event.target.closest('.seg.mute');
 

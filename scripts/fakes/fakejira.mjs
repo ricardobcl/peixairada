@@ -3,7 +3,8 @@
 //   import { startFakeJira } from './fakejira.mjs';
 //   const jira = await startFakeJira({ issues: { 'ACME-12': { summary, status, cat: 'new' | 'indeterminate' | 'done', type, assignee } }, projects: ['ACME'] });
 //   … setup.jira = { site: jira.url, email: jira.email }, JIRA_API_TOKEN = jira.token … await jira.close();
-// A request without that email and token is a 401, as Jira's. `calls` counts each path; `bulk` holds every key list asked.
+// A request without that email and token (`token`, also on the returned object, read per request) is a 401, as Jira's; the
+// project search answers it as it would nobody, with none. `calls` counts each path; `bulk` holds every key list asked.
 // `delays` (path → ms, also on the returned object, read per request) holds an answer back — a call still in flight.
 import { createServer } from 'node:http';
 
@@ -18,7 +19,6 @@ export async function startFakeJira({
   const calls = {};
   const bulk = [];
 
-  const auth = `Basic ${Buffer.from(`${email}:${token}`).toString('base64')}`;
   const keys = projects || [...new Set(Object.keys(issues).map(key => key.split('-')[0]))];
 
   const issue = (key, spec) => ({
@@ -38,6 +38,17 @@ export async function startFakeJira({
     },
   });
 
+  const jira = {
+    url: '',
+    email,
+    token,
+    issues,
+    calls,
+    bulk,
+    delays,
+    close: () => new Promise(res => server.close(res)),
+  };
+
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
 
@@ -48,7 +59,8 @@ export async function startFakeJira({
       res.end(JSON.stringify(body));
     };
 
-    if (req.headers.authorization !== auth) {
+    if (req.headers.authorization !== `Basic ${Buffer.from(`${email}:${jira.token}`).toString('base64')}`) {
+      if (path === '/rest/api/3/project/search') return send(200, { isLast: true, values: [] });
       return send(401, { errorMessages: ['Client must be authenticated to access this resource.'] });
     }
 
@@ -93,14 +105,6 @@ export async function startFakeJira({
   });
 
   await /** @type {Promise<void>} */ (new Promise(res => server.listen(0, '127.0.0.1', res)));
-  return {
-    url: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`,
-    email,
-    token,
-    issues,
-    calls,
-    bulk,
-    delays,
-    close: () => new Promise(res => server.close(res)),
-  };
+  jira.url = `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`;
+  return jira;
 }

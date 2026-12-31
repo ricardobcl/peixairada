@@ -229,6 +229,47 @@ test(
   },
 );
 
+/** What the page is told of Jira's refusal: its snapshot's `jira`. */
+async function refused(srv) {
+  const reader = (await fetch(`${srv.url}events?key=${srv.key}`)).body.getReader();
+  const words = new TextDecoder();
+  let said = '';
+
+  while (!said.includes('\n\n')) said += words.decode((await reader.read()).value, { stream: true });
+  await reader.cancel();
+  return JSON.parse(/^data: (.*)$/m.exec(said)[1]).jira;
+}
+
+test(
+  'a token whose year is over: said by itself, not a board with no tickets; a new one pasted, the word goes',
+  { timeout: 30_000 },
+  async () => {
+    const jira = await startFakeJira({ issues: { 'ACME-12': { summary: 'Fees' } } });
+    const fx = makeFixture(tmpDir('peix-fx-'), [{ cwd: process.cwd(), prompt: 'Pick up ACME-12.', reply: 'ok' }]);
+    const dir = tmpDir('peix-');
+    const old = jira.token;
+
+    writeFileSync(join(dir, 'config.json'), JSON.stringify({ jira: { site: jira.url, email: jira.email } }));
+    writeFileSync(join(dir, 'jira-token'), old);
+    jira.token = 'the-token-made-since';
+    const srv = await startTestServer({ dir, claudeDir: fx.dir });
+
+    try {
+      assert.match(await waitFor(() => refused(srv), { what: 'the refusal' }), /must be authenticated/);
+      await putJson(srv, 'api/jira/token', { token: jira.token });
+      await waitFor(async () => !(await refused(srv)), { what: 'the word gone' });
+
+      await waitFor(
+        async () => (await srv.api('api/sessions')).body.sessions[0].tickets[0]?.key === 'ACME-12' || null,
+        { what: 'its ticket' },
+      );
+    } finally {
+      await srv.stop();
+      await jira.close();
+    }
+  },
+);
+
 const putJson = (srv, path, body) =>
   srv.api(path, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 

@@ -260,6 +260,7 @@ const state = {
   autoIcons: false, // Settings' Icons from titles, the server's (2026-12-11)
   tracking: {}, // what is tracked of your usage, the server's (2026-12-01)
   blind: null, // why GitHub is not read, of what kind and since when (prs/status.mjs's prBlind)
+  jiraRefused: null, // Jira's words as it refuses the login (server/jira.mjs)
   unsaved: null, // why the server's state file takes no save, while it takes none
   usagePoll: 2, // how often the board asks Claude for it, minutes (2026-12-01)
   serverNotify: false,

@@ -7,6 +7,7 @@ import { awakeState } from '../awake.mjs';
 import { chatSummary } from '../chat.mjs';
 import { clones, cloneState } from '../folders.mjs';
 import { json, NEXT } from '../http.mjs';
+import { jiraRefused } from '../jira.mjs';
 import { keyState } from '../key.mjs';
 import { lunchSummary } from '../lunch.mjs';
 import { lookSaid } from '../slack/catchup.mjs';
@@ -89,6 +90,7 @@ export async function eventRoutes(req, res, url, path) {
       tracking,
       unsaved,
       github: prBlind,
+      jira: jiraRefused,
       unborn: unbornTerms().map(termSummary),
       usagePoll: usagePollMin,
       config: boardConfig(),
