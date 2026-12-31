@@ -59,7 +59,11 @@ function sitPrHtml(one) {
 
 /** A box's words here are the PRs place's: `pr:<address>|<field>`. */
 function sitPrField(name, value) {
-  if (value !== undefined) pp.words.set(name, value);
+  if (value !== undefined) {
+    pp.words.set(name, value);
+    ppKeepSoon();
+  }
+
   return pp.words.get(name) ?? '';
 }
 

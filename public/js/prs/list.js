@@ -41,6 +41,35 @@ const pp = {
   shows: new Set(), // address|part: what is folded out in a PR
 };
 
+// What you write on a PR and drop from Claude's work, over a reload (left-words.js): the newest forty of each.
+const PP_LEFT = 'peixairada-prs-words';
+const ppWere = leftWords(PP_LEFT);
+
+for (const [name, text] of ppWere?.words || []) pp.words.set(name, text);
+
+for (const [url, { drop, edit, ...work }] of ppWere?.work || []) {
+  pp.work.set(url, { ...work, drop: new Set(drop), edit: new Set(edit) });
+}
+
+let ppKeepAt = 0;
+
+function ppKeep() {
+  clearTimeout(ppKeepAt);
+  ppKeepAt = 0;
+  const words = [...pp.words].slice(-40);
+
+  const work = [...pp.work]
+    .slice(-40)
+    .map(([url, { drop, edit, ...more }]) => [url, { ...more, drop: [...drop], edit: [...edit] }]);
+
+  leaveWords(PP_LEFT, words.length || work.length ? { words, work } : null);
+}
+
+const ppKeepSoon = () => (ppKeepAt ||= setTimeout(ppKeep, 400));
+
+addEventListener('pagehide', ppKeep);
+$('#prs').addEventListener('input', ppKeepSoon);
+
 const prsOn = () => pp.on;
 const ppShort = row => `${row.repo.split('/')[1] || row.repo}#${row.number}`;
 const ppAtWork = row => ['work', 'line', 'out'].includes(row?.claude?.state); // `out`: in the outbox, it goes without you
@@ -381,6 +410,7 @@ function ppDrawList() {
 const ppTime = at => new Date(at || 0).getTime();
 
 function ppDraw() {
+  ppKeepSoon(); // a press may have changed them
   if (!pp.on) return;
   const row = ppRow(pp.sel);
   const said = pp.said.get(pp.sel);
