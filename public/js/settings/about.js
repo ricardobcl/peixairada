@@ -136,6 +136,13 @@ function detailsText() {
 
   const lines = [`peixAIrada ${update.version || about.version || '?'} · ${code}`];
 
+  // the likeliest cause of a board gone quiet (2026-12-31): each version a live chat runs, the open one's first
+  const claudes = [session, ...state.sessions.values()].map(chat => chat?.live?.version).filter(Boolean);
+
+  lines.push(
+    `Claude Code ${[...new Set(claudes)].join(', ') || 'in no chat now'} · Node ${about.node || '?'} · ${about.shell || '?'}`,
+  );
+
   if (!inApp) lines.push(`a browser: ${navigator.userAgent}`, `window: ${innerWidth}×${innerHeight}`);
   else if (!details) {
     lines.push(

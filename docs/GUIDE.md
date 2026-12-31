@@ -1139,7 +1139,7 @@ and `~/Library/Application Support/peixAIrada` to forget your setup and the boar
 
 ## Settings and setup
 
-**Something wrong?** Settings › About has *Copy details*: the version, macOS and the shape of the window, for a report, and shown as it is copied.
+**Something wrong?** Settings › About has *Copy details*: the version, your chats' Claude Code, macOS and the shape of the window, for a report, and shown as it is copied.
 No chat, path or address goes with it.
 
 **Settings** — ⌘, or the cog at the rail's foot — is a sidebar of sections with a search box on top (type *dark*, *zoom*

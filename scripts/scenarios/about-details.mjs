@@ -1,6 +1,8 @@
 // About's Copy details (2026-11-04; Settings › About since 2026-12-16): what the page knows, in a browser and over the
 // bridge. The shell's own word is
 // shell-checks/details.mjs's; here an app that says nothing, older than the page, says that much.
+import { makeFixture } from '../fixture.mjs';
+
 export const meta = { server: true, fixture: 'auto' };
 
 // Settings, on About: the cog, then its tab (the pane last shown, after the first time)
@@ -10,10 +12,17 @@ const UP = `document.querySelector('#settings').open && !document.querySelector(
 export default async function (ctx) {
   const [, plain] = ctx.fixture.chats;
 
+  const {
+    chats: [live],
+  } = makeFixture(ctx.fixture.dir, [
+    { cwd: process.cwd(), title: 'At work', prompt: 'go on', reply: 'done', live: { pid: process.pid } },
+  ]);
+
   await ctx.openChat(plain.id);
   const clip = `window.__clip = []; navigator.clipboard.writeText = t => { window.__clip.push(t); return Promise.resolve(); }`;
 
   await ctx.evaluate(clip);
+  await ctx.waitFor(`window.peix.session('${live.id}')?.live?.version === 'fixture'`, { what: 'a chat that runs' });
   await ctx.evaluate(ABOUT);
   await ctx.waitFor(UP, { what: 'About' });
 
@@ -29,6 +38,7 @@ export default async function (ctx) {
 
   ctx.assert.equal(await ctx.evaluate(`window.__clip[0]`), text, 'what is in sight is what went');
   ctx.assert.match(text, /^peixAIrada /, 'which board');
+  ctx.assert.match(text, /^Claude Code fixture · Node v[\d.]+ · \w+$/m, 'whose claude the chats run, and the server');
   ctx.assert.match(text, /^a browser: /m, 'a browser says it is one');
   ctx.assert.match(text, /^column: one pane · tabs chat \| none · the keys in pane 1$/m, 'the column');
 
