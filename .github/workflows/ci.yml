@@ -9,6 +9,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   schedule:
     - cron: '17 3 * * *'
@@ -27,6 +28,8 @@ env:
 jobs:
   check-and-test:
     name: check and test
+    # five Mac runners at once is all there are, and a draft's five jobs had main's own run wait: a draft's run when it is ready
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: macos-15 # pinned by its version, so a move of the runner's image is a commit here, not a surprise
     timeout-minutes: 30
     steps:
@@ -60,6 +63,7 @@ jobs:
 
   scenarios:
     name: scenarios ${{ matrix.shard }}/4
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: macos-15
     timeout-minutes: 45
     strategy:
