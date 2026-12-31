@@ -174,7 +174,7 @@ setup file, and how the pictures are made.
   for good, not the draft. *Open the thread* goes to the draft in Slack, an edit of
   yours copied to paste over it. *Send…* says where it goes, and a second press sends it: a small claude makes that one
   call through your Claude's Slack connector, once, with exactly those words, in about 10 seconds. It goes as you, and
-  Slack writes *Sent using @Claude* under it. Nothing is sent without those two presses. *Reply in its thread…* asks the
+  Slack writes *Sent using @Claude* under it. Nothing is sent without those two presses. A draft with files says how many, on each of its forms, and has *Open in Slack* in place of *Send*: the connector sends words alone. *Reply in its thread…* asks the
   chat's Claude for a draft: the words are typed into its box, for you to say what to reply.
 - 🏁 **A last word to the thread** — once every PR of a chat that came from a Slack thread is merged, the foot of the
   chat and its ··· offer a line for the thread, for three days after the merge. *Write a line* has a small claude write it, by your own instructions for

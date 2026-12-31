@@ -24,6 +24,9 @@ const draftTo = draft =>
     ? slackPlace(draft).replace(/^./, first => first.toLowerCase())
     : slackPlace(draft);
 
+/** What goes with its words, `with 2 files`: the connector's send takes none along, so it is sent from Slack (2026-12-31). */
+const draftFiles = ({ files }) => (files ? `with ${files === 1 ? 'a file' : `${files} files`}` : '');
+
 function draftEdit(id, text) {
   if (text === slkd.words.get(id)) slkd.edits.delete(id);
   else slkd.edits.set(id, text);
@@ -39,7 +42,7 @@ const draftHtml = id =>
   `<div class="slkd" data-draft="${esc(id)}"><div class="slkdh"></div><textarea class="slkdt" rows="1" aria-label="The message" spellcheck="true"></textarea><div class="slkdf" aria-live="polite"></div></div>`;
 
 const draftHead = (draft, folded) =>
-  `${ICON.thread}<span class="slkt"><b>${draft.sent ? 'Sent' : 'Draft'} to ${esc(draftTo(draft))}</b>${draft.inThread ? `<small>in the thread${draft.title ? ` “${esc(draft.title)}”` : ''}</small>` : ''}</span>${draft.old ? `<button type="button" class="slkfold" data-do="fold" aria-expanded="${!folded}">${folded ? 'An earlier draft' : 'Fold'}</button>` : ''}`;
+  `${ICON.thread}<span class="slkt"><b>${draft.sent ? 'Sent' : 'Draft'} to ${esc(draftTo(draft))}</b>${draft.files ? `<small>${draftFiles(draft)}</small>` : ''}${draft.inThread ? `<small>in the thread${draft.title ? ` “${esc(draft.title)}”` : ''}</small>` : ''}</span>${draft.old ? `<button type="button" class="slkfold" data-do="fold" aria-expanded="${!folded}">${folded ? 'An earlier draft' : 'Fold'}</button>` : ''}`;
 
 /** What a draft's foot says and offers. */
 function draftFoot(draft) {
@@ -59,11 +62,11 @@ function draftFoot(draft) {
   const { error: no, maybe = draft.maybe } = slkd.no.get(draft.id) || draft;
   const wrong = no ? `<span class="slksay slkno">${esc(no)}</span>` : '';
 
-  if (slkd.sure === draft.id) {
+  if (slkd.sure === draft.id && !draft.files) {
     return `${wrong}<span class="slksay">It goes to ${esc(draftTo(draft))} as you, and Slack marks it “Sent using @Claude”.</span>${button('send', maybe ? 'Send it again' : 'Send it now', ' go')}${button('unsure', 'Not yet')}`;
   }
 
-  return `${wrong}${button('sure', 'Send…')}${button('copy', 'Copy')}${open}${edited ? button('undo', 'Put Claude’s back') : ''}${draft.lost ? '<span class="slksay">Slack did not take the draft: these words are here alone</span>' : edited && !draft.own ? '<span class="slksay">Edited here, not in Slack</span>' : ''}`;
+  return `${wrong}${draft.files ? '' : button('sure', 'Send…')}${button('copy', 'Copy')}${open}${edited ? button('undo', 'Put Claude’s back') : ''}${draft.lost ? '<span class="slksay">Slack did not take the draft: these words are here alone</span>' : draft.files ? '<span class="slksay">Send it from Slack: its files go from there alone</span>' : edited && !draft.own ? '<span class="slksay">Edited here, not in Slack</span>' : ''}`;
 }
 
 /** A draft's box drawn as it stands, over the same nodes: its words are left alone while you are in them. */
@@ -261,7 +264,7 @@ const draftProps = session =>
     .filter(draft => !draft.old)
     .map(
       draft =>
-        `<button type="button" class="gpitem" data-draft="${esc(draft.id)}" title="Its words, to edit, copy or send"><i class="gpslk">${ICON.draft}</i><span>${esc(draft.words)}<small>${draft.sent ? `sent to ${esc(draftTo(draft))}${draft.sent.edited ? ', edited' : ''}` : draft.sending ? 'on its way' : draft.maybe ? 'may have gone' : draft.error ? 'not sent' : `a draft to ${esc(draftTo(draft))}`}</small></span></button>`,
+        `<button type="button" class="gpitem" data-draft="${esc(draft.id)}" title="Its words, to edit, copy or send"><i class="gpslk">${ICON.draft}</i><span>${esc(draft.words)}<small>${draft.sent ? `sent to ${esc(draftTo(draft))}${draft.sent.edited ? ', edited' : ''}` : draft.sending ? 'on its way' : draft.maybe ? 'may have gone' : draft.error ? 'not sent' : `a draft to ${esc(draftTo(draft))}${draft.files ? `, ${draftFiles(draft)}` : ''}`}</small></span></button>`,
     )
     .join('');
 
@@ -300,10 +303,10 @@ function draftLine(session) {
 
   setHtml(
     line,
-    `${ICON.thread}<button type="button" class="t" data-line="open" title="The whole of it, to edit, copy or send"><b>Draft to ${esc(draftTo(draft))}</b> <span${no ? ' class="no"' : ''}>${esc(draft.sending ? 'On its way: it takes about 10 seconds…' : no || words)}</span></button>${
+    `${ICON.thread}<button type="button" class="t" data-line="open" title="The whole of it, to edit, copy or send"><b>Draft to ${esc(draftTo(draft))}${draft.files ? `, ${draftFiles(draft)}` : ''}</b> <span${no ? ' class="no"' : ''}>${esc(draft.sending ? 'On its way: it takes about 10 seconds…' : no || words)}</span></button>${
       draft.sending
         ? ''
-        : `${button('send', 'Send…', 'Shows the whole of it, and asks once more')}${button('copy', 'Copy', 'Its words, to paste in Slack')}<button type="button" class="lx" data-line="away" title="Put this line away · the draft stays in ··· and in Slack" aria-label="Put this line away">${ICON.close}</button>`
+        : `${draft.files ? '' : button('send', 'Send…', 'Shows the whole of it, and asks once more')}${draft.files && draft.url ? button('slack', 'Open in Slack', 'Its files are sent from there alone') : ''}${button('copy', 'Copy', 'Its words, to paste in Slack')}<button type="button" class="lx" data-line="away" title="Put this line away · the draft stays in ··· and in Slack" aria-label="Put this line away">${ICON.close}</button>`
     }`,
   );
 
@@ -323,6 +326,7 @@ $('#slkline').addEventListener('click', async event => {
   const does = {
     open: () => draftOpen(session, id),
     send: () => draftOpen(session, id, true),
+    slack: () => openExternal(draftOf(session, id).url, { s: session }),
     copy: async () => {
       await draftRead(session, id);
       const ok = await copyText(draftText(id));

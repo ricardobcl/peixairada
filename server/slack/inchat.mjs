@@ -393,8 +393,10 @@ export function giveFromChat(id, title, text) {
 export function openBeside(id, url) {
   const [link] = slackLinks(url);
   const chat = terms.get(id)?.sessionId;
+  const session = sessions.get(chat);
+  const drafts = (session && draftsSaid(session)) || []; // where one stands is a conversation, no message in it
 
-  if (!link || !chat) return false;
-  broadcast('slackOpen', { chat, url: link.url || url });
+  if (!chat || !(link || drafts.some(draft => draft.url === url))) return false;
+  broadcast('slackOpen', { chat, url: link?.url || url });
   return true;
 }

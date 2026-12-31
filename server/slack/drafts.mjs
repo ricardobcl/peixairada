@@ -5,7 +5,7 @@
 import { schedulePush } from '../sse.mjs';
 import { keepSlack, slackKept } from '../state.mjs';
 import { lastDraft } from './lastword.mjs';
-import { isConversation, isTs, permalink, plainSlack, slackLinks } from './read.mjs';
+import { filesOf, isConversation, isTs, permalink, plainSlack, slackLinks } from './read.mjs';
 import { bagOf, notePlace, placeIn, slackOn, slackTool } from './threads.mjs';
 
 const DRAFTS_MAX = 24;
@@ -17,11 +17,15 @@ export const UNHEARD = {
   maybe: true,
 };
 
-/** What a call drafts, `{channel, thread, text}`, or null: a call that is none, or whose fields are not Slack's. */
-function draftIn({ channel_id: channel, thread_ts: thread, message }) {
+/** What a call drafts, `{channel, thread, text, files?}`, or null: a call that is none, or whose fields are not Slack's.
+ *  @returns {any} */
+function draftIn(input) {
+  const { channel_id: channel, thread_ts: thread, message } = input;
+  const files = filesOf(input);
+
   if (!isConversation(channel) && !/^[UW][A-Z0-9]{7,13}$/.test(channel)) return null;
   if (typeof message !== 'string' || !message.trim() || (thread && !isTs(thread))) return null;
-  return { channel, thread: thread || null, text: message.slice(0, WORDS_MAX) };
+  return { channel, thread: thread || null, text: message.slice(0, WORDS_MAX), ...(files && { files }) };
 }
 
 /** A call of the chat's Claude that drafts a message, or sends one: the draft, for its entry to carry. */
@@ -121,6 +125,7 @@ function said(session, id, draft, last) {
     words: plainSlack(draft.text, 90),
     ...(draft.at && { at: draft.at }),
     inThread: !!draft.thread,
+    ...(draft.files && { files: draft.files }),
     ...(thread && { title: plainSlack(thread.messages[0].text, 90) }),
     ...(last !== id && { old: true }),
     ...(draft.lost && { lost: true }),

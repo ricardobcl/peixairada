@@ -2,7 +2,8 @@
 // box with it, so the last draft has a line under it — where it goes, its words, Send…, Copy, ×. What this checks: none for
 // a draft of days ago, nor with Slack off; the newest one's as it comes, the screen refitted over it and nothing slid;
 // Copy has every word and leaves the keys with the claude; Send… shows the whole of it with its second press ready, and
-// nothing is sent by the first; × puts it away over a reload, and leaves it in ···; the next draft has its own.
+// nothing is sent by the first; × puts it away over a reload, and leaves it in ···; the next draft has its own; one with
+// files says how many, on the line and in the box, and opens in Slack in place of Send….
 import { appendFileSync } from 'node:fs';
 import { toolLines } from '../fixture.mjs';
 
@@ -14,14 +15,14 @@ export default async function (ctx) {
   const chat = ctx.fixture.chats[1];
   const { assert } = ctx;
 
-  const drafted = (message, channel, name, at = new Date()) =>
+  const drafted = (message, channel, name, at = new Date(), files = {}) =>
     appendFileSync(
       chat.file,
       `${toolLines({
         id: chat.id,
         cwd: chat.cwd,
         name: 'mcp__claude_ai_Slack__slack_send_message_draft',
-        input: { channel_id: channel, message },
+        input: { channel_id: channel, message, ...files },
         result: JSON.stringify({
           channel_link: `https://acme.slack.com/archives/${channel}`,
           channel_info: { channel_id: channel, name, is_dm: false },
@@ -149,6 +150,32 @@ export default async function (ctx) {
 
   drafted('one more', 'C0PAYMENTS1', 'payments');
   await ctx.waitFor(`${shown} && /^Draft to #payments one more/.test(${says})`, { what: 'the next one’s line' });
+
+  drafted('here is the screenshot', 'C0PAYMENTS1', 'payments', new Date(), { file_ids: ['F0ONE000001', 'F0TWO0002'] });
+
+  await ctx.waitFor(`/^Draft to #payments, with 2 files here is the screenshot Open in Slack Copy/.test(${says})`, {
+    what: 'the files, on the line',
+  });
+
+  await ctx.settle();
+  await ctx.shot('3-files');
+  await press('open');
+  const foot = `document.querySelector('#slkdlg .slkdf')`;
+
+  await ctx.waitFor(`/Send it from Slack: its files go from there alone/.test(${foot}?.innerText)`, {
+    what: 'its box',
+  });
+
+  assert.deepEqual(
+    await ctx.evaluate(`[...${foot}.querySelectorAll('button')].map(button => button.textContent)`),
+    ['Copy', 'Open in Slack'],
+    'no Send…',
+  );
+
+  assert.match(await ctx.evaluate(`document.querySelector('#slkdlg .slkdh').innerText`), /with 2 files/);
+  await ctx.settle();
+  await ctx.shot('4-files-box');
+  await ctx.evaluate(`document.querySelector('#slkdClose').click()`);
 
   // Home: no line
   await ctx.key('Digit0');

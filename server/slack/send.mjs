@@ -12,6 +12,7 @@ import { dropSlack, keepSlack, slackKept } from '../state.mjs';
 import { answerKey, answerPlace, answerStands } from './answers.mjs';
 import { draftOf, linkIn } from './drafts.mjs';
 import { lastTold, toldKey } from './lastword.mjs';
+import { withFiles } from './read.mjs';
 
 export const MESSAGE_MAX = 4900; // the connector's own limit is 5000
 
@@ -97,6 +98,7 @@ export async function sendDraft(session, id, text) {
 
   if (!draft) throw no(404, 'that draft is not in this chat');
   if (slackKept.sent[id] || bag.sent.has(id)) throw no(409, 'it was sent already');
+  if (draft.files) throw no(409, `it goes ${withFiles(draft.files)}, which only Slack can send: open it there`);
 
   return sendOnce(session, {
     key: draft.own ? toldKey(session) : id, // a last word's own id is not known to the next server

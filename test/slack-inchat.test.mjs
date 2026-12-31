@@ -382,6 +382,23 @@ test('Open in Slack and Give to Claude, pressed in the chat, are the page’s to
     assert.equal((await srv.post('api/slack/beside', { term: id, url: 'https://acme.example/x' })).status, 400);
     assert.equal((await srv.post('api/slack/beside', { term: 't0-none', url })).status, 400);
 
+    // where a draft of the chat's stands is a conversation, with no message in it: that one alone
+    const [alone, other] = ['C0GENERAL11', 'C0RANDOM111'].map(channel => `https://acme.slack.com/archives/${channel}`);
+    const drafted = { name: DRAFT, input: { channel_id: 'C0GENERAL11', message: 'hello' }, result: took };
+
+    appendFileSync(
+      chat.file,
+      `${toolLines({ id: chat.id, cwd: process.cwd(), ...drafted })
+        .map(line => JSON.stringify(line))
+        .join('\n')}\n`,
+    );
+
+    await waitFor(async () => (await srv.post('api/slack/beside', { term: id, url: alone })).status === 200, {
+      what: 'the draft’s place',
+    });
+
+    assert.equal((await srv.post('api/slack/beside', { term: id, url: other })).status, 400);
+
     assert.equal((await srv.post('api/slack/give', { term: id, title: 'a message', text: 'and now?' })).status, 200);
     assert.equal((await srv.post('api/slack/give', { term: id, text: ' ' })).status, 400);
     assert.equal((await srv.post('api/slack/give', { term: 't0-none', text: 'and now?' })).status, 400);
@@ -818,6 +835,41 @@ test('a draft sends its own words through the board, at the second press and not
   // the same place drafted again: the words written over have no card
   await draw(hooks, $, [draftCall('d2', 'better words')]);
   assert.equal(await draw(hooks, $, calls), own);
+});
+
+test('a draft with files is sent from Slack: its card says how many, and opens it there', async () => {
+  const drafts = [{ id: 'd1', kind: 'channel', name: 'payments', files: 2, url: 'https://acme.slack.com/archives/C1' }];
+  let told = false;
+
+  const { $, asked } = engine({
+    term: 't1-a',
+    answer: async path => {
+      if (!path.startsWith('api/slack/chat')) return {};
+      if (told) await new Promise(() => {}); // no more news
+      told = true;
+      return { seen: '1', on: true, ws: 'acme', drafts };
+    },
+  });
+
+  const hooks = await load();
+  const call = draftCall('d1', 'here is the screenshot');
+
+  call.input.file_ids = ['F0ONE000001', 'F0TWO000002'];
+  const bare = await draw(hooks, $, [call]);
+
+  assert.match(textOf(bare), /to #payments, with 2 files.*Copy.*Slack alone sends its files/s);
+  assert.ok(!buttons(bare).some(button => /Send|Open/.test(textOf(button))), 'before the board said where it is');
+
+  await hooks['session.start']($, { isInteractive: true }, async () => ({}));
+  const card = () => draw(hooks, $, [call]);
+
+  await waitFor(async () => /Open in Slack/.test(textOf(await card())), { what: 'where it is' });
+
+  await buttons(await card())
+    .find(button => /Open in Slack/.test(textOf(button)))
+    .props.onPress();
+
+  assert.deepEqual(asked.find(one => one.path === 'api/slack/beside')?.body, { term: 't1-a', url: drafts[0].url });
 });
 
 test('who a draft names is said by the name the chat read, and sent as it was written', async () => {

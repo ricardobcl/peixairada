@@ -389,6 +389,22 @@ test('a draft: its box’s words, sent once at your press to where it goes, and 
 
   await waitFor(async () => (await of(third))?.sent?.by === 'claude', { what: 'the one its Claude sent' });
 
+  // one with files says so, and is Slack's to send: the connector would leave them out
+  const files = ['F0ONE000001', 'F0TWO000002'];
+  const shot = tell(DRAFT, { ...goesTo, message: 'here is the screenshot', file_ids: files }, took);
+
+  await waitFor(() => of(shot), { what: 'the draft with files' });
+  assert.deepEqual([(await of(shot)).files, (await of(third)).files], [2, undefined]);
+  const soFar = readFileSync(log, 'utf8');
+  const refused = await send(shot, 'here is the screenshot');
+
+  assert.deepEqual(
+    [refused.status, refused.body.error],
+    [409, 'it goes with 2 files, which only Slack can send: open it there'],
+  );
+
+  assert.equal(readFileSync(log, 'utf8'), soFar, 'no claude was asked');
+
   // the server starting again once the call is made: its claude goes on, and the draft is never said to be unsent
   const kept = () => JSON.parse(readFileSync(`${srv.dir}/state.json`, 'utf8')).slack.maybe;
   const runs = () => readFileSync(log, 'utf8').trim().split('\n').length;

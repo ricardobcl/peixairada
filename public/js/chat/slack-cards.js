@@ -109,12 +109,12 @@ function cardDraft(card, draft, editing) {
 
   const foot = draft?.sending
     ? cardGoing(card)
-    : slkd.sure === card.id
+    : slkd.sure === card.id && !draft?.files
       ? wrong + cardSure(card, maybe)
-      : `${wrong}${cardButton('sure', 'Send', ' go')}${editing ? '' : cardButton('edit', 'Edit')}${cardButton('copy', 'Copy')}${edited ? cardButton('undo', 'Put Claude’s back') : ''}${draft?.lost ? cardSay('Slack did not take the draft: these words are here alone') : ''}`;
+      : `${wrong}${draft?.files ? (draft.url ? cardButton('open', 'Open in Slack', ' go') : '') : `${cardButton('sure', 'Send', ' go')}${editing ? '' : cardButton('edit', 'Edit')}`}${cardButton('copy', 'Copy')}${edited ? cardButton('undo', 'Put Claude’s back') : ''}${draft?.lost ? cardSay('Slack did not take the draft: these words are here alone') : draft?.files ? cardSay('Slack alone sends its files') : ''}`;
 
   return {
-    main: `<div class="slkch"><b class="tag">Draft</b><span>${to}${card.inThread ? ', in the thread' : ''}${maybe && !draft?.sending ? ' · it may have gone' : ''}</span></div>${editing ? '' : `<div class="slkcx">${cardWords(card.blocks)}</div>`}`,
+    main: `<div class="slkch"><b class="tag">Draft</b><span>${to}${card.inThread ? ', in the thread' : ''}${draft?.files ? `, ${draftFiles(draft)}` : ''}${maybe && !draft?.sending ? ' · it may have gone' : ''}</span></div>${editing ? '' : `<div class="slkcx">${cardWords(card.blocks)}</div>`}`,
     foot,
     text: editing ? draftText(card.id) : null,
     still: !!draft?.sending,
@@ -245,6 +245,7 @@ function cardPress(tm, event) {
           sure: () => (slkd.sure = id),
           unsure: () => (slkd.sure = null),
           send: () => void draftSend(session, id),
+          open: () => openExternal(draftOf(session, id)?.url, { s: session }),
           copy: () => void copyText(draftText(id)).then(said),
           edit: () => {
             one.editing = true;
