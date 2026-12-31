@@ -634,13 +634,14 @@ export function writeOver(file, text, mode = null) {
   mkdirSync(dirname(file), { recursive: true });
   const tmp = `${file}.peix-${process.pid}-${Date.now()}`;
 
-  writeFileSync(tmp, text);
+  writeFileSync(tmp, text, mode === null ? {} : { mode }); // nobody reads it meanwhile who could not read the file
   if (mode !== null) chmodSync(tmp, mode);
   renameSync(tmp, file);
 }
 
 /** A skill's state in a folder (2026-12-12): one key of `skillOverrides` in its `.claude/settings.local.json` — the file
- *  Claude Code's /skills writes too —, read again just before, everything else in it kept. On is no entry. */
+ *  Claude Code's /skills writes too —, read again just before, everything else in it kept, who may read it too (it can hold
+ *  tokens), and one that is a link written where it leads. On is no entry. */
 export function setSkillState(cwd, name, state) {
   const why = writableFolder(cwd);
 
@@ -649,9 +650,15 @@ export function setSkillState(cwd, name, state) {
   if (!SKILL_STATES.includes(state)) return { code: 400, error: `a state is one of ${SKILL_STATES.join(', ')}` };
 
   const file = join(resolve(cwd), '.claude', 'settings.local.json');
+  const there = existsSync(file);
+  const real = there ? realpathSync(file) : file;
   let config = {};
 
-  if (existsSync(file)) {
+  if (there && lstatSync(file).isSymbolicLink() && inClaudeDir(real)) {
+    return { code: 400, error: `not set: ${file} is a link into Claude Code’s own folder` };
+  }
+
+  if (there) {
     config = jsonAt(file);
 
     if (!config || typeof config !== 'object' || Array.isArray(config)) {
@@ -668,7 +675,7 @@ export function setSkillState(cwd, name, state) {
   const next = { ...config, skillOverrides: overrides };
 
   if (!Object.keys(overrides).length) delete next.skillOverrides;
-  writeOver(file, `${JSON.stringify(next, null, 2)}\n`);
+  writeOver(real, `${JSON.stringify(next, null, 2)}\n`, there ? statSync(real).mode & 0o7777 : null);
   return { code: 200, file, state };
 }
 

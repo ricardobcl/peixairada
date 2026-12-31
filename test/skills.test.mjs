@@ -15,6 +15,7 @@ import {
   readFileSync,
   readlinkSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -370,6 +371,39 @@ test(
       );
 
       assert.equal(readFileSync(settings, 'utf8'), '{ broken', 'is left as it is');
+
+      // one only you can read stays so; one that is a link is written where it leads, and never into CLAUDE_DIR
+      const kept = '{ "env": { "TOKEN": "made up" } }';
+
+      writeFileSync(settings, kept);
+      chmodSync(settings, 0o600);
+      assert.equal((await put(srv, 'api/skills/state', { cwd: repo, name: 'deploy', state: 'off' })).status, 200);
+      assert.equal(statSync(settings).mode & 0o777, 0o600);
+
+      const dotfile = join(root, 'dotfiles', 'local.json');
+
+      mkdirSync(join(root, 'dotfiles'));
+      writeFileSync(dotfile, kept, { mode: 0o600 });
+      rmSync(settings);
+      symlinkSync(dotfile, settings);
+      assert.equal((await put(srv, 'api/skills/state', { cwd: repo, name: 'deploy', state: 'off' })).status, 200);
+      assert.equal(readlinkSync(settings), dotfile, 'a link still');
+
+      assert.deepEqual(JSON.parse(readFileSync(dotfile, 'utf8')), {
+        env: { TOKEN: 'made up' },
+        skillOverrides: { deploy: 'off' },
+      });
+
+      assert.equal(statSync(dotfile).mode & 0o777, 0o600);
+
+      const own = join(claudeDir, 'linked.json');
+
+      writeFileSync(own, kept);
+      rmSync(settings);
+      symlinkSync(own, settings);
+      assert.equal((await put(srv, 'api/skills/state', { cwd: repo, name: 'deploy', state: 'off' })).status, 400);
+      assert.equal(readFileSync(own, 'utf8'), kept, 'Claude Code’s own is left as it is');
+      rmSync(settings);
 
       // ---- a skill begun, a copy ----
       const made = await srv.post('api/skills', {
