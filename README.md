@@ -162,7 +162,7 @@ click to answer, everyone's votes shown by name. See [the guide](docs/GUIDE.md#c
 **The fish** on the status bar shows what waits on you at a press; Settings › General turns it off, and Settings ›
 Experimental lets it answer questions about the board, each asked on your Claude plan. The other two are off or absent until you ask for them. **Slack**
 (Settings › Slack): the thread a chat's link names, read in the chat; the messages Claude drafts, sent by your second
-press; and a catch-up on Home. **Plugins** (Settings › Plugins) add your workplace's own tools, from a repo or a folder:
+press; and a catch-up on Home. It needs the Slack connector on in your Claude (claude.ai › Connectors). **Plugins** (Settings › Plugins) add your workplace's own tools, from a repo or a folder:
 [how to use one](docs/GUIDE.md#plugins), [how to write one](docs/PLUGINS.md).
 
 ## 🔒 Good to know

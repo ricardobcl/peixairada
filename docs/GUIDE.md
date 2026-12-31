@@ -1172,6 +1172,7 @@ or *key* to find a setting wherever it is):
   project ⌥⌘O starts a chat in, a colour per project, and the projects you hid.
 - **Jira** — your site, email and API token (the token goes to your keychain, never into the file).
 - **Slack** — off until you turn it on: the threads your Slack links name and the messages Claude drafts, in the chats; a catch-up on Home; new replies, with a switch of their own.
+  It needs the Slack connector on in your Claude (claude.ai › Connectors): another Slack server may give the threads and the drafts, while the catch-up and the watch use that connector alone.
 - **PRs** — whether Claude reads a PR before you open it, how many a day, at what effort and with which skill of yours; and whether Haiku is asked which chat a PR lives on. Both off at first.
 - **Chat** — the chat's repo: a new one, one you're in, an invitation to join; or leaving it ([Chat with the people you share it with](#chat-with-the-people-you-share-it-with)).
 - **Lunch** (while it is on, under Experimental) — the reminder's time and days, and the places whose menus are read ([Lunch](#lunch)).

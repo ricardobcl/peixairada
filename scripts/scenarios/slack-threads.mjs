@@ -54,6 +54,13 @@ export default async function (ctx) {
   await ctx.waitFor(`document.querySelector('#settings').open`, { what: 'the settings' });
   await ctx.evaluate(`document.querySelector('#stSlack').click()`);
   await ctx.settle();
+
+  ctx.assert.match(
+    await ctx.evaluate(`document.querySelector('#slackNeeds')?.textContent || ''`),
+    /^Needs the Slack connector on in your Claude \(claude\.ai › Connectors\)/,
+    'what it needs, before it is on',
+  );
+
   await ctx.shot('1-settings');
   await ctx.evaluate(`document.querySelector('#slackOn').click()`);
   await ctx.evaluate(`document.querySelector('#settingsClose').click()`);
