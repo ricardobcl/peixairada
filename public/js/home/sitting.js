@@ -117,6 +117,7 @@ function sitDialogHtml(one) {
   const { session } = one;
   const { ask, id, lines } = sit.read;
   const read = id === session.id;
+  const seen = read ? lines.join('\n').trim() : ''; // a drawer just attached has lines, and nothing on them yet
 
   if (!spDrawer(session)) {
     return `<p class="sitq">${esc(askWords(session))}</p><p class="sitn">It asks in ${esc(entryLabel(session))}: answer it there, or open it and take it over.</p><div class="lgbs">${sitBtn('open', 'Open the chat', { main: true })}${sitBtn('left', 'Not now')}</div>`;
@@ -147,7 +148,7 @@ function sitDialogHtml(one) {
     return `${top}${askManyHtml(ask, 'sitpre')}<div class="lgbs">${sitBtn('open', 'Open the chat', { main: true })}${sitBtn('left', 'Not now')}</div>`;
   }
 
-  return `${top}${read && ask ? `<div class="sitos">${answers}</div>` : read && lines.length ? `<pre class="sitpre">${esc(lines.join('\n').trim().split('\n').slice(-18).join('\n'))}</pre>` : '<p class="sitn">Reading its screen…</p>'}<div class="lgbs quiet">${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}</div>`;
+  return `${top}${read && ask ? `<div class="sitos">${answers}</div>` : seen ? `<pre class="sitpre">${esc(seen.split('\n').slice(-18).join('\n'))}</pre>` : '<p class="sitn">Reading its screen…</p>'}<div class="lgbs quiet">${sitBtn('open', 'Open the chat')}${sitBtn('left', 'Not now')}</div>`;
 }
 
 /** The one a reply ends on: the reply over it, a yes where that answers it and can be typed there, and your own words. */

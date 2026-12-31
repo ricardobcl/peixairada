@@ -137,6 +137,13 @@ export default async function (ctx) {
     // ---- the longest wait: the chat's own question, read off its drawer
     await click('#home .sitgo');
     await ctx.waitFor(`!!peix.spMini('tfake')`, { what: 'its drawer read' });
+    await ctx.settle();
+
+    // nothing on its screen yet: said, not an empty box (2026-12-31)
+    assert.deepEqual(
+      await run(`['.sitpre', '.sitn'].map(sel => document.querySelector('#sit ' + sel)?.textContent ?? null)`),
+      [null, 'Reading its screen…'],
+    );
 
     await run(`((mini, select) => { mini.ws.onmessage = null; try { mini.ws.close(); } catch { /* closed already */ } const paint = lines => { mini.xt.reset(); mini.xt.write(lines.join('\\r\\n')); };
       mini.ws = { readyState: 1, close() {}, send: data => { const { d } = JSON.parse(data); (window.sent ||= []).push(d); paint(['Done.']); } };
