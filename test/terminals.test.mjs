@@ -554,7 +554,11 @@ test(
       assert.ok(session.alive, 'the chat is alive');
       assert.notEqual(session.live.pid, term.pid, 'with a claude below task, not task itself');
       assert.equal(session.terminal?.id, term.id, 'and the drawer is its');
-      const meta = srv.holders().find(holder => holder.id === term.id);
+
+      // the holder writes it once the server's word reaches it, a moment after the server says the chat's id
+      const meta = await waitFor(() => srv.holders().find(holder => holder.id === term.id && holder.claudePid), {
+        what: "the holder being told claude's pid",
+      });
 
       assert.equal(meta.task, 'production-workload');
 
