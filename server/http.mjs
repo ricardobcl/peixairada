@@ -16,7 +16,7 @@ import { changeRoutes } from './routes/git.mjs';
 import { keyRoutes } from './routes/key.mjs';
 import { machineRoutes, usageRoute } from './routes/machine.mjs';
 import { openBoxRoutes } from './routes/open-box.mjs';
-import { lazyRoute, pageRoute, vendorRoute } from './routes/page.mjs';
+import { endWorker, lazyRoute, pageRoute, vendorRoute } from './routes/page.mjs';
 import { socketUpgrade } from './plugin-socket.mjs';
 import { pictureRoutes } from './routes/pictures.mjs';
 import { pluginRoutes } from './routes/plugins.mjs';
@@ -103,6 +103,7 @@ export const server = createServer(async (req, res) => {
     const why = foreign(req);
 
     if (why) return json(res, 403, { error: `not the board's own page (${why})` });
+    if (req.headers['service-worker'] === 'script') return endWorker(res); // with no key: a browser sends none for it
     const url = new URL(req.url, 'http://localhost'); // the path and the query: the Host was foreign()'s to judge
     const path = url.pathname;
     const want = !KEY_OPEN.test(path) && keyWant(req, url);

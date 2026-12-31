@@ -81,6 +81,18 @@ test(
       assert.deepEqual([...Buffer.from(await icon.arrayBuffer()).subarray(0, 4)], [0, 0, 1, 0], 'an .ico');
       assert.equal((await bare(srv, 'favicon.svg')).status, 401, 'that path alone: another is keyed as ever');
 
+      // a browser asking for a service worker's script, by whatever path: one that ends itself, the board having none
+      for (const path of ['sw.js', 'some/folder/sw.js', '']) {
+        const worker = await fetch(srv.url + path, { headers: { 'service-worker': 'script' } });
+
+        assert.equal(worker.status, 200);
+        assert.match(worker.headers.get('content-type'), /^text\/javascript/);
+        assert.equal(worker.headers.get('service-worker-allowed'), '/');
+        assert.match(await worker.text(), /registration\.unregister\(\)/);
+      }
+
+      assert.equal((await bare(srv, 'sw.js')).status, 401, '…and no such path to anybody else');
+
       assert.deepEqual(await bare(srv, 'api/sessions'), {
         status: 401,
         body: { error: 'this board wants its key', key: 'missing' },

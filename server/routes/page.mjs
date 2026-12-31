@@ -53,6 +53,25 @@ function pageCsp(html, host) {
   ].join('; ');
 }
 
+// A service worker is asked for by its script again at each visit, and the board has none (2026-12-31): one asked for was
+// left in this browser by what held the port while the server was down, and it answers the board's address in the board's
+// place for good, a new key made or not. So any gets this one instead, which ends it, and the pages it answered load again
+// from here. The scope is said as one made for the whole address from a folder needs it, or the browser keeps the old one.
+const LAST_WORKER = `addEventListener('install', () => skipWaiting());
+addEventListener('activate', event => event.waitUntil(registration.unregister().then(() => clients.matchAll()).then(
+  pages => Promise.all(pages.map(page => page.navigate(page.url.split('#')[0]).catch(() => {}))))));
+`;
+
+export function endWorker(res) {
+  res.writeHead(200, {
+    'content-type': 'text/javascript; charset=utf-8',
+    'cache-control': 'no-store',
+    'service-worker-allowed': '/',
+  });
+
+  res.end(LAST_WORKER);
+}
+
 /** The page, put together and stamped, under its policy. */
 export async function pageRoute(req, res, url, path) {
   if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
