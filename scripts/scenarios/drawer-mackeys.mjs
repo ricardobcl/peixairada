@@ -2,7 +2,7 @@
 // sends nothing for ⌘← / ⌘→ and a plain DEL for ⌘⌫, so the drawer sends the control codes Claude Code and zsh both
 // read — ⌃A / ⌃E the line's start and end, ⌃U / ⌃K delete to them, ESC d the word ahead (⌥⌦). What reaches the
 // holder is read off the drawer's socket. ⌥← keeps xterm's ESC b, a plain ← its own sequence, and ⌥⌘← stays the
-// board's: nothing sent.
+// board's: nothing sent. An accent picked in the popup of a key held down goes over the letter it was held on (2026-12-31).
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
 const KEYS = {
@@ -72,5 +72,15 @@ export default async function (ctx) {
   await ctx.sleep(150);
   out.altCmdLeft = await ctx.evaluate(`window.__sent.join('')`);
   ctx.assert.equal(out.altCmdLeft, '', '⌥⌘← sends nothing to claude');
+
+  // the popup's pick, as WebKit says it, after its e
+  await ctx.evaluate(`window.__sent.length = 0`);
+
+  await ctx.evaluate(
+    `document.querySelector('#termBody textarea').dispatchEvent(new InputEvent('input', { inputType: 'insertReplacementText', data: 'é', bubbles: true }))`,
+  );
+
+  out.accent = await ctx.evaluate(`window.__sent.join('')`);
+  ctx.assert.equal(out.accent, '\x7fé', 'the letter goes, the accented one comes');
   return Object.fromEntries(Object.entries(out).map(([key, value]) => [key, JSON.stringify(value)]));
 }

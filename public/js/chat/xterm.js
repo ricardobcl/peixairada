@@ -107,6 +107,13 @@ function ensureXterm(tm) {
   exactGlyphs(tm.xt);
   wearGpu(tm);
 
+  // the accent picked in the popup of a key held down (2026-12-31): it takes the letter's place, which xterm leaves out
+  tm.xt.textarea.addEventListener('input', event => {
+    const { data, inputType } = /** @type {InputEvent} */ (event);
+
+    if (inputType === 'insertReplacementText' && /^\p{L}$/u.test(data || '')) termSend(tm, `\x7f${data}`);
+  });
+
   // A drawer attached anew comes up at its end (2026-10-29): the attach's reset shrinks xterm's scroll area, and WebKit
   // clamps the old drawer's scroll position to 0 and says so a frame later — once the snapshot is parsed, before xterm
   // has moved its scrollbar to the end — so xterm took that 0 for a hand scrolling to the top, and stayed there. While

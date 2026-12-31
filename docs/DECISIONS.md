@@ -21,6 +21,8 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 
 ### Later
 
+- (2026-12-31) With macOS's press-and-hold on, does a letter held in a drawer repeat? Untried: if not, the app
+  registers `ApplePressAndHoldEnabled` as false, and its text boxes lose the accents' popup.
 - (2026-12-31) The usage endpoint answers 429 at times, `retry-after: 0`, and is well minutes later: 21 by now.
 - (2026-12-27) Left by the audit of 2026-12-26. Words: a page you reload while the server is away loses the keys it
   kept. Loops: a clean, level branch in the main checkout is still rebased; a
