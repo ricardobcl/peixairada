@@ -57,7 +57,27 @@ Write the notes as markdown in the scratchpad, sections in this order, only thos
 Show him the whole draft in the chat and ask for changes. Apply them and show it again. **Do not cut until he says it
 is good**: pushing a release is what every other board will take.
 
-## 4. Cut and publish
+## 4. Look at what CI cannot
+
+On the commit to be released, the screen awake, one after the other. What fails is fixed before the cut, or said to
+Ricardo with what it means for a user; none is passed over in silence.
+
+```sh
+gh run list --branch main --limit 6       # ci green on that very commit, and the last night's `real`
+npm run shell                             # the app's window, every check: 0 passed, 3 could not look
+npm run perf -- --runs 3                  # what the board costs in WebKit, against its ceilings
+npm run scenarios -- -real --no-skip      # on the newest Claude Code: run `claude update` before
+node scripts/shapes.mjs                   # the kinds of line Claude Code writes that nobody has looked at
+```
+
+- **A new kind of line**: look at what the board does with it, then `--keep`; a change to `scripts/shapes.json` lands first.
+- **The version of Claude Code it was looked at on** goes in the notes, as their last line.
+- **What the board runs on**: `npm outdated`, and for `ws`, `node-pty`, `@xterm/headless`, its two addons, `dompurify` and
+  `marked` the release notes since the version pinned. A security fix is taken before the cut; the rest can wait.
+- **An install from nothing** is the night's `real`: when `mac/`, the Makefile, `scripts/launchd.sh` or a dependency changed since
+  the last release, its `app` job is green on them. No Mac but Ricardo's own is waited for.
+
+## 5. Cut and publish
 
 ```sh
 node scripts/release.mjs cut <notes.md>   # CHANGELOG.md, package.json and the lock's version; one signed commit
