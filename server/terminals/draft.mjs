@@ -11,9 +11,11 @@ const MOVES = /\x1b(?:\[[\d;]*[A-Z~]|O[A-Z])/g; // an arrow, a page: nothing typ
 
 /** Keys on their way to a claude, noted: words left in its prompt, or sent (⏎), or cleared (⌃C). */
 export function noteKeys(term, keys) {
-  const typed = keys.replace(PASTE, 'pasted').replace(REPORT, '').replace(MOVES, '');
+  const pressed = keys.replace(PASTE, 'pasted').replace(REPORT, '');
+  const typed = pressed.replace(MOVES, '');
   const sent = [...typed.matchAll(/(?<!\x1b)\r|\x03/g)].at(-1);
 
+  if (pressed) term.left = null; // what the board left there is yours now (typeAlone)
   if (sent) term.draft = false;
   if (/[^\x00-\x1f\x7f]/.test(typed.slice(sent ? sent.index + 1 : 0))) term.draft = true;
 }

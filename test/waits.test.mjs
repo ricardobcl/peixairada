@@ -24,6 +24,7 @@ const {
   nothingNew,
   pastLine,
   promptOn,
+  typedText,
 } = await import('../server.mjs');
 
 test('the words the board types, read back from the transcript', () => {
@@ -744,6 +745,30 @@ test(
 
       assert.equal(lost.status, 409);
       assert.match(lost.body.error, /typed, not sent/);
+
+      // it stands in the prompt now: yours, no other words go over it; the same again go, once
+      await sleep(500);
+      assert.match((await say('go on', 0)).body.error, /draft of yours/);
+      assert.equal((await say(`${words}, again`, 0)).status, 200);
+      await waitFor(async () => (await summary()).lastPrompt?.endsWith('again'), { what: 'the same words, sent' });
+      assert.equal((await summary()).lastPrompt.match(/push it/g).length, 1);
+      await waitFor(async () => (await summary()).status === 'idle', { what: 'its answer' });
+
+      // words of the board's own are taken out for the next ones, and typed no second time while it is held up
+      const own = typedText('check again\nand rebase', 'widgets#12: ana pushed');
+      const { live, lastReplyAt } = await summary();
+      const tell = text => srv.post(`api/sessions/${chat.id}/say`, { text, at: lastReplyAt });
+
+      process.kill(live.pid, 'SIGSTOP');
+      const held = await tell(own).finally(() => sleep(100));
+      const still = await tell(own);
+
+      process.kill(live.pid, 'SIGCONT');
+      assert.match(held.body.error, /typed, not sent/);
+      assert.match(still.body.error, /the board typed last is still in it/);
+      await sleep(500);
+      assert.equal((await tell('go on')).status, 200);
+      await waitFor(async () => (await summary()).lastPrompt === 'go on', { what: 'the next words, alone' });
     } finally {
       for (const term of await srv.terminals().catch(() => [])) {
         await srv.api(`api/terminals/${term.id}`, { method: 'DELETE' });

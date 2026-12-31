@@ -9,6 +9,7 @@ import { keepsRows, needsRows, wears } from '../slack/inchat.mjs';
 import { draftIn, noteKeys, promptIn } from './draft.mjs';
 import { holderSend, requestLine, requestSnap } from './holder.mjs';
 import { terms } from './terms.mjs';
+import { lookIn, typedIn } from '../transcript/text.mjs';
 import { setLastTouchAt } from '../update.mjs';
 
 // One WebSocket per attached page. Binary frames carry output — first the screen as it stands (the holder's
@@ -34,6 +35,8 @@ const ASKS = 'it is asking you something — answer it first';
 
 const DRAFT = 'there’s a draft of yours in it';
 const NO_PROMPT = 'its prompt is not up yet'; // none read, and no key of yours in it: starting, most often
+const LEFT = 'what the board typed last is still in it, unsent';
+const LEFT_MS = 30_000; // how long a claude held up has to draw it, before the board types again
 
 // No file is a claude still starting, which asks nothing; one that does not read is one being rewritten, read again,
 // and taken as asking if it still does not.
@@ -52,21 +55,24 @@ function claudeWaits(term) {
   return true;
 }
 
-/** Whether the words typed stand in its prompt, waited for. A `!` or a `#` first makes it another prompt, not read. */
-async function shown(term, text) {
-  if (/^[!#]/.test(text)) return true;
-
+/** Its prompt waited for, till `test` holds of the words in it. */
+async function promptTo(term, test) {
   for (const until = Date.now() + SHOWN_MS; term.exited === null && Date.now() < until;) {
-    if (await promptIn(term)) return true;
+    if (test(await promptIn(term))) return true;
     await new Promise(resolve => setTimeout(resolve, 40));
   }
 
   return false;
 }
 
+/** Whether the words typed stand in its prompt, waited for. A `!` or a `#` first makes it another prompt, not read. */
+const shown = (term, text) => /^[!#]/.test(text) || promptTo(term, words => !!words);
+
 /** Text, already made typable, typed into a drawer, then ⏎ when `send`: never while its claude asks, into a zsh only
  *  onto a line of its own. Null once typed, else why not. The page's `type` and a plugin's startChat (plugins.mjs). */
-export async function typeTerm(term, text, send) {
+export const typeTerm = (term, text, send) => typeNow(term, text, send, false);
+
+async function typeNow(term, text, send, alone) {
   if (claudeWaits(term)) return ASKS;
 
   // a zsh's line (2026-12-20): a command typed after one unrun, or into what runs there, would join it
@@ -79,6 +85,7 @@ export async function typeTerm(term, text, send) {
   if (send && !term.shell) text = text.replace(/^(?:\x1b\r|\s)+/, ''); // no empty first line
   holderSend(term, { t: 'in', d: text });
   if (!term.shell) term.draft = true; // till its ⏎
+  term.left = alone && send ? { text, at: Date.now() } : null; // the same
   setLastTouchAt(Date.now());
   if (!send) return null;
   await new Promise(resolve => setTimeout(resolve, TYPE_GAP_MS));
@@ -89,6 +96,7 @@ export async function typeTerm(term, text, send) {
   if (!taken) return 'its prompt did not show the words — typed, not sent';
   holderSend(term, { t: 'in', d: '\r' });
   if (!term.shell) term.draft = false;
+  term.left = null;
   return null;
 }
 
@@ -100,12 +108,46 @@ function inTurn(term, type) {
   return turn;
 }
 
+const plain = text => text.replaceAll('\x1b\r', '\n');
+const oneLine = text => text.replace(/\s+/g, ' ').trim();
+
+/** What the board typed and could not send (`term.left`), when it is the board's to take back: words of its own, or these
+ *  again. Yours, from a box or a banner, are a draft of yours; so is all of it once you press a key (noteKeys). */
+function leftIn(term, text) {
+  const had = term.left && plain(term.left.text);
+
+  return had && (had === plain(text) || lookIn(had) || typedIn(had)) ? term.left : null;
+}
+
+/** That taken out of its prompt again, a ⌫ for each character: a claude too slow for its ⏎ kept it (2026-12-31). */
+async function takeBack(term, left) {
+  const words = oneLine((await promptIn(term)) || '');
+  const first = oneLine(plain(left.text).split('\n')[0]);
+
+  // a row of it as wide as its box; a long one is drawn as a paste, one taller than the box without its first row
+  const stands =
+    words && (first.startsWith(words) || words.startsWith(first) || /^(?:\[Pasted text #|─+ ↑)/.test(words));
+
+  if (!stands || term.left !== left) return false; // or a key of yours meanwhile
+  holderSend(term, { t: 'in', d: '\x7f'.repeat([...plain(left.text)].length) });
+  if (!(await promptTo(term, now => now === '')) || term.left !== left) return false;
+  term.left = null;
+  term.draft = false;
+  return true;
+}
+
 /** The same into a claude, only while its prompt holds nothing of yours: what the board says by itself, or for you. */
 export const typeAlone = (term, text, send) =>
   inTurn(term, async () => {
     if (claudeWaits(term)) return ASKS;
-    if (await draftIn(term)) return term.draft ? DRAFT : NO_PROMPT;
-    return typeTerm(term, text, send);
+    const left = leftIn(term, text);
+
+    if (await draftIn(term)) {
+      if (!left) return term.draft ? DRAFT : NO_PROMPT;
+      if (!(await takeBack(term, left))) return term.left ? LEFT : DRAFT;
+    } else if (left && Date.now() - left.at < LEFT_MS) return LEFT; // not drawn yet: typed again, it would stand there twice
+
+    return typeNow(term, text, send, true);
   });
 
 /** The same after a draft of yours in it, if there is one, and apart from it: Claude Code takes an `@path` for a file only
