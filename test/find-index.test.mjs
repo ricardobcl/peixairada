@@ -311,6 +311,51 @@ test('what you type while Claude works, and after a skill’s name, is found; an
   assert.deepEqual(await found(), [1, 1, 1], 'and what was in it is there once');
 });
 
+test('code is found as it is written, and what you pasted without its tags; an older index is read again', async () => {
+  const dir = tmpDir('peix-find-');
+  const file = join(dir, 'chat.jsonl');
+  const index = join(dir, 'find.db');
+  const id = randomUUID();
+
+  writeFileSync(
+    file,
+    written(
+      chatLines({
+        id,
+        cwd,
+        prompt: 'What is this?\n\n<pasted_content id="a1">\nwalrus table\n</pasted_content id="a1">',
+        reply:
+          'It reads `src/**/*.mjs`, by **`handlers[name](event)`** and *`2 ** 10`*, or `` `hi ``:\n\n```js\nconst all = [...rows](1);\n// `narwhal` ** 2\n```\n\nwith a **bold** word and [a link](https://acme.test/okapi).',
+        at: ago(1),
+      }),
+    ),
+  );
+
+  const words = {
+    'reads src/**/*.mjs, by handlers[name](event) and 2 ** 10, or `hi:': 1,
+    'all = [...rows](1);\n// `narwhal` ** 2': 1,
+    'with a bold word and a link.': 1,
+    okapi: 0,
+    'walrus table': 1,
+    pasted_content: 0,
+  };
+
+  const found = () =>
+    oneRun(index, new Map([[id, file]]), async find => {
+      const out = {};
+
+      for (const word of Object.keys(words)) out[word] = await find(word);
+      return out;
+    });
+
+  assert.deepEqual(await found(), words);
+  const db = new DatabaseSync(index);
+
+  db.exec(`DELETE FROM words; UPDATE migrations SET version = 3 WHERE name = 'find'`);
+  db.close();
+  assert.deepEqual(await found(), words);
+});
+
 test('an agent’s word to its chat, in an index from before it was known for one, is no longer yours', async () => {
   const dir = tmpDir('peix-find-');
   const file = join(dir, 'chat.jsonl');

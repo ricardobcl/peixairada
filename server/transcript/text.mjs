@@ -114,12 +114,26 @@ const GIVEN_ROWS_RE = /^(`{3,})(?:rows|output)[ \t]*\n[\s\S]*?(?:^\1[ \t]*$|$(?!
  *  never the index's. */
 export const withoutRows = text => (/```(?:rows|output)/.test(text) ? text.replace(GIVEN_ROWS_RE, '') : text);
 
-/** Markdown's marks that a match may stand across, taken out: what is left reads as the page draws it. */
-export const drawnText = text =>
-  text
+// a fenced block with its language, to its end or the text's, and code in a line, which stops at an empty one
+const CODE_RE =
+  /^[ \t>]*(`{3,}|~{3,})([^`\n]*\n[\s\S]*?)(?:\n[ \t>]*\1[`~]*[ \t]*$|$(?![\s\S]))|(?<![\\`])(`+)(?!`)((?:[^`\n]+(?=[`\n])|\n(?![ \t]*\n)|(?<!`)(?!\3(?!`))`+(?!`)){1,200})\3(?!`)/gm;
+
+/** Markdown's marks that a match may stand across, taken out: what is left reads as the page draws it, code as it is
+ *  written (2026-12-31): a glob lost its `**`, and no search for it found it. */
+export function drawnText(text) {
+  const code = [];
+
+  const marked = text.replace(CODE_RE, (whole, fence, block, ticks, words) => {
+    code.push(fence ? block : words.replace(/^[ \n]([\s\S]*\S[\s\S]*)[ \n]$/, '$1'));
+    return `\0${code.length - 1}\0`;
+  });
+
+  return marked
     .replace(/!?\[([^\]\n]*)\]\((?:[^()\s]|\([^()\s]*\))+\)/g, '$1')
     .replace(/\*\*|`/g, '')
-    .replace(/(^|[\s(])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?=[\s).,;:!?]|$)/gm, '$1$2');
+    .replace(/(^|[\s(])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?=[\s).,;:!?]|$)/gm, '$1$2')
+    .replace(/\0(\d+)\0/g, (whole, at) => code[at] ?? whole);
+}
 
 /** Markdown as a sentence (2026-10-12): a card, a picker and an alert show the start of a prompt or a reply, and the
  *  syntax was drawn as it stood — `[a link](https://…)`, `## a heading`, `- an item`, a PR's whole URL over three lines.

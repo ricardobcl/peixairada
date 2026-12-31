@@ -15,6 +15,7 @@ import {
   SYNTHETIC_RE,
   takenIn,
   textOf,
+  untagged,
   withoutRows,
 } from '../transcript/text.mjs';
 
@@ -26,6 +27,8 @@ const AROUND = 260;
 const YOU = 1;
 const CLAUDE = 2;
 
+const AGAIN = `DELETE FROM chats; DELETE FROM said; DELETE FROM texts; INSERT INTO words (words) VALUES ('delete-all');`;
+
 const STEPS = [
   `CREATE TABLE chats (chat INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, offset INTEGER NOT NULL, ino INTEGER NOT NULL);
    CREATE TABLE said (said INTEGER PRIMARY KEY, chat INTEGER NOT NULL, at INTEGER NOT NULL, who INTEGER NOT NULL);
@@ -33,10 +36,12 @@ const STEPS = [
    CREATE TABLE texts (said INTEGER PRIMARY KEY, text TEXT NOT NULL);
    CREATE VIRTUAL TABLE words USING fts5(text, content='', contentless_delete=1, tokenize='trigram case_sensitive 1');`,
   // every transcript read again (2026-12-26): what you said while Claude worked, and after a skill's name, was left out
-  `DELETE FROM chats; DELETE FROM said; DELETE FROM texts; INSERT INTO words (words) VALUES ('delete-all');`,
+  AGAIN,
   // what an agent said to its chat was yours (2026-12-31)
   `UPDATE said SET who = 2 WHERE who = 1 AND said IN (
      SELECT said FROM texts WHERE text LIKE 'Another Claude session sent a message:%<%-message %');`,
+  // …and again (2026-12-31): code had lost its marks, and what you pasted stood in its tags
+  AGAIN,
 ];
 
 // `all`, never `run`: a delete from `words` leaves SQLite a last row id past 2^53, which `run` hands back from any
@@ -102,7 +107,7 @@ function saidIn(raw, asked) {
 
   return !text || SYNTHETIC_RE.test(text) || text.startsWith('[Request interrupted')
     ? null
-    : { at, who: YOU, text: drawnText(text) };
+    : { at, who: YOU, text: drawnText(untagged(text)) };
 }
 
 /** @type {Map<string, { file: string }>} */
