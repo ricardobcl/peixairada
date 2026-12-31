@@ -890,13 +890,15 @@ const askingNow = () =>
  *  chat, longest wait first — its state's glyph, its project and title, how long, and what it asks where the board
  *  can read it. A row opens its chat. */
 function askPanel() {
-  const rows = askingNow().map(
+  const asks = askingNow();
+
+  const rows = asks.map(
     session =>
       `<button type="button" class="sbask" data-ask="${esc(session.id)}" style="${repoStyle(chatColor(session))}" title="${esc([projSaid(session), session.title].filter(Boolean).join(' · '))} — open it"><i data-rank="asking" aria-hidden="true"></i><span class="t">${projSaid(session) ? `<b>${projIcon(session.project)}${esc(session.project)}</b>` : ''}${chatIcon(session)}${ticks(esc(session.title))}</span><time data-at="${esc(new Date(askedAt(session)).toISOString())}"></time><span class="q">${esc(askWords(session))}</span></button>`,
   );
 
   return rows.length
-    ? `<div class="sbpanel left askp" role="dialog" aria-label="Asking you" tabindex="-1"><div class="uhd"><span>asking you</span><span>longest wait first</span></div>${rows.join('')}${sitOffer(' askgo')}</div>`
+    ? `<div class="sbpanel left askp" role="dialog" aria-label="Asking you" tabindex="-1"><div class="uhd"><span>asking you</span><span>longest wait first</span></div>${rows.join('')}${sitOffer(' askgo', 0, asks)}</div>`
     : '';
 }
 

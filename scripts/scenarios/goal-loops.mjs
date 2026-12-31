@@ -334,6 +334,8 @@ export default async function (ctx) {
     title: document.title,
     dot: !${sel('#rail [data-place="loops"] .rdot')}.hidden,
     home: [...document.querySelectorAll('#home .hitem[data-k="loop"] .ht')].map(one => one.textContent).sort(),
+    head: document.querySelector('#home .hhead').textContent,
+    offer: document.querySelector('#home .sitgo').textContent,
   })`);
 
   const asking = (await ctx.server.api('api/loops')).body.loops.filter(loop =>
@@ -342,6 +344,11 @@ export default async function (ctx) {
 
   assert.deepEqual(out.list.asks, asking.map(loop => loop.name).sort());
   assert.deepEqual(out.list.home, out.list.asks);
+  const questions = asking.flatMap(loop => loop.work.items.filter(item => item.state === 'ask')).length;
+
+  assert.ok(questions > asking.length, 'one of them asks more than one thing');
+  assert.equal(out.list.head, `${questions} things want you`, 'Home counts what is asked, as its button does');
+  assert.equal(out.list.offer, `Answer the ${questions} that ask you`);
   assert.equal(out.list.cards, 0);
   assert.ok(out.list.title.startsWith(`(${asking.length}) `), out.list.title);
   assert.ok(out.list.dot);

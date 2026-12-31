@@ -640,10 +640,20 @@ const sitDeskRows = () =>
       `<button type="button" class="hitem" data-sit-at="item:${esc(item.id)}" data-k="desk" title="${esc(`${item.title} — answer it here`)}"><i class="hlg" aria-hidden="true">${ICON.pr}</i><span class="ht"><b>${esc(item.title)}</b>${esc(item.sub || '')}</span><time data-at="${esc(item.at)}"></time><span class="hw">${esc(item.ask.q)}</span></button>`,
   );
 
-/** How many ask you, as Home and Loops offer the sitting; Home's with its `prs` that want a reply. */
-function sitOffer(cls = '', prs = 0) {
-  const count = sitAll().length;
-  const asks = count === 1 ? 'Answer the one that asks you' : `Answer the ${count} that ask you`;
+/** How many ask you, as Home and the bar's list offer the sitting; Home's with its `prs` that want a reply, the bar's
+ *  under the chats it lists (`over`), which are some of them. */
+function sitOffer(cls = '', prs = 0, over = []) {
+  const line = sitAll();
+  const count = line.length;
+  const more = line.filter(one => !over.includes(one.session)).length;
+
+  const asks =
+    over.length && more && more < count
+      ? `Answer ${over.length === 1 ? 'it' : 'these'} and ${more} more`
+      : count === 1
+        ? 'Answer the one that asks you'
+        : `Answer the ${count} that ask you`;
+
   const then = prs === 1 ? ', then a PR' : `, then ${prs} PRs`;
   const alone = prs === 1 ? 'Answer the PR that wants a reply' : `Answer the ${prs} PRs that want a reply`;
 

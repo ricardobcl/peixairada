@@ -143,6 +143,37 @@ const homeRow = (session, kind, at, html, step = '') =>
 
 const several = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
+/** What wants you, as Home lists it and as its heading and its name on the rail count it: the chats by reason, a question
+ *  first and the longest wait leading, then the newest first; a loop by its questions, as the sitting takes them. */
+function homeWants() {
+  // of every chat, not the listed alone: a goal's part has no card, and what it asks is yours all the same
+  const wants = [...state.sessions.values()].map(session => [session, wantsWhy(session)]).filter(([, why]) => why);
+  const by = Object.fromEntries(HOME_KINDS.map(([kind]) => [kind, wants.filter(([, why]) => why.k === kind)]));
+
+  // …and a chat whose last reply ends on a question (2026-12-24), new to you or not, where nothing more pressing says it
+  const first = new Set([...by.ask, ...by.loop, ...by.move, ...by.back].map(([session]) => session.id));
+
+  by.words = sitAll()
+    .filter(one => one.session?.closing && !first.has(one.session.id))
+    .map(({ session }) => [session, { k: 'words', at: session.closingAt || session.lastReplyAt }]);
+
+  by.reply = by.reply.filter(([session]) => !by.words.some(([other]) => other === session));
+  by.ask.sort(([left], [right]) => byWait(left, right));
+
+  for (const kind of ['loop', 'move', 'reply', 'back']) {
+    by[kind].sort(([, left], [, right]) => String(right.at || '').localeCompare(String(left.at || '')));
+  }
+
+  const wanted = new Set(HOME_KINDS.flatMap(([kind]) => by[kind].map(([session]) => session.id)));
+
+  const loops =
+    lpWaiting().filter(run => !run.session).length +
+    lgAsking().reduce((sum, loop) => sum + lgIn(loop, 'ask').length, 0) +
+    (lp.data?.offers || []).length;
+
+  return { by, wanted, loops, count: wanted.size + loops + (lp.data?.desk || []).length };
+}
+
 /** The briefing: what wants you and what is at work, as a paragraph. */
 function homeSays(by, work, ready = []) {
   const out = [];
@@ -155,6 +186,8 @@ function homeSays(by, work, ready = []) {
       `<em>${by.ask.length === 1 ? `${esc(projSaid(by.ask[0][0]) || 'A chat')} is stopped on a question` : `${by.ask.length} chats are stopped on questions`}</em>.`,
     );
   }
+
+  if (by.words.length) rest.push(`${several(by.words.length, 'chat')} ended on a question`);
 
   if (needs.length) {
     rest.push(
@@ -222,9 +255,9 @@ function homeOut(all) {
 
   const asked = live.filter(session => asks.get(session) > out.since).length;
 
-  const moved = live.filter(session =>
-    (session.prs || []).some(pr => callsYou(pr) && (pr.turn.movedAt || pr.turn.at || '') > iso),
-  ).length;
+  const moved = live
+    .flatMap(session => session.prs || [])
+    .filter(pr => callsYou(pr) && (pr.turn.movedAt || pr.turn.at || '') > iso).length;
 
   const woke = live.filter(session => (session.wokeAt || '') > iso).length;
 
@@ -254,25 +287,7 @@ function drawHome() {
   const all = [...state.sessions.values()].filter(visible);
   const today = home.day;
 
-  // what wants you: a question first, the longest wait leading; then by reason, the newest first
-  const wants = all.map(session => [session, wantsWhy(session)]).filter(([, why]) => why);
-  const by = Object.fromEntries(HOME_KINDS.map(([kind]) => [kind, wants.filter(([, why]) => why.k === kind)]));
-
-  // …and a chat whose last reply ends on a question (2026-12-24), new to you or not, where nothing more pressing says it
-  const first = new Set([...by.ask, ...by.loop, ...by.move, ...by.back].map(([session]) => session.id));
-
-  by.words = sitAll()
-    .filter(one => one.session?.closing && !first.has(one.session.id))
-    .map(({ session }) => [session, { k: 'words', at: session.closingAt || session.lastReplyAt }]);
-
-  by.reply = by.reply.filter(([session]) => !by.words.some(([other]) => other === session));
-  by.ask.sort(([left], [right]) => byWait(left, right));
-
-  for (const kind of ['loop', 'move', 'reply', 'back']) {
-    by[kind].sort(([, left], [, right]) => String(right.at || '').localeCompare(String(left.at || '')));
-  }
-
-  const wanted = new Set(HOME_KINDS.flatMap(([kind]) => by[kind].map(([session]) => session.id)));
+  const { by, wanted, loops, count } = homeWants();
 
   // ready to merge (2026-12-14): rows of their own after the ones that need you — said, never counted: an approval
   // un-ticks no chat and is in no badge, so here is where one that is done with its chat is still seen
@@ -302,7 +317,6 @@ function drawHome() {
   ];
 
   const deskRows = sitDeskRows(); // what Claude has ready in the PRs place (2026-12-24)
-  const count = wanted.size + loopRows.length + deskRows.length;
   const prs = sitPrs().length; // the PRs that want a reply, offered after what asks (2026-12-28)
 
   sitRows();
@@ -321,7 +335,7 @@ function drawHome() {
       return [
         ...(by[kind].length + more.length
           ? [
-              `<div class="hsec" role="heading" aria-level="3">${said} <span>${kind === 'move' ? by.move.reduce((sum, [, why]) => sum + (why.prs || [why.pr]).length, 0) : by[kind].length + more.length}</span></div>`,
+              `<div class="hsec" role="heading" aria-level="3">${said} <span>${kind === 'move' ? by.move.reduce((sum, [, why]) => sum + (why.prs || [why.pr]).length, 0) : by[kind].length + (kind === 'loop' ? loops : 0)}</span></div>`,
               ...by[kind].map(([session, why]) =>
                 homeRow(session, kind, why.at, HOME_WHY[kind](session, why), kind === 'move' ? stepK(why.pr) : ''),
               ),

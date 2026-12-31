@@ -209,7 +209,7 @@ setup file, and how the pictures are made.
   login. A title that starts with an emoji wears it as its icon, and Claude Code's `/color` colours its chat until you
   give it another. Settings › Chat list › *Icons from titles* gives every chat with none the one its title calls for.
   The icon also starts the window's title and the chat's notifications, a face there as its `@login`.
-- 🏠 **Home** — with no chat open (⌥⌘0, or Home on the rail, marked when something wants you): what wants you, and why.
+- 🏠 **Home** — with no chat open (⌥⌘0, or Home on the rail, its name saying how many things want you): what wants you, and why.
   Under a band of sea — a boat for each chat at work, a buoy for each question, in the light of the hour where your
   time zone's city is: dawn, day, dusk, or night under tonight's moon, the boats and buoys lit and a lighthouse on the
   point; it changes only when home comes back, never while you look — every project's chats that want you,

@@ -160,7 +160,8 @@ function railBuild() {
 // (2026-12-12). Amber and belly-up while it
 // tries again, red when the server turned it away (its CSS), and said in its name. The stream calls it as it opens or
 // drops (sse.js), the rail's draw with what wants you.
-function railLink(wants = [...state.sessions.values()].filter(wantsWhy).length) {
+function railLink() {
+  const wants = homeWants().count;
   const fish = /** @type {HTMLElement} */ (document.querySelector('#rail .rlogo'));
   const link = bar.conn ? 'on' : bar.lost ? 'lost' : 'off';
 
