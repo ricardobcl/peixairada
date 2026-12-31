@@ -1,0 +1,112 @@
+# Every night, and by hand, what ci.yml's fakes stand for: the newest Claude Code there is, in a sealed lab
+# (lib/reallab.mjs: a home of its own, a made-up key, an API on loopback: no account and nothing spent), and the app
+# itself, its shell driven and then installed as the README says, on a Mac that never had it. Apart from ci.yml, so a red here is
+# a change in Claude Code, in macOS's image or in the install, and a red there is a change of ours. No secrets, read-only.
+name: real
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 4 * * *' # after ci.yml's night, which takes all five runners
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '26'
+
+jobs:
+  claude-code:
+    name: the newest Claude Code
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: a git identity, for the commits the scenarios make
+        run: git config --global user.name ci && git config --global user.email ci@example.invalid
+      - name: a Mac's temp folder
+        run: dir=$(getconf DARWIN_USER_TEMP_DIR) && echo "TMPDIR=${dir%/}" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Claude Code, as its own installer leaves it, and go-task, for the launcher's scenario
+        run: |
+          curl -fsSL https://claude.ai/install.sh -o "$TMPDIR/install-claude.sh"
+          bash "$TMPDIR/install-claude.sh"
+          ls "$HOME/.local/share/claude/versions" | tee -a "$GITHUB_STEP_SUMMARY"
+          command -v task || brew install go-task
+      # --no-skip: one that found no Claude Code to run has failed, or this job would be green for nothing
+      - run: npm run scenarios -- -real --no-skip
+      - if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-failed
+          path: |
+            ${{ env.TMPDIR }}/peixairada-shots/*-failed.png
+            ${{ env.TMPDIR }}/peixairada-shots/*-server.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  app:
+    name: the app, driven and installed
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      # whole, with main as a branch that follows origin's: what an update asks of a checkout
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: the runner's newest Xcode, for swiftc
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcrun swiftc --version
+      - name: a Mac's temp folder
+        run: dir=$(getconf DARWIN_USER_TEMP_DIR) && echo "TMPDIR=${dir%/}" >> "$GITHUB_ENV"
+      # the README's install, on a Mac that has no node_modules, no agent and no app
+      - name: make install
+        run: CODESIGN_ID=- make install
+      - name: the server answers, and the app is up and stays
+        run: |
+          for _ in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:7331/api/alive && break; sleep 1; done
+          curl -sf -o /dev/null http://127.0.0.1:7331/api/alive
+          sleep 15
+          pgrep -x peixAIrada
+          scripts/launchd.sh status
+      - name: make update, with nothing newer to take
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: make update
+      - name: uninstalled, and nothing answers
+        run: |
+          pkill -x peixAIrada
+          for _ in $(seq 20); do pgrep -xq peixAIrada || break; sleep 1; done
+          scripts/launchd.sh uninstall
+          sleep 2
+          ! curl -sf -o /dev/null http://127.0.0.1:7331/api/alive
+      # 3: no awake screen to look at, which is the runner's and no fault of the shell's
+      - name: npm run shell
+        if: ${{ !cancelled() }}
+        run: |
+          code=0; npm run shell || code=$?
+          if [ "$code" = 3 ]; then echo "::warning::the shell was not looked at: this runner has no awake screen"; exit 0; fi
+          exit "$code"
+      - if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-failed
+          path: |
+            ${{ env.TMPDIR }}/peixairada-shots/shell-*.png
+            ~/Library/Logs/peixairada*.log
+          if-no-files-found: ignore
+          retention-days: 7
