@@ -5,6 +5,8 @@
 // read the words into parts, and each is escaped.
 const CARD_FACES = 5;
 const CARD_LAST = 2; // of a folded thread, the messages under the fold, as the plugin's own
+const SURE_MS = 600; // Send's second press stands where the first did: a double-click is no yes to it, as in the plugin's
+let sureAt = -Infinity; // when the first was, by the event's own clock
 
 const slackDrawsCards = () => slackOn() && state.config?.slack?.cards === true;
 
@@ -230,7 +232,8 @@ function cardPress(tm, event) {
   if (!one || !session) return;
   const button = /** @type {HTMLElement} */ (target.closest('[data-do]'));
 
-  if (!button) return;
+  if (!button || (button.dataset.do === 'send' && event.timeStamp - sureAt < SURE_MS)) return;
+  if (button.dataset.do === 'sure') sureAt = event.timeStamp;
   const { card } = one;
   const { id } = card;
   const said = ok => note(button, ok ? 'Copied' : 'Could not copy it', !ok);

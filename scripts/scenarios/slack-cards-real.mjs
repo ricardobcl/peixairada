@@ -103,8 +103,21 @@ export default async function (ctx) {
 
   assert.match(first[1].words, /^Draft to #payments, in the thread found it: .* today Send Edit Copy$/);
 
-  /** A press on what `find` gives, by the mouse. */
-  const press = async (find, what) => {
+  const click = async (spot, clickCount = 1) => {
+    for (const [type, buttons] of [
+      ['mouseMoved', 0],
+      ['mousePressed', 1],
+      ['mouseReleased', 0],
+    ]) {
+      await ctx.send('Input.dispatchMouseEvent', {
+        ...{ type, x: spot.x, y: spot.y, buttons },
+        ...(type === 'mouseMoved' ? { button: 'none' } : { button: 'left', clickCount }),
+      });
+    }
+  };
+
+  /** A press on what `find` gives, by the mouse, or two of a double-click's. */
+  const press = async (find, what, twice = false) => {
     let spot = null;
 
     for (let same = 0; same < 3;) {
@@ -120,16 +133,10 @@ export default async function (ctx) {
       assert.ok(spot, what);
     }
 
-    for (const [type, buttons] of [
-      ['mouseMoved', 0],
-      ['mousePressed', 1],
-      ['mouseReleased', 0],
-    ]) {
-      await ctx.send('Input.dispatchMouseEvent', {
-        ...{ type, x: spot.x, y: spot.y, buttons },
-        ...(type === 'mouseMoved' ? { button: 'none' } : { button: 'left', clickCount: 1 }),
-      });
-    }
+    await click(spot);
+    if (!twice) return;
+    await ctx.sleep(180); // the card drawn again under the pointer
+    await click(spot, 2);
   };
 
   const card = (nr, rest = '') => `document.querySelector('.slkc[data-nr="${nr}"] ${rest}')`;
@@ -222,7 +229,7 @@ export default async function (ctx) {
   // Send is two presses, and what went is Claude Code's line again
   const sends = () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).length : 0);
 
-  await press(card(draft, '[data-do="sure"]'), 'Send');
+  await press(card(draft, '[data-do="sure"]'), 'Send, by a double-click', true);
 
   await until(
     `${card(draft)}.innerText.includes('Send to #payments now')`,
@@ -231,6 +238,7 @@ export default async function (ctx) {
 
   await ctx.sleep(300);
   await ctx.shot('6-sure');
+  assert.equal(sends(), 0, 'a double-click sends nothing');
   await press(card(draft, '[data-do="unsure"]'), 'Not yet');
   await until(card(draft, '[data-do="sure"]'), 'taken back');
   assert.equal(sends(), 0);
@@ -274,6 +282,7 @@ export default async function (ctx) {
   const send = async () => {
     await press(card(draft, '[data-do="sure"]'), 'Send');
     await until(card(draft, '[data-do="send"]'), 'the second press');
+    await ctx.sleep(600); // read first
     await press(card(draft, '[data-do="send"]'), 'Send it now');
   };
 
@@ -332,8 +341,10 @@ export default async function (ctx) {
   await ctx.shot('11-answer');
 
   plays(answer, linkOf(tsOf(at(41))));
-  await press(card(thread, '[data-do="sure"]'), 'Send');
+  await press(card(thread, '[data-do="sure"]'), 'Send, by a double-click', true);
   await until(`${card(thread)}.innerText.includes('Send to #payments now')`, 'where it goes');
+  await ctx.sleep(600);
+  assert.equal(sends(), 2, 'nor here');
   await press(card(thread, '[data-do="send"]'), 'Send it now');
   await until(`${card(thread)}.innerText.includes('on its way to #payments')`, 'that it goes');
   await until(`${card(thread)}.innerText.includes('✓ Sent')`, 'that it went');
