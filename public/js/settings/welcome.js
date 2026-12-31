@@ -38,6 +38,7 @@ function welcomeSync() {
   $('#wwhere').textContent = state.config.file ? `Saved to ${homePath(state.config.file)}` : '';
   $('#welcome .wlogo').innerHTML = appIcon('welcome');
   $('#wchoose').hidden = !inApp;
+  $('#wplan').checked = !!state.planOn;
   dlg.showModal();
   repostPane();
   $('#wdir').focus();
@@ -68,6 +69,9 @@ async function welcomeAnswer(roots, create = false) {
   $('#werr').textContent = '';
 
   try {
+    const plan = $('#wplan').checked; // your yes to the plan's usage, or none
+
+    if (plan !== !!state.planOn) await planSet(plan);
     state.config = (await api('PUT', '/api/config', { roots, ...(create && { create: true }) })).config;
   } catch (error) {
     const dir = roots[0]?.dir;

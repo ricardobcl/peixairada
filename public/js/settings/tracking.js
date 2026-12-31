@@ -90,6 +90,14 @@ function showTracking() {
     say.textContent = on.tokens ? say.dataset.d : say.dataset.off;
   }
 
+  // with the plan not asked for there is nothing to keep of it, nor how often
+  $('#planOn').checked = !!state.planOn;
+
+  for (const box of [$('#trackUsage'), $('#usagePoll')]) {
+    box.disabled = !state.planOn;
+    box.closest('.srow').classList.toggle('off', !state.planOn);
+  }
+
   $('#usesShow').hidden = !on.uses;
   if (!on.uses) $('#usesList').hidden = true;
   if (track.sure && !on[track.sure]) trackSure(null); // off already, from another page
@@ -97,7 +105,7 @@ function showTracking() {
   // under the plan usage (2026-12-01), never off with it: it paces the status bar's limits too, kept or not
   const pollSay = $('#usagePoll').closest('.srow').querySelector('small');
 
-  pollSay.textContent = on.usage ? pollSay.dataset.on : pollSay.dataset.d;
+  pollSay.textContent = on.usage && state.planOn ? pollSay.dataset.on : pollSay.dataset.d;
   // where it is kept (2026-12-01): its folder, a link as a path is on the board — the editor opens it
   const dir = $('#dbDir');
 
@@ -133,6 +141,7 @@ async function loadTracking() {
     const data = await api('GET', '/api/tracking');
 
     state.tracking = data.tracking;
+    planNews(data.plan === true);
     state.usagePoll = data.poll || state.usagePoll;
     track.kept = data.kept;
     track.db = data.db || track.db;
@@ -248,6 +257,33 @@ $('#keptYes').onclick = async () => {
   showTracking();
   trackingMoved(state.tracking, true);
 };
+
+/** Whether the plan's usage is asked for (2026-12-31), as the server says: switched off, its numbers leave the page. */
+function planNews(on) {
+  const was = state.planOn;
+
+  state.planOn = on;
+  if (state.config?.loopRules) lrDraw(); // the line the loops hold at is of it
+  if (was === null || was === on) return; // the page asked as it loaded
+  if (on) return void loadUsage();
+  Object.assign(usage, { data: null, err: '', retryAt: null, off: true });
+  renderBar();
+}
+
+/** Your yes, or its end: from Settings, and from the first run's question. */
+async function planSet(on) {
+  planNews((await api('PUT', '/api/tracking', { plan: on })).plan);
+  showTracking();
+}
+
+$('#planOn').addEventListener('change', async event => {
+  try {
+    await planSet(event.target.checked);
+  } catch (error) {
+    showTracking();
+    note($('#planOn'), `Could not save it: ${error.message}`, true);
+  }
+});
 
 // How often the board asks Claude for the usage (2026-12-01): the server's, as the switches are — its own poll, how long
 // an answer is kept for every page, and this page's own asking.

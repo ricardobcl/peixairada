@@ -263,6 +263,7 @@ const state = {
   blind: null, // why GitHub is not read, of what kind and since when (prs/status.mjs's prBlind)
   jiraRefused: null, // Jira's words as it refuses the login (server/jira.mjs)
   unsaved: null, // why the server's state file takes no save, while it takes none
+  planOn: null, // whether the plan's usage is asked for at all, the server's; null: not said yet (2026-12-31)
   usagePoll: 2, // how often the board asks Claude for it, minutes (2026-12-01)
   serverNotify: false,
   about: {},

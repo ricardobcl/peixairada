@@ -234,7 +234,7 @@ setup file, and how the pictures are made.
   closed too (by Touch ID where sudo takes it) —, and the time.
   Narrow, the bar gives way in order — the fish's lane, then words to their glyphs (the faces to GitHub's mark), then
   the meters' figures, then their names, then the faces — and the asking count and the clock never go. A click on the
-  usage opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it away; the launcher's
+  usage (there once Settings › Usage › *Show your plan's usage* is on) opens its panel (a page on a tab steps aside for it; the keys go into it, and Esc puts it away; the launcher's
   *Plan usage* opens it too): what is so (a limit reached and when it is back, else the window furthest ahead of its
   clock), each window's use against an even pace (where it would be by now, spent evenly) — in dollars for a cap in
   money; extra usage on an Enterprise seat by the month Anthropic documents, from 00:00 UTC on the 1st, and
@@ -1042,8 +1042,9 @@ one with any Apple account (Settings › Accounts › Manage Certificates), and 
 build is a new app to macOS, which may ask again for what you had allowed it, notifications too, after every update.
 
 **On first open** the board asks where your repos live, its guess from your chats already filled in, then shows you
-round its main parts — Skip it, or take it again later from Settings, ⌥⌘L or home; macOS asks to let `security` read
-the *Claude Code-credentials* keychain item (your plan usage — *Always Allow*), and the app to show notifications.
+round its main parts — Skip it, or take it again later from Settings, ⌥⌘L or home; macOS asks to let the app show
+notifications. Tick *Show how much of your Claude plan is used* there, or switch it on in Settings › Usage, and macOS asks
+to let `security` read the *Claude Code-credentials* keychain item too (*Always Allow*); without it no login is read.
 
 **Optional** — each adds one thing:
 
@@ -1126,7 +1127,8 @@ or *key* to find a setting wherever it is):
 - **Chat list** — a card you click to choose its parts, down to the square of the project's colour (the list bar's Display has them too); the card size (*One line* keeps every card one height, with a line for the question, a PR that needs you, what it is doing or the last word; or larger only where a chat needs you); *Its words on one line*, for the last word at Medium, and the prompt and reply at Large.
 - **Space** (while it is on, under Experimental) — Space in the list's place, its sky, which nodes fade, the lines between tied chats, and what a node says of its agents.
 - **Terminal** — the drawers' font, ⌥ as Meta, and a screen reader in the drawer (on by itself while VoiceOver runs). A font you installed yourself, a Nerd Font say, is read from your Fonts folders (`~/Library/Fonts`, `/Library/Fonts`), so it is spaced as its maker drew it. Claude Code's own colours follow the board's, dark or light, once you pick *Auto* in its `/theme`. **Draw on the GPU** (on at first) is lighter on the Mac while Claude writes and joins the lines of its boxes, for some 40 MB more a terminal; at most eight terminals are drawn that way, and one the GPU lets go of is drawn as before, then on the GPU again when it next comes up half a minute on (twice at most). Turn it off for a font whose file is in neither Fonts folder (the GPU draws a stand-in, and its icons blank), to save that memory, or if a drawer tears. **Auto-tiling** gives every new zsh or vim a pane of its own, and **Split by dropping a tab on an edge** (on at first) lets a tab held at a pane's edge split it there. **A button on a query or a command** (on at first, on trial) is the one over Claude's last reply and on the transcript's blocks; ⌥⌘⏎ and ＋ do the same without it.
-- **Usage** — what the board keeps of your usage, each off until you turn it on: your plan's limits over time (the
+- **Usage** — whether the board asks for your plan's usage at all, with Claude Code's own login (off on a new board; one from
+  before the switch goes on); and what it keeps of your usage, each off until you turn it on: your plan's limits over time (the
   panel's graph — the board then asks for them on its own, a page open or not, every 2 minutes or as often as you pick
   there), each reply's tokens from the transcripts (the cards' tokens, in + out, the panel's projects), and with them each
   chat's name and its project, so a chat still counts for its project once it has left the board. **What you open and
@@ -1178,7 +1180,8 @@ with its key (`key`) and VS Code Web's token (`vsweb-token`). What Settings › 
 a SQLite file readable by you alone.
 
 **What leaves your machine**: only `gh` (PR states, clones, a search for your open PRs every few minutes, and what you
-press in PRs: answers, reviews, a check run again, a merge; the lines each PR changes, while its pond shows), the plan-usage call (while a page shows it, and on its
+press in PRs: answers, reviews, a check run again, a merge; the lines each PR changes, while its pond shows), the plan-usage call (only with Settings › Usage › *Show your plan's usage* on: to Anthropic, with Claude Code's own
+login token, read from your keychain, kept nowhere else and sent nowhere else; while a page shows it, and on its
 own while Settings › Usage keeps it, a loop, a chat's look again or one that keeps going waits on it, or the morning brief or the fish asks), a connection opened to Anthropic's API and closed with nothing sent (to tell that the network is back, for a reply it cut off), Jira (once you set it up), a Slack thread whose link you click in a chat, where Claude has not read it (asked by that chat's connector), `claude -p` for a Slack draft or an answer you send (its words and its place, through your Claude's Slack connector) and Home's Slack catch-up (at your press: what it finds goes to Claude, as in any chat), and for the watch over your chats' threads while its switch is on, for a thread's last word (at your press: the thread as the chat has it and the PRs' titles), for a PR's second opinion (only with Settings › PRs' switch on: the message that named the PR in a chat
 that does not own it, the reply after it, both chats' titles and the PR's title, author and branch — to Claude, as
 any of your chats' words go), for a question to the fish (as you ask: your words and the talk's last ones,
@@ -1201,7 +1204,7 @@ read: keep the server on `127.0.0.1` — past it, the key crosses your network u
 |---|---|---|
 | `PORT` | `7331` | the board's port |
 | `NOTIFY` | `native` (`off` with the app) | who posts notifications |
-| `USAGE` | on | `off` hides the plan usage |
+| `USAGE` | on | `off` never asks for the plan usage, whatever Settings › Usage says |
 | `JIRA_API_TOKEN` | the keychain's | the Jira token, if you'd rather not keep it in the keychain |
 | `UNDO_CLOSE_MS` | 10 s | how long a zsh closed from its tab can come back; `0` ends it at once |
 | `DRAWER_IDLE_MS` | 24 h | an unwatched idle Claude in its drawer ends itself, unless it is set to wake or its prompt holds words not sent; `0` never |

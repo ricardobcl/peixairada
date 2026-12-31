@@ -313,3 +313,37 @@ test('off by default; turned on, counted from the transcripts; each detail only 
     await srv.stop();
   }
 });
+
+test('the plan is asked for at your yes: a new board waits for it, one from before the switch goes on', async context => {
+  const srv = await startTestServer({ claudeDir: tmpDir('peix-plan-') });
+
+  context.after(() => srv.stop());
+
+  const put = plan =>
+    srv.api('api/tracking', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ plan }),
+    });
+
+  const planNow = async () => (await srv.api('api/tracking')).body.plan;
+
+  assert.equal(await planNow(), false, 'a new board');
+  await srv.restart();
+  assert.equal(await planNow(), false, 'and still, started again');
+  assert.equal((await put('yes')).status, 400);
+  assert.equal((await put(true)).body.plan, true);
+  await srv.restart();
+  assert.equal(await planNow(), true, 'your yes is kept');
+  await put(false);
+
+  await srv.restart(() => {
+    const file = join(srv.dir, 'state.json');
+    const { plan, ...before } = JSON.parse(readFileSync(file, 'utf8'));
+
+    assert.equal(plan, false);
+    writeFileSync(file, JSON.stringify(before));
+  });
+
+  assert.equal(await planNow(), true, 'a state file from before the switch');
+});

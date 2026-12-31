@@ -2,7 +2,7 @@
 // the folder the chats' checkouts sit in and its GitHub org, guessed by the server, already in the boxes. Checked: the
 // guess and its row; a folder that is not there offered to be made, and made; the answer written to the config file
 // as ~/…, and the dialog gone; deleting that file brings the question back (the watch, the `config` event); a double
-// click on a guess is an answer, and ⌥⌘N lists its repo with no chat yet; Skip is an answer that lasts a reload.
+// click on a guess is an answer, the plan's usage switched on where it is ticked, and ⌥⌘N lists its repo with no chat yet; Skip is an answer that lasts a reload.
 import { mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeFixture } from '../fixture.mjs';
@@ -70,6 +70,13 @@ export default async function (ctx) {
 
   ctx.assert.ok(out.first.where.endsWith('config.json'), `says where the answer goes: ${out.first.where}`);
 
+  // the plan's usage waits for a yes too, asked here once: the answer goes with the folder's
+  const plan = () => ctx.server.api('api/tracking').then(({ body }) => body.plan);
+
+  ctx.assert.deepEqual([await ctx.evaluate(`document.querySelector('#wplan').checked`), await plan()], [false, false]);
+  await ctx.evaluate(`document.querySelector('#wplan').click()`);
+  ctx.assert.equal(await plan(), false, 'ticked is not answered');
+
   // ---- a folder that is not there: offered to be made, then made ----
   await set('#wdir', '~/fresh');
   await ctx.evaluate(`document.querySelector('#wok').click()`);
@@ -84,6 +91,7 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#wok').click()`);
   await ctx.waitFor(`!document.querySelector('#welcome').open`, { what: 'the dialog gone once answered' });
   out.made = await cfg();
+  ctx.assert.equal(await plan(), true, 'the plan asked for from then on');
 
   ctx.assert.deepEqual(
     [out.made.roots, out.made.ask],

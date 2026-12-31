@@ -45,7 +45,7 @@ const {
 
 const { briefWords } = await import('../server/loops/chat.mjs');
 const { KEEPS_ID } = await import('../server/auto.mjs');
-const { keeps } = await import('../server/state.mjs');
+const { keeps, setPlanOn } = await import('../server/state.mjs');
 
 const FAKE = join(import.meta.dirname, '..', 'scripts', 'fakes', 'fakeloop.mjs');
 const val = (args, flag) => args[args.indexOf(flag) + 1];
@@ -304,6 +304,7 @@ test('the plan’s week holds a chat that keeps going, on a setup that turned no
   };
 
   process.env.USAGE = 'on';
+  setPlanOn(true);
   setSetup({});
 
   try {
@@ -321,6 +322,7 @@ test('the plan’s week holds a chat that keeps going, on a setup that turned no
     assert.equal(asked, 1);
   } finally {
     process.env.USAGE = 'off';
+    setPlanOn(false);
     globalThis.fetch = fetch;
     delete keeps.k1;
     rmSync(join(process.env.CLAUDE_DIR, '.credentials.json'));

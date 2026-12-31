@@ -80,7 +80,7 @@ npm run scenarios  # all; `-- drawer` narrows
 | Slack threads | The links in its words, what its Claude's connector answered: in memory alone, drawn by `slackHtml`, never `md()`. → `slack*.test.mjs`, `slack-*.mjs` |
 | Links | What its words name, once read whole. → `said-links*` |
 | Branch drift | `gitBranch` against each live checkout's HEAD (`sweepHeads`); a move the chat's own git doesn't explain (`ownMove`) waits `MOVE_SLACK_MS`. → `drift.test.mjs` |
-| Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page; kept per Settings › Usage, off at first (`tracking`). → `tracking.test.mjs` |
+| Plan usage | `…/api/oauth/usage` with Claude Code's token, never sent to the page, if `planOn`; kept per Settings › Usage, off at first (`tracking`). → `tracking.test.mjs` |
 | Skills, agents | Read where Claude Code reads them (`server/skills.mjs`, `server/agents/library.mjs`; `shadowed`). → `skills.test.mjs`, `agents-library.test.mjs` |
 | Drawer chats | A holder runs `claude --resume <id>` or `claude` through `RUN_SHELL` (a Taskfile's launcher only where Claude Code trusts the folder, `claudeTrusts`). claude is found under the PTY's pid (`linkTermToRegistry`), following `/clear` and `/resume`. → `clear-done.test.mjs` |
 
@@ -411,7 +411,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
   motion, the list or the page's structure `npm run perf` (`--against <ref>`), before it lands.**
 * **`npm run scenario`** for more than one step (`ctx` is in its head; `--no-retry` is the gate). `ctx.reload()`, never a sleep; a
   rectangle after `ctx.settle()`.
-* **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: on the GPU the page has none.
+* **A terminal's text is read through `peix.screen(half)`** (`ctx.screen`), never `.xterm-rows`: none on the GPU.
 * **Every test server has nothing of this Mac's** (`lib/testserver.mjs`: its own `CLAUDE_DIR` and `STATE_FILE`, a fake
   for every CLI, fast clocks, `movedClock`, `KEY_MODE=enforce`). Use `waitFor`, `srv.post` and `tmpDir()`.
 * **Test against the fake claude** (`fake: true`). One on the real `~/.claude` names it as `claudeDir`, only reads, uses

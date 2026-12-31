@@ -608,6 +608,22 @@ dialog:not([open])::backdrop {
   outline: none;
   border-color: var(--accent);
 }
+#welcome .wplan {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-top: 14px;
+  font-size: var(--fs-sm);
+}
+#welcome .wplan input {
+  margin: 0;
+}
+#welcome .wplan small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
 #welcome .werr {
   min-height: 16px;
   margin: 8px 0 0;

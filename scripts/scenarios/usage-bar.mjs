@@ -133,6 +133,13 @@ export default async function (ctx) {
 
   const click = () => ctx.evaluate(`document.querySelector('#sbar .us').click()`);
 
+  // a board that asks for the plan (plan-on.mjs has one that does not yet)
+  await ctx.server.api('api/tracking', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ plan: true }),
+  });
+
   await board();
 
   // USAGE=off: the server says so, and the bar has no usage for it

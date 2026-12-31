@@ -170,6 +170,8 @@ press; and a catch-up on Home. **Plugins** (Settings › Plugins) add your workp
   only you can read; the app has it, a browser gets it once from `scripts/launchd.sh open`. Keep it on `127.0.0.1`.
 - It reads `~/.claude` and writes there only the skills and agents you edit; the chats' peer keys, your shell snapshots and your prompt history
   it never opens. A chat running elsewhere is never written to: take it over, or continue it where it is.
+- Your plan's usage is shown once you say so (Settings › Usage): the board then reads Claude Code's own login from your keychain,
+  which macOS asks you about first, and sends it to Anthropic for those numbers alone.
 - What it asks the network for, and what of yours goes along, is one list: [What leaves your machine](docs/GUIDE.md#settings-and-setup).
 
 **More**: [the guide](docs/GUIDE.md) — every feature, settings and the setup file, keys, updating; [CLAUDE.md](CLAUDE.md)

@@ -22,8 +22,10 @@ login();
 
 const { closeDb, initUsageStore, openDb, planUsage, setTracking } = await import('../server.mjs');
 const { forgetUsage } = await import('../server/usage.mjs');
+const { setPlanOn } = await import('../server/state.mjs');
 const { keptValue } = await import('../server/db.mjs');
 
+setPlanOn(true); // your yes: a new board has none (the last test)
 const calls = [];
 const replies = [];
 
@@ -228,4 +230,14 @@ test('a restart answers the last numbers and any wait it was in, and asks only w
   forgetUsage();
   assert.equal(keptValue('usage.answer'), null);
   closeDb();
+});
+
+test('nothing is asked, and no login read, until your yes', async () => {
+  const asked = calls.length;
+
+  setPlanOn(false);
+  const answer = await planUsage();
+
+  assert.deepEqual([answer.code, answer.body.off, calls.length], [503, true, asked]);
+  assert.match(String(answer.body.error), /Settings › Usage/);
 });

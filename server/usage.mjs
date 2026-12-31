@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dbOpen, dbWhyNot, dropValue, keepValue, keptValue, migrate, stmt, tx } from './db.mjs';
-import { tracked, usagePollMin } from './state.mjs';
+import { planOn, tracked, usagePollMin } from './state.mjs';
 import { CLAUDE_DIR, execFileP } from './env.mjs';
 import { OFFLINE_MS } from './offline.mjs';
 
@@ -12,7 +12,7 @@ import { OFFLINE_MS } from './offline.mjs';
 // item "Claude Code-credentials" (the first read asks you to allow `security`; *Always Allow* ends that),
 // or ~/.claude/.credentials.json elsewhere. It is used for that one request and never leaves this process:
 // the browser gets percentages and reset times. The second thing here that talks to the network, after gh.
-// USAGE=off disables the route (no keychain prompt, no call); an answer is kept for the poll's interval (2026-12-03).
+// Settings › Usage switches it off, as USAGE=off does (no keychain prompt, no call), and a new board starts so; an answer is kept for the poll's interval (2026-12-03).
 /** The OAuth token, the plan it is for and when it runs out, or why there is none. The plan (2026-12-01) is
  *  the record's `subscriptionType` — an Enterprise seat's extra usage resets as documented (`usageWindows`).
  *  @returns {Promise<{ token?: string, plan?: string | null, expiresAt?: number, why?: string }>} */
@@ -362,10 +362,14 @@ function askDue(now = Date.now()) {
   return reset || now - last.at >= usagePollMs();
 }
 
+/** Why the plan is not asked for, or null: switched off, or a new board that has not had your yes. No login is read. */
+const planOff = () =>
+  process.env.USAGE === 'off' ? 'usage disabled (USAGE=off)' : planOn ? null : 'plan usage is off: Settings › Usage';
+
 export function planUsage() {
-  if (process.env.USAGE === 'off') {
-    return Promise.resolve({ code: 503, body: { error: 'usage disabled (USAGE=off)', off: true } });
-  } // off: the page hides its bar
+  const off = planOff();
+
+  if (off) return Promise.resolve({ code: 503, body: { error: off, off: true } }); // the page hides its bar
 
   if (!usageAsk && !askDue()) return Promise.resolve(answerNow());
 
@@ -725,9 +729,9 @@ const pollAgain = ms => {
 };
 
 /** The server's own ask, on and on — only while the usage is kept (2026-12-01): with it off, the board asks only when a
- *  page does, and this looks again each interval. Nothing under USAGE=off. */
+ *  page does, and this looks again each interval. Nothing while the plan is off. */
 export function pollUsage() {
-  if (process.env.USAGE === 'off' || polling) return;
+  if (planOff() || polling) return;
 
   if (!tracked('usage')) {
     pollAgain(usagePollMs());
@@ -753,5 +757,5 @@ export function pollUsage() {
 
 /** The interval or the usage switch changed: the next poll now, on the new clock (one in flight goes on with it). */
 export function pollSoon() {
-  if (process.env.USAGE !== 'off' && !polling) pollAgain(0);
+  if (!planOff() && !polling) pollAgain(0);
 }

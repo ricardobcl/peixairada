@@ -148,7 +148,13 @@ const actionRows = () => {
       ? [{ name: propsShown() ? 'Hide the properties' : 'Show the properties', hint: '⌥⌘F', fn: hotProps }]
       : []),
     ...(usage.off
-      ? []
+      ? [
+          {
+            name: 'Plan usage',
+            sub: ' — off: Settings › Usage asks for it',
+            fn: () => settingsAt('usage', '#planOn'),
+          },
+        ]
       : [
           {
             name: 'Plan usage',

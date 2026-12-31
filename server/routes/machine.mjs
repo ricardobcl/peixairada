@@ -7,8 +7,10 @@ import { goatNow } from '../goat.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
 import {
   autoUpdate,
+  planOn,
   saveState,
   setAutoUpdate,
+  setPlanOn,
   setTracking,
   setUpdateChannel,
   setUsagePoll,
@@ -156,6 +158,7 @@ const sinceOf = (url, back) => {
 const trackingState = () => ({
   tracking,
   poll: usagePollMin,
+  plan: planOn,
   kept: { ...usageKept(), ...tokensKept(), ...usesKept() },
   db: dbAt(),
   ...(dbOpen() ? {} : { off: dbWhyNot() }),
@@ -179,30 +182,35 @@ export async function usageRoute(req, res, url, path) {
     const asked = Object.entries(body).filter(([kind]) => TRACKING_KINDS.includes(kind));
     const poll = 'poll' in body ? body.poll : undefined; // how often to ask, minutes (2026-12-01)
 
+    const plan = 'plan' in body ? body.plan : undefined; // whether to ask at all (2026-12-31)
+
     if (
-      (!asked.length && poll === undefined) ||
+      (!asked.length && poll === undefined && plan === undefined) ||
+      (plan !== undefined && typeof plan !== 'boolean') ||
       asked.some(([, on]) => typeof on !== 'boolean') ||
       (poll !== undefined && !USAGE_POLL_CHOICES.includes(poll))
     ) {
       return json(res, 400, {
-        error: `expected {${TRACKING_KINDS.join('|')}: true|false} or {poll: ${USAGE_POLL_CHOICES.join('|')}}`,
+        error: `expected {${TRACKING_KINDS.join('|')}: true|false}, {plan: true|false} or {poll: ${USAGE_POLL_CHOICES.join('|')}}`,
       });
     }
 
     const before = { ...tracking };
     const pollBefore = usagePollMin;
     const everyBefore = usagePollMs();
+    const planBefore = planOn;
 
     setTracking({ ...tracking, ...Object.fromEntries(asked) });
     if (poll !== undefined) setUsagePoll(poll);
+    if (plan !== undefined) setPlanOn(plan);
     saveState();
     trackingChanged(before); // a kind turned off: what it kept deleted (2026-12-01)
     if (before.usage && !tracking.usage) forgetUsage();
     if (before.uses && !tracking.uses) forgetUses();
     if (TRACKING_KINDS.some(kind => before[kind] && !tracking[kind])) scrubDb(); // …off the disk too (2026-12-03)
     if (usagePollMin !== pollBefore) holdGap(everyBefore); // its first poll joins the last on the old clock
-    if (usagePollMin !== pollBefore || (!before.usage && tracking.usage)) pollSoon(); // on the new clock, at once
-    broadcast('tracking', { tracking, poll: usagePollMin });
+    if (usagePollMin !== pollBefore || (!before.usage && tracking.usage) || (planOn && !planBefore)) pollSoon(); // on the new clock, at once
+    broadcast('tracking', { tracking, poll: usagePollMin, plan: planOn });
     return json(res, 200, trackingState());
   }
 
@@ -211,7 +219,7 @@ export async function usageRoute(req, res, url, path) {
     forgetTokens();
     forgetUses();
     scrubDb({ vacuum: true }); // the file rebuilt: nothing of it left in a free page (2026-12-03)
-    broadcast('tracking', { tracking, poll: usagePollMin, forgot: true }); // every page drops its copies (2026-12-02)
+    broadcast('tracking', { tracking, poll: usagePollMin, plan: planOn, forgot: true }); // every page drops its copies (2026-12-02)
     return json(res, 200, trackingState());
   }
 

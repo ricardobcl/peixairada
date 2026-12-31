@@ -380,6 +380,9 @@
       </div>
       <div class="spane" data-tab="usage" hidden role="tabpanel" id="spUsage" aria-labelledby="stUsage">
         <h5 class="sph">Usage</h5>
+        <section class="sgrp"><h6 class="sgh" id="sgPlan">Your plan</h6><div class="slist" role="group" aria-labelledby="sgPlan">
+          <div class="srow set" data-kw="usage plan limits meter status bar token login keychain anthropic claude ask off"><label class="sl" for="planOn"><b>Show your plan’s usage</b><small>The status bar’s meter and its panel. The board asks Anthropic with Claude Code’s own login, which it reads from your keychain: macOS asks you first, and the login goes nowhere else</small></label><input type="checkbox" class="sw" role="switch" id="planOn"></div>
+        </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgTrack">Track</h6><div class="slist" role="group" aria-labelledby="sgTrack">
           <div class="srow set" data-kw="usage track plan limits history graph session week poll"><label class="sl" for="trackUsage"><b>Plan usage over time</b><small>Your limits' percents, for the panel's graph</small></label><input type="checkbox" class="sw" role="switch" id="trackUsage">
             <div class="ssure" id="trackSure" role="group" aria-labelledby="trackSureSay" hidden><span id="trackSureSay"></span><button type="button" class="btn" id="trackNo">Keep it on</button><button type="button" class="btn danger" id="trackYes">Turn off and delete</button></div></div>
@@ -404,7 +407,7 @@
         </div></section>
         <section class="sgrp"><h6 class="sgh" id="sgLoopRules">Every loop</h6><div class="slist" role="group" aria-labelledby="sgLoopRules">
           <div class="srow set" data-kw="loops pause every all stop hold"><label class="sl" for="lrPause"><b>Pause every loop</b><small>Nothing starts; a run already going finishes, and no chat is woken</small></label><input type="checkbox" class="sw" role="switch" id="lrPause"></div>
-          <div class="srow set" data-kw="loops usage line guard plan week limit tokens hold claude"><label class="sl" for="lrLine"><b>Usage line</b><small>Loops that run a claude hold past it, till the week’s plan resets; the chats that look by themselves, past 95 %</small></label><span class="ssel"><select id="lrLine"><option value="">None</option><option value="70">70 %</option><option value="80">80 %</option><option value="85">85 %</option><option value="90">90 %</option><option value="95">95 %</option></select></span></div>
+          <div class="srow set" data-kw="loops usage line guard plan week limit tokens hold claude"><label class="sl" for="lrLine"><b>Usage line</b><small data-d="Loops that run a claude hold past it, till the week’s plan resets; the chats that look by themselves, past 95 %" data-off="Only with your plan’s usage: Settings › Usage"></small></label><span class="ssel"><select id="lrLine"><option value="">None</option><option value="70">70 %</option><option value="80">80 %</option><option value="85">85 %</option><option value="90">90 %</option><option value="95">95 %</option></select></span></div>
           <div class="srow set" data-kw="loops quiet hours night sleep notify hold"><label class="sl" for="lrQuiet"><b>Quiet hours</b><small id="lrQuietSay">No run starts, and none notifies you; what was due runs once they end. Your PRs and chats call you as ever</small></label><span class="lrhours"><input type="time" id="lrFrom" aria-label="From"><input type="time" id="lrTo" aria-label="To"><input type="checkbox" class="sw" role="switch" id="lrQuiet"></span></div>
           <div class="srow set" data-kw="loops runs day cap limit most"><label class="sl" for="lrCap"><b>Runs a day</b><small>Each loop’s, unless its Edit sets its own; the next waits for tomorrow</small></label><span class="ssel"><select id="lrCap"><option value="">No cap</option><option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></span></div>
         </div></section>
@@ -513,6 +516,7 @@
     <label for="wdir">Folder</label><span class="wrow"><input type="text" id="wdir" placeholder="~/code" spellcheck="false" autocomplete="off"><button class="btn" id="wchoose" hidden>Choose…</button></span>
     <label for="worg">GitHub org</label><span class="wrow"><span class="worgw">github.com/<input type="text" id="worg" placeholder="optional" spellcheck="false" autocomplete="off"></span></span>
   </div>
+  <label class="wplan"><input type="checkbox" id="wplan"><span>Show how much of your Claude plan is used<small>Asked of Anthropic with Claude Code’s own login, from your keychain: macOS asks you first. Settings › Usage has it too</small></span></label>
   <p class="werr" id="werr"></p>
   <div class="dfoot"><span class="wwhere" id="wwhere"></span><span class="spacer"></span><button class="btn" id="wskip" title="Ask no more — Settings (⌘,) › Projects adds a folder whenever you like">Skip</button><button class="btn wok" id="wok">Use this folder</button></div>
 </dialog>

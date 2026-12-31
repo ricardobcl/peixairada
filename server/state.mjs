@@ -208,6 +208,15 @@ export function setTrials(value) {
 
 export const trialOn = kind => trials?.[kind] === true;
 
+// Whether the plan's usage is asked for at all (2026-12-31): the call goes with Claude Code's own login, read from the
+// keychain, so a new board waits for your yes (Settings › Usage, or its first question). One from before the switch has
+// had your *Always Allow*, and goes on.
+export let planOn = false;
+
+export function setPlanOn(value) {
+  planOn = value === true;
+}
+
 // How often the board asks Claude for the plan's usage (2026-12-01, Settings › Usage), in minutes: the server's own
 // poll, how long an answer is kept for every page, and the graph's gap rule (three of them). Two at the least
 // (2026-12-03): the endpoint is Claude Code's own, and every Mac on the board asks it; a state file's 1 reads as 2.
@@ -435,6 +444,7 @@ export function loadState() {
     gatherOn = st.gather === true;
     setTrials(st.trials);
     setTracking(st.tracking);
+    setPlanOn(st.plan !== false);
     setUsagePoll(st.usagePoll);
     prTurns = st.prTurns && typeof st.prTurns === 'object' ? st.prTurns : {};
     prLogs = st.prLogs && typeof st.prLogs === 'object' ? st.prLogs : {};
@@ -599,6 +609,7 @@ export function saveState() {
         gather: gatherOn,
         trials,
         tracking,
+        plan: planOn,
         usagePoll: usagePollMin,
         prTurns,
         prLogs: {},

@@ -567,6 +567,11 @@ function lrDraw() {
   $('#lrPage').textContent = trialOn('kinds') ? 'Open it' : 'New loop';
   $('#lrPause').checked = !!rules.paused;
   $('#lrLine').value = rules.usageLine == null ? '' : String(rules.usageLine);
+  $('#lrLine').disabled = !state.planOn;
+  $('#lrLine').closest('.srow').classList.toggle('off', !state.planOn);
+  const line = /** @type {HTMLElement} */ ($('#lrLine').closest('.srow').querySelector('small'));
+
+  line.textContent = state.planOn ? line.dataset.d : line.dataset.off;
   $('#lrQuiet').checked = !!rules.quiet;
   $('#lrFrom').value = rules.quiet?.from || '22:00';
   $('#lrTo').value = rules.quiet?.to || '08:00';

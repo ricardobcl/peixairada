@@ -220,6 +220,7 @@ async function connect() {
     bornIs(snapshot.unborn || []);
     state.tracking = snapshot.tracking || {};
     state.usagePoll = snapshot.usagePoll || 2;
+    planNews(snapshot.plan === true);
     showTracking();
     // the usage answered before this snapshot found the switch unknown, and its loadTokens kept nothing (2026-12-01)
     if (state.tracking.tokens && !tokens.data) loadTokens();
@@ -404,6 +405,7 @@ async function connect() {
   es.addEventListener('tracking', event => {
     const data = JSON.parse(event.data);
 
+    planNews(data.plan === true);
     state.usagePoll = data.poll || state.usagePoll; // how often to ask: one select, no race to mind
 
     if (track.out) {
