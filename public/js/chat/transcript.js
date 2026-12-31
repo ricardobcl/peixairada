@@ -17,6 +17,34 @@ function mdFallback(text) {
 const hasMd = typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined';
 
 if (hasMd) marked.setOptions({ gfm: true, breaks: true });
+
+// HTML's own elements, and the two it takes in whole. Any other name in angle brackets is a word of whoever wrote it, a
+// `<sha>` or a `<run-id>` to be filled in, and is drawn as typed: the sanitiser takes a tag it does not know away.
+const HTML_NAMES = new Set(
+  'a abbr acronym address area article aside audio b base bdi bdo big blockquote body br button canvas caption center cite code col colgroup data datalist dd del details dfn dialog dir div dl dt em embed fieldset figcaption figure font footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark marquee math menu meta meter nav nobr noframes noscript object ol optgroup option output p param picture pre progress q rp rt ruby s samp script search section select slot small source span strike strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track tt u ul var video wbr'.split(
+    ' ',
+  ),
+);
+
+const htmlName = name => HTML_NAMES.has(name.toLowerCase());
+
+if (hasMd) {
+  marked.use({
+    tokenizer: {
+      // alone on its line it would take the lines under it for HTML too: undefined is no HTML here, false marked's own way
+      html(src) {
+        const name = /^ {0,3}<\/?([a-z][^\s/>]*)/i.exec(src)?.[1];
+
+        return name && !htmlName(name) ? undefined : false;
+      },
+    },
+    renderer: {
+      html: ({ text }) =>
+        text.replace(/<(?=\/?([a-z][^\s/>]{0,40}))/gi, (mark, name) => (htmlName(name) ? mark : '&lt;')),
+    },
+  });
+}
+
 // Syntax highlighting. Optional like the other vendored libs — without it code blocks just stay
 // plain. hljs escapes everything it emits, so its output can go in after DOMPurify has run.
 const hasHl = typeof hljs !== 'undefined';

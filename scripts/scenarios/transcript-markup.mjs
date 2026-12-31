@@ -5,7 +5,7 @@
 // ⌥⌘E's `$('#webBtn').click()`; a `class="vh"` span hid half a command the code box's copy button copied. What this checks:
 // none of that survives md(), in the app's shape (window.webkit's hub stubbed before the page's script, as the shell's is),
 // a click on the transcript and ⌥⌘E post nothing of the reply's, the copy is the text as drawn, links are the web's, mail
-// or a path (`..` resolved), a block shows every word its buttons type, and the markdown still renders — a language's colours, a task list, a table, which scrolls in
+// or a path (`..` resolved), a block shows every word its buttons type, a `<sha>` that is no tag of HTML's is drawn as typed, and the markdown still renders — a language's colours, a task list, a table, which scrolls in
 // its own box where it is wider than its pane, no word of it cut in two. An SVG or a formula, which draw past their own
 // box, are not drawn at all: a press on a word over them is that word's.
 import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
@@ -83,6 +83,15 @@ export default async function (ctx) {
     '| notifications | subscriptions | medium | The retry queue drops messages | November | occasionally | Acknowledge later |',
   ].join('\n');
 
+  const names = [
+    'Put <sha> in the box, an Array<string> from <folder>, and `<old>` as it is.',
+    '',
+    '<run-id>',
+    'is **yours**, <path d="M0 0"> too.',
+    '',
+    '<details><summary>More</summary><new> x<sub>2</sub> <kbd>k</kbd></details>',
+  ].join('\n');
+
   const now = Date.now();
 
   const { chats } = makeFixture(ctx.fixture.dir, [
@@ -92,6 +101,7 @@ export default async function (ctx) {
     { cwd, title: 'Links', prompt: 'where is it', reply: links, at: new Date(now - 3000) },
     { cwd, title: 'Table', prompt: 'compare them', reply: wide, at: new Date(now - 4000) },
     { cwd, title: 'Cover', prompt: 'and the README?', reply: cover, at: new Date(now - 5000) },
+    { cwd, title: 'Names', prompt: 'rename <old> to <new> in every file', reply: names, at: new Date(now - 6000) },
   ]);
 
   const [veilId, hotId, pasteId, linksId] = chats.map(chat => chat.id);
@@ -270,6 +280,33 @@ export default async function (ctx) {
     .then(JSON.parse);
 
   ctx.assert.deepEqual(out.cover, { drawn: 0, words: ['It says hello.', 'And nothing else.'], over: [] });
+
+  // names in angle brackets, yours and Claude's: a word unless HTML has it
+  await ctx.openChat(chats[6].id);
+  await ctx.settle();
+
+  out.names = await ctx
+    .evaluate(
+      `JSON.stringify({
+        said: [...document.querySelectorAll('#log .msg .text')].map(el => el.textContent.trim().split(/\\s*\\n\\s*/)),
+        tags: [...document.querySelectorAll('#log .msg.assistant .text *')].map(el => el.localName).join(' '),
+      })`,
+    )
+    .then(JSON.parse);
+
+  ctx.assert.deepEqual(out.names, {
+    said: [
+      ['rename <old> to <new> in every file'],
+      [
+        'Put <sha> in the box, an Array<string> from <folder>, and <old> as it is.',
+        '<run-id>is yours, <path d="M0 0"> too.',
+        'More<new> x2 k',
+      ],
+    ],
+    tags: 'p code p br strong details summary sub kbd',
+  });
+
+  await ctx.shot('names');
 
   // a table wider than its pane
   await ctx.send('Emulation.setDeviceMetricsOverride', {
