@@ -90,6 +90,36 @@ export default async function (ctx) {
   assert.equal(await run(`document.querySelector('#pplist').getAttribute('aria-activedescendant')`), 'ppw-joel');
   await ctx.settle();
   await ctx.shot('pile');
+
+  // …and where you said Always to a kind of review, which go by themselves, and when
+  const always = async where => {
+    const { rule } = (await ctx.server.post('api/always', { what: 'comment', where, hold: 5 })).body;
+
+    return () => ctx.server.api(`api/always/${rule.id}`, { method: 'DELETE' });
+  };
+
+  const itself = 'a review that only comments is posted by itself, after 5 min in the outbox.';
+
+  for (const [where, says] of [
+    ['acme', `You said Always here: ${itself}`],
+    [
+      'acme/widgets',
+      `You said Always on widgets#73 and widgets#72: ${itself} Nothing else is posted before you press Post.`,
+    ],
+  ]) {
+    const takeBack = await always(where);
+
+    await until(`document.querySelector('.pppile p + p').textContent.endsWith(${JSON.stringify(` ${says}`)})`, says);
+    await ctx.settle();
+    await ctx.shot(`pile-always-${where.replace('/', '-')}`);
+    await takeBack();
+  }
+
+  await until(
+    `document.querySelector('.pppile p + p').textContent.endsWith(' Nothing is posted before you press Post.')`,
+    'taken back',
+  );
+
   for (let step = 0; step < 4; step++) await press('ArrowDown');
   assert.equal(await open(), prUrl('acme/bravo#18'), 'priya’s one PR is its own row’s, not its head’s');
   await press('ArrowDown');

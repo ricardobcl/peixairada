@@ -38,18 +38,37 @@ function ppPilePick(who, { show = true } = {}) {
   ppcFollow();
 }
 
+/** What becomes of the reviews Claude is to write: each waits for your press, but where you said Always (2026-12-31). */
+function ppPileSends(rows) {
+  const given = new Map(); // what a yes of yours says → the PRs it is for
+
+  for (const row of rows) {
+    const said = ppYeses(row, 'review');
+
+    if (said) given.set(said, [...(given.get(said) || []), ppShort(row)]);
+  }
+
+  if (!given.size) return 'Nothing is posted before you press Post.';
+  if ([...given.values()][0].length === rows.length) return `${[...given.keys()][0]}.`;
+  const on = names => new Intl.ListFormat('en').format(names);
+  const each = [...given].map(([said, names]) => `${said.replace('Always here', `Always on ${esc(on(names))}`)}.`);
+
+  return `${each.join(' ')} Nothing else is posted before you press Post.`;
+}
+
 /** What a picked head says, and its ways in. */
 function ppPileHtml() {
   const part = ppPart(ppPile.sel);
 
   if (!part) return '';
   const rows = ppPileRows(part);
-  const reads = ppPileReads(rows).length;
+  const toRead = ppPileReads(rows);
+  const reads = toRead.length;
   const since = rows.map(row => row.at || row.updated).sort()[0];
   const each = reads > 1 ? ', as one piece of work' : '';
   const line = reads > 2 ? ' Two at a time.' : '';
 
-  return `<div class="ppempty pppile"><button type="button" class="pptxt ppall" data-pile="list">‹ All PRs</button>${ppFace({ by: part.who.login, avatar: part.who.avatar })}<b>${esc(part.name)}</b><p>${ppMany(rows.length, 'PR')}${part.key === 'who:' ? ' only you can move' : ''}, the longest there for <time data-at="${esc(since)}"></time>.</p>${reads ? `<p>Claude reads the ${reads === 1 ? 'one' : ppLow(ppMany(reads, '', '').trim())} to review${each}, while you go through them.${line} Nothing is posted before you press Post.</p>` : ''}<div><button type="button" class="btn main" data-pile="go">Go through them</button>${reads ? '<button type="button" class="btn" data-pile="alone">Without Claude</button>' : ''}</div></div>`;
+  return `<div class="ppempty pppile"><button type="button" class="pptxt ppall" data-pile="list">‹ All PRs</button>${ppFace({ by: part.who.login, avatar: part.who.avatar })}<b>${esc(part.name)}</b><p>${ppMany(rows.length, 'PR')}${part.key === 'who:' ? ' only you can move' : ''}, the longest there for <time data-at="${esc(since)}"></time>.</p>${reads ? `<p>Claude reads the ${reads === 1 ? 'one' : ppLow(ppMany(reads, '', '').trim())} to review${each}, while you go through them.${line} ${ppPileSends(toRead)}</p>` : ''}<div><button type="button" class="btn main" data-pile="go">Go through them</button>${reads ? '<button type="button" class="btn" data-pile="alone">Without Claude</button>' : ''}</div></div>`;
 }
 
 /** ⏎ on a head: its first PR, and Claude on those to review unless you said without. */
