@@ -23,9 +23,9 @@ nothing to set up in Claude Code, and it writes nothing there but the skills and
 
 ## 🚀 Install
 
-You need macOS 13 or later, the Xcode Command Line Tools (`xcode-select --install`), Node ≥ 22.13 and Claude Code,
-signed in — and, for PRs, the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`). From the shell you
-use every day (the server takes its `PATH`, which is how it finds `claude`, `gh` and `code`):
+You need macOS 13 or later, the Xcode Command Line Tools (`xcode-select --install`), Node ≥ 22.13 and Claude Code
+2.1.358 or later, signed in — and, for PRs, the [GitHub CLI](https://cli.github.com) signed in (`gh auth login`). From
+the shell you use every day (the server takes its `PATH`, which is how it finds `claude`, `gh` and `code`):
 
 ```sh
 git clone https://github.com/ricardobcl/peixairada.git && cd peixairada
