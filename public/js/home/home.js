@@ -236,6 +236,28 @@ function homeBlind(led) {
   return `<p class="hsays">${led ? '' : `<b>${esc(head)}.</b> `}${esc(what)}. ${esc(old)}.</p>`;
 }
 
+const HOME_PRS = [
+  ['review', 'review', 'reviews'],
+  ['fix', 'fix', 'fixes'],
+];
+
+/** The reviews and the fixes that wait on you in PRs and stand in no row here (2026-12-31), which a caught up Home left
+ *  out. The replies are the sitting's to offer; what is ready to merge is counted in nothing that wants you. */
+function homePrsLeft(by) {
+  const here = new Set(by.move.flatMap(([, why]) => why.prs || [why.pr]).map(pr => pr.url));
+  const rows = (pp.list?.rows || []).filter(row => ppWaitsRow(row) && !row.claude && !here.has(row.url));
+
+  const left = HOME_PRS.map(([step, one, many]) => [rows.filter(row => row.group === step).length, one, many]).filter(
+    ([count]) => count,
+  );
+
+  const alone = left.length === 1 && left[0][0] === 1;
+
+  return left.length
+    ? `<p class="hsays"><button type="button" class="hgo" data-go="prs" title="Open PRs">${left.map(([count, one, many]) => several(count, one, many)).join(' and ')}</button> ${alone ? 'waits' : 'wait'} on you in PRs.</p>`
+    : '';
+}
+
 /** While you were out (2026-12-12): what came since the window went behind, said first, till put away or a quarter of
  *  an hour on. `home.out` is the lane's (cameBack). */
 function homeOut(all) {
@@ -318,6 +340,8 @@ function drawHome() {
 
   const deskRows = sitDeskRows(); // what Claude has ready in the PRs place (2026-12-24)
   const prs = sitPrs().length; // the PRs that want a reply, offered after what asks (2026-12-28)
+  const left = homePrsLeft(by);
+  const unread = !pp.list && state.desk?.waits; // something waits there, the rows not here yet
 
   sitRows();
 
@@ -384,10 +408,11 @@ function drawHome() {
     el.querySelector('.hbrief'),
     [
       homeOut(all),
-      `<div class="hhead" role="heading" aria-level="2">${count ? `${several(count, 'thing')} ${count === 1 ? 'wants' : 'want'} you` : state.blind ? esc(blindSaid().head) : prs ? 'Your chats are all caught up' : 'All caught up'}</div>`,
+      `<div class="hhead" role="heading" aria-level="2">${count ? `${several(count, 'thing')} ${count === 1 ? 'wants' : 'want'} you` : state.blind ? esc(blindSaid().head) : prs || left || unread ? 'Your chats are all caught up' : 'All caught up'}</div>`,
       sitOffer('', prs),
       homeBlind(!count),
       `<p class="hsays">${homeSays(by, atWork, ready)}</p>`,
+      left,
     ].filter(Boolean),
   );
 
@@ -421,7 +446,10 @@ $('#log').addEventListener('click', async event => {
 
   if (go === 'tour') tourStart();
   else if (go === 'sit') sitOpen('', { prs: true });
-  else if (go === 'out') {
+  else if (go === 'prs') {
+    pp.tab = 'yours';
+    ppOpen();
+  } else if (go === 'out') {
     home.out = null;
     drawHome();
   }

@@ -214,7 +214,8 @@ setup file, and how the pictures are made.
   time zone's city is: dawn, day, dusk, or night under tonight's moon, the boats and buoys lit and a lighthouse on the
   point; it changes only when home comes back, never while you look — every project's chats that want you,
   each row saying it (the question itself, every PR that needs you by step — *reply*, *fix*, *review* —, the reply,
-  why it is back), the PRs that are ready to merge in rows of their own (said, never counted), then the chats at work
+  why it is back), the PRs that are ready to merge in rows of their own (said, never counted), how many
+  reviews and fixes wait in PRs besides, then the chats at work
   with what each is doing, lunch, and your day in a sentence. A row opens its chat.
 - 🐟 **It moves when something happens** — counts roll to their new value, a ✓ draws itself, an answered question's
   ring closes in, a PR's CI is drawn in as it lands; a clauding card names the tool it is running, a monitor's card

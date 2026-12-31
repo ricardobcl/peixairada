@@ -292,7 +292,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
   rest. *Merge…* types `gh pr merge` into the chat's zsh and runs nothing.
 - (2026-12-14) Home lists every PR that needs you under its home chat, one row a chat, by step; a fix counts while
   Claude is not at work in that chat. PRs ready to merge are rows of their own after them, a ticked chat's too: said
-  there and on the card, in no badge and no count of what wants you.
+  there and on the card, in no badge and no count of what wants you. Reviews and fixes with no row there are one line of it (2026-12-31).
 - (2026-12-14) The timeline shows by default the PRs that need you or are in a round, and the ones this chat acted on
   while they are open; two or more quiet PRs are one chip. A stack is one lane, named base to top. A PR is named with
   its repo wherever a chat's PRs span several, but on the card's narrow line; api#12 and sdk#12 differ in hue.
