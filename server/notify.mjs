@@ -68,15 +68,21 @@ function fireNotify(session) {
   for (const kind of kinds || []) alertOf(session, kind);
 }
 
+// what a dialog wants, where the transcript has its input alone or nothing of it: in the page's words (askWords)
+const WANTS = { ExitPlanMode: 'Wants its plan approved', 'permission prompt': 'Wants your permission' };
+
+const askedOf = ask =>
+  WANTS[ask?.tool] ||
+  ask?.text ||
+  WANTS[ask?.waitingFor] ||
+  (ask?.waitingFor ? `Waiting on you: ${ask.waitingFor}` : 'Waiting for your input');
+
 function alertOf(session, kind) {
   if (kind === 'needs-input' && statusOf(session) !== 'needs-input') return; // answered within the debounce: nothing to say
   if (kind === 'drift') return driftNotify(session);
   if (kind === 'agent-failed') return agentFailNotify(session);
   const forYou = kind === 'reply' && takeUp(session); // a standing yes answers it (2026-12-24)
   const sum = summary(session);
-
-  const asked =
-    sum.ask?.text || (sum.ask?.waitingFor ? `Waiting on you: ${sum.ask.waitingFor}` : 'Waiting for your input');
 
   const yes = kind === 'reply' && !!sum.foot?.ask; // it ends on a question a yes answers: the banner has one, under that question
 
@@ -87,7 +93,7 @@ function alertOf(session, kind) {
     title: namedTitle(sum),
     name: session.live?.name || null,
     cwd: session.cwd,
-    snippet: kind !== 'reply' ? asked : yes ? sum.closing : sum.lastReply,
+    snippet: kind !== 'reply' ? askedOf(sum.ask) : yes ? sum.closing : sum.lastReply,
     ts: new Date().toISOString(),
     ...(yes && { yes }),
     ...hushOf(session),

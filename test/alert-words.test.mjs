@@ -1,11 +1,13 @@
 // What an alert says of what it asks: a reply with a Yes shows the question that yes answers, however long the reply over
-// it, and one that ends on none, its start.
+// it, and one that ends on none, its start; a plan and a permission are said in words, not as Claude Code's own data.
 import './env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { makeFixture, replyLines } from '../scripts/fixture.mjs';
+import { makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
 
 const write = (chat, lines) => appendFileSync(chat.file, `${lines.map(line => JSON.stringify(line)).join('\n')}\n`);
 
@@ -69,5 +71,44 @@ test('a reply with a Yes shows its question', { timeout: 30_000 }, async () => {
   } finally {
     await said.stop();
     await srv.stop();
+  }
+});
+
+test('a plan and a permission are asked for in words', { timeout: 30_000 }, async () => {
+  const dir = tmpDir('peix-fx-');
+  const cwd = tmpDir('peix-alert-');
+  const claudes = [0, 1].map(() => spawn('sleep', ['60'], { stdio: 'ignore' }));
+
+  const {
+    chats: [plans, runs],
+  } = makeFixture(
+    dir,
+    claudes.map(({ pid }, index) => ({
+      cwd,
+      title: ['It plans', 'It runs'][index],
+      prompt: 'go',
+      reply: 'On it.',
+      live: { pid },
+    })),
+  );
+
+  const srv = await startTestServer({ claudeDir: dir });
+  const said = await alerts(srv);
+
+  try {
+    const input = { plan: '# The plan\n\n1. Do it' };
+
+    write(plans, toolLines({ id: plans.id, cwd, name: 'ExitPlanMode', input, at: new Date() }));
+    assert.deepEqual(await said.of(plans), ['needs-input', 'Wants its plan approved', false]);
+
+    const file = join(dir, 'sessions', `${runs.pid}.json`);
+    const waiting = { status: 'waiting', waitingFor: 'permission prompt', statusUpdatedAt: Date.now() };
+
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), ...waiting }));
+    assert.deepEqual(await said.of(runs), ['needs-input', 'Wants your permission', false]);
+  } finally {
+    await said.stop();
+    await srv.stop();
+    for (const child of claudes) child.kill();
   }
 });

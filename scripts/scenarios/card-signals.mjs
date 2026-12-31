@@ -687,7 +687,7 @@ export default async function (ctx) {
     });
 
     out.alert = await ctx.evaluate(`window.__alerts.find(a => a.title === 'Normal work').snippet`);
-    ctx.assert.equal(out.alert, 'Waiting on you: permission prompt');
+    ctx.assert.equal(out.alert, 'Wants your permission');
     await ctx.shot('card-signals-prompt');
     // …answered: the registry says busy again, and the lines that asked and answered land together, as they do
     writeFileSync(regFile, JSON.stringify({ ...reg, status: 'busy', statusUpdatedAt: Date.now() }));
