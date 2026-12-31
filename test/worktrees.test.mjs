@@ -8,7 +8,7 @@
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -106,6 +106,8 @@ branch('feat/d', 25, 'd.js');
 branch('feat/e', 26, 'e.js');
 branch('feat/f', 27, 'f.js');
 branch('feat/g', 28, 'g.js');
+branch('fork-setup', 29, 'setup.sh', { pushBranch: false });
+branch('feat/setup', 30, 'setup.sh');
 
 execFileSync(
   'git',
@@ -908,4 +910,23 @@ test("a new branch starts from the base asked for; the bases lead with the defau
 
   assert.equal(git(featD.path, 'rev-parse', 'HEAD'), head('refs/remotes/origin/feat/d'), 'origin’s feat/d');
   assert.equal(git(featD.path, 'rev-parse', '--abbrev-ref', '@{u}'), 'origin/feat/d', 'tracking it');
+});
+
+test("the repo's own hook runs on a branch's tree, and on none made to read a PR: it may run the PR's file", async () => {
+  const hook = join(co, '.git', 'hooks', 'post-checkout');
+  const ran = join(tmp, 'hook-ran');
+
+  mkdirSync(dirname(hook), { recursive: true });
+  writeFileSync(hook, `#!/bin/sh\ncat ./setup.sh >> ${ran}\n`, { mode: 0o755 });
+  setPrInfo(url(29), 'open', 'Fork', null, Date.now(), undefined, false, null, null, refs('main', true));
+  setPrInfo(url(30), 'open', 'Ours', null, Date.now(), undefined, false, null, null, refs('feat/setup'));
+
+  assert.equal((await ensureWorktree({ cwd: co, pr: url(29) })).path, review('widgets-pr-29'));
+  assert.equal((await ensureWorktree({ cwd: co, pr: url(30), detach: true })).path, wt('pr-30'));
+  assert.equal(existsSync(ran), false, 'not on either');
+  assert.throws(() => git(review('widgets-pr-29'), 'config', 'core.hooksPath'), 'nor is anything left in its config');
+
+  assert.equal((await ensureWorktree({ cwd: co, pr: url(30) })).path, wt('feat-setup'));
+  assert.equal(readFileSync(ran, 'utf8'), 'feat/setup\n');
+  rmSync(hook);
 });

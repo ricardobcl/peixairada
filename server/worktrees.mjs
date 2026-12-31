@@ -36,7 +36,8 @@ import { busyIn, processIn, treeHolds } from './tree-holds.mjs';
 // when asked and the lockfiles match. The trees made here are the state file's `worktrees`; only they are ever removed.
 // A fork's PR is a stranger's code, and its tree is made outside the repo (2026-11-06): in the state folder's `reviews`,
 // where no trust given to the repo or a folder above it — VS Code Web's, whose workspace runs a folder's tasks and
-// settings once trusted — reaches it.
+// settings once trusted — reaches it. Nor does the repo's own hook run on a tree made to be read: it may run a file of
+// the tree, which is the PR's there.
 export const REVIEWS_DIR = join(dirname(STATE_FILE), 'reviews');
 
 const wtSlug = branch =>
@@ -49,11 +50,13 @@ const wtSlug = branch =>
 // second to delete. Cut off at gitOut's 20 s, a removal left half a tree, kept for good as changed (2026-12-26).
 const TREE_MS = 10 * 60_000;
 
+const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
+
 /** `git worktree add` with `args`, the tree at `path` on `branch` (null: detached). A no of git's is thrown, unless the
  *  tree is there and whole all the same: its post-checkout hook failed or was cut off, and the tree is as good as made. */
-async function addTree(main, path, branch, args) {
+async function addTree(main, path, branch, args, config = []) {
   try {
-    await gitOut(main, ['worktree', 'add', '--quiet', ...args], { timeout: TREE_MS });
+    await gitOut(main, [...config, 'worktree', 'add', '--quiet', ...args], { timeout: TREE_MS });
   } catch (error) {
     const listed = parseWorktrees(await gitOr(main, ['worktree', 'list', '--porcelain'], ''));
     const made = listed.some(tree => tree.path === path && !tree.prunable && tree.branch === branch);
@@ -297,6 +300,7 @@ async function makeWorktree(trees, { want, refs, branch, detach, fresh, base = n
       path,
       detach ? null : branch,
       start.map(arg => arg ?? path),
+      detach ? NO_HOOKS : [],
     );
   } catch (error) {
     return fail(error, 'git worktree add failed');
