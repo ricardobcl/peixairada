@@ -776,7 +776,10 @@ dialog textarea {
 }
 #handoff .hochat .hx {
   margin-left: auto;
-  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-xs);
   color: var(--muted);
 }

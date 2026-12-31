@@ -21,27 +21,28 @@ function heldTick(session) {
 
 const endsAsked = new Set(); // the chats being asked: a second press waits for the first's answer
 
-/** Runs `go` with what else a chat's end would take, in words, asked of its drawers (server/terminals/ends.mjs): at once
- *  where it has none here, or was told already. No answer is none: the press goes on by what the page knows. */
+const hasDrawers = session => !!drawerOf(session) || shellsOf(session).length > 0;
+
+/** What else a chat's end would take, in words, asked of its drawers (server/terminals/ends.mjs). No answer is none: the
+ *  press goes on by what the page knows. */
+const askEnds = id =>
+  api('GET', `/api/sessions/${id}/ends`).then(
+    ({ draft, runs }) => [...(draft ? ['a draft of yours'] : []), ...runs.map(run => `${run} in its ${shName()}`)],
+    () => [],
+  );
+
+/** Runs `go` with that: at once for a chat with no drawer here, or told already. */
 function withEnds(id, go) {
   const session = state.sessions.get(id);
 
-  if (!session || foundEnds.has(id) || !(drawerOf(session) || shellsOf(session).length)) {
-    return go(foundEnds.get(id) || []);
-  }
-
+  if (!session || foundEnds.has(id) || !hasDrawers(session)) return go(foundEnds.get(id) || []);
   if (endsAsked.has(id)) return;
   endsAsked.add(id);
 
-  api('GET', `/api/sessions/${id}/ends`)
-    .then(
-      ({ draft, runs }) => [...(draft ? ['a draft of yours'] : []), ...runs.map(run => `${run} in its ${shName()}`)],
-      () => [],
-    )
-    .then(found => {
-      endsAsked.delete(id);
-      go(found);
-    });
+  askEnds(id).then(found => {
+    endsAsked.delete(id);
+    go(found);
+  });
 }
 
 function tickDone(id, done, anchor, mark = null, forGood = false) {

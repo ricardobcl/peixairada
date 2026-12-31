@@ -128,13 +128,36 @@ const mergePick = (picked = [], back = null) =>
     ...(back && { back }),
   });
 
+const hoEnds = new Map(); // chat → what its Done would end, as the box last said
+
+const endsNow = async session => watchEnds(session, hasDrawers(session) ? await askEnds(session.id) : []);
+
+/** In the box, what a chat's Done would end: the press that goes on with the box is the second ask for it. */
+async function hoSayEnds(session) {
+  hoEnds.delete(session.id);
+  const ends = await endsNow(session);
+  const said = document.querySelector(`#hoChats .hochat[data-id="${CSS.escape(session.id)}"] .hx`);
+
+  if (!said) return;
+  hoEnds.set(session.id, ends);
+  if (ends) said.textContent = `ends ${ends}, then done for good`;
+}
+
+/** The chat done for good, what that ends as the box said; anything else since asks first, as any Done. */
+async function hoDone(id) {
+  const session = state.sessions.get(id);
+
+  if (session && (await endsNow(session)) === hoEnds.get(id)) tickNow(id, true, $('#shead'), null, true);
+  else tickDone(id, true, $('#shead'), null, true);
+}
+
 /** The chats a merge took in, done for good once the new chat is up (2026-12-10), as a fold's: their work, PRs and all,
  *  goes on there, and a move on one of their PRs brought them back. One at work stays as it is: a tick ends its claude. */
 function mergedDone(ids) {
   for (const id of ids) {
     const session = state.sessions.get(id);
 
-    if (session && !session.forGood && canTick(session)) tickDone(id, true, $('#shead'), null, true);
+    if (session && !session.forGood && canTick(session)) void hoDone(id);
   }
 }
 
@@ -177,6 +200,7 @@ async function mergeOpen(ids) {
   $('#hoKeys').innerHTML = '<kbd>⌘⏎</kbd>start<kbd>esc</kbd>';
   $('#hoGo').textContent = 'Start';
   hoShow();
+  for (const session of list) if (canTick(session)) void hoSayEnds(session);
   await hoFill(gen, 'merge');
 }
 
@@ -265,6 +289,7 @@ async function foldOpen(source, target) {
   $('#hoKeys').innerHTML = '<kbd>⌘⏎</kbd>fold<kbd>esc</kbd>';
   $('#hoGo').textContent = 'Fold';
   hoShow();
+  void hoSayEnds(source);
   await hoFill(gen, 'fold');
 }
 
@@ -298,5 +323,5 @@ async function foldGo(a0, b0, text, typed) {
   if (state.current === target.id) focusTerm();
   await api('POST', `/api/sessions/${source.id}/fold`, { into: target.id });
   // for good (2026-12-10): its work, PRs and all, goes on in the other — a move on one of them brought it back
-  tickDone(source.id, true, $('#shead'), null, true);
+  void hoDone(source.id);
 }
