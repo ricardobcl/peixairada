@@ -1093,25 +1093,6 @@ switching Node versions, or installing a CLI outside the `PATH` you installed wi
 again. A chat or a shell that does not start because the Node under the server was upgraded away says which command puts
 it right.
 
-**A rewritten history** (November 2026): `main` was rewritten once — every commit made again and signed, the files as
-they were. A board updated since 2026-11-06 follows it by itself (*History rewritten* · *Update now*). One older says
-*diverged* and stops updating; **don't take its `git pull --rebase` hint**, which replays the old commits over the new
-ones. Instead, once, in the checkout:
-
-```sh
-git fetch origin
-# commits of your own the move would drop — normally none:
-git rev-list origin/main..HEAD | grep -vxFf <(git show origin/main:.github/rewritten | grep -E '^[0-9a-f]{40}$')
-git reset --keep origin/main   # onto the new history, your uncommitted changes kept
-npm ci
-scripts/launchd.sh restart     # the server first…
-mac/build.sh install           # …then the app
-```
-
-A commit the second line names is yours: `git branch my-work` before the reset, `git cherry-pick <commit>…` after it.
-`git reset --keep` refusing (*not uptodate*) is a change of yours in a file the new history changes too: commit or
-stash it first. From then on Settings › Updates & access says *Up to date* and the updates come as before.
-
 **Going back to 0.3**: turn Settings › General › *Search every chat* off first (0.3 does not know the copy of your chats'
 words that it keeps, and would leave it there), then, in the checkout:
 
