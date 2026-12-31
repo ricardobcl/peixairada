@@ -33,6 +33,33 @@ test('plugins: the APIs a board loads, read from its file as another board’s c
   for (const none of [undefined, null, '8', 0, 7.5]) assert.match(apiWhy(none), /api must be the plugin API it needs/);
 });
 
+// What is of API 10 or later is experimental, and the page for authors marks it by its number alone (2026-12-31).
+test('plugins: what the types say came with API 10 or later says so in its row of the authors’ page', () => {
+  const types = readFileSync(join(ROOT, 'lib', 'plugin-api.d.ts'), 'utf8');
+
+  const rows = readFileSync(join(ROOT, 'docs', 'PLUGINS.md'), 'utf8')
+    .split('\n')
+    .filter(line => line.startsWith('| `'));
+
+  const bare = [];
+  let seen = 0;
+
+  for (const name of ['PluginContext', 'PluginHooks', 'PluginHandle']) {
+    const body = new RegExp(`^export interface ${name} \\{\\n([\\s\\S]*?)^\\}`, 'm').exec(types)[1];
+
+    for (const [, said, member] of body.matchAll(/^ {2}\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*(?:readonly )?(\w+)/gm)) {
+      if (!/API 1\d/.test(said)) continue;
+      seen++;
+      const named = new RegExp(`\`${member}\\b`);
+
+      if (!rows.some(row => named.test(row.split(' | ')[0]) && /API 1\d/.test(row))) bare.push(`${name}.${member}`);
+    }
+  }
+
+  assert.ok(seen > 8, `${seen} read`);
+  assert.deepEqual(bare, []);
+});
+
 test('plugins: an update that wants a newer board is held, and nothing stops', async () => {
   const github = realpathSync(tmpDir('peix-github-'));
   const id = 'gh:acme/tools';

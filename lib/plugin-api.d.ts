@@ -1,7 +1,7 @@
 // The plugin API, 13 (2026-12-28): what a plugin's two parts are handed — its server part's `ctx` (lib/pluginhost.mjs)
 // and its page part's `window.peix.ext` (public/js/plugins.js) — for a plugin author's editor to complete. A change
-// here is a change there, and moves PLUGIN_API (lib/plugin-range.mjs). docs/PLUGINS.md says the rest; examples/plugin
-// uses all of it.
+// here is a change there, and moves PLUGIN_API (lib/plugin-range.mjs). What says API 10 or later is experimental, the
+// rest stays through 1.x (docs/GUIDE.md, What 1.x keeps). docs/PLUGINS.md says the rest; examples/plugin uses all of it.
 
 /** plugin.json */
 export interface PluginManifest {

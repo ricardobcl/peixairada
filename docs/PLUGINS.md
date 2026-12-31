@@ -69,8 +69,8 @@ Code's own and `NODE_OPTIONS`; a shell that fails or takes over 5 s leaves it th
 | `reader({prompt, schema, timeout, model})` | Claude asked once (below) |
 | `readState()`, `writeState(value)` | its own file in the board's state folder; one that no longer parses reads as null and is kept beside it, as `.bad-<number>` |
 | `dataDir` | a folder of its own there, for a cache, a database, a clone: made the first time it is read, 0700, yours alone |
-| `gate({kubectl: {free}})` | what kubectl may change unasked (below) |
-| `tool({name, title, description, input, ask, run})` | something Claude may ask of the plugin (below) |
+| `gate({kubectl: {free}})` | what kubectl may change unasked (below; API 13) |
+| `tool({name, title, description, input, ask, run})` | something Claude may ask of the plugin (below; API 13) |
 | `log(...)` | the board's log, under its name: the same line once an hour at most, with how often it came; each as it comes from a folder you `watch` |
 
 A chat, briefly, is `{id, cwd, project, branch, title, status, asking, alive, done, muted, snoozed, lastActivity, prs,
@@ -202,7 +202,7 @@ promise it returns, says so in its box.
 | `rows(chat, where)` | rows in a chat's menus: `card` (its right-click), `launcher` (⌥⌘L's actions for the open chat), `head` (the chat header's ···) — `[{t, sub, off, tone, icon, fn({at})}]` or `{hr: true}`; `tone: 'warn'` (or `warn: true`) draws it amber, never red: red is the board's, for what ends something |
 | `links` | `[{re, href(match), title(match)}]`: links in the transcript, http(s) or a scheme of its own. One over the whole of a board link wins it (`acme-api:src/app.js:12` over the path in it, a Slack address over the page); one that cuts into a board link, or meets a plugin link found before it, is no link |
 | `schemes` | `[{scheme, open(url, {chat})}]`: links it claims (below) |
-| `under(chat)` | what a card says of it: words, or `{text, tip, href, key, wrong}`, `href` a link a press opens (below, *On a card*) |
+| `under(chat)` | what a card says of it: words, or `{text, tip, href, key, wrong}`, `href` a link a press opens (below, *On a card*; `wrong` API 10) |
 | `mark(chat)` | a glyph in a card's top row: `{icon, tip, href, key}` (below, *On a card*; API 10) |
 | `blocks(block, chat)` | what it can do with a block of Claude's newest reply: `{label, tip, tone, icon, fn(block)}`, or `answer` to say what it found under it (below, *A block of a reply*; API 12, 13) |
 | `head(chat)` | a mark in the open chat's header: where its work is (below, *In the chat's header*; API 13) |
@@ -615,4 +615,6 @@ await acme.api('POST', '/draw', { name: screen.name, word: screen.word }); // yo
 what a board loads. A hook added or widened moves `PLUGIN_API` alone, and a plugin written before it goes on as it is:
 raise its `api` only when it uses the new one. A hook removed, or changed so that an older plugin breaks, moves
 `PLUGIN_API_MIN` past the last API it breaks; a board's own update says which of your plugins it would turn off, and is
-not taken by itself while it would.
+not taken by itself while it would. Within 1.x that is not done to what API 3 to 9 brought
+([what 1.x keeps](GUIDE.md#what-1x-keeps)); an experimental hook changes with a word in the release's notes, and the
+minimum stays where it is, so look for one by its name before you call it.
