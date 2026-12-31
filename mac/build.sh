@@ -142,7 +142,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <!-- ⌃⌘F fills the screen up to the camera housing: never the shrunken compatibility mode for a window behind it -->
   <key>NSPrefersDisplaySafeAreaCompatibilityMode</key><false/>
   <key>NSHumanReadableCopyright</key><string>Local tool — not distributed</string>
-  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+  <!-- a page in a tab may be plain http, as in a browser; the shell's own requests stay on this Mac -->
+  <key>NSAppTransportSecurity</key><dict>
+    <key>NSAllowsLocalNetworking</key><true/>
+    <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
+  </dict>
 </dict></plist>
 PLIST
 fi
