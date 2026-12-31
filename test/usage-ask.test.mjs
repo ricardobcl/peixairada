@@ -12,10 +12,13 @@ delete process.env.USAGE; // this file asks — answered below, never the real e
 process.env.USAGE_POLL_MS = '300';
 mkdirSync(process.env.CLAUDE_DIR, { recursive: true });
 
-writeFileSync(
-  join(process.env.CLAUDE_DIR, '.credentials.json'),
-  JSON.stringify({ claudeAiOauth: { accessToken: 'a-test-token' } }),
-);
+const login = (more = {}) =>
+  writeFileSync(
+    join(process.env.CLAUDE_DIR, '.credentials.json'),
+    JSON.stringify({ claudeAiOauth: { accessToken: 'a-test-token', ...more } }),
+  );
+
+login();
 
 const { closeDb, initUsageStore, openDb, planUsage, setTracking } = await import('../server.mjs');
 const { forgetUsage } = await import('../server/usage.mjs');
@@ -167,6 +170,31 @@ test('an answer it cannot read is a refusal, not no network: its wait doubles (2
   await sleep(Date.parse(answer.body.retryAt) - Date.now() + 20);
   replies.push(numbers(17)); // answered again: the next test starts from no refusal
   await planUsage();
+});
+
+test('a login past its time is not sent: the numbers stay with why, and are back as soon as it is renewed', async () => {
+  await sleep(320);
+  const asked = calls.length;
+  const said = logs.length;
+
+  login({ expiresAt: Date.now() - 1000 });
+
+  for (let round = 0; round < 3; round++) {
+    const { code, body } = await planUsage();
+
+    assert.deepEqual([code, session(body), calls.length], [200, 17, asked], `round ${round}`);
+    assert.match(body.error, /login has run out: the next chat of yours that runs renews it/);
+    assert.ok(Date.parse(body.retryAt) - Date.now() <= 300, `an interval, never doubled: ${body.retryAt}`);
+    await sleep(320);
+  }
+
+  assert.equal(logs.length, said + 1, 'logged once');
+
+  login({ expiresAt: Date.now() + 3600e3 });
+  replies.push(numbers(18));
+  const { body } = await planUsage();
+
+  assert.deepEqual([session(body), body.error], [18, undefined]);
 });
 
 test('a restart answers the last numbers and any wait it was in, and asks only when due', async () => {

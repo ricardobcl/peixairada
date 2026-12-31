@@ -13,9 +13,9 @@ import { OFFLINE_MS } from './offline.mjs';
 // or ~/.claude/.credentials.json elsewhere. It is used for that one request and never leaves this process:
 // the browser gets percentages and reset times. The second thing here that talks to the network, after gh.
 // USAGE=off disables the route (no keychain prompt, no call); an answer is kept for the poll's interval (2026-12-03).
-/** The OAuth token and the plan it is for, or why there is none: { token, plan } | { why }. The plan (2026-12-01) is
+/** The OAuth token, the plan it is for and when it runs out, or why there is none. The plan (2026-12-01) is
  *  the record's `subscriptionType` — an Enterprise seat's extra usage resets as documented (`usageWindows`).
- *  @returns {Promise<{ token?: string, plan?: string | null, why?: string }>} */
+ *  @returns {Promise<{ token?: string, plan?: string | null, expiresAt?: number, why?: string }>} */
 async function oauthToken() {
   const parse = raw => {
     try {
@@ -23,7 +23,11 @@ async function oauthToken() {
       const token = oauth?.accessToken;
 
       return typeof token === 'string' && token
-        ? { token, plan: typeof oauth.subscriptionType === 'string' ? oauth.subscriptionType : null }
+        ? {
+            token,
+            plan: typeof oauth.subscriptionType === 'string' ? oauth.subscriptionType : null,
+            expiresAt: Number(oauth.expiresAt) || 0,
+          }
         : null;
     } catch {
       return null;
@@ -363,9 +367,12 @@ export function planUsage() {
 }
 
 /** An answer of askUsage's, kept: the numbers, or a failure and the wait before the next ask.
- *  @param {{ code: number, body: Record<string, unknown>, retryMs?: number | null, said?: string, offline?: boolean }} answer */
-function noteAnswer({ code, body, retryMs, said, offline }) {
+ *  @param {{ code: number, body: Record<string, unknown>, retryMs?: number | null, said?: string, offline?: boolean,
+ *  expired?: boolean }} answer */
+function noteAnswer({ code, body, retryMs, said, offline, expired }) {
   const now = Date.now();
+  const unasked = offline || expired; // nothing reached the endpoint
+  const again = expired && last.body?.error === body.error; // it stands for hours: logged once
 
   Object.assign(last, { at: now, code, body });
 
@@ -381,16 +388,17 @@ function noteAnswer({ code, body, retryMs, said, offline }) {
   }
 
   askFails++;
-  if (!offline) refusals++;
+  if (!unasked) refusals++;
 
   // no network (2026-12-02): asked again a minute on, every minute, so the numbers are back as soon as it is — a call
   // that never left the Mac costs the endpoint nothing, and doubles nothing
-  const backOff = offline
+  const backOff = unasked
     ? Math.min(OFFLINE_MS, usagePollMs())
     : Math.min(30 * 60_000, usagePollMs() * 2 ** Math.min(Math.max(refusals, 1) - 1, 4));
 
   askAfter = now + Math.min(RETRY_MAX_MS, Math.max(backOff, retryMs || 0));
   keepAsk();
+  if (again) return;
 
   console.error(
     `[peixairada] usage API: ${body?.error} — ${askFails} failed in a row, asking again in ${Math.round((askAfter - now) / 1000)} s${said ? ` (${said})` : ''}`,
@@ -443,9 +451,19 @@ function seedAsk() {
 }
 
 async function askUsage() {
-  const { token, why, plan } = await oauthToken();
+  const { token, why, plan, expiresAt } = await oauthToken();
 
   if (!token) return { code: 503, body: { error: why } };
+
+  // past its time (2026-12-31): Claude Code renews it as a chat runs. Sent, it was refused, and each refusal doubled a
+  // wait that then outlasted the renewal
+  if (expiresAt && expiresAt <= Date.now()) {
+    return {
+      code: 503,
+      body: { error: 'Claude Code’s login has run out: the next chat of yours that runs renews it' },
+      expired: true,
+    };
+  }
 
   try {
     const response = await fetch('https://api.anthropic.com/api/oauth/usage', {
