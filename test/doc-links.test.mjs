@@ -71,6 +71,17 @@ test('both install sections name the Claude Code the board’s plugin needs, and
   }
 });
 
+// Claude Code lets a chat go 30 days after its last word, and the board has only what is there.
+test('the docs say how long a chat is there, where they speak of done and of finding', () => {
+  const guide = readFileSync(join(ROOT, 'docs/GUIDE.md'), 'utf8');
+
+  for (const heading of ['The board', 'Find']) {
+    assert.match(guide.split(`\n## ${heading}\n`)[1].split('\n## ')[0], /`cleanupPeriodDays`/, heading);
+  }
+
+  assert.doesNotMatch(readFileSync(join(ROOT, 'README.md'), 'utf8'), /ever said/);
+});
+
 // What the server asks the network for: each host its code names, by the guide's word for it. One that is not here is new:
 // it goes in the guide's list first. The two at the end are no address of the server's, and nobody asks them anything.
 const HOSTS = {

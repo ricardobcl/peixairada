@@ -135,7 +135,7 @@ answer under the last. Settings › Loops has those, with a switch each.
 
 ⌥⌘L finds any chat, project, skill, PR, ticket, action or switch by a word; ⌥⌘K finds a chat (`/`, a skill or an agent),
 ⌥⌘N starts a chat, ⌥⌘↑ ⌥⌘↓ walk the list. ⌘F finds in what you last clicked — a chat, a shell, the changes, the list — and
-⇧⌘F in everything you and Claude ever said, in every chat. The rail down the window's left has the same places — Home, Chats, PRs,
+⇧⌘F in what you and Claude said, in every chat Claude Code still has. The rail down the window's left has the same places — Home, Chats, PRs,
 Skills, Keeps going, Find — and your saved views; the list's bar narrows the list by project, filter or person, and the open chat's
 properties sit at its right. `?` lists every key.
 

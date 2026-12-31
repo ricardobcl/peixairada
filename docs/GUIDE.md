@@ -20,6 +20,8 @@ setup file, and how the pictures are made.
   and why on its card. *Done* is a tick you give — on its card, or ✓ Done at the top of the open chat (*Bring back* there once it is done; greyed while it is at work) — and on the chat you have open it opens the next one to do, or the home once none is left — and there, the first chat to want you again opens by itself;
   where it would end something — a watch, a command in the chat's zsh, words you typed and haven't sent — it says so and
   asks once more, and so does a delete;
+  Claude Code itself deletes a chat about 30 days after its last word, pinned or not, and it leaves the board then:
+  `cleanupPeriodDays` in `~/.claude/settings.json`, a number of days, keeps it longer;
   a wake-up lives in the chat's Claude, and once that ends the board has it: the card says *wakes tomorrow 09:07*, and at
   that time the board opens the chat and types it, once, however late if the Mac slept. A `/loop` with no interval goes on
   so too in [a chat that keeps going](#a-chat-that-keeps-going); in any other it ends with its Claude, and an alert says so.
@@ -398,6 +400,10 @@ chat it was said in last first. It takes the word ⌘F's box has, and the list's
 12 more chats*. By who, by the last week or month, or the project in view alone narrows it. ↑ ↓ and ⏎, or a click, open a
 chat at that message, its own box on the word, and the matches stay for the next one. Esc gives the list back. It works
 from an index, a copy of those words on this Mac: Settings › General › *Search every chat* off deletes it.
+
+It finds the chats Claude Code still has, which are the ones with a word in the last 30 days unless you gave it more
+(`cleanupPeriodDays` in `~/.claude/settings.json`). Of the older ones you keep, the list shows those done, or whose Claude
+still runs; the rest are found here alone.
 
 ## Skills
 
