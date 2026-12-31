@@ -1,7 +1,7 @@
 // Routes: the editors, and the Finder.
 import { showInFinder } from '../finder.mjs';
 import { json, jsonBody, NEXT } from '../http.mjs';
-import { ensureVsWeb } from '../vsweb.mjs';
+import { ensureVsWeb, noteVsWeb } from '../vsweb.mjs';
 import { editorState, installZed } from '../zed.mjs';
 
 /** The editors: Zed installed, VS Code Web for the pane; a file shown in the Finder. */
@@ -26,6 +26,8 @@ export async function editorRoutes(req, res, url, path) {
   if (req.method === 'POST' && path === '/api/vscode-web') {
     // VS Code Web for the pane: start it if need be, say where it is and its token
     const result = await ensureVsWeb();
+
+    if (result.ok) noteVsWeb();
 
     return json(
       res,

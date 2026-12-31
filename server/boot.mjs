@@ -261,7 +261,7 @@ export async function main() {
   if (VSWEB_FRESH_MS > 0) {
     setTimeout(freshenVsWeb, Math.min(90_000, VSWEB_FRESH_MS));
     every(freshenVsWeb, VSWEB_FRESH_MS);
-  } // VS Code Web on the newest build, before you open it
+  } // VS Code Web on the newest build, before you open it, if you do
 
   sweepPictures(); // the pictures of pages past their day (2026-12-24), at boot and each hour
   every(sweepPictures, 3600_000);

@@ -1192,8 +1192,9 @@ message links, its host's (Giphy, Tenor, Imgur), people's faces in PRs and the c
 the goal counter while the status bar shows it (every half hour at most), for lunch, once set up, the restaurants'
 Instagram pages and the pictures of menus given to Claude to read, for a loop, once you make one, its rounds' Claude
 (and what they look up on GitHub), a `git
-fetch` of the board's own checkout every half hour (its updates) and of each plugin cloned from GitHub, and, with VS Code installed, an hourly look at VS
-Code's update service (so VS Code Web has its newest build before you open it). A plugin you install reaches what it
+fetch` of the board's own checkout every half hour (its updates) and of each plugin cloned from GitHub, and, where you opened VS Code Web in the last 30 days, an hourly look at VS
+Code's update service: a new build is downloaded in the background (over 600 MB on disk each, kept by VS Code in
+`~/.vscode/cli`), the editor's server started for it on `127.0.0.1:7332`. A plugin you install reaches what it
 likes, as you. Transcripts hold everything Claude
 read: keep the server on `127.0.0.1` — past it, the key crosses your network unencrypted.
 
@@ -1208,7 +1209,7 @@ read: keep the server on `127.0.0.1` — past it, the key crosses your network u
 | `JIRA_API_TOKEN` | the keychain's | the Jira token, if you'd rather not keep it in the keychain |
 | `UNDO_CLOSE_MS` | 10 s | how long a zsh closed from its tab can come back; `0` ends it at once |
 | `DRAWER_IDLE_MS` | 24 h | an unwatched idle Claude in its drawer ends itself, unless it is set to wake or its prompt holds words not sent; `0` never |
-| `VSWEB_FRESH_MS` | 1 h | how often VS Code Web's newest build is fetched ahead of time; `0` never |
+| `VSWEB_FRESH_MS` | 1 h | how often VS Code Web's newest build is fetched ahead of time, once you use it; `0` never |
 | `CLAUDE_BIN` `GH_BIN` `CODE_BIN` `TASK_BIN` | from `PATH` | where the CLIs are |
 | `CHROME` | Google Chrome | the headless Chrome lunch's Instagram looks and the browser checks run — chrome-headless-shell where Google Chrome is blocked |
 | `CODESIGN_ID` | your Apple Development certificate | what signs the app: a name or a hash from `security find-identity -v -p codesigning`; `-` for none |

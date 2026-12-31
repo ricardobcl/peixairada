@@ -217,6 +217,13 @@ export function setPlanOn(value) {
   planOn = value === true;
 }
 
+// When VS Code Web was last opened here, by its day (2026-12-31): its builds are fetched ahead only for who opens it.
+export let vswebDay = null;
+
+export function setVswebDay(day) {
+  vswebDay = typeof day === 'string' && !Number.isNaN(Date.parse(day)) ? day : null;
+}
+
 // How often the board asks Claude for the plan's usage (2026-12-01, Settings › Usage), in minutes: the server's own
 // poll, how long an answer is kept for every page, and the graph's gap rule (three of them). Two at the least
 // (2026-12-03): the endpoint is Claude Code's own, and every Mac on the board asks it; a state file's 1 reads as 2.
@@ -445,6 +452,7 @@ export function loadState() {
     setTrials(st.trials);
     setTracking(st.tracking);
     setPlanOn(st.plan !== false);
+    setVswebDay(st.vswebDay);
     setUsagePoll(st.usagePoll);
     prTurns = st.prTurns && typeof st.prTurns === 'object' ? st.prTurns : {};
     prLogs = st.prLogs && typeof st.prLogs === 'object' ? st.prLogs : {};
@@ -610,6 +618,7 @@ export function saveState() {
         trials,
         tracking,
         plan: planOn,
+        vswebDay,
         usagePoll: usagePollMin,
         prTurns,
         prLogs: {},

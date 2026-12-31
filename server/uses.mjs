@@ -89,6 +89,10 @@ export function usesSince(days = 14) {
   };
 }
 
+/** Whether a thing was opened or pressed in the last `days`, while that is counted. */
+export const usedLately = (what, days) =>
+  dbOpen() && !!stmt('SELECT 1 FROM uses WHERE what = ? AND times > 0 AND day > ? LIMIT 1').get(what, daysAgo(days));
+
 export const usesKept = () => ({
   uses: dbOpen() ? stmt("SELECT COALESCE(SUM(times), 0) AS n FROM uses WHERE what NOT LIKE 'now:%'").get().n : 0,
 });

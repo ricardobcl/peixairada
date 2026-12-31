@@ -1,6 +1,7 @@
 // VS Code Web kept on its newest build (2026-10-11): the board asks VS Code's update service which build is the newest
 // and, when serve-web's cache has not got it, asks serve-web for that build by name — the download happens then, not
-// when the pane is opened — and asks nothing while the cache has it. A fake update service and scripts/fakes/fakecode.mjs.
+// when the pane is opened — and asks nothing while the cache has it, nor of a board whose editor was not opened in the
+// last thirty days (2026-12-31). A fake update service and scripts/fakes/fakecode.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -41,7 +42,21 @@ test(
 
     const requests = () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
 
+    const openedDaysAgo = days =>
+      srv.restart(() => {
+        const file = join(srv.dir, 'state.json');
+        const vswebDay = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+
+        writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), vswebDay }));
+      });
+
     try {
+      await sleep(1500);
+      await openedDaysAgo(31);
+      await sleep(1500);
+      assert.deepEqual([asked, requests()], [[], []], 'an editor not opened lately: nothing asked, nothing started');
+      await openedDaysAgo(3);
+
       await waitFor(() => existsSync(join(cli, 'serve-web', 'a'.repeat(40), 'product.json')), {
         what: "the newest build in serve-web's cache",
       });
@@ -84,6 +99,39 @@ test(
   },
 );
 
+test('a board from before the day was kept has it in its counts', { timeout: 30_000 }, async context => {
+  let asked = 0;
+
+  const upd = createServer((req, res) => {
+    asked++;
+    res.writeHead(500).end(); // no build to fetch: it is asked, and that is all
+  });
+
+  await /** @type {Promise<void>} */ (new Promise(resolve => upd.listen(0, '127.0.0.1', resolve)));
+
+  const srv = await startTestServer({
+    env: {
+      VSWEB_UPDATE_URL: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (upd.address()).port}/api/latest`,
+      VSWEB_FRESH_MS: '200',
+    },
+  });
+
+  context.after(async () => {
+    await srv.stop();
+    upd.close();
+  });
+
+  const send = (method, path, body) =>
+    srv.api(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+  await send('PUT', 'api/tracking', { uses: true });
+  await send('POST', 'api/uses', { uses: [{ what: 'open:file', place: 'key', times: 1, failed: 0 }] });
+  await sleep(700);
+  assert.equal(asked, 0);
+  await send('POST', 'api/uses', { uses: [{ what: 'open:editor', place: 'key', times: 1, failed: 0 }] });
+  await waitFor(() => asked > 0, { what: 'the update service asked' });
+});
+
 test(
   "VS Code Web wants a token of the board's own (2026-10-16): kept in the state folder, 0600, handed to the page, traded by serve-web for its cookie, the same after a restart",
   { timeout: 40_000 },
@@ -99,6 +147,10 @@ test(
       assert.equal(statSync(file).mode & 0o777, 0o600, "the token is this user's alone");
       assert.match(response.body.token, /^[0-9a-f]{64}$/);
       assert.equal(response.body.token, readFileSync(file, 'utf8').trim(), "the page is given the file's");
+
+      const opened = () => JSON.parse(readFileSync(join(srv.dir, 'state.json'), 'utf8')).vswebDay;
+
+      await waitFor(() => opened() === new Date().toISOString().slice(0, 10), { what: 'the day it was opened, kept' });
 
       assert.equal(
         (await fetch(response.body.url, { redirect: 'manual' })).status,

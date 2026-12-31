@@ -265,6 +265,7 @@ test('every key a save writes is read back', async () => {
     trials: Object.fromEntries(state.TRIAL_KINDS.map(kind => [kind, true])),
     tracking: Object.fromEntries(state.TRACKING_KINDS.map(kind => [kind, true])),
     plan: false,
+    vswebDay: '2026-12-30',
     usagePoll: 15,
     prTurns: { [url]: { key: 'review', at } },
     prLogs: { [url]: { ev: [{ id: 'push', k: 'push', w: 'ana', a: at }], r: [], v: 1 } },

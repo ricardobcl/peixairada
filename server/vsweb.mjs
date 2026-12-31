@@ -6,7 +6,9 @@ import { spawn } from 'node:child_process';
 import { execFileP, STATE_FILE } from './env.mjs';
 import { binCache, codeBin, MISSING } from './bins.mjs';
 import { keyFile } from './key.mjs';
+import { saveState, setVswebDay, vswebDay } from './state.mjs';
 import { drawerEnv } from './terminals/terms.mjs';
+import { usedLately } from './uses.mjs';
 
 // The desktop app cannot be embedded, but the VS Code CLI can serve the same editor as a web page,
 // with a server-side extension host on this Mac: real files, real terminal, real git, and the Claude
@@ -213,6 +215,7 @@ export async function ensureVsWeb(path = '') {
 // which makes it download it now, answering 202 at once. serve-web starts that build's server once it is in, and lets
 // it go after an hour with no one on it. Nothing is asked of serve-web while it has the newest, and serve-web is started
 // for it only when there is something to fetch. 0 turns it off (every test server).
+// A build is over 600 MB on disk, so only for who opened the editor in the last VSWEB_DAYS (2026-12-31).
 export const VSWEB_FRESH_MS = Number(process.env.VSWEB_FRESH_MS ?? 60 * 60_000);
 const VSWEB_UPDATE_URL = process.env.VSWEB_UPDATE_URL || 'https://update.code.visualstudio.com/api/latest';
 
@@ -230,13 +233,28 @@ function vswebQuality(code) {
   }
 }
 
+const VSWEB_DAYS = 30;
+
+/** The editor opened, by you: kept by the day. */
+export function noteVsWeb() {
+  const day = new Date().toISOString().slice(0, 10);
+
+  if (day === vswebDay) return;
+  setVswebDay(day);
+  saveState();
+}
+
+// a board from before the day was kept has it in its counts, if it counts (Settings › Usage)
+const vswebWanted = () =>
+  vswebDay ? Date.now() - Date.parse(vswebDay) < VSWEB_DAYS * 864e5 : usedLately('open:editor', VSWEB_DAYS);
+
 let vswebFreshing = false;
 let vswebAsked = null; // the build last asked for, and when: one still downloading is not asked for again
 
 export async function freshenVsWeb() {
   const code = codeBin();
 
-  if (!code || vswebFreshing) return;
+  if (!code || vswebFreshing || !vswebWanted()) return;
   vswebFreshing = true;
 
   try {
