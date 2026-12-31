@@ -1102,6 +1102,7 @@ stash it first. From then on Settings › Updates & access says *Up to date* and
 words that it keeps, and would leave it there), then, in the checkout:
 
 ```sh
+git fetch --tags
 git checkout v0.3.0
 npm ci
 scripts/launchd.sh restart
