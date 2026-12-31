@@ -30,7 +30,7 @@ function doneCtl(session) {
 
   const tip = why
     ? `${why} · ${DONE_ALT}`
-    : `${ends ? `Tick it done — it ends its watch: ${ends}, so it asks once more` : 'Tick it done — it comes back on new activity'}; the next chat to do opens · ${DONE_ALT}`;
+    : `${ends ? `Tick it done — it ends ${endsIts(session)}, so it asks once more` : 'Tick it done — it comes back on new activity'}; the next chat to do opens · ${DONE_ALT}`;
 
   return `<button type="button" class="hctl hdone${why ? ' off' : ''}" id="doneBtn" aria-label="Done"${why ? ' aria-disabled="true"' : ''} title="${esc(tip)}">${ICON.tick}${ICON.forget}<span class="hw">Done</span></button>`;
 }

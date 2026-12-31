@@ -238,7 +238,7 @@ const actionRows = () => {
             : canTick(session)
               ? [
                   {
-                    name: watchEnds(session) ? `Tick it done — ends its watch: ${watchEnds(session)}` : 'Tick it done',
+                    name: watchEnds(session) ? `Tick it done — ends ${endsIts(session)}` : 'Tick it done',
                     words: 'mark done', // as ··· and the properties have it
                     sub: of,
                     fn: () => tickDone(session.id, true, $('#shead')),
@@ -1534,18 +1534,18 @@ const TICK_SPRING_MS = 240; // the mark's dip and spring back, cut where the red
 // notification's Done. It ends nothing itself.
 const ARM_MS = 5000;
 
-function tickGate(id, anchor) {
+function tickGate(id, anchor, found) {
   const session = state.sessions.get(id);
-  const ends = session && watchEnds(session);
+  const ends = session && watchEnds(session, found);
 
-  if (!ends) return true;
-
-  if (armedOn(id)) {
+  if (armedOn(id) || !ends) {
     tickArmed.delete(id);
+    foundEnds.delete(id);
     return true;
   }
 
   tickArmed.set(id, performance.now() + ARM_MS);
+  foundEnds.set(id, found);
   noteMotion(id, 'arm');
 
   if (!anchor?.closest?.('#slist .card')) {
@@ -1553,18 +1553,22 @@ function tickGate(id, anchor) {
       anchor?.isConnected
         ? anchor
         : document.querySelector(`#slist > .card[data-id="${CSS.escape(id)}"]`) || $('#shead'),
-      `Done ends its watch — ${ends}. Tick it again to end it`,
+      `Done ends ${endsIts(session, ' — ')}. Tick it again to end it`,
     );
   }
 
   const redraw = () => {
     renderBoard();
     if ($('#pick').open) pickRender(true);
+    const now = id === state.current && state.sessions.get(id);
+
+    if (now) renderHead(now);
   };
 
   setTimeout(() => {
     if (tickArmed.has(id) && !armedOn(id)) {
       tickArmed.delete(id);
+      foundEnds.delete(id);
       redraw();
     }
   }, ARM_MS + 30);

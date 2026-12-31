@@ -88,16 +88,28 @@ const rankOf = session => {
   );
 };
 
-// What Done would end on a watching chat — the ✓ names it and asks once more (tickGate) —, or ''.
-const watchEnds = session =>
-  !inWatch(session)
-    ? ''
-    : [
-        ...(session.tasks || []).map(
+// A command of its own the board knows nothing of (2026-12-31): one from before a /clear is the claude's still, by the
+// registry's word alone.
+const ownCommand = session => !!session.alive && session.live?.status === 'shell' && !session.tasks?.length;
+
+// What Done would end — the ✓ names it and asks once more (tickGate) —, or ''. `found`: what only its drawers say,
+// asked at the press and kept while the second ask stands (withEnds).
+const foundEnds = new Map(); // chat id → its words
+
+const watchEnds = (session, found = foundEnds.get(session.id) || []) =>
+  [
+    ...(inWatch(session)
+      ? (session.tasks || []).map(
           task => `${task.kind === 'monitor' ? 'monitor' : 'running'}${task.what ? ` · ${task.what}` : ''}`,
-        ),
-        ...(session.wake ? [`the wake-up ${wakeWhen(session.wake.at)}`] : []),
-      ].join(' and ');
+        )
+      : []),
+    ...(ownCommand(session) ? ['a command of its own'] : []),
+    ...(inWatch(session) && session.wake ? [`the wake-up ${wakeWhen(session.wake.at)}`] : []),
+    ...found,
+  ].join(' and ');
+
+/** The same in a sentence: `its watch: monitor · the deploy run`. */
+const endsIts = (session, sep = ': ') => `${inWatch(session) ? `its watch${sep}` : ''}${watchEnds(session)}`;
 
 // a time of day as the board writes one, and how far off it is (a wake-up's: `data-in`, written by fillAges)
 const hhmm = ts => {

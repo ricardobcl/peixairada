@@ -60,9 +60,9 @@ function cardHtml(session, slot = null, why = null, of = 0, found = null) {
     : session.done
       ? `<button class="act" data-act="reopen" title="${session.forGood ? 'Done for good — its PRs no longer bring it back. Untick to bring it back' : 'Untick — bring it back'}. ${DEL_TIP}"><span class="tk rv">↩</span>${ICON.forget}</button>`
       : armed
-        ? `<button class="act armed" data-act="done" title="${esc(`Done ends its watch — ${ends}. Click ✓ again to tick it done`)}">${ICON.tick}${ICON.forget}<span class="aw">ends ${esc(ends)}</span></button>`
+        ? `<button class="act armed" data-act="done" title="${esc(`Done ends ${endsIts(session, ' — ')}. Click ✓ again to tick it done`)}">${ICON.tick}${ICON.forget}<span class="aw">ends ${esc(ends)}</span></button>`
         : canTick(session)
-          ? `<button class="act" data-act="done" title="${ends ? esc(`Tick as done — it ends its watch: ${ends}, so it asks once more`) : session.prs?.length ? 'Tick as done — it comes back on new activity, or when one of its PRs comes round to you' : 'Tick as done — it comes back on new activity'}. ${DEL_TIP}">${ICON.tick}${ICON.forget}</button>`
+          ? `<button class="act" data-act="done" title="${ends ? esc(`Tick as done — it ends ${endsIts(session)}, so it asks once more`) : session.prs?.length ? 'Tick as done — it comes back on new activity, or when one of its PRs comes round to you' : 'Tick as done — it comes back on new activity'}. ${DEL_TIP}">${ICON.tick}${ICON.forget}</button>`
           : `<button class="act del" data-act="del" title="${DEL_TIP}">${ICON.forget}</button>`;
 
   // The ✓ / ↩ and the PR chips end the top row — the project name's height; the F for Fable (2026-09-27) and the

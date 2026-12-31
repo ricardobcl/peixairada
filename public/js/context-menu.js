@@ -336,7 +336,7 @@ function chatRows(session, card, space = false) {
         ? [
             {
               t: 'Done',
-              ...(watchEnds(session) ? { sub: `ends its watch — ${watchEnds(session)}` } : {}),
+              ...(watchEnds(session) ? { sub: `ends ${endsIts(session, ' — ')}` } : {}),
               fn: () => tick(true),
             },
             ...(session.prs?.length && !session.forGood

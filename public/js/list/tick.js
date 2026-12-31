@@ -19,9 +19,40 @@ function heldTick(session) {
   return session;
 }
 
-function tickDone(id, done, anchor, mark = null, forGood = false) {
-  if (done && !tickGate(id, mark || anchor)) return;
+const endsAsked = new Set(); // the chats being asked: a second press waits for the first's answer
 
+/** Runs `go` with what else a chat's end would take, in words, asked of its drawers (server/terminals/ends.mjs): at once
+ *  where it has none here, or was told already. No answer is none: the press goes on by what the page knows. */
+function withEnds(id, go) {
+  const session = state.sessions.get(id);
+
+  if (!session || foundEnds.has(id) || !(drawerOf(session) || shellsOf(session).length)) {
+    return go(foundEnds.get(id) || []);
+  }
+
+  if (endsAsked.has(id)) return;
+  endsAsked.add(id);
+
+  api('GET', `/api/sessions/${id}/ends`)
+    .then(
+      ({ draft, runs }) => [...(draft ? ['a draft of yours'] : []), ...runs.map(run => `${run} in its ${shName()}`)],
+      () => [],
+    )
+    .then(found => {
+      endsAsked.delete(id);
+      go(found);
+    });
+}
+
+function tickDone(id, done, anchor, mark = null, forGood = false) {
+  if (!done) return tickNow(id, false, anchor, mark);
+
+  withEnds(id, found => {
+    if (tickGate(id, mark || anchor, found)) tickNow(id, true, anchor, mark, forGood);
+  });
+}
+
+function tickNow(id, done, anchor, mark = null, forGood = false) {
   const go = () => {
     // The page's copy first (2026-12-05): the card goes to Done with the move, not on the server's push a round trip and
     // its 80 ms later (schedulePush); the push says the same and draws nothing. Refused, it is put back.
@@ -221,27 +252,24 @@ async function undelete(id, gone, reopen) {
 // Delete from the board (2026-11-04; ⌥-click on any card's button, a card's menu, ···, the launcher): whatever the chat is
 // doing, its claude ended, its transcript left where it is. What it would interrupt asks once more, as a watching chat's ✓
 // does; an idle or ended chat goes at once. ⌥⌘K, typed, finds it, and a word in it, a resume or Put it back brings it back.
-const removeEnds = session =>
-  !session.alive
-    ? ''
-    : session.status === 'working'
-      ? 'its turn'
-      : asking(session)
-        ? 'its question'
-        : watchEnds(session);
+const removeEnds = (session, found = foundEnds.get(session.id) || []) => {
+  const turn = !session.alive ? '' : session.status === 'working' ? 'its turn' : asking(session) ? 'its question' : '';
 
-function removeGate(id, anchor) {
+  return turn ? [turn, ...found].join(' and ') : session.alive ? watchEnds(session, found) : found.join(' and ');
+};
+
+function removeGate(id, anchor, found) {
   const session = state.sessions.get(id);
-  const ends = session && removeEnds(session);
+  const ends = session && removeEnds(session, found);
 
-  if (!ends) return true;
-
-  if (delArmedOn(id)) {
+  if (delArmedOn(id) || !ends) {
     delArmed.delete(id);
+    foundEnds.delete(id);
     return true;
   }
 
   delArmed.set(id, performance.now() + ARM_MS);
+  foundEnds.set(id, found);
   noteMotion(id, 'arm');
 
   if (!anchor?.closest?.('#slist .card')) {
@@ -251,6 +279,7 @@ function removeGate(id, anchor) {
   setTimeout(() => {
     if (delArmed.has(id) && !delArmedOn(id)) {
       delArmed.delete(id);
+      foundEnds.delete(id);
       renderBoard();
     }
   }, ARM_MS + 30);
@@ -260,8 +289,12 @@ function removeGate(id, anchor) {
 }
 
 function removeChat(id, anchor, mark = null) {
-  if (!removeGate(id, mark || anchor)) return;
+  withEnds(id, found => {
+    if (removeGate(id, mark || anchor, found)) removeNow(id, anchor, mark);
+  });
+}
 
+function removeNow(id, anchor, mark) {
   const go = () => {
     const open = id === state.current;
     const how = { open, next: null, gone: { done: !!state.sessions.get(id)?.done } };

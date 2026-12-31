@@ -420,7 +420,7 @@ function spNode(session) {
       : !canTick(session)
         ? null
         : armed
-          ? [`Done ends its watch — ${watchEnds(session)}. Tick it again to end it`, SP_TICK]
+          ? [`Done ends ${endsIts(session, ' — ')}. Tick it again to end it`, SP_TICK]
           : ['Mark as done (D)', SP_TICK];
 
   const lit = st === 'work' || st === 'watch'; // a light that turns round it (2026-11-24): its bloom under the box, its arc on the edge

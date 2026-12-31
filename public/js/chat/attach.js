@@ -133,13 +133,14 @@ function setMuted(id, on) {
 
 window.peixMute = id => setMuted(id, true); // the banner's *Mute this chat*
 
-window.peixDone = id => {
-  const session = state.sessions.get(id);
+window.peixDone = id =>
+  withEnds(id, found => {
+    const session = state.sessions.get(id);
 
-  if (!session || session.done || !canTick(session)) return;
-  if (watchEnds(session) && !armedOn(id)) openSession(id, { locate: true });
-  tickDone(id, true, $('#shead'));
-}; // a watching chat's: shown, and asked once more
+    if (!session || session.done || !canTick(session)) return;
+    if (watchEnds(session, found) && !armedOn(id)) openSession(id, { locate: true });
+    if (tickGate(id, $('#shead'), found)) tickNow(id, true, $('#shead'));
+  }); // one whose Done would end something: shown, and asked once more
 
 // A banner's reply is for the turn it was about (2026-11-27, the external audit's lead 5): `at` is its alert's time, and a
 // chat that has moved on since — a word of yours, another reply — or that is asking takes none, nor does one with a

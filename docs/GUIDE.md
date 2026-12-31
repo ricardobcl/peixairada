@@ -18,7 +18,8 @@ setup file, and how the pictures are made.
   down the row's left edge and puts the title in bold till you open the chat; its lane's head counts them (*3 new*),
   and a click on the count shows them alone; scrolled past, the list's end says how many are out of sight (*· 2 new*). A turn that ended on an API error, the token limit or a refusal says *stopped*
   and why on its card. *Done* is a tick you give — on its card, or ✓ Done at the top of the open chat (*Bring back* there once it is done; greyed while it is at work) — and on the chat you have open it opens the next one to do, or the home once none is left — and there, the first chat to want you again opens by itself;
-  on a watching chat it says what it would end and asks once more;
+  where it would end something — a watch, a command in the chat's zsh, words you typed and haven't sent — it says so and
+  asks once more, and so does a delete;
   a wake-up lives in the chat's Claude, and once that ends the board has it: the card says *wakes tomorrow 09:07*, and at
   that time the board opens the chat and types it, once, however late if the Mac slept. A `/loop` with no interval goes on
   so too in [a chat that keeps going](#a-chat-that-keeps-going); in any other it ends with its Claude, and an alert says so.

@@ -62,6 +62,7 @@ import {
 import { pressedAt } from '../counted.mjs';
 import { lighten } from '../heavy.mjs';
 import { pickUp } from '../pickup.mjs';
+import { endsWith } from '../terminals/ends.mjs';
 import { cannotSay, sayTo } from '../terminals/say.mjs';
 import { killTerm } from '../terminals/spawn.mjs';
 import { endClaude, terms } from '../terminals/terms.mjs';
@@ -99,6 +100,13 @@ export async function chatReadRoutes(req, res, url, path) {
       notifications: notificationsOn,
       autoIcons,
     });
+  }
+
+  // what Done or a delete would end that the chat's summary cannot say, asked at the press
+  if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/ends$/))) {
+    const session = sessions.get(match[1]);
+
+    return session ? json(res, 200, await endsWith(session)) : json(res, 404, { error: 'unknown session' });
   }
 
   if (req.method === 'GET' && (match = path.match(/^\/api\/sessions\/([\w-]+)\/messages$/))) {
