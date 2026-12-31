@@ -23,7 +23,8 @@
 // whom a repo's `mentionableUsers` finds, by the variables it sends; `names` gives a login its name, and a repo this
 // login cannot read is null beside an error, as GitHub answers it.
 // Trouble (2026-12-26): `fault`, a rule set on what it returns, `(method, path) => ({ status, done, wait })` or nothing —
-// that status in the answer's place (`done`: the call carried out first, as a gateway that gave up on it), after `wait` ms.
+// that status in the answer's place (`done`: the call carried out first, as a gateway that gave up on it), after `wait`
+// ms; `drop`, its connection cut, as with no network.
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -47,7 +48,7 @@ export async function startFakeGitHub({
   const all = new Map();
   const calls = [];
 
-  /** @type {{ fault: ((method: string, path: string) => { status?: number, done?: boolean, wait?: number } | null) | null }} */
+  /** @type {{ fault: ((method: string, path: string) => { status?: number, done?: boolean, wait?: number, drop?: boolean } | null) | null }} */
   const own = { fault: null };
 
   let nextId = 5000;
@@ -241,6 +242,8 @@ export async function startFakeGitHub({
       const method = req.method;
 
       const fault = own.fault?.(method, path) || {};
+
+      if (fault.drop) return req.socket.destroy();
 
       const send = (code, body) => {
         if (fault.status) [code, body] = [fault.status, { message: 'Server Error' }];

@@ -699,6 +699,25 @@ test("a message is told though a reaction's read beside it fails", { timeout: 60
   }
 });
 
+test('the network gone and back: what was said meanwhile is told at the next look', { timeout: 60_000 }, async () => {
+  const { gh, srv, stop } = await chatBoard();
+  const sse = await stream(srv);
+
+  try {
+    let tried = 0;
+
+    gh.fault = () => ({ drop: ++tried > 0 });
+    await waitFor(() => tried > 3, { what: 'asked again at its beat, nothing doubled' });
+    gh.say('acme-chat/room', 1, 'ana', 'are you coming?');
+    sse.mark();
+    gh.fault = null;
+    await waitFor(() => /event: alert\ndata: .*are you coming\?/.test(sse.since()), { what: 'hers', timeout: 5000 });
+  } finally {
+    sse.close();
+    await stop();
+  }
+});
+
 test(
   'a message GitHub took is sent, whatever becomes of the reads after it; one whose answer is lost may have gone',
   { timeout: 60_000 },

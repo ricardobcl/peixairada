@@ -5,6 +5,7 @@ import { CONFIG_FILE, execFileP, STATE_FILE } from './env.mjs';
 import { ghBin } from './bins.mjs';
 import { json, jsonBody } from './http.mjs';
 import { nativeNotify } from './notify.mjs';
+import { offline } from './offline.mjs';
 import { prStatus } from './prs/status.mjs';
 import { boardConfig, cleanSetup, ORG_NAME, REPO_RE, saveConfig, setSetup, setup, tildePath } from './setup.mjs';
 import { broadcast } from './sse.mjs';
@@ -957,6 +958,9 @@ function chatFailed(error) {
 
   if (setup.chat) chat.error = error.message;
   if (!error.quiet && was !== error.message && setup.chat) console.error('[peixairada] chat:', error.message);
+
+  // no network: nobody refused, so its next look is at its time (2026-12-31: up to ten minutes after the network was back)
+  if (offline(error.message)) return;
 
   chat.pause = Math.min(
     chat.pause ? chat.pause * 2 : error.status === 403 || error.status === 429 ? 60_000 : 15_000,
