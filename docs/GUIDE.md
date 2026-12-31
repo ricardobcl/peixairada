@@ -399,8 +399,9 @@ the next match and ⇧⏎ to the one before; ⌘G and ⇧⌘G do the same with t
 **⇧⌘F searches every chat**: what you and Claude said in all of them, done ones too, listed in the chat list's place, the
 chat it was said in last first. It takes the word ⌘F's box has, and the list's own ⌘F ends in a row for it, *Said inside
 12 more chats*. By who, by the last week or month, or the project in view alone narrows it. ↑ ↓ and ⏎, or a click, open a
-chat at that message, its own box on the word, and the matches stay for the next one. Esc gives the list back. It works
-from an index, a copy of those words on this Mac: Settings › General › *Search every chat* off deletes it.
+chat at that message, its own box on the word, and the matches stay for the next one. Esc gives the list back. ⌥⌘L
+opens it too: *Find what was said*. It works from an index, a copy of those words on this Mac: Settings › General ›
+*Search every chat* off deletes it.
 
 It finds the chats Claude Code still has, which are the ones with a word in the last 30 days unless you gave it more
 (`cleanupPeriodDays` in `~/.claude/settings.json`). Of the older ones you keep, the list shows those done, or whose Claude

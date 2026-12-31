@@ -62,7 +62,7 @@ export default async function (ctx) {
   await ctx.key('KeyL');
 
   await ctx.waitFor(
-    `document.querySelector('#pick').open && document.querySelectorAll('#picklist .pkrow.menu').length === 16`,
+    `document.querySelector('#pick').open && document.querySelectorAll('#picklist .pkrow.menu').length === 17`,
     { what: 'the launcher’s menu' },
   );
 
@@ -72,6 +72,7 @@ export default async function (ctx) {
     menu.map(row => row.text),
     [
       'Find',
+      'Find what was said',
       'Projects',
       'New chat',
       'The chats’ PRs',
@@ -134,7 +135,7 @@ export default async function (ctx) {
   // Switches ›: a switch flipped, the menu stays; ← back out
   await ctx.key('KeyL');
   await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the launcher once more' });
-  for (let press = 0; press < 4; press++) await key('ArrowDown');
+  for (let press = 0; press < 5; press++) await key('ArrowDown');
   await key('ArrowRight');
 
   await ctx.waitFor(
@@ -164,7 +165,7 @@ export default async function (ctx) {
   await key('Enter');
   await ctx.waitFor(`window.peix.prefs().sounds === false`, { what: 'and off again' });
   await key('ArrowLeft');
-  await ctx.waitFor(`document.querySelectorAll('#picklist .pkrow.menu').length === 16`, { what: 'back on the menu' });
+  await ctx.waitFor(`document.querySelectorAll('#picklist .pkrow.menu').length === 17`, { what: 'back on the menu' });
 
   // every switch the settings have is here, under its own name, with its pane; one greyed there says why and stays
   const inSettings = await ctx.evaluate(
@@ -221,9 +222,27 @@ export default async function (ctx) {
     'a greyed one stays off',
   );
 
-  // one that deletes what it kept as it goes off is pressed in Settings, where that is said
-  ctx.assert.match((await first('>search every chat')).text, /^Search every chat/);
+  // the search of every chat, over its own switch: the row runs it, the keys in its box
+  for (const query of ['search every chat', 'find in every chat', 'find every chat', '>search every chat']) {
+    ctx.assert.match((await first(query)).text, /^Find what was said in every chat/, query);
+  }
+
   await key('Enter');
+
+  await ctx.waitFor(`!document.querySelector('#pick').open && document.activeElement?.closest('#everybox')`, {
+    what: 'the search, the keys in its box',
+  });
+
+  await ctx.shot('every');
+  await ctx.key('KeyL');
+  await ctx.waitFor(`document.querySelector('#pick').open`, { what: 'the launcher for the switch' });
+
+  // one that deletes what it kept as it goes off is pressed in Settings, where that is said
+  await first('>search every chat');
+
+  await ctx.evaluate(
+    `[...document.querySelectorAll('#picklist .pkrow.toggle')].find(row => /^Search every chat/.test(row.querySelector('.n').textContent)).click()`,
+  );
 
   await ctx.waitFor(
     `!document.querySelector('#pick').open && document.querySelector('#settings').open && document.querySelector('.srow:has(#findIndex)').offsetParent`,

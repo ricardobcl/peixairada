@@ -98,6 +98,8 @@ const toggleRows = () => [
   },
 ];
 
+const FIND_EVERY = 'Find what was said in every chat';
+
 /** What ⏎ does with the dialog: `stay` re-fills it (another picker), else it closes first and the action runs. */
 const actionRows = () => {
   const session = state.sessions.get(state.current);
@@ -117,6 +119,7 @@ const actionRows = () => {
       ? { name: 'Come back from fishing', fn: backFromFishing }
       : { name: `Go fishing, ${FISH_MIN} min`, sub: ' — questions still ring, the rest waits', fn: () => goFishing() },
     { name: 'New chat', hint: '⌥⌘N', fn: () => pickOpen('new'), stay: true },
+    { name: FIND_EVERY, words: 'search', hint: '⇧⌘F', fn: () => everyOpen() },
     ...(askingNow().length
       ? [{ name: 'Chats asking you', sub: ' — longest wait first', fn: () => pickOpen('asking'), stay: true }]
       : []), // the status bar's list (2026-12-14)
@@ -381,6 +384,7 @@ const LAUNCH_MENU = () => {
         ]
       : []),
     { name: 'Find', hint: '⌥⌘K', icon: ICON.find, go: () => pickOpen('chat', { back: 'launch' }) },
+    { name: 'Find what was said', hint: '⇧⌘F', icon: ICON.find, go: () => everyOpen(), leaf: true },
     { name: 'Projects', hint: '⌥⌘P', icon: ICON.folder, go: () => pickOpen('project', { back: 'launch' }) },
     { name: 'New chat', hint: '⌥⌘N', icon: '＋', go: () => pickOpen('new', { back: 'launch' }) },
     {
@@ -595,8 +599,12 @@ function launchRows(raw) {
 
   const toggles = !want('toggle') ? [] : best(toggleRows(), toggle => launchFields(toggle, query));
 
-  // a switch typed by its whole name leads an action that only has its letters
-  const does = toggles[0]?.name.toLowerCase() === query ? [...toggles, ...actions] : [...actions, ...toggles];
+  // a switch typed by its whole name leads an action that only has its letters, but not the search it is the switch of
+  const does =
+    toggles[0]?.name.toLowerCase() === query && !(toggles[0].id === 'tg:findIndex' && actions[0]?.name === FIND_EVERY)
+      ? [...toggles, ...actions]
+      : [...actions, ...toggles];
+
   const known = [...chats, ...projects, ...skills, ...prs, ...tickets, ...agents, ...does];
 
   if (pre && !'#!'.includes(pre)) return known;
