@@ -277,6 +277,12 @@ export default async function (ctx) {
     }; // the card's own slide to the top of the list is the list's business
 
     ctx.assert.equal(out.scrolledUp.pill.text, '↓ new reply', 'what the pill says');
+
+    const [height, words] = await ctx.evaluate(
+      `(b => [b.offsetHeight, b.querySelector('b').offsetHeight])(document.querySelector('#log > .lognew button'))`,
+    );
+
+    ctx.assert.ok(height > words && words > 8, `as high as its words: ${height} px round ${words}`);
     ctx.assert.ok(out.scrolledUp.pill.last, 'the pill is the last thing in the log');
     ctx.assert.ok(out.scrolledUp.top < 40, 'and the log stayed where you were');
     ctx.assert.equal(out.scrolledUp.faded, 1, 'it alone');
