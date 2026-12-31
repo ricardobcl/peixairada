@@ -1054,6 +1054,10 @@ what answers before it loads a page; a browser can't: a tab reloaded while the b
 port shows that program's page, which can read the key kept there. If you ever see one, load the address again until
 the board is back, then make a new key (Settings › Updates & access).
 
+**The app is built and signed on your Mac**, with your Apple Development certificate if the keychain has one: Xcode makes
+one with any Apple account (Settings › Accounts › Manage Certificates), and `CODESIGN_ID` names another. Without one each
+build is a new app to macOS, which may ask again for what you had allowed it, notifications too, after every update.
+
 **On first open** the board asks where your repos live, its guess from your chats already filled in, then shows you
 round its main parts — Skip it, or take it again later from Settings, ⌥⌘L or home; macOS asks to let `security` read
 the *Claude Code-credentials* keychain item (your plan usage — *Always Allow*), and the app to show notifications.
@@ -1216,12 +1220,13 @@ read: keep the server on `127.0.0.1` — past it, the key crosses your network u
 | `VSWEB_FRESH_MS` | 1 h | how often VS Code Web's newest build is fetched ahead of time; `0` never |
 | `CLAUDE_BIN` `GH_BIN` `CODE_BIN` `TASK_BIN` | from `PATH` | where the CLIs are |
 | `CHROME` | Google Chrome | the headless Chrome lunch's Instagram looks and the browser checks run — chrome-headless-shell where Google Chrome is blocked |
+| `CODESIGN_ID` | your Apple Development certificate | what signs the app: a name or a hash from `security find-identity -v -p codesigning`; `-` for none |
 | `CLAUDE_DIR` · `STATE_FILE` | `~/.claude` · `~/Library/Application Support/peixAIrada/state.json` | what it reads · keeps |
 | `CONFIG_FILE` | `~/.config/peixairada/config.json` (beside `STATE_FILE` when that is set) | the setup |
 | `DB_FILE` | `db/board.db` beside `STATE_FILE` | what Settings › Usage keeps |
 | `KEY_MODE` | — | `lax`: requests without the key answered until the app's page first brings it (the default before 2026-11-06) |
 
-The login agent takes `PORT`, `NOTIFY`, `CHROME` and your `PATH` at `scripts/launchd.sh install`. Banners with no Reply, Yes or
+The login agent takes `PORT`, `NOTIFY`, `CHROME`, `CODESIGN_ID` and your `PATH` at `scripts/launchd.sh install`. Banners with no Reply, Yes or
 Done on them come from the agent, not the app: a board set up by `make install` before 0.4 was left so, and
 `scripts/launchd.sh install`, once more, puts it right.
 

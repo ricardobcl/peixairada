@@ -200,11 +200,11 @@ test(
       }),
     );
 
-    const run = (...more) => {
+    const run = (env = { CODESIGN_ID: '-' }, ...more) => {
       writeFileSync(marks, '');
 
       const ran = spawnSync(join(root, 'mac/build.sh'), ['icon', ...more], {
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CONFIG_FILE: setup, __CFBundleIdentifier: '', CODESIGN_ID: '-' },
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, CONFIG_FILE: setup, __CFBundleIdentifier: '', CODESIGN_ID: '', ...env },
         encoding: 'utf8',
       }); // prettier-ignore
 
@@ -232,11 +232,33 @@ test(
     const opened = (running, bundle) => {
       if (running) writeFileSync(up, '');
       writeFileSync(front, `    bundleID="${bundle}"\n`);
-      return /^open (.*)$/m.exec(run('--detached'))?.[1].replace(app, 'APP') ?? null;
+      return /^open (.*)$/m.exec(run(undefined, '--detached'))?.[1].replace(app, 'APP') ?? null;
     };
 
     assert.equal(opened(false, 'com.example.editor'), null, 'closed, it stays so');
     assert.equal(opened(true, 'com.example.editor'), '-g APP --args --behind');
     assert.equal(opened(true, 'net.peixairada.app'), 'APP');
+
+    // signed by the one certificate there is, or of several the first Apple Development one, so it is the same app to macOS
+    // after a build; by what CODESIGN_ID says before any; by none (`-`) with no other
+    const [work, home, store] = ['A', 'B', 'C'].map(letter => letter.repeat(40));
+
+    fake(join(bin, 'codesign'));
+
+    const signedBy = (certificates, env) => {
+      const list = certificates.map(([hash, name], index) => `  ${index + 1}) ${hash} "${name}"`).join('\n');
+
+      fake(join(bin, 'security'), `cat <<'E'\n${list}\n     ${certificates.length} valid identities found\nE`);
+      return /codesign --force .* -s (.+) \S+peixAIrada\.app$/m.exec(run(env))?.[1];
+    };
+
+    const developer = [work, 'Apple Development: Ana (ACME1)'];
+    const id = [store, 'Developer ID Application: Acme (ACME2)'];
+
+    assert.equal(signedBy([], {}), '-');
+    assert.equal(signedBy([id], {}), store, 'the only one, whatever it is');
+    assert.equal(signedBy([id, developer, [home, 'Apple Development: Ana (HOME1)']], {}), work);
+    assert.equal(signedBy([id, [home, 'Apple Distribution: Acme (ACME2)']], {}), '-', 'several, none for development');
+    assert.equal(signedBy([id, developer], { CODESIGN_ID: 'Developer ID' }), 'Developer ID');
   },
 );

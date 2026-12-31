@@ -154,15 +154,19 @@ plutil -lint "$APP/Contents/Info.plist" >/dev/null
 # chmod at start — count as "another developer modifying an app" and raise the "prevented from
 # modifying apps on your Mac" banner. A real identity gives a stable designated requirement and a
 # team, and an app may touch apps of its own team. CODESIGN_ID picks it (a hash or a name from
-# `security find-identity -v -p codesigning`); unset, the single valid identity in the keychain is
-# used; none, or CODESIGN_ID=-, means ad-hoc as before. The first signing asks for the key once.
+# `security find-identity -v -p codesigning`), and scripts/launchd.sh install hands it to the agent, whose server rebuilds
+# the app by itself; unset, the single valid identity in the keychain is used, or of several the first Apple Development
+# one (2026-12-31: several were signed ad-hoc); none, or CODESIGN_ID=-, means ad-hoc as before. The first signing asks
+# for the key once.
 ID="${CODESIGN_ID:-}"
 IDS=$(security find-identity -v -p codesigning 2>/dev/null || true)
-if [ -z "$ID" ] && [ "$(printf '%s\n' "$IDS" | grep -c '^ *[0-9][0-9]*) ')" = 1 ]; then
-  ID=$(printf '%s\n' "$IDS" | sed -n 's/^ *1) \([0-9A-F]*\) .*/\1/p')
+if [ -z "$ID" ]; then
+  OURS=$(printf '%s\n' "$IDS" | grep '^ *[0-9][0-9]*) ' || true)
+  [ "$(printf '%s\n' "$OURS" | wc -l)" -eq 1 ] || OURS=$(printf '%s\n' "$OURS" | grep '"Apple Development: ' || true)
+  ID=$(printf '%s\n' "$OURS" | sed -n '1s/^ *[0-9]*) \([0-9A-F]*\) .*/\1/p')
 fi
 [ -n "$ID" ] || ID=-
-if [ "$ID" = - ]; then echo "› sign (ad-hoc — privacy grants will not survive the next install)"
+if [ "$ID" = - ]; then echo "› sign (ad-hoc — privacy grants will not survive the next install; docs/GUIDE.md, Install in full, has the way out)"
 else echo "› sign ($(printf '%s\n' "$IDS" | grep -F "$ID" | sed 's/.*"\(.*\)".*/\1/'))"; fi
 codesign --force --deep --options runtime -s "$ID" "$APP"   # the hardened runtime (2026-11-06): no DYLD_ libraries, no code but the bundle's own
 # not `verify && echo`: set -e lets the left side of an && fail, and an app that does not verify went on to be installed
