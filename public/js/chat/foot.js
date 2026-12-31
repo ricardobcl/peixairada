@@ -26,7 +26,7 @@ const footAsk = session =>
 /** What you said to it, while Claude is at it: null when the row is not a question's. */
 function footAnswered(session) {
   const { going } = foot;
-  const busy = session.status === 'working' || session.status === 'needs-input';
+  const busy = (session.status === 'working' || session.status === 'needs-input') && !session.closing; // its agents alone at work: what it asked stands
 
   if (going?.id === session.id) {
     const over = going.till && ((!busy && !session.foot?.heavy?.tokens) || Date.now() > going.till); // compacted, or it never was

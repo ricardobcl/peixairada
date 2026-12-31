@@ -31,7 +31,8 @@ setup file, and how the pictures are made.
   PRs a person had a hand in. Cards are compact unless you'd rather — or large only for the chats that want you.
 - 💡 **A row tells you why it's busy** — its state's glyph turns while Claude works, slower for a monitor, whose row
   keeps a light round it; a question is a red edge round the row.
-- 🔔 **Alerts** — a notification when a chat finishes or needs you, answered where it shows in the app: *Reply…*
+- 🔔 **Alerts** — a notification when a chat finishes or needs you, one that answers you while its agents work on too;
+  what the agents bring is said once the last is back. It is answered where it shows in the app: *Reply…*
   (straight into the chat's Claude, when it runs here; not over a draft of yours in its prompt, and what you wrote is
   said back to you if it could not go), *Yes* when the reply ends on a question a yes answers, which the banner then shows
   in place of the reply's start, *Done*, or *In an hour*, which snoozes the chat (a question's keeps

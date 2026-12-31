@@ -151,11 +151,12 @@ export function moveOf(goal, part) {
     return { k: 'ask', said: 'asks you', at: at ? iso(at) : session.statusSince, ...more };
   }
 
-  if (status === 'working') return { k: 'work', said: 'at work', at: session.statusSince || part.at, ...more };
-
+  // before what its agents are at: it asks you while they work
   if (closingOf(session, status)) {
     return { k: 'ask', said: 'asks you', at: session.closingAt || session.lastReplyAt, ...more };
   }
+
+  if (status === 'working') return { k: 'work', said: 'at work', at: session.statusSince || part.at, ...more };
 
   const [open] = prs.filter(isOpen);
 

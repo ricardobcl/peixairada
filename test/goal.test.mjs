@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
-import { makeFixture, prLinkLine } from '../scripts/fixture.mjs';
+import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { agentFiles, makeFixture, prLinkLine } from '../scripts/fixture.mjs';
 
 const PR = 'https://github.com/acme/widgets/pull/12';
 
@@ -138,7 +138,7 @@ async function board(more = {}) {
       .map(({ message }) => (typeof message.content === 'string' ? message.content : message.content[0].text))
       .filter(text => text.includes('[peixAIrada typed this'));
 
-  return { srv, page, main, other, repo, look, prs, call, press, part, moved, heard };
+  return { dir, srv, page, main, other, repo, look, prs, call, press, part, moved, heard };
 }
 
 const asked = (title, more = {}) => ({ title, brief: `Do ${title}.`, done_when: 'it is merged', ...more });
@@ -265,7 +265,7 @@ describe('a goal at work', { concurrency: true }, () => {
     'a report wakes the main chat; so do a decision made in a part and one that stopped',
     { timeout: 90_000 },
     async () => {
-      const { srv, page, main, look, call, press, part, moved, heard } = await board({ GOAL_STUCK_MS: '1500' });
+      const { dir, srv, page, main, look, call, press, part, moved, heard } = await board({ GOAL_STUCK_MS: '1500' });
 
       try {
         await call(main.id, 'goal_plan', { aim: 'Limits', parts: [asked('One'), asked('Two')] });
@@ -275,6 +275,17 @@ describe('a goal at work', { concurrency: true }, () => {
         const one = await moved('One', 'ask');
 
         await moved('Two', 'ask');
+
+        // an agent of its own at work takes nothing off its question
+        agentFiles({
+          dir,
+          lead: page.sessions.get(one.chat),
+          agents: [{ id: 'aaaa1111', asked: 'Read the code', steps: ['Reading it'] }],
+        });
+
+        await waitFor(() => page.sessions.get(one.chat).agents === 1, { what: 'its agent at work' });
+        await sleep(800); // a few of the engine's looks
+        assert.equal(part('One').move.k, 'ask');
         assert.match((await call(one.chat, 'goal_plan', { aim: 'mine' })).error, /one part of a goal/);
 
         const noted = await call(one.chat, 'goal_decide', { decision: 'Drop the old column' });

@@ -4,10 +4,12 @@
 import './env.mjs'; // first: server.mjs reads where its state lives as it is imported
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { utimesSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpDir } from '../lib/testserver.mjs';
-import { agentFiles, makeFixture } from '../scripts/fixture.mjs';
+import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { agentFiles, makeFixture, replyLines } from '../scripts/fixture.mjs';
 import { agentRunning, newSession, pastSweep, sessions } from '../server.mjs';
 
 test('a sub-agent file is running until its last line is an end_turn, never once it went quiet', () => {
@@ -155,4 +157,94 @@ test('the agents of the chats at rest are read a chat at a time, the newest firs
   sessions.delete(chats[2].id); // removed meanwhile
   await sweep;
   assert.deepEqual(read(), ['of30', 'of10']);
+});
+
+test('an answer to you calls you while its agents work, and what it asks stands; one of its own waits for them', async () => {
+  const dir = tmpDir('peix-fx-');
+  const cwd = tmpDir('peix-agents-cwd-');
+  const claude = spawn('sleep', ['60'], { stdio: 'ignore' });
+
+  const {
+    chats: [chat],
+  } = makeFixture(dir, [{ cwd, title: 'Agents', prompt: 'look into it', reply: 'On it.', live: { pid: claude.pid } }]);
+
+  const { files } = agentFiles({
+    dir,
+    lead: chat,
+    agents: [{ id: 'aaaa1111', asked: 'Read the code', steps: ['Reading'], ago: 2000 }],
+  });
+
+  const srv = await startTestServer({ claudeDir: dir });
+  const reader = (await fetch(`${srv.url}events?key=${srv.key}`)).body.getReader();
+  const got = [];
+
+  void (async () => {
+    const dec = new TextDecoder();
+    let buf = '';
+
+    for (;;) {
+      const { value, done } = await reader.read();
+
+      if (done) return;
+      const parts = (buf + dec.decode(value, { stream: true })).split('\n\n');
+
+      buf = parts.pop();
+
+      got.push(
+        ...parts.flatMap(part => /^event: alert\ndata: (.*)$/s.exec(part)?.[1] || []).map(data => JSON.parse(data)),
+      );
+    }
+  })().catch(() => {}); // the stream's end, as the test's
+
+  const write = lines => appendFileSync(chat.file, `${lines.map(line => JSON.stringify(line)).join('\n')}\n`);
+  const now = async () => (await srv.api('api/sessions')).body.sessions.find(({ id }) => id === chat.id);
+
+  const hears = content => {
+    const at = new Date().toISOString();
+
+    write([
+      { type: 'user', timestamp: at, uuid: randomUUID(), sessionId: chat.id, cwd, message: { role: 'user', content } },
+    ]);
+  };
+
+  const says = async text => {
+    write(replyLines({ id: chat.id, cwd, text, at: new Date() }));
+    await waitFor(async () => (await now()).lastReply?.startsWith(text.slice(0, 9)), { what: text });
+    await sleep(700); // an alert waits 400 ms for the rest of a reply
+  };
+
+  try {
+    await waitFor(async () => (await now()).agents === 1, { what: 'the agent at work' });
+    hears('which of the two should we take?');
+    await waitFor(async () => (await now()).rawStatus === 'working', { what: 'your word in' });
+    assert.equal((await now()).closing, '', 'nothing asked in the middle of its turn');
+
+    await says('The first is simpler.\n\nShall I go with the first?');
+    assert.deepEqual([(await now()).status, (await now()).closing], ['working', 'Shall I go with the first?']);
+
+    assert.deepEqual(
+      got.map(({ kind, snippet, quiet }) => [kind, snippet, !!quiet]),
+      [['reply', 'The first is simpler. Shall I go with the first?', false]],
+    );
+
+    // another of its agents came back and woke it, this one still at work: said once the last of them is over
+    hears('<task-notification>\n<task-id>bbbb2222</task-id>\n<status>completed</status>\n</task-notification>');
+    await says('One of two is back.');
+    assert.equal(got.length, 1, 'no reply of its own calls you while an agent works');
+
+    const end = { role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] };
+
+    appendFileSync(
+      files.aaaa1111,
+      `${JSON.stringify({ isSidechain: true, agentId: 'aaaa1111', type: 'assistant', timestamp: new Date().toISOString(), message: end })}\n`,
+    );
+
+    await waitFor(async () => !(await now()).agents, { what: 'the agent over' });
+    await says('Both are back.');
+    assert.equal(got.length, 2);
+  } finally {
+    await reader.cancel().catch(() => {}); // its server may be gone first
+    await srv.stop();
+    claude.kill();
+  }
 });

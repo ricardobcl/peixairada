@@ -3,9 +3,9 @@
 // the drawer with the screen refitted over it; a press types your word into the claude and leaves the keys there; the
 // row stands through the turn, saying what you said, and goes with a reply that asks nothing; the longer yes is the one
 // your other chats say; Not now leaves it, the sitting too; a question no yes answers has no row; a draft of yours in the
-// prompt is not typed over, and the row says so.
+// prompt is not typed over, and the row says so; asked while one of its agents works, the question stands all the same.
 import { appendFileSync } from 'node:fs';
-import { replyLines } from '../fixture.mjs';
+import { agentFiles, replyLines } from '../fixture.mjs';
 
 export const meta = { server: true, fake: true, fixture: 'auto', env: { REGISTRY_POLL_MS: '300' } };
 
@@ -105,6 +105,25 @@ export default async function (ctx) {
   await ctx.evaluate(`document.querySelector('#waitline [data-foot="left"]').click()`);
   assert.equal(await words(), '', 'left');
 
+  // asked while an agent of its works: the row, and not your last word as if it were the answer
+  await ctx.sleep(30);
+
+  agentFiles({
+    dir: ctx.fixture.dir,
+    lead: chat,
+    agents: [{ id: 'aaaa1111', asked: 'Read the code', steps: ['Reading it'] }],
+  });
+
+  await ctx.waitFor(`window.peix.session('${chat.id}').agents === 1`, { what: 'an agent at work' });
+  you(chat, user('and the other one?'));
+  await ctx.sleep(60);
+  says(chat, 'It can go too.\n\nWant me to push both?');
+  await shows('the question, its agent at work', '/^It asks you Want me to push both/');
+  await ctx.sleep(400); // drawn again, by the agent's own lines
+  assert.match(await words(), /^It asks you Want me to push both/);
+  assert.equal(await ctx.evaluate(`window.peix.session('${chat.id}').status`), 'working');
+  await ctx.shot('2-agent');
+
   // a draft of yours in the prompt
   await ctx.sleep(30);
   says(chat, 'Still here.\n\nWant me to push it now?');
@@ -114,7 +133,7 @@ export default async function (ctx) {
   await ctx.sleep(200);
   await ctx.evaluate(`document.querySelector('#waitline [data-foot="yes"]').click()`);
   await shows('why it did not go', '/It asks you Not sent: there’s a draft of yours in it Yes/');
-  await ctx.shot('2-draft');
+  await ctx.shot('3-draft');
 
   return { rows: before.rows };
 }

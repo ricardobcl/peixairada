@@ -292,10 +292,13 @@ export const cardTitle = session => lookOf(session, titleOf(session)).title;
 
 const CLOSING_MS = 3 * 86_400_000; // a question left this long is no longer one you are asked
 
+/** Whether its agents alone keep a chat at work: its own turn is over, and what that said or asked stands. */
+export const agentsAlone = session => !!session.agentsRunning && session.status === 'idle';
+
 /** The question a chat that has ended its turn left you with, by its last reply's last words, or by an earlier one's
  *  (`closingAt`); '' for none, or once you answered. One up in Claude Code itself is `ask`. */
 export const closingOf = (session, status) =>
-  status !== 'working' &&
+  (status !== 'working' || agentsAlone(session)) &&
   status !== 'needs-input' &&
   !isDone(session) &&
   !(session.lastUserAt > session.lastReplyAt) &&

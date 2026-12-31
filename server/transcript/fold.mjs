@@ -799,7 +799,11 @@ export function fold(session, line) {
         session.stopped = stopOf(line, message, text, ts) || (session.wrapUp ? wrapStop(ts) : null);
         setStatus(session, 'idle', ts);
         if (!session.silent) turnOver(session);
-        if (!session.agentsRunning && !quiet) queueNotify(session, 'reply'); // a turn that ends with agents still at work is not the reply yet
+
+        // a turn that ends with agents still at work is not the reply yet, unless your own words began it: it answers you
+        if (!quiet && (!session.agentsRunning || (session.turnBy === 'you' && !session.byTask))) {
+          queueNotify(session, 'reply');
+        }
       } else if (needsInput) {
         setStatus(session, 'needs-input', ts);
         queueNotify(session, 'needs-input');

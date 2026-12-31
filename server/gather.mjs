@@ -3,7 +3,7 @@
 // the first of them one banner says how many chats finished. Those you have read since, or gone on with, are not said:
 // with none left there is no banner. A question, a turn that failed and a PR's turn ring as they always did (notify.mjs).
 import { NOTIFY } from './env.mjs';
-import { statusOf } from './sessions.mjs';
+import { agentsAlone, statusOf } from './sessions.mjs';
 import { broadcast } from './sse.mjs';
 import { gatherOn, isDone, isRemoved, mutedChats, notificationsOn, seen, sessions, snoozed } from './state.mjs';
 
@@ -22,7 +22,7 @@ const unread = (id, { at }) => {
   return (
     !!session &&
     session.lastReplyAt === at &&
-    !['working', 'needs-input'].includes(statusOf(session)) &&
+    (agentsAlone(session) || !['working', 'needs-input'].includes(statusOf(session))) &&
     !(seen[id] > at) &&
     !isDone(session) &&
     !mutedChats[id] &&
