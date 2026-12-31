@@ -178,7 +178,46 @@ function folderKey(tab, event) {
 const pictureUrl = (tab, path) =>
   keyed(`/api/sessions/${tab.sid}/picture?${fileQuery({ ...tab, path }, { tag: tab.file?.tag })}`);
 
+/** A document drawn. Each look lays the new text over the old, block by block: one that is what it was keeps its node, and
+ *  with it the words you selected and the code you unfolded; the block you read at the top is held where it is. */
 function docView(tab) {
+  const doc = document.createElement('div');
+
+  /** @type {{ node: any, html: string }[]} each as it was drawn, before its pictures and links were seen to */
+  let blocks = [];
+
+  const shows = ({ node }) => node instanceof Element;
+  const topOf = ({ node }) => node.getBoundingClientRect().top;
+  const written = list => list.map(({ html }) => html);
+
+  function lay(html) {
+    const made = document.createElement('template');
+
+    made.innerHTML = html;
+
+    // a picture that is a block itself gets a box: it takes its link's place, and the box stays the block
+    for (const link of [...made.content.children].filter(el => el.matches('a[data-pic]'))) {
+      const box = document.createElement('span');
+
+      link.replaceWith(box);
+      box.append(link);
+    }
+
+    const now = [...made.content.childNodes].map(node => ({
+      node,
+      html: node instanceof Element ? node.outerHTML : node.textContent,
+    }));
+
+    const { puts, cuts } = lineEdits(written(blocks), written(now));
+    const put = new Set(puts.map(([, at]) => at));
+    const cut = new Set(cuts.map(([at]) => at));
+    const kept = blocks.filter((_, at) => !cut.has(at)).values();
+
+    for (const [before, at] of puts) doc.insertBefore(now[at].node, blocks[before]?.node || null);
+    for (const at of cut) blocks[at].node.remove();
+    blocks = now.map((block, at) => (put.has(at) ? block : kept.next().value));
+  }
+
   const draw = () => {
     const front = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(tab.text);
 
@@ -187,32 +226,45 @@ function docView(tab) {
       fileDir(tab.path),
     );
 
-    const top = tab.body.scrollTop;
+    const was = blocks;
+    const edge = tab.body.getBoundingClientRect().top;
+    const read = was.findIndex(block => shows(block) && block.node.getBoundingClientRect().bottom > edge);
+    const stood = read < 0 ? 0 : topOf(was[read]);
 
-    tab.body.innerHTML = `<div class="fvdoc text ${rendered.cls}">${rendered.html}</div>`;
+    doc.className = `fvdoc text ${rendered.cls}`;
+    lay(rendered.html);
+
+    // one that stays may show another picture by now
+    for (const img of /** @type {NodeListOf<HTMLImageElement>} */ (doc.querySelectorAll('img[data-own]'))) {
+      img.src = pictureUrl(tab, img.dataset.own);
+    }
 
     // a picture that is a file beside it is shown; one elsewhere is a link, as in a chat
-    for (const link of /** @type {NodeListOf<HTMLElement>} */ (tab.body.querySelectorAll('a[data-pic]'))) {
+    for (const link of /** @type {NodeListOf<HTMLElement>} */ (doc.querySelectorAll('a[data-pic]'))) {
       const { pic } = link.dataset;
 
       if (ABS_URL.test(pic) || !isPicture(pic.replace(/[?#].*$/, ''))) continue;
       const img = document.createElement('img');
       const path = unURI(pic.replace(/[?#].*$/, ''));
 
-      img.src = pictureUrl(tab, normPath(path.startsWith('/') ? path : `${fileDir(tab.path)}/${path}`));
+      img.dataset.own = normPath(path.startsWith('/') ? path : `${fileDir(tab.path)}/${path}`);
+      img.src = pictureUrl(tab, img.dataset.own);
       img.alt = link.textContent.replace(/^\S+ /, '');
       img.addEventListener('error', () => img.replaceWith(link), { once: true });
       link.replaceWith(img);
     }
 
-    for (const link of /** @type {NodeListOf<HTMLElement>} */ (tab.body.querySelectorAll('a[data-raw]'))) {
+    for (const link of /** @type {NodeListOf<HTMLElement>} */ (doc.querySelectorAll('a[data-raw]:not([data-path])'))) {
       link.dataset.path = '';
       link.title = homePath(filePath(link.getAttribute('href')));
     }
 
-    tab.body.scrollTop = top;
+    const now = read < 0 ? null : blocks.slice(lineMoved(written(was), written(blocks), read + 1) - 1).find(shows);
+
+    if (now) tab.body.scrollTop += topOf(now) - stood;
   };
 
+  tab.body.replaceChildren(doc);
   draw();
 
   return {
