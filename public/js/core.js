@@ -259,6 +259,7 @@ const state = {
   findIndex: { on: true, left: null, bytes: 0, failed: '' }, // ⇧⌘F's index, the server's (2026-12-21)
   autoIcons: false, // Settings' Icons from titles, the server's (2026-12-11)
   tracking: {}, // what is tracked of your usage, the server's (2026-12-01)
+  blind: null, // why GitHub is not read, of what kind and since when (prs/status.mjs's prBlind)
   unsaved: null, // why the server's state file takes no save, while it takes none
   usagePoll: 2, // how often the board asks Claude for it, minutes (2026-12-01)
   serverNotify: false,

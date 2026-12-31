@@ -193,6 +193,14 @@ function homeSays(by, work, ready = []) {
   return out.join(' ');
 }
 
+/** GitHub not read: what of this page is old, and what to do about it. `led`: the heading over it says since when. */
+function homeBlind(led) {
+  if (!state.blind) return '';
+  const { head, what, old } = blindSaid();
+
+  return `<p class="hsays">${led ? '' : `<b>${esc(head)}.</b> `}${esc(what)}. ${esc(old)}.</p>`;
+}
+
 /** While you were out (2026-12-12): what came since the window went behind, said first, till put away or a quarter of
  *  an hour on. `home.out` is the lane's (cameBack). */
 function homeOut(all) {
@@ -360,8 +368,9 @@ function drawHome() {
     el.querySelector('.hbrief'),
     [
       homeOut(all),
-      `<div class="hhead" role="heading" aria-level="2">${count ? `${several(count, 'thing')} ${count === 1 ? 'wants' : 'want'} you` : prs ? 'Your chats are all caught up' : 'All caught up'}</div>`,
+      `<div class="hhead" role="heading" aria-level="2">${count ? `${several(count, 'thing')} ${count === 1 ? 'wants' : 'want'} you` : state.blind ? esc(blindSaid().head) : prs ? 'Your chats are all caught up' : 'All caught up'}</div>`,
       sitOffer('', prs),
+      homeBlind(!count),
       `<p class="hsays">${homeSays(by, atWork, ready)}</p>`,
     ].filter(Boolean),
   );

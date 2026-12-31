@@ -16,6 +16,7 @@ import { boardPage, pluginState } from '../plugins.mjs';
 import { fishState } from '../fish/waits.mjs';
 import { goalsSaid } from '../goal/engine.mjs';
 import { deskState } from '../prs/desk.mjs';
+import { prBlind } from '../prs/status.mjs';
 import { repoUrls } from '../repos.mjs';
 import { pageStamp } from './page.mjs';
 import { projectList, sortedSummaries } from '../sessions.mjs';
@@ -86,6 +87,7 @@ export async function eventRoutes(req, res, url, path) {
       findIndex: findState(),
       tracking,
       unsaved,
+      github: prBlind,
       usagePoll: usagePollMin,
       config: boardConfig(),
       chat: chatSummary(),

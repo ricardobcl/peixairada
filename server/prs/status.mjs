@@ -1,7 +1,7 @@
 // Whether a PR is open, merged or closed: GitHub asked in batches, each PR polled by how recently its chat
 // was touched (2026-09-28).
 import { execFile } from 'node:child_process';
-import { ghBin } from '../bins.mjs';
+import { binCache, ghBin } from '../bins.mjs';
 import { dbOpen, migrate, stmt } from '../db.mjs';
 import { notifyPr, takeActs } from './acts.mjs';
 import { deskSoon } from './desk.mjs';
@@ -26,7 +26,7 @@ import {
   turnsDirty,
 } from './turn.mjs';
 import { offline, OFFLINE_MS, slept } from '../offline.mjs';
-import { schedulePush } from '../sse.mjs';
+import { broadcast, schedulePush } from '../sse.mjs';
 import { forgotten, isDone, prLogs, prTurns, saveState, sessions } from '../state.mjs';
 import { keeperOf } from '../keep/keeps.mjs';
 import { looksFirst } from '../waits.mjs';
@@ -83,6 +83,39 @@ let prPauseUntil = 0; // gh failing as a whole (rate-limited, away): the polls b
 let prOffline = false; // the last call found no network: said once in the log
 const prOdd = new Set(); // the PRs GitHub's last answer gave nothing for, with no word of there being none: said once too
 let prSweptAt = 0;
+
+// Why GitHub is not read, and when it last was (0: never), told to the pages (2026-12-31): every PR on the board stands as
+// it was then, and nothing said so. A login or a missing gh is said at once, any other no once it says it twice, and no
+// network after an hour of it, since a Mac wakes before its Wi-Fi does.
+export let prBlind = null; // { kind, why, since }
+const PR_NO_NET_MS = 60 * 60_000;
+const NO_LOGIN = /gh auth login|\bHTTP 401\b|bad credentials/i;
+let prHeardAt = 0;
+let prLostAt = 0; // the first failure since
+let prLost = null; // a PR it was asked about: asked again whatever its own clock says, or a board at rest stays blind
+
+function blindBy(kind, why, url) {
+  prLost = url;
+  if (prBlind?.kind === kind && prBlind.why === why) return;
+  prBlind = { kind, why, since: prHeardAt };
+  broadcast('github', { blind: prBlind });
+}
+
+function heardPrs() {
+  prHeardAt = Date.now();
+  prLostAt = 0;
+  prLost = null;
+  if (!prBlind) return;
+  prBlind = null;
+  broadcast('github', { blind: null });
+}
+
+/** Asked again now, at your press: a gh installed meanwhile is looked for too. */
+export function askPrsAgain() {
+  if (!binCache.get('gh')?.path) binCache.delete('gh');
+  prPause = prPauseUntil = 0;
+  sweepPrs();
+}
 
 let prMore = true; // PR_MORE asked for, until a GitHub that has not got its fields refuses a PR for it (2026-12-14)
 const thQueue = new Set(); // the PRs whose threads' second look is due (threadsDue)
@@ -193,6 +226,7 @@ export function sweepPrs() {
   if (slept(prSweptAt, now)) prPause = prPauseUntil = 0;
   prSweptAt = now;
   if (now < prPauseUntil) return;
+  if (prLost) queuePr(prLost, 0);
   for (const url of duePrs(sessions.values())) queuePr(url, 0); // 0: duePrs has judged it already
 }
 
@@ -424,8 +458,11 @@ function drainPrQueue() {
   const bin = ghBin();
 
   if (!bin) {
+    const [url] = prQueue;
+
     prQueue.clear();
     prSplit = [];
+    if (url) blindBy('gh', 'gh, GitHub’s command line, is not installed here', url);
     return;
   } // no gh (yet: findBin looks again in a minute)
 
@@ -527,13 +564,20 @@ function drainPrQueue() {
         prSplit = [];
         prAside = null;
         prHeavy.clear();
+        const again = !noNet && !!prPause; // the second no in a row
+
         if (!noNet) prPause = Math.min(prPause ? prPause * 2 : 60_000, 30 * 60_000);
         prPauseUntil = Date.now() + (noNet ? OFFLINE_MS : prPause);
+        prLostAt ||= Date.now();
+        if (NO_LOGIN.test(why)) blindBy('login', why, batch[0]);
+        else if (again) blindBy(/rate limit/i.test(why) ? 'limit' : '', why, batch[0]);
+        else if (noNet && Date.now() - prLostAt > PR_NO_NET_MS) blindBy('net', why, batch[0]);
         return;
       }
 
       prOffline = false;
       prPause = 0;
+      heardPrs();
       prPauseUntil = 0; // back: the sweeps poll again at once, not when a pause of up to 30 min would have run out
       const me = data.viewer?.login || null;
       const odd = [];

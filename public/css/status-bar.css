@@ -784,7 +784,7 @@ main:is(.space, .skills) ~ #sbar #sbPeople {
   border-radius: var(--r-1);
   background: linear-gradient(90deg, var(--accent) calc(var(--p, 0) * 100%), var(--utrack) 0);
 }
-#sbar :is(.upg.err, .unsaved) {
+#sbar :is(.upg.err, .unsaved, .blind) {
   color: var(--working-ink);
 } /* amber with its ! (BANG): red on the bar is a chat asking alone (2026-12-14) */
 #sbar .upg.xnew {

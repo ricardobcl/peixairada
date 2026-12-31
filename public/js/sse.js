@@ -214,6 +214,7 @@ async function connect() {
     state.autoIcons = snapshot.autoIcons === true;
     showAutoIcons();
     state.unsaved = snapshot.unsaved || null;
+    state.blind = snapshot.github || null;
     state.tracking = snapshot.tracking || {};
     state.usagePoll = snapshot.usagePoll || 2;
     showTracking();
@@ -377,6 +378,12 @@ async function connect() {
   es.addEventListener('unsaved', event => {
     state.unsaved = JSON.parse(event.data).why;
     renderBar();
+  });
+
+  es.addEventListener('github', event => {
+    state.blind = JSON.parse(event.data).blind;
+    renderBar();
+    homeSoon();
   });
 
   es.addEventListener('autoIcons', event => {

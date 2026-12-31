@@ -19,6 +19,8 @@ process.env.CLAUDE_DIR = join(tmp, 'claude');
 process.env.USAGE = 'off';
 process.env.NOTIFY = 'off';
 const { newSession, notePr, notePrs, duePrs, prStatus } = await import('../server.mjs');
+const { binCache } = await import('../server/bins.mjs');
+const github = await import('../server/prs/status.mjs'); // `prBlind` read as it stands
 
 const NOW = Date.UTC(2026, 8, 28, 12);
 
@@ -770,4 +772,70 @@ test('the fake gh waits for a file being written, and says no PR of one that is 
   await sleep(400);
   writeFileSync(prs, JSON.stringify({ 'acme/r#7': { diff: 'its patch' } }));
   assert.equal((await answer).stdout, 'its patch');
+});
+
+/** What the pages are told of GitHub not being read, off a snapshot of the stream. */
+async function blindOf(srv) {
+  const reader = (await fetch(`${srv.url}events?key=${srv.key}`)).body.getReader();
+  const dec = new TextDecoder();
+  let said = '';
+
+  while (!said.includes('\n\n')) said += dec.decode((await reader.read()).value, { stream: true });
+  await reader.cancel();
+  return JSON.parse(/^event: snapshot\ndata: (.*)$/m.exec(said)[1]).github;
+}
+
+test('GitHub not read is told to the pages, with why and since when', { timeout: 60_000 }, async () => {
+  const dir = tmpDir('peix-blind-');
+  const prs = join(dir, 'prs.json');
+  const fail = join(dir, 'fail');
+
+  writeFileSync(prs, JSON.stringify({ 'acme/widgets#7': { state: 'OPEN', title: 'First' } }));
+  writeFileSync(fail, 'HTTP 502: Bad Gateway (https://api.github.com/graphql)');
+
+  const fx = makeFixture(join(dir, 'claude'), [
+    { cwd: '/Users/test/widgets', prompt: 'Look at https://github.com/acme/widgets/pull/7', reply: 'Looked.' },
+  ]);
+
+  const srv = await startTestServer({ claudeDir: fx.dir, env: { FAKEGH_PRS: prs, FAKEGH_FAIL: fail, PR_TTL_MS: '1' } });
+  const failed = () => (srv.logText().match(/\] pr status: /g) || []).length;
+  const open = () => srv.api(`api/sessions/${fx.chats[0].id}/messages`); // asks through a pause
+  const blind = () => blindOf(srv);
+
+  try {
+    await waitFor(() => failed() === 1, { what: "the boot's ask, failed" });
+    assert.equal(await blind(), null, 'one failure is no news');
+    await open();
+    await waitFor(() => failed() === 2, { what: 'a second' });
+    assert.deepEqual({ ...(await blind()), why: '' }, { kind: '', why: '', since: 0 });
+
+    rmSync(fail);
+    assert.equal((await srv.post('api/prs/again', {})).status, 200);
+    await waitFor(async () => !(await blind()), { what: 'GitHub read, at a press' });
+
+    // the login gone, which no wait mends: said at once, and since when what is shown stands
+    writeFileSync(fail, 'HTTP 401: Bad credentials (https://api.github.com/graphql)');
+    await open();
+    const lost = await waitFor(blind, { what: 'the login gone' });
+
+    assert.equal(lost.kind, 'login');
+    assert.ok(Date.now() - lost.since < 30_000, `read moments ago: ${lost.since}`);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('with no gh at all, that is what is told', async () => {
+  const had = binCache.get('gh');
+
+  binCache.set('gh', { path: null, at: Date.now() });
+
+  try {
+    github.queuePr('https://github.com/acme/widgets/pull/7001');
+    await waitFor(() => github.prBlind, { what: 'the word of it' });
+    assert.equal(github.prBlind.kind, 'gh');
+  } finally {
+    if (had) binCache.set('gh', had);
+    else binCache.delete('gh');
+  }
 });

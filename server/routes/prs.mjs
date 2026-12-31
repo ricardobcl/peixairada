@@ -8,6 +8,7 @@ import { askDesk, bringBack, deskList, deskRows, putAway, rowOf, teamList } from
 import { linesOf } from '../prs/lines.mjs';
 import { checkLog, checksOf, lookPr, parts, prDiff, readPr, signedHere, sinceDiff, talksOf } from '../prs/look.mjs';
 import { prKey } from '../prs/mentions.mjs';
+import { askPrsAgain } from '../prs/status.mjs';
 import { answer, approve, merge, notYours, postClaude, pushClaude, rerun } from '../prs/write.mjs';
 
 const oneLine = error => String(error.message).trim().split('\n')[0].slice(0, 400);
@@ -97,6 +98,11 @@ export async function prRoutes(req, res, url, path) {
 
   if (req.method === 'POST') {
     const body = await jsonBody(req);
+
+    if (what === 'again') {
+      askPrsAgain();
+      return json(res, 200, { ok: true });
+    }
 
     if (what === 'lines') return said(res, async () => ({ lines: await linesOf(body.urls) }));
     const act = Object.hasOwn(ACTS, what) && ACTS[what];

@@ -941,6 +941,38 @@ function drawBarPanel() {
   }
 }
 
+// GitHub not read (2026-12-31): why, in the words for what to do about it, and since when; the bar's segment and Home's
+// line. Amber: it is yours to mend, and no chat asks.
+const BLIND = {
+  login: ['gh auth login', 'gh is not signed in: run gh auth login in a terminal'],
+  gh: ['gh is not installed', 'gh, GitHub’s command line, is not installed: brew install gh, then gh auth login'],
+  limit: ['its limit is reached', 'GitHub’s limit for you is reached for now'],
+  net: ['no network', 'There is no network'],
+};
+
+function blindSaid() {
+  const { kind, why, since } = state.blind;
+  const [word, what] = BLIND[kind] || ['', why];
+  const day = since ? dayOf(since) : '';
+
+  return {
+    head: `GitHub not read${since ? ` since ${day === 'Today' ? '' : `${day} `}${hhmm(since)}` : ''}`,
+    word,
+    what,
+    old: since ? 'The PRs here stand as they were then' : 'Nothing here says how a PR stands',
+  };
+}
+
+function blindSeg() {
+  if (!state.blind) return '';
+  const { head, word, what, old } = blindSaid();
+
+  return `<button class="seg blind" title="${esc(`${what}. ${old}. Click to ask again`)}">${BANG}<span class="wd">${esc(head)}${word ? ` · ${esc(word)}` : ''}</span></button>`;
+}
+
+const blindAsk = () =>
+  api('POST', '/api/prs/again', {}).catch(error => note($('#sbar .blind'), `Not asked: ${error.message}`, true));
+
 function renderBar() {
   if (!state.snapshots) return;
 
@@ -977,6 +1009,7 @@ function renderBar() {
           `<span class="seg unsaved" title="${esc(`The board can’t write its state file: ${state.unsaved}. What you tick, pin or name is kept until the server stops, and saved once it can be; it tries again every minute`)}">${BANG}<span class="wd">not saving: ${esc(state.unsaved)}</span></span>`,
         ]
       : []),
+    blindSeg(),
     ...[...state.clones.values()].map(
       clone =>
         `<span class="seg cl" title="gh repo clone ${esc(clone.ref)} into ${esc(homePath(clone.dir))} — ${esc(cloneSays(clone))}">${ICON.download}<span class="wd">cloning <b>${esc(clone.ref)}</b></span><i style="--p:${(clone.percent || 0) / 100}"></i>${clone.percent || 0}%</span>`,
@@ -1300,6 +1333,7 @@ $('#sbar').addEventListener('click', event => {
     return;
   }
 
+  if (event.target.closest('.seg.blind')) return void blindAsk();
   const quiet = event.target.closest('.seg.mute');
 
   if (quiet) {

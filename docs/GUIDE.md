@@ -223,7 +223,8 @@ setup file, and how the pictures are made.
 - 📊 **A status bar** — along the window's foot. On the left what waits on you: what asks you, the quiet you are in —
   notifications off, refused by macOS or gone fishing, one chip whose click ends it —, the chat (if you have one); then the
   people on the PRs of the chats in view (GitHub's mark unfolds their faces; a face narrows the list to that person's
-  chats, and again lets go) and the fish's lane. On the right the machine: a repo being cloned, the board's own
+  chats, and again lets go) and the fish's lane. On the right the machine: GitHub not read, with why and
+  since when, since the PRs then stand as they were (a click asks again; Home says it too), a repo being cloned, the board's own
   update, loops held back, Ronaldo's goat — the goals still to go for 1,000, read from Wikipedia, its click the
   statistics there, off from the bar's right-click —, CPU and memory (a tag and a pie, the figure from 80 % up and
   under the pointer), your plan's limits, a meter per window, each named — 5h, the week, a cap in money; on a plan
