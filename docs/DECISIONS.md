@@ -10,14 +10,25 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 
 ## Open
 
-- (2026-12-29) Goals (`server/goal/`): no real model or PR yet. On trial for two weeks.
+### Before 1.0
+
+- (2026-12-31) The owner's: a licence (others wrote some of the code), and GitHub's private reporting, off in the
+  repository's settings (SECURITY.md).
+- (2026-12-29) Goals: a real plan was made, of 11 parts; none has started for real. On trial for two weeks.
+- (2026-12-14) The docs' pictures, of 14 December, have no PRs or Loops on the rail: take them again.
+- (2026-11-06) Six lines of public history name the real company: rewrite it now (0.2 and 0.3 follow one, forks break),
+  or drop it.
+
+### Later
+
+- (2026-12-31) The usage endpoint answers 429 at times, `retry-after: 0`, and is well minutes later: 21 by now.
 - (2026-12-27) Left by the audit of 2026-12-26. Words: a page you reload while the server is away loses the keys it
   kept. Loops: a clean, level branch in the main checkout is still rebased; a
   round's sandbox can't build Swift or start Chrome; after a sleep, a Mac used by ssh alone holds them. A plugin's
   urgent alert waits up to 25 min while fishing. Several answers at once, and a dialog without numbers, are answered in
   the chat alone.
 - (2026-12-27) Unchecked for real: a read reply's banner leaving Notification Center, the first Downloads permission, a
-  round of a goal loop on a real PR in its sandbox.
+  goal loop's round on a real PR.
 - (2026-12-24) A file's page, cut off: its lookups of a host's name are unmeasured; its WebRTC is shut in the app
   and Chrome, elsewhere scripts wait for Allow. Let on, it can send, blind, to this Mac's ports.
 - (2026-12-27) The fish's parts are on trial by days, 4 to 15 January (`assess.mjs --trial`); the 18th decides.
@@ -27,7 +38,6 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-12-24) A terminal's links miss text still streaming, words older than the page holds, a wrapped table cell.
 - (2026-12-14) Unchecked in the app: tab menus over a web page, a drop's words on a page's strip. A server restart in
   a closed zsh's 10 s brings it back.
-- (2026-12-14) The README's and guide's clips and stills predate PR steps (*your move*) and the new home.
 - (2026-12-14) Slack's goal loops and a review posted unasked ran on fakes alone.
 - (2026-12-12) Graphite, the base look since 2026-12-14: saved views are the browser's and unnamed; no launcher
   commands.
@@ -44,19 +54,13 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-12-12) A disabled button keeps the system's tooltip (it gets no pointer events).
 - (2026-12-03) Token counts by day or project are shown nowhere (`/api/tokens/days` has no page); the week's split by
   product isn't kept over time.
-- (2026-12-01) The usage endpoint's own rate limit is unknown; failures are logged to learn it.
-- (2026-12-01) The usage-tracking switches govern what is stored, not what is shown.
 - (2026-11-29) Not built: an alert when a usage window turns ahead of pace.
 - (2026-11-27) A browser tab reloaded while another process holds port 7331 loads that page, which can read the key
   from the origin's storage. The app is unaffected.
-- (2026-11-27) Unchecked in the app: dragging and double-clicking the drawn title row; macOS's own full screen
-  (`npm run shell -- --space`, never run).
+- (2026-11-27) Unchecked in the app: dragging and double-clicking the drawn title row.
 - (2026-11-25) Chat pictures: no GIF search (Giphy and Tenor need a key of their own); Tenor page links and videos
   show as links.
 - (2026-11-07) The two fixes for the fill taking focus back from a second screen are untested on two screens.
-- (2026-11-06) Six lines of public history still name the real company. The rewrite (filter-repo, every commit signed
-  again, `.github/rewritten` listing what it replaces) waits until the other boards run the updater that follows
-  rewrites.
 - (2026-11-05) A drawer resize still shows the old drawing for 30–60 ms.
 - (2026-11-04) A background command started before a `/clear` whose shell outlives it has no line in the new
   transcript.
@@ -66,7 +70,7 @@ The dated log before it (to 2026-12-07): `git show fb9590c7:docs/DECISIONS.md`.
 - (2026-10-17) The board chat has no anonymous participants. If wanted: a keyed lane (device keypair, room secret in an
   invite link, signed, encrypted messages on free Nostr relays), or a Cloudflare Durable Object for history and bans.
 - (2026-10-14) Left from the whole-board review: xterm's `onBinary` isn't byte-safe; the drawer snapshot lacks DECSCUSR;
-  the worktree guard and sweep miss trees deleted by hand and editors open on a tree; ⌘R on a page can reload the wrong
+  the worktree guard still counts a tree deleted by hand; ⌘R on a page can reload the wrong
   one; `drawer-switch` and `pr-turn` are flaky under load.
 - (2026-10-14) A `Bash(scripts/worktree.sh:*)` allow rule, so worktree cleanup skips the auto-mode classifier, is the
   user's to add.
