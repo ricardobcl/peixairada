@@ -82,6 +82,19 @@ test('the docs say how long a chat is there, where they speak of done and of fin
   assert.doesNotMatch(readFileSync(join(ROOT, 'README.md'), 'utf8'), /ever said/);
 });
 
+test('the page for a plugin’s author says what giving it to others takes', () => {
+  const page = readFileSync(join(ROOT, 'docs/PLUGINS.md'), 'utf8');
+  const others = page.split('\n## Giving it to others\n')[1]?.split('\n## ')[0] || '';
+
+  for (const word of ['`node_modules`', '`.github/allowed_signers`', 'force-push', '`version`']) {
+    assert.ok(others.includes(word), word);
+  }
+
+  for (const text of [page, readFileSync(join(ROOT, 'lib/plugin-api.d.ts'), 'utf8')]) {
+    assert.doesNotMatch(text, /uses\s+(\/\/ )?all of it/, 'the example does not');
+  }
+});
+
 // What the server asks the network for: each host its code names, by the guide's word for it. One that is not here is new:
 // it goes in the guide's list first. The two at the end are no address of the server's, and nobody asks them anything.
 const HOSTS = {

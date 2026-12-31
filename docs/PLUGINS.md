@@ -3,8 +3,8 @@
 A plugin is a folder with a `plugin.json`. The board loads it from the setup file's `plugins` list, which *Settings ›
 Plugins* writes when you install one (from GitHub or a folder, on a yes in the Mac's own dialog) — see the user's side
 in [GUIDE.md](GUIDE.md#plugins). This page is the author's: the manifest, the two parts, every hook, and how to try
-one. [`examples/plugin`](../examples/plugin) uses all of it and is loaded by the board's own checks
-(`scripts/scenarios/plugin-example.mjs`); [`lib/plugin-api.d.ts`](../lib/plugin-api.d.ts) types it for your editor:
+one. [`examples/plugin`](../examples/plugin) is a small whole one — a route, a stream and a tool on the server's side;
+places, a tab, words and marks on the page's —, loaded by the board's own checks (`scripts/scenarios/plugin-example.mjs`); [`lib/plugin-api.d.ts`](../lib/plugin-api.d.ts) types it for your editor:
 
 ```js
 /** @param {import('<the board>/lib/plugin-api').PluginContext} ctx */
@@ -608,6 +608,24 @@ await acme.api('POST', '/draw', { name: screen.name, word: screen.word }); // yo
 - The board's scenario harness runs a plugin against a throwaway server and fake CLIs:
   `npm run scenario -- <your repo>/scenarios/<name>.mjs` from the board's checkout, the scenario writing a setup file
   that names the plugin's folder and passing it as `meta.env.CONFIG_FILE` (as `scripts/scenarios/plugin-example.mjs`).
+
+## Giving it to others
+
+Put the folder in a GitHub repo, alone or beside others: *Settings › Plugins* takes `owner/repo`, a folder in it, and a
+branch or a tag.
+
+- **Everything it needs is in the folder.** The board clones the repo and runs no `npm install`: a package your server
+  part imports is committed with it, in its `node_modules` or bundled into your file. One that is missing stops the
+  plugin, and its row says which.
+- **Name the keys you sign with**, in `.github/allowed_signers` at the repo's root, and sign what you push: the newest
+  commit is the one checked. An update is then one press for whoever has it, and one not signed by those keys is
+  refused. With no such file the Mac asks them again at each update ([how it is for them](GUIDE.md#plugins)).
+- **Never rewrite the branch.** An update only goes forward: after a force-push whoever has the plugin is told to
+  remove it and install it again. The same holds for a tag that is moved to a commit beside the old one.
+- **Raise `version`** with each change worth a word: Settings says *0.3.0 → 0.4.0*, over the subjects of your commits.
+- **Your CSS is the whole page's**: begin each class with your plugin's name, and select nothing of the board's.
+- **An error of your page part** is in the reader's console, in the board's log (`the page (plugin): …`) and counted in
+  its row: ask for that line in a report.
 
 ## The API's version
 
