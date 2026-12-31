@@ -46,7 +46,7 @@ export default async function (ctx) {
 
   await type('what is 1 + 1?\r');
   await ctx.until(`${status} === 'working' || ${says('This is the fake claude')}`, 'the prompt sent');
-  await ctx.until(`${status} !== 'working' && ${says('This is the fake claude')}`, 'its answer');
+  await ctx.until(`${status} !== 'working' && ${says('✻ Done in')}`, 'its answer, whole'); // what is typed before that is lost
   assert.ok(await ctx.js(`return ${says('what is 1 + 1?')}`), 'the prompt as typed');
   await ctx.shot('1-answered');
 
