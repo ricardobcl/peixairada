@@ -65,6 +65,12 @@ const unquote = value =>
           )
       : value;
 
+/** A line of the header without the YAML comment at its end: after a space, and never inside quotes. */
+const uncomment = line =>
+  /^["'[]/.test(line)
+    ? line.replace(/^("(?:\\[\s\S]|[^"\\])*"|'(?:''|[^'])*'|\[[^\]]*\])\s+#[\s\S]*$/, '$1')
+    : line.replace(/(?:^|\s+)#.*$/, '');
+
 /** A SKILL.md's frontmatter and body: `key: value`, going on over the indented lines under it, a `|` or `>` block, a list
  *  (`- item` lines or `[a, b]`), and a map (indented `key: value` lines, kept as its text). What it cannot read is left
  *  out, never guessed. */
@@ -82,7 +88,7 @@ export function skillFront(text) {
 
     if (!kv) continue;
     /** @type {any} a line's text, a block's, a list, or a map kept as its text */
-    let value = kv[2].trim();
+    let value = uncomment(kv[2].trim());
     const under = lines.slice(index + 1).find(line => line.trim()) || '';
 
     const text = /^\s/.test(under) && !/^\s*(?:-|[\w.-]+:|(["']).*?\1:)(?:\s|$)/.test(under); // no list, no map
@@ -92,11 +98,14 @@ export function skillFront(text) {
       let gap = '';
 
       while (indented(index + 1)) {
-        const line = lines[++index].trim();
+        const raw = lines[++index].trim();
+        const line = /^["'[]/.test(value) ? raw : uncomment(raw);
 
         if (line) value += (gap || (value && ' ')) + line;
         gap = line ? '' : `${gap}\n`;
       }
+
+      value = uncomment(value);
     }
 
     if (/^[|>][+-]?$/.test(value)) {
@@ -108,7 +117,7 @@ export function skillFront(text) {
       value = [];
 
       while (index + 1 < lines.length && /^\s*-\s/.test(lines[index + 1])) {
-        value.push(unquote(lines[++index].replace(/^\s*-\s+/, '').trim()));
+        value.push(unquote(uncomment(lines[++index].replace(/^\s*-\s+/, '').trim())));
       }
     } else if (!value && indented(index + 1) && lines[index + 1]?.trim()) {
       const body = [];
@@ -139,7 +148,21 @@ const listOf = value =>
           .filter(Boolean)
       : [];
 
-const flag = value => value === true || value === 'true';
+/** A yes or a no of the header, in each way Claude Code takes one; `other` for anything else. */
+export const flagOf = (value, other) => {
+  const said = String(value ?? '').toLowerCase();
+
+  return /^(?:true|yes|on|1)$/.test(said) || (/^(?:false|no|off|0)$/.test(said) ? false : other);
+};
+
+/** A skill's tools: a list, or a line of them apart by commas or spaces, those inside brackets a tool's own. */
+export const toolsOf = value =>
+  Array.isArray(value)
+    ? value.map(String)
+    : typeof value === 'string'
+      ? value.match(/(?:\((?:[^()]|\([^()]*\))*\)|[^\s,])+/g) || []
+      : [];
+
 const stringOf = value => (typeof value === 'string' ? value : '');
 
 /** A skill's files, by path inside its folder, a script said so — by its name or its execute bit. */
@@ -245,15 +268,15 @@ function skillAt(dir, file, scope, more = {}) {
     description: description || snippet(body.replace(/^#.*$/m, ''), 200),
     when,
     args: stringOf(front['argument-hint']),
-    tools: listOf(front['allowed-tools']),
-    denied: listOf(front['disallowed-tools']),
+    tools: toolsOf(front['allowed-tools']),
+    denied: toolsOf(front['disallowed-tools']),
     model: stringOf(front.model),
     effort: stringOf(front.effort),
     context: stringOf(front.context),
     agent: stringOf(front.agent),
     paths: listOf(front.paths),
-    auto: !flag(front['disable-model-invocation']), // Claude may pick it
-    typed: front['user-invocable'] !== false && front['user-invocable'] !== 'false', // you may type it
+    auto: !flagOf(front['disable-model-invocation'], false), // Claude may pick it
+    typed: flagOf(front['user-invocable'], true), // you may type it
     hooks,
     shell,
     scripts: files.some(entry => entry.script),

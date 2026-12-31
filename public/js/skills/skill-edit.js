@@ -110,6 +110,7 @@ const ED_KIND = {
     put: doc => ['/api/skills/file', { dir: doc.dir, path: doc.path }],
     keys: ED_KEYS,
     tools: 'allowed-tools',
+    toolsIn: value => toolsOf(value),
     sees: doc => doc.item.kind === 'skill' && skEdSees,
     saved: () => {
       skp.page = null; // the page reads it again
@@ -125,6 +126,7 @@ const ED_KIND = {
     put: doc => ['/api/skills/agents/file', { file: doc.file }],
     keys: ED_AGENT_KEYS,
     tools: 'tools',
+    toolsIn: value => edList(value), // apart by commas alone
     sees: () => skEdAgentSees,
     saved: () => {
       ska.page = null;
@@ -246,6 +248,12 @@ const unquote = value =>
           )
       : value;
 
+/** A line of the header without the YAML comment at its end: after a space, and never inside quotes. */
+const uncomment = line =>
+  /^["'[]/.test(line)
+    ? line.replace(/^("(?:\\[\s\S]|[^"\\])*"|'(?:''|[^'])*'|\[[^\]]*\])\s+#[\s\S]*$/, '$1')
+    : line.replace(/(?:^|\s+)#.*$/, '');
+
 function skFront(text) {
   const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
 
@@ -260,7 +268,7 @@ function skFront(text) {
 
     if (!kv) continue;
     /** @type {any} a line's text, a block's, a list, or a map kept as its text */
-    let value = kv[2].trim();
+    let value = uncomment(kv[2].trim());
     const under = lines.slice(index + 1).find(line => line.trim()) || '';
 
     const text = /^\s/.test(under) && !/^\s*(?:-|[\w.-]+:|(["']).*?\1:)(?:\s|$)/.test(under); // no list, no map
@@ -270,11 +278,14 @@ function skFront(text) {
       let gap = '';
 
       while (indented(index + 1)) {
-        const line = lines[++index].trim();
+        const raw = lines[++index].trim();
+        const line = /^["'[]/.test(value) ? raw : uncomment(raw);
 
         if (line) value += (gap || (value && ' ')) + line;
         gap = line ? '' : `${gap}\n`;
       }
+
+      value = uncomment(value);
     }
 
     if (/^[|>][+-]?$/.test(value)) {
@@ -286,7 +297,7 @@ function skFront(text) {
       value = [];
 
       while (index + 1 < lines.length && /^\s*-\s/.test(lines[index + 1])) {
-        value.push(unquote(lines[++index].replace(/^\s*-\s+/, '').trim()));
+        value.push(unquote(uncomment(lines[++index].replace(/^\s*-\s+/, '').trim())));
       }
     } else if (!value && indented(index + 1) && lines[index + 1]?.trim()) {
       const body = [];
@@ -317,6 +328,21 @@ const edList = value =>
           .split(/,(?![^(]*\))/)
           .map(item => item.trim())
           .filter(Boolean)
+      : [];
+
+/** A yes or a no of the header, in each way Claude Code takes one; `other` for anything else. */
+const flagOf = (value, other) => {
+  const said = String(value ?? '').toLowerCase();
+
+  return /^(?:true|yes|on|1)$/.test(said) || (/^(?:false|no|off|0)$/.test(said) ? false : other);
+};
+
+/** A skill's tools: a list, or a line of them apart by commas or spaces, those inside brackets a tool's own. */
+const toolsOf = value =>
+  Array.isArray(value)
+    ? value.map(String)
+    : typeof value === 'string'
+      ? value.match(/(?:\((?:[^()]|\([^()]*\))*\)|[^\s,])+/g) || []
       : [];
 
 /** A value as YAML writes it on one line: bare where that reads back the same, else in double quotes. */
@@ -1025,7 +1051,7 @@ function skEdSees(doc) {
   const name = edString(fields?.name).trim() || folder;
   const description = edString(fields?.description).trim();
   const listed = [description, edString(fields?.when_to_use).trim()].filter(Boolean).join(' ');
-  const hidden = /^(?:true|yes)$/i.test(String(fields?.['disable-model-invocation'] ?? ''));
+  const hidden = flagOf(fields?.['disable-model-invocation'], false);
   const checks = [];
 
   if (!fields) {
@@ -1058,7 +1084,7 @@ function skEdSees(doc) {
 
     if (hidden) checks.push(['info', `disable-model-invocation: only you call it, as /${name}`]);
 
-    if (String(fields['user-invocable']) === 'false') {
+    if (!flagOf(fields['user-invocable'], true)) {
       checks.push(['info', 'user-invocable: false, so it isn’t in the / menu']);
     }
   }
@@ -1162,11 +1188,9 @@ function skEdFormSync(doc) {
 
   if (doc.item.kind === 'agent') count.textContent = `${listed.length.toLocaleString('en')} characters`;
   else {
-    form.querySelector('[data-f="auto"]').checked = !/^(?:true|yes)$/i.test(
-      String(fields['disable-model-invocation'] ?? ''),
-    );
+    form.querySelector('[data-f="auto"]').checked = !flagOf(fields['disable-model-invocation'], false);
 
-    form.querySelector('[data-f="typed"]').checked = String(fields['user-invocable'] ?? '') !== 'false';
+    form.querySelector('[data-f="typed"]').checked = flagOf(fields['user-invocable'], true);
     const name = edString(fields.name).trim() || doc.dir.split('/').pop();
 
     form.querySelector('.skedtyped').textContent = `You, as /${doc.item.kind === 'command' ? doc.item.call : name}`;
@@ -1176,7 +1200,8 @@ function skEdFormSync(doc) {
 
   setHtml(
     form.querySelector('.chips'),
-    edList(fields[doc.kind.tools])
+    doc.kind
+      .toolsIn(fields[doc.kind.tools])
       .map(
         tool =>
           `<button type="button" class="skchip" data-tool="${esc(tool)}" title="Take it off">${esc(tool)}<span aria-hidden="true">×</span></button>`,
@@ -1220,9 +1245,9 @@ function skEdField(doc, control) {
 function skEdTools(doc, change) {
   const { fields, head } = skFront(doc.buf);
   const key = doc.kind.tools;
-  const tools = change(edList(fields?.[key]));
+  const tools = change(doc.kind.toolsIn(fields?.[key]));
 
-  const style = new RegExp(`^${key}:[ \\t]*\\n[ \\t]*-`, 'm').test(head)
+  const style = new RegExp(`^${key}:[ \\t]*(?:#.*)?\\n[ \\t]*-`, 'm').test(head)
     ? 'lines'
     : new RegExp(`^${key}:[ \\t]*\\[`, 'm').test(head)
       ? 'flow'

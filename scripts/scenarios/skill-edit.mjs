@@ -18,7 +18,7 @@ const NOTES = [
   '---',
   'name: release-notes',
   'description: Draft the release notes from the commits since the last tag, then open a PR with them. Use when asked to cut or ship a release.',
-  'allowed-tools: Bash(git *), Read',
+  'allowed-tools: Bash(git *) Read',
   'argument-hint: "[version]"',
   '---',
   '',
@@ -270,7 +270,7 @@ export default async function (ctx) {
   ctx.assert.match(
     await value(),
     /\nallowed-tools: Bash\(git \*\), Read, Grep\n/,
-    'a tool added, as the list was written',
+    'a tool added to those a space stood between',
   );
 
   await press('#skpage .skchip[data-tool="Read"]');

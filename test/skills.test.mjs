@@ -60,7 +60,7 @@ test(
 
     skillFile(
       join(repo, '.claude', 'skills', 'quiet'),
-      'name: quiet\ndescription: Only when asked\ndisable-model-invocation: true',
+      'name: quiet\ndescription: Only when asked\ndisable-model-invocation: Yes  # yours\nallowed-tools: Read Bash(git *)',
     );
 
     mkdirSync(join(repo, '.claude', 'commands'), { recursive: true });
@@ -237,6 +237,7 @@ test(
       assert.equal(by('plugin', 'lint').call, 'tools:lint', 'a plugin’s under its name');
       assert.equal(by('plugin', 'lint').on, true, 'on in your settings');
       assert.equal(by('project', 'quiet').auto, false, 'only when you type it');
+      assert.deepEqual(by('project', 'quiet').tools, ['Read', 'Bash(git *)']);
       assert.ok(by('personal', 'standup', 'command'), 'an old command of yours');
 
       const here = list.body.projects[repo];
