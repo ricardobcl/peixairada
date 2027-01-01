@@ -130,7 +130,7 @@ export default async function (ctx) {
   const stood = out.seen.findLast(one => one.n === alone).top; // where the open left it
 
   ctx.assert.ok(
-    out.seen.every(one => one.n === alone || one.top === stood),
+    out.seen.every(one => one.n === alone || Math.abs(one.top - stood) <= 1), // its fade may have a pixel to go
     `its last words stood still as the rest came in (${JSON.stringify(out.seen)})`,
   );
 

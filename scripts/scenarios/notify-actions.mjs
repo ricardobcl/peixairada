@@ -125,7 +125,7 @@ export default async function (ctx) {
   await keys('\x15');
 
   // a page just loaded, its chats not here yet: the reply waits for them
-  const { identifier } = await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+  const early = await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `const early = setInterval(() => {
       if (!window.peixReply) return;
       clearInterval(early);
@@ -136,7 +136,7 @@ export default async function (ctx) {
 
   await ctx.reload();
   await ctx.waitFor(`window.__went !== undefined`, { timeout: 25_000, what: 'its answer' });
-  await ctx.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  await ctx.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: early.result.identifier });
   out.early = JSON.parse(await ctx.evaluate(`JSON.stringify([window.__had, window.__went])`));
   ctx.assert.deepEqual(out.early, [0, true], 'before its chats, and sent all the same');
 

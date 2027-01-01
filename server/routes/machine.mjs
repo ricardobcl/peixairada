@@ -126,7 +126,7 @@ export async function machineRoutes(req, res, url, path) {
     }
 
     try {
-      if (typeof body.awake === 'boolean') keepAwake(body.awake);
+      if (typeof body.awake === 'boolean') await keepAwake(body.awake);
       if (typeof body.lid === 'boolean') await setLid(body.lid);
     } catch (error) {
       return json(res, error.message === 'cancelled' ? 409 : 500, { error: error.message, ...awakeState() });

@@ -1,6 +1,7 @@
 // One PR as the PRs place opens it (2026-12-22): GitHub asked once for all of it — its words, the comments and threads
 // with who waits on whom, its checks, how the repo merges — and the row it came from refreshed by the same answer.
 // Read only: what writes is write.mjs'.
+import { COMPUTER } from '../../lib/platform.mjs';
 import {
   capPatch,
   changesOf,
@@ -199,7 +200,7 @@ export function signedWhy({ ref, object }, base) {
     ref.rules?.nodes?.some(rule => rule?.type === 'REQUIRED_SIGNATURES');
 
   return signed
-    ? `${base} takes only signed commits, and a merge on GitHub would not carry your signature. Merge it from your Mac, signed.`
+    ? `${base} takes only signed commits, and a merge on GitHub would not carry your signature. Merge it from your ${COMPUTER}, signed.`
     : null;
 }
 

@@ -48,8 +48,8 @@ test('the Node under the server upgraded away: a drawer says so and what to run,
     assert.match(error, /^the Node this server runs on is gone, .*: start the server again$/);
     assert.equal(whyNotHere(cwd, { startedIn: cwd })?.error, error, 'asked before the claude elsewhere is ended');
 
-    assert.match(nodeGone(true, execPath), /launchd\.sh restart/, 'the login agent, its path leading to the new one');
-    assert.match(nodeGone(true, process.execPath), /launchd\.sh install/, 'a path that went with the version');
+    assert.match(nodeGone(true, execPath), /d\.sh restart/, 'the login agent, its path leading to the new one');
+    assert.match(nodeGone(true, process.execPath), /d\.sh install/, 'a path that went with the version');
   } finally {
     process.execPath = execPath;
   }

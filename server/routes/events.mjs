@@ -119,6 +119,7 @@ export async function eventRoutes(req, res, url, path) {
 
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
     res.page = url.searchParams.get('page') || null; // the page's own name: what is said to it alone (sayTo)
+    res.banners = url.searchParams.get('banners') === '1'; // it shows the alerts it hears itself (nativeNotify, on Linux)
     res.write(`event: snapshot\ndata: ${snap}\n\n`);
     res.keyed = !!(req.headers['x-peix-key'] || url.searchParams.get('key')); // one come in with no key goes when it is required (requireKey)
     sseClients.add(res);

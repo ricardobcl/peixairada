@@ -52,7 +52,8 @@ export default async function (ctx) {
   ctx.assert.equal(out.cmdBackspace, '\x15', '⌘⌫ is ⌃U, delete to the start');
   ctx.assert.equal(out.cmdDelete, '\x0b', '⌘⌦ is ⌃K, delete to the end');
   ctx.assert.equal(out.altDelete, '\x1bd', '⌥⌦ is ESC d, the word ahead');
-  ctx.assert.equal(out.altLeft, '\x1bb', "⌥← still xterm's ESC b");
+  // off a Mac xterm has Alt+← as Ctrl+←, a word back too
+  ctx.assert.equal(out.altLeft, process.platform === 'darwin' ? '\x1bb' : '\x1b[1;5D', "⌥← still xterm's ESC b");
   ctx.assert.equal(out.altBackspace, '\x1b\x7f', "⌥⌫ still xterm's ESC DEL");
 
   ctx.assert.ok(

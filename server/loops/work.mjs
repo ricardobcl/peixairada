@@ -4,8 +4,10 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { FALLBACK_SHELL, IS_LINUX } from '../../lib/platform.mjs';
 import { claudeBin, findBin } from '../bins.mjs';
 import { gitOr, gitOut } from '../changes.mjs';
+import { endsWithUs, WITH_US } from '../children.mjs';
 import { privateDir } from '../key.mjs';
 import { saveState, worktreesMade } from '../state.mjs';
 import { drawerEnv } from '../terminals/terms.mjs';
@@ -30,7 +32,10 @@ function runChild(bin, args, { cwd, input = null, timeout = LOOP_TIMEOUT_MS, kee
     let child;
 
     try {
-      child = spawn(bin, args, { cwd, env: drawerEnv(), stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'] });
+      /** @type {import('node:child_process').StdioOptions} */
+      const stdio = [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'];
+
+      child = endsWithUs(spawn(bin, args, { cwd, env: drawerEnv(), stdio, ...WITH_US }));
     } catch (error) {
       return resolve({ code: -1, out: '', error: error.message });
     }
@@ -75,7 +80,8 @@ function runChild(bin, args, { cwd, input = null, timeout = LOOP_TIMEOUT_MS, kee
 
 /** A command, in its folder, through zsh: its output kept; a non-zero exit is a failure. */
 export async function runCommand(loop, run) {
-  const zsh = findBin('zsh', 'a loop’s command cannot run');
+  // zsh, as on a Mac; a Linux without it has the shell that stands in for it everywhere (FALLBACK_SHELL)
+  const zsh = findBin('zsh', 'a loop’s command runs through another shell') || (IS_LINUX && FALLBACK_SHELL);
 
   if (!zsh) return { ok: false, found: false, error: 'zsh is not installed here' };
   const res = await runChild(zsh, ['-lc', loop.cmd], { cwd: loop.cwd });

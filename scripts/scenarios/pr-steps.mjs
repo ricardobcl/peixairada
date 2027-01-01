@@ -385,9 +385,9 @@ export default async function (ctx) {
   await pressMerge();
   await ctx.waitFor(`document.querySelector('.note.err')`, { what: 'why it is not typed' });
 
-  ctx.assert.equal(
+  ctx.assert.match(
     await noted(),
-    'main takes only signed commits, and a merge on GitHub would not carry your signature. Merge it from your Mac, signed.',
+    /^main takes only signed commits, and a merge on GitHub would not carry your signature\. Merge it from your (Mac|computer), signed\.$/,
   );
 
   await ctx.shot('merge-signed');

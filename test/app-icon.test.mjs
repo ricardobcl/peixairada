@@ -172,7 +172,7 @@ test(
     );
 
     cpSync(join(ROOT, 'mac/icon'), join(root, 'mac/icon'), { recursive: true });
-    for (const file of ['server/env.mjs', 'lib/app-icon.mjs', 'lib/version.mjs', 'package.json']) cpSync(join(ROOT, file), join(root, file)); // prettier-ignore
+    for (const file of ['server/env.mjs', 'lib/app-icon.mjs', 'lib/platform.mjs', 'lib/version.mjs', 'package.json']) cpSync(join(ROOT, file), join(root, file)); // prettier-ignore
 
     const fake = (path, body = '') =>
       writeFileSync(path, `#!/bin/sh\necho "${path.split('/').pop()} $*" >> "${marks}"\n${body}\n`, { mode: 0o755 });

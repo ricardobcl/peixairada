@@ -205,5 +205,5 @@ export function backNotify(session, why) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), why);
+  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), why, session.id);
 }

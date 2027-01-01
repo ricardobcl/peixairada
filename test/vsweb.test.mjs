@@ -63,8 +63,8 @@ test(
 
       assert.match(
         asked[0],
-        /^\/api\/latest\/server-darwin-(arm64|x64)-web\/stable$/,
-        'the update service asked for the web server build of this Mac',
+        /^\/api\/latest\/server-(darwin|linux)-(arm64|x64)-web\/stable$/,
+        'the update service asked for the web server build of this system',
       );
 
       assert.deepEqual(

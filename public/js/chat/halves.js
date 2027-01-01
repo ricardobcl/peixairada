@@ -760,7 +760,9 @@ function tileDropTree(tree, group, target, side) {
 }
 
 {
-  const grabbing = event => !!(event.metaKey && event.altKey && event.shiftKey && !event.ctrlKey) && tileKeysOn();
+  const grabbing = event =>
+    event.altKey && event.shiftKey && event.metaKey !== event.ctrlKey && cmdHeld(event) && tileKeysOn();
+
   const grabSync = event => document.body.classList.toggle('tilegrab', grabbing(event));
 
   for (const ev of ['keydown', 'keyup']) window.addEventListener(ev, grabSync, true);

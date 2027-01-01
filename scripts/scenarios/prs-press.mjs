@@ -140,7 +140,7 @@ export default async function (ctx) {
 
   await pick('acme/alpha#44');
 
-  await ctx.waitFor(`/from your Mac, signed/.test(document.querySelector('#ppfoot .ppsure')?.textContent)`, {
+  await ctx.waitFor(`/from your (Mac|computer), signed/.test(document.querySelector('#ppfoot .ppsure')?.textContent)`, {
     what: 'why not',
   });
 

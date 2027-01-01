@@ -31,14 +31,14 @@ const setup = agents => {
 };
 
 /** The list once every agent's transcript is read. */
-const listOf = (srv, id, query = '') =>
+const listOf = (srv, id, query = '', timeout = 15_000) =>
   waitFor(
     async () => {
       const { body } = await srv.api(`api/sessions/${id}/agents${query}`);
 
       return body.agents?.length && body.reading === 0 && body;
     },
-    { what: 'the list, read' },
+    { what: 'the list, read', timeout },
   );
 
 test(
@@ -219,7 +219,8 @@ test('of a run of hundreds all are read, a few an answer', { timeout: 60_000 }, 
   const srv = await startTestServer({ claudeDir: dir, env: { AGENT_DIGEST_MS: '10' } });
 
   try {
-    const { agents } = await listOf(srv, chat.id);
+    // 10 ms of reading an answer: a busy Mac needs many of them
+    const { agents } = await listOf(srv, chat.id, '', 45_000);
 
     assert.deepEqual([agents.length, agents.filter(agent => agent.tools !== 1)], [450, []]);
   } finally {

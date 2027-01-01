@@ -22,12 +22,14 @@ import { copyFile } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
 import { userInfo } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
+import { FALLBACK_SHELL } from '../../lib/platform.mjs';
 import { execFileP, ROOT, SCRATCH_DIR, STATE_FILE } from '../env.mjs';
 import { canRun, claudeBin, findBin, MISSING, nodeGone } from '../bins.mjs';
 import { gateArgs } from '../keep/gate.mjs';
 import { cloneFor, cloneUnder, folderBack, putBack } from '../folders.mjs';
 import { privateDir } from '../key.mjs';
 import { ptyHelper } from '../pty.mjs';
+import { inScope } from '../linux/scope.mjs';
 import { pidAlive } from '../registry.mjs';
 import { boardConfig, tildePath } from '../setup.mjs';
 import { expectMod, modArgs, proveMod } from '../slack/inchat.mjs';
@@ -53,17 +55,17 @@ let termSeq = 0;
 // The shell a drawer runs claude through, and the one a shell tab (⌥⌘T) is (2026-09-28; /bin/zsh for both before): the
 // login shell, which is where the PATH the tools want gets built (.zshrc, .bash_profile — mise activates there).
 // claude goes through `-l -i -c 'exec "$0" "$@"'`, which zsh and bash read alike; with any other login shell (fish) the
-// tab is still that shell and claude goes through zsh, as it always did.
+// tab is still that shell and claude goes through zsh, as it always did (FALLBACK_SHELL: bash on a Linux without it).
 export const LOGIN_SHELL = (() => {
   try {
     const sh = userInfo().shell;
 
-    return sh && existsSync(sh) ? sh : '/bin/zsh';
+    return sh && existsSync(sh) ? sh : FALLBACK_SHELL;
   } catch {
-    return '/bin/zsh';
+    return FALLBACK_SHELL;
   }
 })();
-const RUN_SHELL = /\/(zsh|bash)$/.test(LOGIN_SHELL) ? LOGIN_SHELL : '/bin/zsh';
+const RUN_SHELL = /\/(zsh|bash)$/.test(LOGIN_SHELL) ? LOGIN_SHELL : FALLBACK_SHELL;
 // The in-app editor's other pick (2026-10-21): vim in the chat's folder, on a tab as a zsh is — run as claude is, through
 // the login shell, so the vim its PATH finds. VIM_BIN for another one, or the tests' stand-in.
 const VIM_BIN = process.env.VIM_BIN || 'vim';
@@ -345,7 +347,7 @@ function sockTooDeep(id) {
 
   return {
     code: 500,
-    error: `the drawers' folder is too deep for a socket: ${sock} is ${Buffer.byteLength(sock)} bytes, macOS takes ${SOCK_MAX} — set TERMS_DIR to a shorter folder`,
+    error: `the drawers' folder is too deep for a socket: ${sock} is ${Buffer.byteLength(sock)} bytes, this system takes ${SOCK_MAX} — set TERMS_DIR to a shorter folder`,
   };
 }
 
@@ -517,6 +519,7 @@ async function startTerm({
   };
 
   const logFile = join(TERMS_DIR, `${id}.log`);
+  const [program, ...holderArgs] = await inScope(id, [process.execPath, HOLDER, TERMS_DIR, id]);
   let failed = null; // the system would not start it: a folder it may not enter, a node that is gone
   let child;
 
@@ -524,7 +527,7 @@ async function startTerm({
     writeFileSync(join(TERMS_DIR, `${id}.json`), JSON.stringify(spec));
     const log = openSync(logFile, 'a');
 
-    child = spawn(process.execPath, [HOLDER, TERMS_DIR, id], {
+    child = spawn(program, holderArgs, {
       cwd,
       env: { ...drawerEnv(), PEIXAIRADA_DRAWER: id },
       detached: true,

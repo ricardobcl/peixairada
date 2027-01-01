@@ -9,6 +9,7 @@ import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import './env.mjs';
+import { COMPUTER } from '../lib/platform.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
 import { naps } from '../server/offline.mjs';
@@ -225,7 +226,7 @@ test('what moved while the Mac slept is told so: its short wakes in the dark are
   nap.beat(at(2, 5));
   nap.beat(at(2, 5) + 10_000);
   nap.beat(at(7, 55));
-  assert.equal(nap.said(at(7, 56)), 'The Mac slept from 01:10 to 07:55');
+  assert.equal(nap.said(at(7, 56)), `The ${COMPUTER} slept from 01:10 to 07:55`);
   assert.equal(nap.said(at(8, 30)), '', 'long since');
 });
 

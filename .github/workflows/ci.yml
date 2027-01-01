@@ -1,7 +1,7 @@
 # The full suites after a push, so a run on the Mac can stay targeted: npm run check, npm test and the app's build in one
 # job, the scenarios in four shards beside it (npm run scenarios -- --shard i/4), four of the drawers' on the GPU as well,
-# as the app draws them; and every night all of it again with every drawer on the GPU. macOS runners only: the code and its
-# fakes are the Mac's (ps -o lstart, lsof, cc for the drawers' launcher, swiftc for the app, node-pty's darwin build).
+# as the app draws them; and every night all of it again with every drawer on the GPU. On macOS runners the whole; on
+# Linux the same suites in the repo's own Fedora image (scripts/linux.sh, as on a laptop), what is a Mac's alone skipped.
 # Read-only, no secrets: the checks need none, and a pull request from a fork runs with nothing to take.
 name: ci
 
@@ -98,5 +98,46 @@ jobs:
           path: |
             ${{ env.TMPDIR }}/peixairada-shots/*-failed.png
             ${{ env.TMPDIR }}/peixairada-shots/*-server.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Fedora in a container, built from linux/Containerfile (its base pinned by digest) and run with no way out
+  linux:
+    name: linux, ${{ matrix.what }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [check, test 1/2, test 2/2, service, scenarios 1/4, scenarios 2/4, scenarios 3/4, scenarios 4/4, firefox 1/4, firefox 2/4, firefox 3/4, firefox 4/4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Ubuntu keeps user namespaces from programs it has no profile for, and Chromium's sandbox in the image is one
+      - name: let Chromium's own sandbox run
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: scripts/linux.sh build
+      - name: scripts/linux.sh ${{ matrix.what }}
+        env:
+          WHAT: ${{ matrix.what }}
+          OUT: ${{ runner.temp }}/shots
+        run: |
+          set -- $WHAT
+          case "$1" in
+            test) SHARD=$2 scripts/linux.sh test;;
+            scenarios) scripts/linux.sh scenarios --shard "$2";;
+            firefox) BROWSER=firefox scripts/linux.sh scenarios --shard "$2";;
+            *) scripts/linux.sh "$1";;
+          esac
+      # …and a flaky one's first run, as on the Mac
+      - if: always() && (startsWith(matrix.what, 'scenarios') || startsWith(matrix.what, 'firefox'))
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-scenarios-${{ strategy.job-index }}-failed
+          path: |
+            ${{ runner.temp }}/shots/*-failed.png
+            ${{ runner.temp }}/shots/*-server.log
           if-no-files-found: ignore
           retention-days: 7

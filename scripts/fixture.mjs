@@ -9,10 +9,12 @@
 // only asks whether it is there). `status` / `waitingFor` on it go into the file as Claude Code writes them
 // (`waiting` + `permission prompt` is a chat blocked on a prompt the transcript knows nothing of). A pid that is running
 // gets its `procStart` as Claude Code writes it (2026-10-14), one made up none; `live.procStart` says it outright.
-import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { procStartOf } from '../lib/platform.mjs';
+
+export { procStartOf };
 
 export const slugOf = cwd => cwd.replace(/[/.]/g, '-');
 
@@ -1052,21 +1054,6 @@ export function teamFiles({
   );
 
   return { sub, team };
-}
-
-/** A running process's start as `ps` gives it in UTC and the C locale — the registry's procStart — or null. */
-export function procStartOf(pid) {
-  try {
-    process.kill(pid, 0);
-    return (
-      execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(pid)], {
-        encoding: 'utf8',
-        env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
-      }).trim() || null
-    );
-  } catch {
-    return null;
-  }
 }
 
 export function makeFixture(dir, chats) {

@@ -22,7 +22,8 @@ export default async function (ctx) {
   const paste = text =>
     ctx.evaluate(`(data => {
       data.setData('text/plain', ${JSON.stringify(text)});
-      document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+      document.activeElement.dispatchEvent(Object.defineProperty(paste, 'clipboardData', { value: data })); // Firefox gives one made here none
     })(new DataTransfer())`);
 
   const has = (words, what) =>

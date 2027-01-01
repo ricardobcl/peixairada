@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { ON_MAC, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { searchSaid, threadSaid, tsOf } from '../scripts/fakes/slackwords.mjs';
 import { makeFixture, replyLines, toolLines } from '../scripts/fixture.mjs';
 import { permalink, plainSlack, readSearch, readThread, slackLinks } from '../server/slack/read.mjs';
@@ -217,7 +217,7 @@ test('the chats that name a thread, whatever the board read of them', async ctx 
   assert.equal((await srv.api('api/named?slack=C1:2')).status, 400);
 });
 
-test('a link opened in Slack’s app: a message’s own, and nothing else', async ctx => {
+test('a link opened in Slack’s app: a message’s own, and nothing else', ON_MAC, async ctx => {
   const srv = await startTestServer({});
 
   ctx.after(() => srv.stop());

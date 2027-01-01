@@ -194,7 +194,9 @@ export default async function (ctx) {
   await ctx.evaluate(`(() => {
     const data = new DataTransfer();
     data.setData('text/plain', 'https://github.com/acme/widgets/pull/12');
-    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: data }); // Firefox drops one it is made with
+    document.activeElement.dispatchEvent(paste);
   })()`);
 
   await ctx.waitFor(`window.peix.screen(0).some(row => /❯.*widgets\\/pull\\/12/.test(row))`, {

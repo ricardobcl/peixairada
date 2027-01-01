@@ -100,6 +100,8 @@ export default async function (ctx) {
 
   // the first, clicked from out of sight at the start: in sight, and the address's width is now its
   await ctx.evaluate(`document.querySelector('#ptabsB .ptab[data-tab="${first}"]').click()`);
+  // glided to: in sight a px before it is there
+  await ctx.waitFor(`document.querySelector('#ptabsB .ptrack').scrollLeft === 0`, { what: 'the strip at its start' });
   out.first = await inSight(first, 'the first tab in sight');
 
   ctx.assert.ok(

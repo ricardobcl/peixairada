@@ -5,7 +5,8 @@ import { existsSync, rmSync, watch } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { CLAUDE_DIR, HOST, NOTIFY, PORT, PROJECTS_DIR, REGISTRY_POLL_MS, SESSIONS_DIR, STATE_FILE } from './env.mjs';
 import { agentsSoon, pastSweep, scanAgents } from './agents/subagents.mjs';
-import { keepAwake, POWER_POLL_MS, readPower } from './awake.mjs';
+import { keepAwake, keepLid, POWER_POLL_MS, readPower } from './awake.mjs';
+import { sweepOpenPages } from './linux/desktop.mjs';
 import { chat, chatReset } from './chat.mjs';
 import { sweepHeads } from './drift.mjs';
 import { booted, server } from './http.mjs';
@@ -239,13 +240,11 @@ export async function main() {
   chatReset(); // the chat's repo read; with none, an invitation looked for CHAT_INVITES_MS on (or as Settings › Chat opens): no gh at boot for a board with no chat
 
   if (awakeOn) {
-    try {
-      keepAwake(true);
-    } catch (error) {
-      console.error(`[peixairada] could not keep the Mac awake: ${error.message}`);
-    }
+    keepAwake(true).catch(error => console.error(`[peixairada] could not keep the Mac awake: ${error.message}`));
   } // the switch outlives a restart
 
+  keepLid();
+  sweepOpenPages();
   readPower();
   cpuBusy(); // the first sample: the status bar's first ask has a share to give
   pollRepos();

@@ -9,6 +9,7 @@
 //     has Continue at its foot, and calls you as it always did.
 import { randomUUID } from 'node:crypto';
 import { connect } from 'node:net';
+import { COMPUTER } from '../lib/platform.mjs';
 import { autoOf, PICKUP_ID } from './auto.mjs';
 import { startedByClaude } from './links.mjs';
 import { touchedSince } from './loops/away.mjs';
@@ -72,7 +73,7 @@ const stands = (session, pick) =>
   !forgotten(session);
 
 const WHY = {
-  slept: 'the Mac slept in the middle of the reply, and is awake again',
+  slept: `the ${COMPUTER} slept in the middle of the reply, and is awake again`,
   lost: 'the connection dropped in the middle of the reply, and is back',
 };
 
@@ -101,7 +102,7 @@ async function goOn(session, pick) {
     found: true,
     landed: no ? 'failed' : 'sent',
     chat: session.id,
-    said: pick.cut === 'slept' ? 'The Mac slept mid-reply' : 'The connection dropped mid-reply',
+    said: pick.cut === 'slept' ? `The ${COMPUTER} slept mid-reply` : 'The connection dropped mid-reply',
     ...(no && { error: no }),
   });
 

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { ON_MAC, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { defaultFixture } from '../scripts/fixture.mjs';
 
 const { ptyHelper } = await import('../server/pty.mjs');
@@ -14,37 +14,41 @@ const { ptyHelper } = await import('../server/pty.mjs');
 const SEALED = '/System/Library/CoreServices/SystemVersion.plist';
 const modeOf = file => statSync(file).mode & 0o777;
 
-test('the helper given its bit back only when it lacks it; one that cannot be is said, with the command', () => {
-  const dir = tmpDir('peix-pty-');
-  const helper = join(dir, 'spawn-helper');
+test(
+  'the helper given its bit back only when it lacks it; one that cannot be is said, with the command',
+  ON_MAC,
+  () => {
+    const dir = tmpDir('peix-pty-');
+    const helper = join(dir, 'spawn-helper');
 
-  writeFileSync(helper, '#!/bin/sh\n');
-  chmodSync(helper, 0o644);
-  assert.equal(ptyHelper(helper), null);
-  assert.equal(modeOf(helper), 0o755, 'made runnable');
+    writeFileSync(helper, '#!/bin/sh\n');
+    chmodSync(helper, 0o644);
+    assert.equal(ptyHelper(helper), null);
+    assert.equal(modeOf(helper), 0o755, 'made runnable');
 
-  const changed = statSync(helper).ctimeMs;
+    const changed = statSync(helper).ctimeMs;
 
-  assert.equal(ptyHelper(helper), null);
+    assert.equal(ptyHelper(helper), null);
 
-  assert.equal(
-    statSync(helper).ctimeMs,
-    changed,
-    'runnable already: not written to (App Management, in /Applications)',
-  );
+    assert.equal(
+      statSync(helper).ctimeMs,
+      changed,
+      'runnable already: not written to (App Management, in /Applications)',
+    );
 
-  assert.equal(ptyHelper(join(dir, 'none')), null, 'none there: nothing to say');
+    assert.equal(ptyHelper(join(dir, 'none')), null, 'none there: nothing to say');
 
-  const mode = modeOf(SEALED);
-  const why = ptyHelper(SEALED);
+    const mode = modeOf(SEALED);
+    const why = ptyHelper(SEALED);
 
-  assert.match(why, /spawn-helper cannot be run, nor made runnable \(E\w+\): chmod 755 \/System\//);
-  assert.equal(modeOf(SEALED), mode);
-});
+    assert.match(why, /spawn-helper cannot be run, nor made runnable \(E\w+\): chmod 755 \/System\//);
+    assert.equal(modeOf(SEALED), mode);
+  },
+);
 
 test(
   'a drawer after a reinstall took the bit starts, and one that cannot is in the server log',
-  { timeout: 30_000 },
+  { ...ON_MAC, timeout: 30_000 },
   async () => {
     const helper = join(tmpDir('peix-pty-'), 'spawn-helper');
 

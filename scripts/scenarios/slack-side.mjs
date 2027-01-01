@@ -60,12 +60,15 @@ export default async function (ctx) {
 
   const log = ctx.server.env.FAKE_MACOPEN_LOG;
 
-  /** What Slack's app is asked for: the message, in its thread. */
-  const inApp = (index, team) => [
-    '-a',
-    'Slack',
-    `slack://channel?${new URLSearchParams({ ...(team && { team }), id: channel, message: stamps[index], thread_ts: stamps[index] })}`,
-  ];
+  /** What Slack's app is asked for: the message, in its thread. A Linux names no app: the link itself. */
+  const inApp = (index, team) =>
+    process.platform === 'darwin'
+      ? [
+          '-a',
+          'Slack',
+          `slack://channel?${new URLSearchParams({ ...(team && { team }), id: channel, message: stamps[index], thread_ts: stamps[index] })}`,
+        ]
+      : [[first, second][index]];
 
   const pick = async open => {
     await ctx.evaluate(`document.querySelector('#slackOpenPick [data-open="${open}"]').click()`);

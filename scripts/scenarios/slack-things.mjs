@@ -27,6 +27,7 @@ export default async function (ctx) {
   const read = toolLines({
     id: chat.id,
     cwd,
+    at: now, // over before Done is pressed, however fast the machine
     name: 'mcp__claude_ai_Slack__slack_read_thread',
     input: { channel_id: place.id, message_ts: tsOf(at) },
     result: threadSaid(

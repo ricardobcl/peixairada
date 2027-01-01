@@ -1,8 +1,9 @@
 // VS Code Web: the editor `code serve-web` serves, for the pane — started, its token, kept on its newest build.
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
+import { firstThere, IS_LINUX, IS_MAC } from '../lib/platform.mjs';
 import { execFileP, STATE_FILE } from './env.mjs';
 import { binCache, codeBin, MISSING } from './bins.mjs';
 import { keyFile } from './key.mjs';
@@ -71,11 +72,13 @@ const vswebAnswers = (path = '', bare = false) =>
     () => 0,
   );
 
+const LSOF = firstThere(['/usr/bin/lsof', '/usr/sbin/lsof']);
+
 /** Who listens on `port`: the first listener's {pid, pgid, uid, comm}, or null — none, or one lsof cannot see (another
  *  account's). lsof and ps by their own paths. */
 async function portListener(port) {
   try {
-    const { stdout } = await execFileP('/usr/sbin/lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-Fpc'], {
+    const { stdout } = await execFileP(LSOF, ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-Fpc'], {
       timeout: 5000,
     });
 
@@ -88,7 +91,12 @@ async function portListener(port) {
       .split(/\s+/)
       .map(Number);
 
-    return { pid, pgid, uid, comm: /^c(.*)$/m.exec(stdout)?.[1] || '' };
+    // the program's file on Linux, where a process may call itself anything; one replaced by an update reads `(deleted)`
+    const comm = IS_LINUX
+      ? readlinkSync(`/proc/${pid}/exe`).replace(/ \(deleted\)$/, '')
+      : /^c(.*)$/m.exec(stdout)?.[1] || '';
+
+    return { pid, pgid, uid, comm };
   } catch {
     return null;
   } // lsof exits 1 when nothing listens
@@ -261,7 +269,7 @@ export async function freshenVsWeb() {
     const quality = vswebQuality(code);
     const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
 
-    const response = await fetch(`${VSWEB_UPDATE_URL}/server-darwin-${arch}-web/${quality}`, {
+    const response = await fetch(`${VSWEB_UPDATE_URL}/server-${IS_MAC ? 'darwin' : 'linux'}-${arch}-web/${quality}`, {
       signal: AbortSignal.timeout(15_000),
     });
 

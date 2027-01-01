@@ -142,9 +142,11 @@ export default async function (ctx) {
   const log = ctx.server.env.FAKE_MACOPEN_LOG;
 
   for (let tries = 0; !existsSync(log) && tries < 50; tries++) await ctx.sleep(40);
-  const [, , address] = JSON.parse(readFileSync(log, 'utf8').trim());
+  const address = JSON.parse(readFileSync(log, 'utf8').trim()).at(-1);
 
-  ctx.assert.match(address, /^slack:\/\/channel\?id=C0PAYMENTS1&message=1766500000\.000100&/, 'Slack’s app');
+  if (process.platform === 'darwin') {
+    ctx.assert.match(address, /^slack:\/\/channel\?id=C0PAYMENTS1&message=1766500000\.000100&/, 'Slack’s app');
+  } else ctx.assert.equal(address, THREAD, 'a Linux names no app');
 
   await click('twelve');
 

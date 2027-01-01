@@ -24,7 +24,12 @@ printf '%s' "$call" | "$1" "${0%/*}/gate.mjs" "$kept" "$asks" &
 node=$!
 # Claude Code lets a call on once its hook takes too long: one that hangs is ended before that, and counts as no answer
 # (perl beside it, not around it: node started by way of perl's exec takes macOS a second)
-/usr/bin/perl -e 'sleep 20; kill 9, @ARGV' "$node" >/dev/null 2>&1 &
+if [ -x /usr/bin/perl ]; then
+  /usr/bin/perl -e 'sleep 20; kill 9, @ARGV' "$node" >/dev/null 2>&1 &
+else
+  # a Linux may have none: a shell that takes its sleep along when it is ended
+  (trap 'kill "$nap"; exit' TERM; sleep 20 & nap=$!; wait "$nap"; kill -9 "$node") >/dev/null 2>&1 &
+fi
 guard=$!
 wait "$node" 2>/dev/null
 code=$?

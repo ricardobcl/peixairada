@@ -3,7 +3,11 @@
 // words without its buttons (the project's pin, the ✕ that takes it off the board). Nothing found, it stands on none.
 import { makeFixture } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto' };
+export const meta = {
+  server: true,
+  fixture: 'auto',
+  chrome: 'the accessibility tree is read through DevTools',
+};
 
 export default async function (ctx) {
   const { assert } = ctx;

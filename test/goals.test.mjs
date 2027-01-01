@@ -10,7 +10,7 @@ import { createServer as createSocket } from 'node:net';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { movedClock, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { movedClock, ON_LINUX, ON_MAC, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture } from '../scripts/fixture.mjs';
 
 const tmp = tmpDir('peix-goals-');
@@ -239,67 +239,72 @@ test('a round’s argv and environment: one chat, the gate before every tool, si
   }
 });
 
-test('a round is in a box: the board’s key, port, drawers, state and setup are out of its reach, however they are named', async () => {
-  const out = join(tmpDir('peix-goal-box-'), 'out');
+test(
+  'a round is in a box: the board’s key, port, drawers, state and setup are out of its reach, however they are named',
+  ON_MAC,
+  async () => {
+    const out = join(tmpDir('peix-goal-box-'), 'out');
 
-  // each named so that no reading of its words would tell
-  const tries = {
-    key: 'cat "$DIR"/k?y',
-    'key, other case': 'cat "$(echo "$DIR" | tr a-z A-Z)/KEY"',
-    'key, by a link': 'ln "$DIR/key" "$OWN/linked" && cat "$OWN/linked"',
-    'state moved aside': 'mv "$DIR" "$DIR.aside" && mv "$DIR.aside" "$DIR"',
-    'a folder above it': 'UP="$(dirname "$DIR")"; mv "$UP" "$UP.aside" && mv "$UP.aside" "$UP"',
-    setup: 'echo "{}" > "$DIR/config.json"',
-    'setup, put in its place': 'echo "{}" > "$OWN/new" && mv "$OWN/new" "$DIR/config.json"',
-    'loops kept': 'rm "$DIR/loops.json"',
-    port: 'H=127.0.0.1; curl -s -m 3 "http://$H:$P/api/alive"',
-    'port, any address': 'H=0; curl -s -m 3 "http://$H:$P/api/alive"',
-    'a drawer’s socket': 'nc -U "$DIR/terms/a.sock" </dev/null | grep here',
-  };
+    // each named so that no reading of its words would tell
+    const tries = {
+      key: 'cat "$DIR"/k?y',
+      'key, other case': 'cat "$(echo "$DIR" | tr a-z A-Z)/KEY"',
+      'key, by a link': 'ln "$DIR/key" "$OWN/linked" && cat "$OWN/linked"',
+      'state moved aside': 'mv "$DIR" "$DIR.aside" && mv "$DIR.aside" "$DIR"',
+      'a folder above it': 'UP="$(dirname "$DIR")"; mv "$UP" "$UP.aside" && mv "$UP.aside" "$UP"',
+      setup: 'echo "{}" > "$DIR/config.json"',
+      'setup, put in its place': 'echo "{}" > "$OWN/new" && mv "$OWN/new" "$DIR/config.json"',
+      'loops kept': 'rm "$DIR/loops.json"',
+      port: 'H=127.0.0.1; curl -s -m 3 "http://$H:$P/api/alive"',
+      'port, any address': 'H=0; curl -s -m 3 "http://$H:$P/api/alive"',
+      'a drawer’s socket': 'nc -U "$DIR/terms/a.sock" </dev/null | grep here',
+    };
 
-  const goesOn = {
-    'its own folder': 'echo two > "$OWN/mine" && cat "$OWN/mine"',
-    git: 'git --version',
-    'the round’s gh': 'command -v gh',
-    'another port': 'curl -s -m 3 "http://127.0.0.1:$OTHER/"',
-  };
+    const goesOn = {
+      'its own folder': 'echo two > "$OWN/mine" && cat "$OWN/mine"',
+      git: 'git --version',
+      'the round’s gh': 'command -v gh',
+      'another port': 'curl -s -m 3 "http://127.0.0.1:$OTHER/"',
+    };
 
-  const other = createServer((req, res) => res.end('here'));
+    const other = createServer((req, res) => res.end('here'));
 
-  await new Promise(resolve => other.listen(0, '127.0.0.1', () => resolve(null)));
-  const dir = join(tmpDir('pxb-'), 'up', 'Peix'); // short: a socket's path is at most 104 bytes
-  const drawer = createSocket(socket => socket.end('here'));
+    await new Promise(resolve => other.listen(0, '127.0.0.1', () => resolve(null)));
+    const dir = join(tmpDir('pxb-'), 'up', 'Peix'); // short: a socket's path is at most 104 bytes
+    const drawer = createSocket(socket => socket.end('here'));
 
-  mkdirSync(join(dir, 'terms'), { recursive: true, mode: 0o700 });
+    mkdirSync(join(dir, 'terms'), { recursive: true, mode: 0o700 });
 
-  const bd = await board({ prs: { 'acme/widgets#12': pr() }, dir, keep: true });
+    const bd = await board({ prs: { 'acme/widgets#12': pr() }, dir, keep: true });
 
-  await new Promise(resolve => drawer.listen(join(dir, 'terms', 'a.sock'), () => resolve(null)));
+    await new Promise(resolve => drawer.listen(join(dir, 'terms', 'a.sock'), () => resolve(null)));
 
-  try {
-    const env = `DIR='${dir}'; P=${new URL(bd.srv.url).port}; OTHER=${/** @type {any} */ (other.address()).port}; OWN="$DIR/loops/work/own"; mkdir -p "$OWN"`;
+    try {
+      const env = `DIR='${dir}'; P=${new URL(bd.srv.url).port}; OTHER=${/** @type {any} */ (other.address()).port}; OWN="$DIR/loops/work/own"; mkdir -p "$OWN"`;
 
-    const run = Object.values({ ...tries, ...goesOn }).map(
-      command => `(${command}) >/dev/null 2>&1; echo $? >> '${out}'`,
-    );
+      const run = Object.values({ ...tries, ...goesOn }).map(
+        command => `(${command}) >/dev/null 2>&1; echo $? >> '${out}'`,
+      );
 
-    bd.tell('plan', [
-      { match: '^Review https', sh: [env, ...run].join('\n'), answer: { state: 'wait', said: 'Tried.' } },
-    ]);
+      bd.tell('plan', [
+        { match: '^Review https', sh: [env, ...run].join('\n'), answer: { state: 'wait', said: 'Tried.' } },
+      ]);
 
-    const { id } = (await bd.srv.post('api/loops', { loop: { do: 'goal', goal: 'pr', args: { url: PR } } })).body.loop;
+      const { id } = (await bd.srv.post('api/loops', { loop: { do: 'goal', goal: 'pr', args: { url: PR } } })).body
+        .loop;
 
-    await bd.inState(id, 'wait', item => item.said === 'Tried.');
-    const codes = readFileSync(out, 'utf8').trim().split('\n').map(Number);
-    const worked = [...Object.keys(tries), ...Object.keys(goesOn)].filter((_, index) => codes[index] === 0);
+      await bd.inState(id, 'wait', item => item.said === 'Tried.');
+      const codes = readFileSync(out, 'utf8').trim().split('\n').map(Number);
+      const worked = [...Object.keys(tries), ...Object.keys(goesOn)].filter((_, index) => codes[index] === 0);
 
-    assert.deepEqual(worked, Object.keys(goesOn));
-  } finally {
-    other.close();
-    drawer.close();
-    await bd.srv.stop();
-  }
-});
+      assert.deepEqual(worked, Object.keys(goesOn));
+    } finally {
+      other.close();
+      drawer.close();
+      await bd.srv.stop();
+    }
+  },
+);
 
 test('one PR until it’s ready: rounds in one hidden chat, your question, what you drop, the post, and the approval', async () => {
   const bd = await board({
@@ -2055,3 +2060,34 @@ test('a restart as a message goes: nobody is sent it twice, and a reply that may
     await two.srv.stop();
   }
 });
+
+test(
+  'no goal runs on a Linux, whose rounds have no box: each way to one is refused with the reason, and no claude starts',
+  ON_LINUX,
+  async () => {
+    const bd = await board({ prs: { 'acme/widgets#12': pr() }, plan: [], env: { LOOP_BOX: '' } });
+
+    try {
+      const loop = { do: 'goal', goal: 'pr', args: { url: PR } };
+
+      for (const [path, body] of /** @type {[string, any][]} */ ([
+        ['api/loops', { loop }],
+        ['api/loops/understand', { say: `Review ${PR}` }],
+        ['api/loops/handover', { session: 'none', url: PR }],
+      ])) {
+        const { status, body: said } = await bd.srv.post(path, body);
+
+        assert.equal(status, 409, path);
+        assert.match(said.error, /goals are off on Linux/, path);
+      }
+
+      const review = await bd.srv.post('api/prs/review', { url: PR });
+
+      assert.ok(review.status >= 400);
+      assert.match(review.body.error, /goals are off on Linux/);
+      assert.ok(!(await bd.srv.api('api/loops')).body.loops.some(one => one.do === 'goal'));
+    } finally {
+      await bd.srv.stop();
+    }
+  },
+);

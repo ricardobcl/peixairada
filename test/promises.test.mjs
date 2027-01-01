@@ -89,5 +89,5 @@ test('what 1.x keeps: every environment variable of the guide’s table is read'
     assert.match(code, new RegExp(read), `${name} is read`);
   }
 
-  assert.match(code, /`\$\{name\.toUpperCase\(\)\}_BIN`/);
+  assert.match(code, /`\$\{name\.toUpperCase\(\)[^}]*\}_BIN`/);
 });

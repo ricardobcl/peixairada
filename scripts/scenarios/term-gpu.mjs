@@ -11,6 +11,7 @@ export const meta = {
   fake: true,
   fixture: 'auto',
   gl: true,
+  chrome: 'WebGL, which a headless Firefox has none of',
   prefs: { termGpu: undefined, gpuOn: undefined },
 };
 

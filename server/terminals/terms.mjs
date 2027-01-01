@@ -4,10 +4,11 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { ROOT, STATE_FILE } from '../env.mjs';
-import { claudeBin } from '../bins.mjs';
+import { askStarts, SOCK_PATH_MAX, squash } from '../../lib/platform.mjs';
+import { binKnob, claudeBin } from '../bins.mjs';
 import { kubeGated } from '../keep/kube.mjs';
 import { nodePty } from '../pty.mjs';
-import { askStarts, pidAlive, squash } from '../registry.mjs';
+import { pidAlive } from '../registry.mjs';
 
 // Chatting from the board means running Claude Code itself, not re-implementing its UI: the process
 // is the CLI in a pseudo-terminal, the page shows it through xterm.js, and every feature the TUI has
@@ -28,7 +29,7 @@ export const HOLDER = join(ROOT, 'lib', 'termhold.mjs');
 export const TERM_LINGER_MS = Number(process.env.TERM_LINGER_MS || 5 * 60_000); // an exited holder keeps its last screen this long (the holder's own timer; this one forgets it here)
 export const UNDO_CLOSE_MS = Number(process.env.UNDO_CLOSE_MS ?? 10_000); // a zsh closed from its tab is held this long for its Undo (2026-12-14); 0 ends it at once
 export const HOLDER_START_MS = 15_000;
-export const SOCK_MAX = 103; // bytes in a Unix socket's path: macOS's sun_path holds 104, one kept for its NUL (lib/termhold.mjs has its copy)
+export const SOCK_MAX = SOCK_PATH_MAX;
 export const terms = new Map(); // id -> { id, sessionId, cwd, pid, holderPid, resume, startedAt, exited, cols, rows, sock, clients, snapQ, lastSnap }
 export const termsAvailable = () => !!nodePty && existsSync(HOLDER);
 
@@ -156,6 +157,8 @@ export const BOARD_ENV = new Set([
   'MOD_PROOF_MS',
   'WT_ASK_MS',
   'PS_BIN',
+  'FLOCK_BIN',
+  'SYSTEMCTL_BIN',
   'UNDO_CLOSE_MS',
   'PORT',
   'HOST',
@@ -263,6 +266,7 @@ export const BOARD_ENV = new Set([
   ...['GOAL_TICK_MS', 'GOAL_SETTLE_MS', 'GOAL_STUCK_MS', 'GOAL_PR_MS', 'GOAL_LOOK_MS', 'GOAL_TRUST_MS'],
   'LOOP_TIMEOUT_MS',
   'LOOP_BIN',
+  'LOOP_BOX',
   'LOOP_ROUND_MS',
   'LOOP_AGAIN_MS',
   'LOOP_AT_ONCE',
@@ -282,6 +286,10 @@ export const BOARD_ENV = new Set([
   'PLUGIN_GITHUB',
   'PLUGIN_SHELL_BIN',
   'PLUGIN_SHELL_MS',
+  'POWER_SUPPLY_DIR',
+  'BOARD_OS',
+  'PEIXAIRADA_UNIT',
+  'SYSTEMD_EXEC_PID',
   ...[
     'claude',
     'gh',
@@ -299,7 +307,15 @@ export const BOARD_ENV = new Set([
     'cc',
     'ioreg',
     'zsh',
-  ].map(name => `${name.toUpperCase()}_BIN`),
+    'xdg-open',
+    'zenity',
+    'busctl',
+    'gsettings',
+    'secret-tool',
+    'systemd-inhibit',
+    'systemd-run',
+    'gnome-session-inhibit',
+  ].map(binKnob),
 ]); // findBin's
 
 export const drawerEnv = () => Object.fromEntries(Object.entries(termEnv()).filter(([name]) => !BOARD_ENV.has(name)));
@@ -313,7 +329,7 @@ export const drawerEnv = () => Object.fromEntries(Object.entries(termEnv()).filt
 const TAKEOVER_WAIT_MS = 10_000;
 
 /** Whether `pid` is still the process the registry entry was written by: the entry's procStart is the process's start
- *  as `ps` gives it in UTC and the C locale (procStarts). A dead claude's file lingers until claude's housekeeping, and
+ *  as this system gives it (askStarts). A dead claude's file lingers until claude's housekeeping, and
  *  its pid can be handed to any other process of yours meanwhile — Done and Take over signalled it, an editor say
  *  (2026-10-03). Asked afresh, never the liveness's kept verdict: a signal follows. An entry without a procStart (an
  *  older claude) is taken at its word. Null when ps gave no answer: no signal goes on that, and it has not ended. */

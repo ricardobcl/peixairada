@@ -312,7 +312,7 @@ function openRows(session, raw, box) {
 /** Where the press that takes a row sends it: a click as a link's (wayOf), ⏎ as a click with the same keys held. */
 function boxWay(event = window.event) {
   if (!(event instanceof KeyboardEvent)) return wayOf(event);
-  return event.altKey ? 'out' : event.metaKey && !event.shiftKey ? 'behind' : 'beside';
+  return event.altKey ? 'out' : cmdHeld(event) && !event.shiftKey ? 'behind' : 'beside';
 }
 
 /** ⏎ on the web while the files are still looked for, one word typed: kept till they are in. */

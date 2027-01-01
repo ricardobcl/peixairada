@@ -6,6 +6,7 @@
 # No network, no server.
 set -eu
 cd "$(dirname "$0")/.."
+SHA256="shasum -a 256"; command -v shasum >/dev/null 2>&1 || SHA256=sha256sum   # a Linux may have coreutils' alone
 # The nearest node_modules up the folders, as Node finds it: a worktree inside the repo has none of its own (2026-10-14).
 NM=$PWD; while [ ! -d "$NM/node_modules" ] && [ "$NM" != / ]; do NM=$(dirname "$NM"); done; NM="$NM/node_modules"
 # The code as one hand wrote it (2026-11-25): ESLint's recommended rules, the page's script linted as it runs, and
@@ -53,7 +54,7 @@ NM="$NM" node scripts/check-modules.mjs
 # (lib/ghostty-vt.mjs, where its source and signature are said), as every load holds it.
 echo "› lib/vendor = its SHA-256"
 for f in lib/vendor/ghostty-vt-*.wasm; do
-  sum=$(shasum -a 256 "$f" | cut -d' ' -f1)
+  sum=$($SHA256 "$f" | cut -d' ' -f1)
   grep -q "GHOSTTY_VT_SHA256 = '$sum'" lib/ghostty-vt.mjs || { echo "$f is not the build lib/ghostty-vt.mjs names (SHA-256 $sum)" >&2; exit 1; }
 done
 # What no package here brings has its licence from where it is published (2026-12-31): Ghostty's, those of the Unicode
@@ -66,13 +67,15 @@ done
 # would ship the old icon.
 echo "› the app's icons are compiled from their sources"
 for name in $(node lib/app-icon.mjs --all); do
-  [ "$(cat "mac/icon/$name/AppIcon.icon/icon.json" "mac/icon/$name"/AppIcon.icon/Assets/* | shasum -a 256 | cut -d' ' -f1)" = "$(cat "mac/icon/$name/AppIcon.sha256")" ] ||
+  [ "$(cat "mac/icon/$name/AppIcon.icon/icon.json" "mac/icon/$name"/AppIcon.icon/Assets/* | $SHA256 | cut -d' ' -f1)" = "$(cat "mac/icon/$name/AppIcon.sha256")" ] ||
     { echo "mac/icon/$name/AppIcon.icon has changed since it was compiled: run mac/icon/compile.sh $name" >&2; exit 1; }
 done
 echo "› shell"
 # the gate every drawer's claude asks and the loops' gh and git too (2026-12-31); the two fakes are sh in a file node reads
-for f in scripts/launchd.sh scripts/check.sh scripts/worktree.sh scripts/board.sh lib/keepgate/gate.sh lib/loopgate/bin/gh lib/loopgate/bin/git \
+for f in scripts/launchd.sh scripts/systemd.sh scripts/service.sh scripts/doctor.sh scripts/linux.sh linux/service-test.sh \
+    scripts/check.sh scripts/worktree.sh scripts/board.sh lib/keepgate/gate.sh lib/loopgate/bin/gh lib/loopgate/bin/git \
     scripts/fakes/fakepmset.mjs scripts/fakes/fakecaffeinate.mjs; do sh -n "$f"; done
+if command -v shellcheck >/dev/null 2>&1; then shellcheck -s sh scripts/systemd.sh scripts/service.sh scripts/doctor.sh scripts/linux.sh linux/service-test.sh; fi
 bash -n mac/build.sh
 sh -n mac/bundle-node.sh
 sh -n mac/icon/compile.sh
@@ -96,7 +99,7 @@ if command -v swiftc >/dev/null 2>&1; then
   swiftc -typecheck -swift-version 5 scripts/webkit.swift
   # …and the shell as `npm run shell` builds it (2026-11-04); that run is what looks at it, so a change it has not seen is said
   swiftc -typecheck -wmo -swift-version 5 -import-objc-header mac/Sources/Surface.h -D PEIX_PROBE -target "$(uname -m)-apple-macosx${MIN_OS:-13.0}" $SWIFT scripts/shell-probe.swift
-  [ "$(cat $SWIFT mac/Sources/Surface.h scripts/shell-probe.swift | shasum -a 256 | cut -d' ' -f1)" = "$(cat "$NM/.cache/peixairada/shell-passed" 2>/dev/null)" ] ||
+  [ "$(cat $SWIFT mac/Sources/Surface.h scripts/shell-probe.swift | $SHA256 | cut -d' ' -f1)" = "$(cat "$NM/.cache/peixairada/shell-passed" 2>/dev/null)" ] ||
     echo "› note: the shell has changed since \`npm run shell\` last passed: run it before this lands"
 else echo "› swiftc not found — the app is not type-checked here"; fi
 echo "ok"

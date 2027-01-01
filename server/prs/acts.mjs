@@ -454,5 +454,5 @@ export function notifyPr(url, turn, chats) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), turn.why);
+  if (!evt.quiet) nativeNotify(heading, namedTitle(sum), turn.why, sum.id);
 }

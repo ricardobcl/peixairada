@@ -8,6 +8,10 @@ import { updateEnv } from './update.mjs';
 
 const SIGNERS = '.github/allowed_signers';
 
+/** A command whose files others cannot write, for `ownWhy` refuses a plugin they could: Ubuntu's are your group's too.
+ *  @returns {[string, string[]]} */
+export const byYouAlone = (bin, args) => ['/bin/sh', ['-c', 'umask go-w; exec "$0" "$@"', bin, ...args]];
+
 export function git(args, { cwd = null, timeout = 120_000 } = {}) {
   const bin = findBin('git', 'a plugin cannot come from GitHub');
 
@@ -20,7 +24,9 @@ export function git(args, { cwd = null, timeout = 120_000 } = {}) {
     : [];
 
   // no word of a signature before a commit, whatever the user's git says: its output is read by place
-  return execFileP(bin, [...auth, '-c', 'log.showSignature=false', ...(cwd ? ['-C', cwd] : []), ...args], {
+  const all = [...auth, '-c', 'log.showSignature=false', ...(cwd ? ['-C', cwd] : []), ...args];
+
+  return execFileP(...byYouAlone(bin, all), {
     env: updateEnv(),
     timeout,
     maxBuffer: 8 << 20,

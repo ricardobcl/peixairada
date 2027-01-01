@@ -142,7 +142,9 @@ test('outside it, only what the chat’s words or its tools name', async () => {
   assert.equal((await ask(tool, path)).kind, 'text', 'one of its tools was given it');
 });
 
-test('a name typed or said in another case, or with its accent in the other form, is the file it finds', async () => {
+test('a name typed or said in another case, or with its accent in the other form, is the file it finds', async ctx => {
+  if (process.platform === 'linux') return ctx.skip('a Linux’s disk tells them apart');
+
   const notes = put(join(root, 'away', 'Notes.txt'), 'the notes\n');
   const report = put(join(root, 'away', 'Relato\u0301rio.txt'), 'o relatório\n');
 

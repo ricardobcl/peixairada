@@ -2,7 +2,9 @@
 // off IOKit with ioreg, at most every AWAY_READ_MS. Asking while you're out (the `asker` loop) reads it, a reply the
 // Mac's sleep cut off, which goes on once you are back (pickup.mjs), and the loops, none of which begins before (wokeAlone).
 import { execFile } from 'node:child_process';
+import { IS_LINUX } from '../../lib/platform.mjs';
 import { findBin } from '../bins.mjs';
+import { readIdle } from '../linux/desktop.mjs';
 
 export const AWAY_MS = Number(process.env.AWAY_MS || 10 * 60_000); // idle this long is away
 const AWAY_READ_MS = 20_000;
@@ -13,6 +15,16 @@ const seen = { at: 0, idleMs: 0, read: 0 }; // when it was asked, what it said, 
 export function idleMs(now = Date.now(), old = AWAY_READ_MS) {
   if (now - seen.at > old) {
     seen.at = now;
+
+    if (IS_LINUX) {
+      readIdle(now).then(ms => {
+        seen.idleMs = ms;
+        seen.read = Date.now();
+      });
+
+      return seen.idleMs;
+    }
+
     const ioreg = findBin('ioreg', 'whether you are away from the Mac goes unknown');
 
     if (!ioreg) seen.idleMs = NaN;

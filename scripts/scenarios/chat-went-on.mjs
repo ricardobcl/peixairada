@@ -3,10 +3,11 @@
 // with the same uuids. What is checked: the first chat ticked done, the two tied (a row under the first's card, no word on
 // either since 2026-12-18); opened, it says where it went on, and that is its first button; the second has Attach; and a
 // copy tied to its chat as its branch.
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { procStartOf } from '../fixture.mjs';
 
 export const meta = {
   server: true,
@@ -47,10 +48,7 @@ export default async function (ctx) {
 
   const worker = spawn('sleep', ['120'], { stdio: 'ignore' });
 
-  const procStart = execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(worker.pid)], {
-    encoding: 'utf8',
-    env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
-  }).trim();
+  const procStart = procStartOf(worker.pid);
 
   writeFileSync(
     join(ctx.fixture.dir, 'sessions', `${worker.pid}.json`),

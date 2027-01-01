@@ -199,7 +199,7 @@ $('#hoText').addEventListener('keydown', event => {
   // Send: ⏎ sends, ⇧⏎ a new line
   if (event.key !== 'Enter' || event.isComposing) return;
 
-  if (ho.mode === 'send' ? !event.shiftKey && !event.altKey : event.metaKey) {
+  if (ho.mode === 'send' ? !event.shiftKey && !event.altKey : cmdHeld(event)) {
     event.preventDefault();
     hoGo();
   }

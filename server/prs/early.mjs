@@ -7,6 +7,7 @@
 //   · A push is let settle, and the limits are every loop's (holdOf), with a day's cap of its own.
 import { autoOf } from '../auto.mjs';
 import { holdOf } from '../loops/engine.mjs';
+import { noBox } from '../loops/goals/box.mjs';
 import { askReview, deskItem, REVIEW_ID } from '../loops/goals/desk.mjs';
 import { reviewerOf } from '../loops/goals/reviews.mjs';
 import { setup } from '../setup.mjs';
@@ -43,7 +44,7 @@ function toRead(row, since, now) {
 export function earlyTick(now = Date.now()) {
   const { early } = autoOf(setup);
 
-  if (!early.on) return;
+  if (!early.on || noBox()) return;
   const row = deskRows(now).findLast(one => toRead(one, early.since || BOOT, now)); // the oldest first
 
   if (!row || holdOf({ id: REVIEW_ID, do: 'goal', perDay: early.perDay }, now)) return;

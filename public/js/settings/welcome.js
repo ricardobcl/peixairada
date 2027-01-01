@@ -142,11 +142,19 @@ window.peixFolder = path => {
 // The switch that is this browser's alone (2026-09-28): ⌥ in the terminal. The code's fold and how a date is
 // written were beside it for a day.
 const optMetaSay = () => {
+  if (onLinux) {
+    // xterm composes with Option on a Mac alone
+    $('#optMetaSay').textContent = 'always, in a Linux terminal: Alt+B and Alt+F move by word';
+    $('#optMeta').disabled = true;
+    $('#optMeta').closest('.srow').classList.add('off');
+    return;
+  }
+
   $('#optMetaSay').textContent =
     prefs.optMeta !== false ? '⌥B and ⌥F move by word, ⌥⌫ deletes one' : '⌥ types what your keyboard layout composes';
 };
 
-$('#optMeta').checked = prefs.optMeta !== false;
+$('#optMeta').checked = onLinux || prefs.optMeta !== false;
 optMetaSay();
 $('#autoTile').checked = !!prefs.autoTile;
 $('#edgeDrops').checked = prefs.edgeDrops !== false;
