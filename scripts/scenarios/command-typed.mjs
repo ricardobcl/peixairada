@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { basename, join } from 'node:path';
+import { IS_LINUX } from '../../lib/platform.mjs';
 import { makeFixture } from '../fixture.mjs';
 import { tmpDir } from '../../lib/testserver.mjs';
 
@@ -140,7 +141,7 @@ export default async function (ctx) {
   await press(1);
   await ctx.waitFor(`window.peix.xt().getSelection() === "'<file name>'"`, { what: 'the blank selected again' });
   await ctx.type('', 1);
-  await says('wc: <file name>/x', 'a name wc does not have');
+  await says(IS_LINUX ? "wc: '<file name>/x'" : 'wc: <file name>/x', 'a name wc does not have'); // GNU's quotes it
 
   // what does not show is shown first
   void press(3);

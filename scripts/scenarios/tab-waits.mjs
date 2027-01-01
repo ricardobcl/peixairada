@@ -5,13 +5,15 @@
 // else has them.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { waitFor } from '../../lib/testserver.mjs';
 
 export const meta = {
   server: true,
   fake: true,
   fixture: 'auto',
-  env: { UNDO_CLOSE_MS: '0' },
+  // a Linux shows a file through busctl: heard by the same stand-in as a Mac's `open`
+  env: { UNDO_CLOSE_MS: '0', BUSCTL_BIN: fileURLToPath(new URL('../fakes/fakemacopen.mjs', import.meta.url)) },
   prefs: { autoTile: false },
 };
 
@@ -218,7 +220,9 @@ export default async function (ctx) {
   await waitFor(
     () => {
       try {
-        return readFileSync(ctx.server.env.FAKE_MACOPEN_LOG, 'utf8').includes(`"-R",${JSON.stringify(file)}`);
+        const log = readFileSync(ctx.server.env.FAKE_MACOPEN_LOG, 'utf8');
+
+        return log.includes(process.platform === 'darwin' ? `"-R",${JSON.stringify(file)}` : pathToFileURL(file).href);
       } catch {
         return false; // nothing opened yet
       }

@@ -45,7 +45,7 @@ export default async function (ctx) {
 
   const paste = (words, at = 'document.body') =>
     run(
-      `(el => { const data = new DataTransfer(); data.setData('text/plain', ${JSON.stringify(words)}); return el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })(${at})`,
+      `(el => { const data = new DataTransfer(); data.setData('text/plain', ${JSON.stringify(words)}); return el.dispatchEvent(Object.defineProperty(new ClipboardEvent('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: data })); })(${at})`,
     );
 
   await ctx.waitFor(`document.querySelectorAll('#slist > .card').length === 1`, { what: 'the list' });

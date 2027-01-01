@@ -5,7 +5,7 @@
 /** Where the press this runs in sends what it opens: 'beside', 'behind' or 'out'. ⇧⌘ comes to the front, as a click. */
 function wayOf(event = window.event) {
   if (!(event instanceof MouseEvent)) return 'beside';
-  return event.altKey ? 'out' : event.metaKey && !event.shiftKey ? 'behind' : 'beside';
+  return event.altKey ? 'out' : cmdHeld(event) && !event.shiftKey ? 'behind' : 'beside';
 }
 
 /** A page this Mac serves — a dev server's — but the board's own. */

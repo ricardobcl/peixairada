@@ -173,7 +173,8 @@ export default async function (ctx) {
 
   await ctx.shot('2-new-chat-cloning', { x: 0, y: 0, width: 1400, height: 1000 });
 
-  await ctx.waitFor(`/new chat/.test(document.querySelector('#shead h2')?.textContent || '')`, {
+  // its own title once its claude registers, which can come between two looks
+  await ctx.waitFor(`/new chat|no messages yet/.test(document.querySelector('#shead h2')?.textContent || '')`, {
     timeout: 15_000,
     what: "the new chat's column",
   });

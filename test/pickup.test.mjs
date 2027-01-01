@@ -9,6 +9,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import './env.mjs';
+import { COMPUTER } from '../lib/platform.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { apiErrorLines, makeFixture } from '../scripts/fixture.mjs';
 
@@ -74,16 +75,21 @@ async function board({ hold = '1500' } = {}) {
   const claudeDir = join(dir, 'claude');
   const idle = join(dir, 'idle');
   const ioreg = join(dir, 'ioreg');
+  const busctl = join(dir, 'busctl'); // Linux's
 
   const {
     chats: [chat],
   } = makeFixture(claudeDir, [{ cwd, title: 'Retry refunds', prompt: 'retry them', reply: 'Reading it.' }]);
 
   /** How long nobody has touched the Mac, in seconds. */
-  const untouched = seconds => writeFileSync(idle, `  |   "HIDIdleTime" = ${seconds}000000000\n`);
+  const untouched = seconds => {
+    writeFileSync(idle, `  |   "HIDIdleTime" = ${seconds}000000000\n`);
+    writeFileSync(`${idle}.linux`, `t ${seconds}000\n`);
+  };
 
   untouched(900);
   writeFileSync(ioreg, `#!/bin/sh\ncat '${idle}'\n`, { mode: 0o755 });
+  writeFileSync(busctl, `#!/bin/sh\ncat '${idle}.linux'\n`, { mode: 0o755 });
 
   // the network, while it is up
   const net = createServer(socket => socket.on('error', () => {}).end());
@@ -98,6 +104,7 @@ async function board({ hold = '1500' } = {}) {
     fake: true,
     env: {
       IOREG_BIN: ioreg,
+      BUSCTL_BIN: busctl,
       PICKUP_HOST: `127.0.0.1:${port}`,
       PICKUP_HOLD_MS: hold,
       PICKUP_ASK_MS: '200',
@@ -170,13 +177,13 @@ test('a sleep: it goes on once you are back, and says so first', async () => {
     const after = await until('gone on', session => session.lastReplyAt > soon.lastReplyAt);
 
     assert.deepEqual(typed(), [
-      { words: 'continue', why: 'the Mac slept in the middle of the reply, and is awake again' },
+      { words: 'continue', why: `the ${COMPUTER} slept in the middle of the reply, and is awake again` },
     ]);
 
     assert.equal(after.foot, null);
     const { runs } = (await srv.api('api/loops/pickup/runs')).body;
 
-    assert.deepEqual([runs.length, runs[0].landed, runs[0].said], [1, 'sent', 'The Mac slept mid-reply']);
+    assert.deepEqual([runs.length, runs[0].landed, runs[0].said], [1, 'sent', `The ${COMPUTER} slept mid-reply`]);
   } finally {
     await close();
   }

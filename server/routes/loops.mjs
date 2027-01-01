@@ -24,6 +24,7 @@ import { weekOf } from '../loops/week.mjs';
 import { forgetLoop, LOOPS_DIR, markOf, patchRun, runById, runsOf, saveStore, store } from '../loops/store.mjs';
 import { cleanLoop, cleanRules, cronWords, inQuiet, nextDue } from '../loops/model.mjs';
 import { goalRoutes, KINDS_OFF } from './goals.mjs';
+import { noBox } from '../loops/goals/box.mjs';
 import { lookNow, stopLoop, tryOne } from '../loops/goals/engine.mjs';
 import { dropTrees } from '../loops/goals/envs.mjs';
 import { endsItself } from '../loops/goals/kinds.mjs';
@@ -91,6 +92,7 @@ function addLoop(raw, once = false) {
   if (loop.do === 'goal' && !trialOn('kinds')) return { code: 409, error: KINDS_OFF };
 
   if (loop.do === 'goal') {
+    if (noBox()) return { code: 409, error: noBox() };
     const taken = loop.goal === 'pr' && reviewerOf(loop.args.url);
 
     if (taken) return { code: 409, error: `${loop.name} is ${taken.name}’s already` };
@@ -301,6 +303,7 @@ export async function loopRoutes(req, res, url, path) {
       if (loop.do === 'asker') return json(res, 400, { error: 'it runs only when a chat asks while you are away' });
 
       if (loop.do === 'goal') {
+        if (noBox()) return json(res, 409, { error: noBox() });
         lookNow(loop);
         return json(res, 200, { ok: true });
       }

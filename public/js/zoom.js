@@ -19,17 +19,30 @@ function applyChatZoom() {
   }
 }
 
-function chatZoomKey(event) {
-  if (!event.metaKey || event.ctrlKey || event.altKey) return false;
+/** Which way a key turns the size: up, down, 0 back to its own, or null for none of them. */
+function zoomStep({ key, code }) {
+  if (onLinux) {
+    // with Shift held a key's own character is the layout's: + is * on a German keyboard and ? on a Nordic one, and
+    // the 0 is a German's =
+    if (code === 'Digit0') return 0;
 
-  const step =
-    event.key === '=' || event.key === '+'
-      ? 0.1
-      : event.key === '-' || event.key === '_'
-        ? -0.1
-        : event.key === '0'
-          ? 0
-          : null;
+    if ((key === '*' && code.startsWith('Bracket')) || (key === '?' && code === 'Minus') || code === 'Equal') {
+      return 0.1;
+    }
+
+    if (code === 'Minus') return -0.1;
+  }
+
+  return key === '=' || key === '+' ? 0.1 : key === '-' || key === '_' ? -0.1 : key === '0' ? 0 : null;
+}
+
+function chatZoomKey(event) {
+  const linux = onLinux && event.ctrlKey && event.shiftKey && !event.metaKey; // Ctrl+Shift: a browser's zoom is Ctrl's
+
+  if ((!event.metaKey || event.ctrlKey) && !linux) return false;
+  if (event.altKey) return false;
+
+  const step = zoomStep(event);
 
   if (step === null) return false;
 

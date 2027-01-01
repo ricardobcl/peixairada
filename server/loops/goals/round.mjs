@@ -18,14 +18,17 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { IS_LINUX, procStarts } from '../../../lib/platform.mjs';
 import { claudeBin, realBin } from '../../bins.mjs';
+import { ghToken } from '../../chat.mjs';
+import { endBox } from '../../linux/box.mjs';
 import { PORT, ROOT } from '../../env.mjs';
 import { KEY_FILE, privateDir } from '../../key.mjs';
-import { pidAlive, procStarts } from '../../registry.mjs';
+import { pidAlive } from '../../registry.mjs';
 import { drawerEnv } from '../../terminals/terms.mjs';
 import { callsIn } from '../../transcript/stream.mjs';
 import { LOOPS_DIR, runPids } from '../store.mjs';
-import { boxed } from './box.mjs';
+import { boxed, noBox } from './box.mjs';
 
 const ROUND_MAX_MS = Number(process.env.LOOP_ROUND_MS || 2 * 3600_000); // the longest first review of a month took an hour
 const LOOK_MAX_MS = 5 * 60_000;
@@ -97,7 +100,7 @@ export function roundArgs(round) {
 
 /** A round's environment: a drawer's, less every sign-in gh or git could post with — the round's own gh and git are
  *  told where those are, and use them for what they let through. */
-export function roundEnv(may, runId) {
+export function roundEnv(may, runId, token = '') {
   const env = { ...drawerEnv() };
   const none = join(LOOPS_DIR, 'signed-out');
 
@@ -108,7 +111,7 @@ export function roundEnv(may, runId) {
     PEIX_GH: realBin('gh') || '', // none, and the round's gh says gh is not installed
     PEIX_GIT: realBin('git') || '/usr/bin/git',
     PEIX_GH_DIR: env.GH_CONFIG_DIR || '',
-    PEIX_GH_TOKEN: env.GH_TOKEN || env.GITHUB_TOKEN || '',
+    PEIX_GH_TOKEN: env.GH_TOKEN || env.GITHUB_TOKEN || token,
     PEIX_MAY: base64(may),
     PEIX_CONFLICTS: join(LOOPS_DIR, `${runId}.conflicts`),
     GH_CONFIG_DIR: none,
@@ -187,7 +190,7 @@ const calledOf = (runId, tool) => {
 export const conflictsOf = runId => [...new Set(tailOf(fileOf(runId, 'conflicts'), 1e5).split('\n'))].filter(Boolean);
 
 const tidy = runId => {
-  for (const ext of ['jsonl', 'err', 'conflicts', 'called']) rmSync(fileOf(runId, ext), { force: true });
+  for (const ext of ['in', 'jsonl', 'err', 'conflicts', 'called']) rmSync(fileOf(runId, ext), { force: true });
 };
 
 const children = new Map(); // run id → the claude this server started
@@ -198,30 +201,42 @@ const children = new Map(); // run id → the claude this server started
  * @param {string} runId @param {Round} asked
  * @returns {Promise<Ended>}
  */
-export function runRound(runId, asked, /** @type {(pid: number, procStart: string) => void} */ onPid = () => {}) {
+export async function runRound(runId, asked, /** @type {(pid: number, procStart: string) => void} */ onPid = () => {}) {
   const round = asked.may.call ? { ...asked, may: { ...asked.may, once: fileOf(runId, 'called') } } : asked;
+  const why = noBox(); // whoever asks for it: a goal, a look, a word sent on Slack
+
+  if (why) return { answer: null, error: why };
   const bin = process.env.LOOP_BIN || claudeBin();
 
-  if (!bin) return Promise.resolve({ answer: null, error: 'claude is not installed here' });
+  if (!bin) return { answer: null, error: 'claude is not installed here' };
   mkdirSync(LOOPS_DIR, { recursive: true });
   privateDir(LOOPS_DIR);
 
+  // a Linux's gh may keep its sign-in in the keyring, which is asked over the bus the box shuts
+  const token = IS_LINUX && round.may.code ? await ghToken() : '';
+
   return new Promise(resolve => {
-    const out = openSync(fileOf(runId, 'jsonl'), 'w', 0o600);
-    const err = openSync(fileOf(runId, 'err'), 'w', 0o600);
+    const message = { type: 'user', message: { role: 'user', content: [{ type: 'text', text: round.tell }] } };
+    const files = { in: fileOf(runId, 'in'), out: fileOf(runId, 'jsonl'), err: fileOf(runId, 'err') };
+
+    writeFileSync(files.in, `${JSON.stringify(message)}\n`, { mode: 0o600 });
+    const into = openSync(files.in, 'r');
+    const out = openSync(files.out, 'w', 0o600);
+    const err = openSync(files.err, 'w', 0o600);
     let child;
 
     try {
-      child = spawn(...boxed(bin, roundArgs(round)), {
+      child = spawn(...boxed(bin, roundArgs(round), round.cwd, files), {
         cwd: round.cwd,
-        env: roundEnv(round.may, runId),
-        stdio: ['pipe', out, err],
+        env: roundEnv(round.may, runId, token || ''),
+        stdio: [into, out, err],
         detached: true, // of no group of the server's: a restart ends the server alone
       });
     } catch (error) {
       tidy(runId);
       return resolve({ answer: null, error: error.message });
     } finally {
+      closeSync(into);
       closeSync(out);
       closeSync(err);
     }
@@ -235,6 +250,7 @@ export function runRound(runId, asked, /** @type {(pid: number, procStart: strin
       clearTimeout(timer);
       runPids.delete(child.pid);
       children.delete(runId);
+      if (IS_LINUX && child.pid) endBox(child.pid); // what is left of a box whose network went first
       const ended = roundAnswer(runId, code);
 
       if (!ended.answer && stopped) ended.error = stopped;
@@ -250,7 +266,8 @@ export function runRound(runId, asked, /** @type {(pid: number, procStart: strin
 
     const stop = why => {
       stopped = why;
-      child.kill();
+      if (IS_LINUX) endBox(child.pid);
+      else child.kill();
     };
 
     const max = round.look ? LOOK_MAX_MS : ROUND_MAX_MS;
@@ -262,17 +279,12 @@ export function runRound(runId, asked, /** @type {(pid: number, procStart: strin
     });
 
     child.on('close', code => end(code));
-    child.stdin.on('error', () => {}); // a claude that ends before reading: its own end says why
 
     if (child.pid) {
       runPids.add(child.pid);
       children.set(runId, stop);
       onPid(child.pid, procStarts([child.pid]).get(child.pid) || '');
     }
-
-    const message = { type: 'user', message: { role: 'user', content: [{ type: 'text', text: round.tell }] } };
-
-    child.stdin.end(`${JSON.stringify(message)}\n`);
   });
 }
 

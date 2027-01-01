@@ -120,7 +120,7 @@ function sitPrKey(one, event) {
   const talk = /** @type {HTMLElement} */ (target.closest('[data-talk]'));
   const box = target.matches('textarea');
 
-  if (box && event.key === 'Enter' && event.metaKey && !event.repeat) void sitAnswer(one, talk.dataset.talk);
+  if (box && event.key === 'Enter' && cmdHeld(event) && !event.repeat) void sitAnswer(one, talk.dataset.talk);
   else if (box && event.key === 'Escape' && !event.isComposing) $('#sit').focus({ preventScroll: true });
   else if (event.key === 'Enter' && !target.closest('button, textarea') && !event.repeat) {
     /** @type {HTMLElement} */ ($('#sit').querySelector('.ppans textarea'))?.focus();

@@ -21,7 +21,9 @@ import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, 
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { readPage } from '../lib/page.mjs';
+import { linuxPage } from '../lib/page-linux.mjs';
 import { apiWhy, PLUGIN_API, PLUGIN_API_MIN } from '../lib/plugin-range.mjs';
+import { IS_LINUX } from '../lib/platform.mjs';
 import { execFileP, inClaudeDir, ROOT, STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { booted as boardBooted, json, jsonBody } from './http.mjs';
@@ -29,6 +31,7 @@ import { summary } from './sessions.mjs';
 import { kubeOnly, kubeSays } from './keep/kube.mjs';
 import { privateDir } from './key.mjs';
 import { nativeNotify } from './notify.mjs';
+import { byYouAlone } from './plugin-git.mjs';
 import { linesOnce } from './plugin-lines.mjs';
 import { setUseTool, toolSaid, toolsOf, toolsOnly } from './plugin-tools.mjs';
 import { askReader, endReader } from './plugin-reader.mjs';
@@ -443,7 +446,8 @@ export async function endLeft(pid, since) {
     .map(line => /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(\S.*?)\s*$/.exec(line))
     .filter(match => match && Number(match[2]) === pid && !match[3].startsWith('Z'));
 
-  const its = match => Number(match[1]) !== pid && Date.parse(`${match[4]} UTC`) >= Math.floor(since / 1000) * 1000;
+  const from = (Math.floor(since / 1000) - (IS_LINUX ? 1 : 0)) * 1000; // its ps counts from a boot known to the second
+  const its = match => Number(match[1]) !== pid && Date.parse(`${match[4]} UTC`) >= from;
 
   if (!left.length || !left.every(its) || !there()) return 0;
   process.kill(-pid, 'SIGKILL');
@@ -506,7 +510,9 @@ async function settleClones() {
     const bin = findBin('git', 'a plugin’s clone cannot be put at its commit');
 
     if (!bin) continue; // nothing here can move it, nor say where it is
-    const git = args => execFileP(bin, ['-C', entry.clone, ...args], { timeout: 60_000, env: cleanEnv() });
+
+    const git = args =>
+      execFileP(...byYouAlone(bin, ['-C', entry.clone, ...args]), { timeout: 60_000, env: cleanEnv() });
 
     try {
       const { stdout } = await git(['status', '--porcelain', '--untracked-files=no']);
@@ -1206,7 +1212,7 @@ function pluginAlert(plugin, given) {
   };
 
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet);
+  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet, evt.sessionId);
 }
 
 /** A button of a plugin's alert pressed, on a banner or a page: told to its server part. */
@@ -1504,9 +1510,22 @@ function partsStamp(plugin) {
   return hash.digest('hex').slice(0, 12);
 }
 
+// BOARD_OS: the system the page speaks to, this one unless a test says another
+const PAGE_OS = process.env.BOARD_OS || process.platform;
+const linux = { of: null, html: '' }; // the page last rewritten, and as what
+
+/** The board's own page, its keys and words this system's. */
+function ownPage() {
+  const html = readPage();
+
+  if (PAGE_OS !== 'linux') return html;
+  if (linux.of !== html) Object.assign(linux, { of: html, html: linuxPage(html) });
+  return linux.html;
+}
+
 /** The page as it is served: the board's own, then the plugins'. */
 export function boardPage() {
-  const html = readPage();
+  const html = ownPage();
   const live = plugins.filter(plugin => plugin.ok && (plugin.page || plugin.css));
   const head = html.indexOf('</head>');
   const body = html.lastIndexOf('</body>');

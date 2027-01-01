@@ -224,7 +224,13 @@ function fileBox(tab) {
   });
 
   box.addEventListener('keydown', event => {
-    if (event.metaKey && keyOf(event) === 'KeyA' && !event.shiftKey && !event.altKey && !event.ctrlKey) {
+    if (
+      event.metaKey !== event.ctrlKey &&
+      cmdHeld(event) &&
+      keyOf(event) === 'KeyA' &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
       event.preventDefault();
       getSelection().selectAllChildren(tab.body);
     } else if (/^(?:Arrow(?:Up|Down)|Page(?:Up|Down)|Home|End| )$/.test(event.key)) {

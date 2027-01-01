@@ -252,7 +252,7 @@ $('#giveText').addEventListener('input', giveClean);
 $('#giveGo').addEventListener('click', giveGo);
 
 $('#give').addEventListener('keydown', event => {
-  if (event.key !== 'Enter' || !event.metaKey) return;
+  if (event.key !== 'Enter' || !cmdHeld(event)) return;
   event.preventDefault();
   if (!event.repeat) giveGo();
 });

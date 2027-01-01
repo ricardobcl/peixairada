@@ -361,6 +361,7 @@
   background: var(--panel);
 }
 #news .nbox {
+  min-width: max-content; /* a Linux's keys are longer words */
   position: absolute;
   padding: 8px;
   border-radius: var(--r-4);

@@ -5,7 +5,8 @@ import { existsSync, rmSync, watch } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { CLAUDE_DIR, HOST, NOTIFY, PORT, PROJECTS_DIR, REGISTRY_POLL_MS, SESSIONS_DIR, STATE_FILE } from './env.mjs';
 import { agentsSoon, pastSweep, scanAgents } from './agents/subagents.mjs';
-import { keepAwake, POWER_POLL_MS, readPower } from './awake.mjs';
+import { keepAwake, keepLid, POWER_POLL_MS, readPower } from './awake.mjs';
+import { sweepOpenPages } from './linux/desktop.mjs';
 import { chat, chatReset } from './chat.mjs';
 import { sweepHeads } from './drift.mjs';
 import { booted, server } from './http.mjs';
@@ -14,6 +15,7 @@ import { KEY_FILE, keyFile, keyRequired, privateDir, requireKey, setBoardKey } f
 import { endReadersWithUs, LUNCH_DIR, LUNCH_TICK_MS, lunchTick } from './lunch.mjs';
 import { LOOPS_TICK_MS, loopsTick } from './loops/engine.mjs';
 import { loadStore } from './loops/store.mjs';
+import { lookAtBox } from './loops/goals/box.mjs';
 import { adoptRounds } from './loops/goals/engine.mjs';
 import { FISH_TICK_MS, fishTick, initFish } from './fish/waits.mjs';
 import { GOAL_TICK_MS, goalsBoot, goalTick } from './goal/engine.mjs';
@@ -70,6 +72,7 @@ import { tendWakes } from './wakes-kept.mjs';
 import { sweepWorktrees, WT_SWEEP_MS, wtSweptAt } from './worktrees.mjs';
 
 const READ_TRIES = 10; // of a state file that could not be read
+const BOX_WAIT_MS = 2000; // the box of a goal's round looked at, before anything is answered
 
 export async function main() {
   endVsWebWithUs();
@@ -136,6 +139,7 @@ export async function main() {
   setBoardKey(keyFile(KEY_FILE));
   if (!keyRequired() && !existsSync(APP_DIR)) requireKey(`no app at ${APP_DIR} to wait for`);
   const t0 = Date.now();
+  const boxed = lookAtBox(); // a goal may be asked for as soon as anything is
 
   if (!seenSince) {
     setSeenSince(new Date().toISOString());
@@ -239,13 +243,11 @@ export async function main() {
   chatReset(); // the chat's repo read; with none, an invitation looked for CHAT_INVITES_MS on (or as Settings › Chat opens): no gh at boot for a board with no chat
 
   if (awakeOn) {
-    try {
-      keepAwake(true);
-    } catch (error) {
-      console.error(`[peixairada] could not keep the Mac awake: ${error.message}`);
-    }
+    keepAwake(true).catch(error => console.error(`[peixairada] could not keep the Mac awake: ${error.message}`));
   } // the switch outlives a restart
 
+  keepLid();
+  sweepOpenPages();
   readPower();
   cpuBusy(); // the first sample: the status bar's first ask has a share to give
   pollRepos();
@@ -352,6 +354,7 @@ export async function main() {
 
   every(loadRegistry, REGISTRY_POLL_MS);
   void readDays(); // what of today lies before the end the boot read of a chat, for Home's day (2026-12-31)
+  await Promise.race([boxed, new Promise(resolve => setTimeout(resolve, BOX_WAIT_MS))]);
   booted.resolve();
   watchStalls();
 }

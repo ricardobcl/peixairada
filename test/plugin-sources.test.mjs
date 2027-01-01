@@ -68,7 +68,10 @@ test('plugins: installed from GitHub or a folder, live, on the Mac’s word alon
   });
 
   writeFileSync(join(dir, 'config.json'), JSON.stringify({ x: { hello: { greeting: 'olá' } } }));
+  const umask = process.umask(0o002); // the server's, as on an Ubuntu: what it clones is yours alone to write all the same
   const srv = await startTestServer({ dir, env: { PLUGIN_GITHUB: github, PLUGIN_WATCH_MS: '100' } });
+
+  process.umask(umask);
   const dialogs = () => readFileSync(join(dir, 'opened.dialogs'), 'utf8').trim().split('\n');
   const answer = button => writeFileSync(join(dir, 'opened.answer'), button);
   const state = async () => (await srv.api('api/plugins')).body;
@@ -99,7 +102,7 @@ test('plugins: installed from GitHub or a folder, live, on the Mac’s word alon
     const no = await srv.post('api/plugins/install', { look: look.id });
 
     assert.equal(no.status, 409);
-    assert.match(no.body.error, /the Mac’s dialog said no/);
+    assert.match(no.body.error, /the (Mac|computer)’s dialog said no/);
 
     assert.match(
       dialogs()[0],

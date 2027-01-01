@@ -47,12 +47,13 @@ export default async function (ctx) {
     await ctx.waitPrompt(15000);
   };
 
-  // answered: the fake's ✻ Done under its answer, which it draws once idle again (a line typed sooner is lost)
+  // answered: its answer on screen and the chat at rest again (a line typed sooner is lost). Not by the fake's ✻ Done: as
+  // the screen fills the drawer takes its room (checkRoom), and an answer it is drawing then is drawn over that line
   const say = async line => {
     await ctx.type(`${line}\r`);
 
     await ctx.waitFor(
-      `(rows => rows.findLastIndex(row => row.includes('✻ Done in')) > rows.findLastIndex(row => row.includes('echo "${line}"')) && rows.some(row => row.includes('echo "${line}"')))(window.peix.screen(0))`,
+      `window.peix.screen(0).some(row => row.includes('echo "${line}"')) && (chat => chat.status !== 'working' && chat.live?.status !== 'busy')(window.peix.session(window.peix.state().current))`,
       { what: `${line}, answered` },
     );
   };

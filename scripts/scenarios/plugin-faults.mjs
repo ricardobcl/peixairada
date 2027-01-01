@@ -83,11 +83,12 @@ export default async function (ctx) {
 
   const log = ctx.server.logText();
 
-  assert.match(log, /SyntaxError.*syntax\/page\.js/);
-  assert.match(log, /too early.*early\/page\.js/);
+  // Firefox names no script for one it cannot read
+  assert.match(log, ctx.firefox ? /SyntaxError: expected expression, got ';'/ : /SyntaxError.*syntax\/page\.js/);
+  assert.match(log, /too early[^]*?early\/page\.js/); // on a line of its own, from Firefox
 
   // the two made here, taken off the run's: any other still fails it
-  for (const made of [/^SyntaxError: Unexpected token ';'/, /^Error: too early/]) {
+  for (const made of [/^SyntaxError: (?:Unexpected token|expected expression, got) ';'/, /^Error: too early/]) {
     const at = ctx.exceptions.findIndex(text => made.test(text));
 
     assert.ok(at >= 0, `${made}, seen by the harness too`);

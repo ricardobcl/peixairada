@@ -57,7 +57,7 @@ export default async function (ctx) {
   await ctx.reload();
   await place();
   assert.deepEqual(await asked(), { error: 'surfaceIn: an app older than the board: update it' });
-  await ctx.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: older.identifier });
+  await ctx.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: older.result.identifier });
   await ctx.send('Page.addScriptToEvaluateOnNewDocument', { source: app(true) });
   await ctx.reload();
   await place();

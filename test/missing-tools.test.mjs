@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { IS_LINUX } from '../lib/platform.mjs';
 import { tmpDir } from '../lib/testserver.mjs';
 
 const tmp = tmpDir('peix-missing-');
@@ -30,9 +31,13 @@ test('a tool that is missing is said with how to have it, and no variable', asyn
     gh: await gh(['api', 'user']).catch(error => error.message),
   };
 
-  assert.match(said.claude, /Install it .*scripts\/launchd\.sh install/);
-  assert.match(said.task, /brew install go-task/);
+  assert.match(
+    said.claude,
+    IS_LINUX ? /Install it .*scripts\/systemd\.sh install/ : /Install it .*scripts\/launchd\.sh install/,
+  );
+
+  assert.match(said.task, IS_LINUX ? /taskfile\.dev/ : /brew install go-task/);
   assert.match(said.code, /install it \(code\.visualstudio\.com\)/);
-  assert.match(said.gh, /brew install gh && gh auth login/);
+  assert.match(said.gh, IS_LINUX ? /cli\.github\.com.* gh auth login/ : /brew install gh && gh auth login/);
   for (const words of Object.values(said)) assert.doesNotMatch(words, /_BIN\b/);
 });

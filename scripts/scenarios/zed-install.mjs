@@ -3,7 +3,7 @@
 // lines spaced here so the install can be seen —, the line under the pick says how far it is, ··· 's folder in Zed
 // meanwhile says Zed is still coming rather than open a URL nothing answers, and once the app is there the install's
 // words go — what Zed is not (in the pane) stays — and the row opens the folder in Zed.
-export const meta = { server: true, fake: true, fixture: 'auto', env: { FAKE_BREW_MS: '700' } };
+export const meta = { mac: true, server: true, fake: true, fixture: 'auto', env: { FAKE_BREW_MS: '700' } };
 
 const CLICK_ZED = `document.querySelector('#edAppBtn').click()`;
 

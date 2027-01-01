@@ -35,7 +35,7 @@ process.env.LSOF_BIN = join(tmp, 'lsof');
 
 writeFileSync(
   process.env.LSOF_BIN,
-  `#!/bin/sh\n[ -f "$0.real" ] && exec /usr/sbin/lsof "$@"\nprintf 'p1\\nclaunchd\\nfcwd\\nn/\\n'\n`,
+  `#!/bin/sh\n[ -f "$0.real" ] && exec "$(command -v /usr/sbin/lsof || echo /usr/bin/lsof)" "$@"\nprintf 'p1\\nclaunchd\\nfcwd\\nn/\\n'\n`,
   { mode: 0o755 },
 );
 

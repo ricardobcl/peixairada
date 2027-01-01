@@ -1,5 +1,7 @@
 // The machine, for the status bar (2026-10-09): CPU, memory, and what the claudes hold.
+import { readFileSync } from 'node:fs';
 import { cpus, freemem, totalmem } from 'node:os';
+import { IS_LINUX, IS_MAC } from '../lib/platform.mjs';
 import { execFileP } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { sessions } from './state.mjs';
@@ -32,10 +34,32 @@ export function cpuBusy() {
     : null;
 }
 
+/** What /proc/meminfo says is used, in bytes: the total less what a program could still be given (MemAvailable) — free
+ *  alone leaves the file cache out, as on a Mac. Null when it does not say. */
+export function meminfoUsed(text) {
+  const [total, available] = ['MemTotal', 'MemAvailable'].map(name =>
+    Number(new RegExp(`^${name}:\\s+(\\d+) kB`, 'm').exec(text)?.[1]),
+  );
+
+  return total > 0 && available >= 0 && available <= total
+    ? { used: (total - available) * 1024, total: total * 1024 }
+    : null;
+}
+
 async function memUsed() {
   const total = totalmem();
 
-  if (process.platform === 'darwin') {
+  if (IS_LINUX) {
+    try {
+      const said = meminfoUsed(readFileSync('/proc/meminfo', 'utf8'));
+
+      if (said) return said;
+    } catch {
+      // no /proc to read: os's count below
+    }
+  }
+
+  if (IS_MAC) {
     try {
       const out = (await execFileP('/usr/bin/vm_stat', [], { timeout: 3000 })).stdout;
 

@@ -29,7 +29,7 @@ function guardLinks(tm) {
     event => {
       if (event === handed) return;
       press = null;
-      const link = event.button === 0 && !event.ctrlKey ? linkUnder(tm) : null; // ⌃-click is the menu's
+      const link = event.button === 0 && (onLinux || !event.ctrlKey) ? linkUnder(tm) : null; // a Mac's ⌃-click is the menu's
 
       if (!link) return;
 

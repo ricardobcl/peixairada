@@ -1,4 +1,5 @@
-// The box a goal loop's round runs in (2026-12-26): macOS's own sandbox, over the claude and all it starts. The gate
+// The box a goal loop's round runs in (2026-12-26): macOS's own sandbox, over the claude and all it starts; on Linux one
+// that keeps the same from it (../../linux/box.mjs). The gate
 // (lib/loopgate/) reads a command's words, and a shell has more ways to name a file or an address than words can list.
 // This goes by the file and the port themselves, however they are named:
 //   · the board: its port, every socket in its state folder and its drawers', its key, its drawers' folder
@@ -10,6 +11,7 @@ import { realpathSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { CLAUDE_DIR, CONFIG_FILE, PORT, SCRATCH_DIR, STATE_FILE } from '../../env.mjs';
 import { KEY_FILE } from '../../key.mjs';
+import { linuxBox, linuxNoBox, tryBox } from '../../linux/box.mjs';
 import { TERMS_DIR } from '../../terminals/terms.mjs';
 import { VSWEB_TOKEN_FILE } from '../../vsweb.mjs';
 import { REVIEWS_DIR } from '../../worktrees.mjs';
@@ -46,6 +48,42 @@ export function boxRules() {
   ].join('\n');
 }
 
-/** A round's command inside the box. Elsewhere than on a Mac there is none. @returns {[string, string[]]} */
-export const boxed = (bin, args) =>
-  process.platform === 'darwin' ? ['/usr/bin/sandbox-exec', ['-p', boxRules(), bin, ...args]] : [bin, args];
+const onMac = process.platform === 'darwin';
+const bare = () => process.env.LOOP_BOX === 'off'; // the tests', whose claude is a fake
+
+/** The board's folders, as the Linux box takes them. */
+const rooms = () => {
+  const state = real(dirname(STATE_FILE));
+  const claude = real(CLAUDE_DIR);
+
+  return {
+    state,
+    terms: real(TERMS_DIR),
+    setup: [...new Set([dirname(real(CONFIG_FILE)), real(dirname(CONFIG_FILE))])],
+    open: [...[LOOPS_DIR, SCRATCH_DIR, REVIEWS_DIR].map(real), ...(claude.startsWith(`${state}/`) ? [claude] : [])],
+    key: KEY_FILE,
+    real,
+    above,
+  };
+};
+
+/** Why no goal runs here, or '': a round with no box would have only the gate that reads its words. A Mac has one. */
+export const noBox = () => (onMac || bare() ? '' : linuxNoBox(rooms()));
+
+/** The box tried once as the board starts, where it is one that may not hold. */
+export const lookAtBox = async () => {
+  if (!onMac && !bare()) await tryBox(rooms());
+};
+
+/** Throws where no goal runs (noBox). */
+export function needBox() {
+  const why = noBox();
+
+  if (why) throw new Error(why);
+}
+
+/** A round's command inside the box, in `cwd`, its stdin, stdout and stderr the `files` a Linux's opens by itself; bare only for the tests' fake. @returns {[string, string[]]} */
+export function boxed(bin, args, cwd, files) {
+  if (onMac) return ['/usr/bin/sandbox-exec', ['-p', boxRules(), bin, ...args]];
+  return bare() ? [bin, args] : linuxBox(rooms(), cwd, bin, args, files);
+}

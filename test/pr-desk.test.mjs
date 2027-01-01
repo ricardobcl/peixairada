@@ -259,7 +259,10 @@ test('a branch kept for signed commits: by its list of signers, a rule of the br
     { ref: { ...ref, refUpdateRule: { requiresSignatures: true } }, object: null },
     { ref: { ...ref, branchProtectionRule: { requiresCommitSignatures: true } }, object: null },
   ]) {
-    assert.match(signedWhy(repo, 'main'), /^main takes only signed commits.*Merge it from your Mac, signed\.$/);
+    assert.match(
+      signedWhy(repo, 'main'),
+      /^main takes only signed commits.*Merge it from your (Mac|computer), signed\.$/,
+    );
   }
 });
 
@@ -362,6 +365,9 @@ test('GitHub read in few calls, kept over a failure and a restart; what you put 
     const second = await settled();
 
     assert.equal(board.asked().length, before + 4, 'pressed twice at once: read once, the four searches alone');
+    await api('api/prs/desk?read=now'); // `settled` answers as the read ends: well inside the three seconds
+    await settled();
+    assert.equal(board.asked().length, before + 4, 'and again right after: held');
 
     // GitHub does not answer: what was read stands, and it is said
     writeFileSync(board.env.FAKEGH_FAIL, 'HTTP 502: Bad Gateway');

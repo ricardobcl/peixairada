@@ -33,7 +33,7 @@ export default async function (ctx) {
   await shows('You said: after a new xterm');
 
   await said(
-    /the page \(error\): Error: a callback that throws\n.*stack: Error: a callback that throws ← .*_innerWrite \(\/vendor\/xterm\.js:/,
+    /the page \(error\): Error: a callback that throws(?: at \S+)?\n.*stack: .*_innerWrite(?: \(|@)\/vendor\/xterm\.js:/,
   );
 
   await said(/the page \(drawer\): half 0: its xterm stopped parsing: a new one/);

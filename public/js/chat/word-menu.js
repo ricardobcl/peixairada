@@ -207,7 +207,7 @@ function thingMenu(thing, event, place) {
 // ---- in the transcript
 let pressOn = null; // whether the right press came on words you had selected: WebKit selects the word under it by itself
 
-const rightPress = event => event.button === 2 || (event.button === 0 && event.ctrlKey);
+const rightPress = event => event.button === 2 || (event.button === 0 && event.ctrlKey && !onLinux);
 
 document.addEventListener(
   'mousedown',

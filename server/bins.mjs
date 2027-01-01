@@ -2,8 +2,9 @@
 import { accessSync, constants as fsc, realpathSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { homedir } from 'node:os';
+import { IS_LINUX } from '../lib/platform.mjs';
 
-// launchd and the Mac app hand the server almost no PATH, so the CLIs we shell out to are resolved
+// launchd, systemd and the Mac app hand the server almost no PATH, so the CLIs we shell out to are resolved
 // the way the app resolves node: PATH first, then the layouts the installers actually use.
 const BIN_FALLBACKS = {
   claude: [join(homedir(), '.local', 'bin', 'claude'), '/opt/homebrew/bin/claude', '/usr/local/bin/claude'],
@@ -43,17 +44,26 @@ const BIN_FALLBACKS = {
   ],
 };
 
+// …and Homebrew's place on Linux, after its own of each
+if (IS_LINUX) {
+  for (const [name, files] of Object.entries(BIN_FALLBACKS)) {
+    files.push(`/usr/bin/${name}`, `/usr/local/bin/${name}`, `/home/linuxbrew/.linuxbrew/bin/${name}`);
+  }
+}
+
 /** What to do for one that is not there, as the page says it. Not the `<NAME>_BIN` override: the login agent is started
  *  with your PATH as it was at its install, and never a variable of your shell's. */
 export const MISSING = {
-  claude:
-    'Claude Code was not found. Install it (code.claude.com), or, where claude already runs in your terminal, run scripts/launchd.sh install there, in the board’s folder: the board looks where your PATH pointed when it was set up',
+  claude: `Claude Code was not found. Install it (code.claude.com), or, where claude already runs in your terminal, run scripts/${IS_LINUX ? 'systemd' : 'launchd'}.sh install there, in the board’s folder: the board looks where your PATH pointed when it was set up`,
   code: 'no VS Code was found here: install it (code.visualstudio.com)',
-  gh: 'gh, GitHub’s command line, is not installed: brew install gh && gh auth login',
-  task: 'task was not found: brew install go-task',
+  gh: `gh, GitHub’s command line, is not installed: ${IS_LINUX ? 'install it (cli.github.com), then gh auth login' : 'brew install gh && gh auth login'}`,
+  task: `task was not found: ${IS_LINUX ? 'install it (taskfile.dev)' : 'brew install go-task'}`,
 };
 
 export const binCache = new Map();
+
+/** What names another program for `name` in the environment: CLAUDE_BIN, XDG_OPEN_BIN. */
+export const binKnob = name => `${name.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_BIN`;
 
 /** `<NAME>_BIN` in the environment (CLAUDE_BIN, GH_BIN) overrides the search. A file that can be run, not just a path
  *  that exists (a directory, a file without the bit: a spawn of it is an 'error' event); and none found is asked again
@@ -77,7 +87,7 @@ export function findBin(name, missingNote, morePath = '') {
   const hit = binCache.get(key);
 
   if (hit?.path ? canRun(hit.path) : hit && Date.now() - hit.at < BIN_RETRY_MS) return hit.path;
-  const env = process.env[`${name.toUpperCase()}_BIN`];
+  const env = process.env[binKnob(name)];
 
   const path =
     [
@@ -100,11 +110,13 @@ export function findBin(name, missingNote, morePath = '') {
 export function nodeGone(agent, argv0 = process.argv0) {
   if (canRun(process.execPath)) return null;
 
+  const script = `scripts/${IS_LINUX ? 'systemd' : 'launchd'}.sh`;
+
   const how = !agent
     ? 'start the server again'
     : canRun(argv0)
-      ? "run scripts/launchd.sh restart in the board's folder, and the chats in drawers stay"
-      : "run scripts/launchd.sh install in the board's folder, from a terminal outside the board";
+      ? `run ${script} restart in the board's folder, and the chats in drawers stay`
+      : `run ${script} install in the board's folder, from a terminal outside the board`;
 
   return `the Node this server runs on is gone, upgraded or removed: ${how}`;
 }
@@ -124,7 +136,7 @@ const isShim = file => {
 /** The program itself, past every shim (2026-12-15): what a loop's round runs for the real gh and git. Asked anew each
  *  time, no cache: a round begins seldom. */
 export function realBin(name, path = process.env.PATH || '') {
-  const env = process.env[`${name.toUpperCase()}_BIN`];
+  const env = process.env[binKnob(name)];
 
   return (
     [

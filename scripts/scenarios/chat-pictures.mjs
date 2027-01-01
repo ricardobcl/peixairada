@@ -239,7 +239,7 @@ export default async function (ctx) {
       `new File([Uint8Array.from(atob(${JSON.stringify(bytes.toString('base64'))}), c => c.charCodeAt(0))], ${JSON.stringify(name)}, { type: ${JSON.stringify(type)} })`;
 
     await ctx.evaluate(
-      `(() => { const dt = new DataTransfer(); dt.items.add(${file('Screenshot 2026-11-25.png', PNG, 'image/png')}); ${query('#rmbox')}.focus(); ${query('#rmbox')}.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })()`,
+      `(() => { const dt = new DataTransfer(); dt.items.add(${file('Screenshot 2026-11-25.png', PNG, 'image/png')}); ${query('#rmbox')}.focus(); ${query('#rmbox')}.dispatchEvent(Object.defineProperty(new ClipboardEvent('paste', { bubbles: true, cancelable: true }), 'clipboardData', { value: dt })); })()`,
     );
 
     await ctx.waitFor(

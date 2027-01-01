@@ -153,7 +153,8 @@ export default async function (ctx) {
     what: 'others selected',
   });
 
-  ctx.assert.equal(await sheet(), '@PLAN.md\n> Part 43\n> Paragraph 43\n');
+  // Firefox copies two blocks with an empty line between them
+  ctx.assert.equal((await sheet()).replace('>\n', ''), '@PLAN.md\n> Part 43\n> Paragraph 43\n');
   await ctx.evaluate(`document.querySelector('#give').close()`);
 
   // ---- in the dark

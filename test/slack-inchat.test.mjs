@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { askBoard } from '../lib/claude-mod/hooks/board.mjs';
 import { isLong, whenWords } from '../lib/claude-mod/hooks/draw.mjs';
-import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { ON_MAC, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { threadSaid, tsOf } from '../scripts/fakes/slackwords.mjs';
 import { makeFixture, toolLines } from '../scripts/fixture.mjs';
 
@@ -93,7 +93,11 @@ test('the plugin runs from a copy beside the state file, its board’s address a
     for (const file of ['.claude-plugin/plugin.json', 'hooks/hooks.json', 'hooks/register.mjs', 'hooks/read.mjs']) {
       assert.equal(
         readFileSync(join(dir, file), 'utf8'),
-        readFileSync(new URL(`../lib/claude-mod/${file}`, import.meta.url), 'utf8'),
+        // the key it names is this keyboard's
+        readFileSync(new URL(`../lib/claude-mod/${file}`, import.meta.url), 'utf8').replaceAll(
+          '⌥-click',
+          ON_MAC.skip ? 'Alt-click' : '⌥-click',
+        ),
         file,
       );
     }

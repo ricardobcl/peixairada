@@ -1252,23 +1252,28 @@ document.addEventListener(
   event => {
     const alone = event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey; // ⌃ and nothing else
 
-    if (!alone && (!event.metaKey || (event.ctrlKey && event.shiftKey))) return;
+    const linux = onLinux && !alone ? linuxKey(event) : null;
+
+    if (!alone && !linux && (!event.metaKey || (event.ctrlKey && event.shiftKey))) return;
 
     const mods = alone
       ? 'ctrlonly'
-      : event.ctrlKey
-        ? event.altKey
-          ? 'ctrlalt'
-          : 'ctrlcmd'
-        : event.shiftKey
+      : linux
+        ? linux[0]
+        : event.ctrlKey
           ? event.altKey
-            ? 'shift'
-            : 'cmdshift'
-          : event.altKey
-            ? 'altcmd'
-            : 'cmd';
+            ? 'ctrlalt'
+            : 'ctrlcmd'
+          : event.shiftKey
+            ? event.altKey
+              ? 'shift'
+              : 'cmdshift'
+            : event.altKey
+              ? 'altcmd'
+              : 'cmd';
 
-    const code = mods === 'cmd' || mods === 'cmdshift' ? keyOf(event) : event.code; // ⌥ types a symbol of its own
+    // ⌥ types a symbol of its own
+    const code = linux ? linux[1] : mods === 'cmd' || mods === 'cmdshift' ? keyOf(event) : event.code;
 
     if (!KEYMAPS[mods][code] || !keyLive(code, mods)) return;
     const boxed = code === 'Enter' && boxKeeps(event.target);

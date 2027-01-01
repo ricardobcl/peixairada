@@ -45,6 +45,7 @@ npm run scenarios  # all; `-- drawer` narrows
 * **Node 22.16 or ≥ 24**, every dependency version exact. `public/vendor/` copies `node_modules`' files byte for
   byte (`check.sh`), the editor's (`cm-*`) by the page's import map. Rebuild the app after
   `npm install` or a Node switch.
+* **Linux is in files of its own** (docs/LINUX.md): no Mac path, `ps`, ⌘ past them.
 * **CI runs the full suites on a push**: run what you touched.
 * **A session in a drawer** runs `restart --after 20` last, its recap written.
 
@@ -54,10 +55,9 @@ npm run scenarios  # all; `-- drawer` narrows
 |---|---|
 | `server.mjs`, `server/` | Entry (run: boots; imported: the tests' parts) and the backend |
 | `lib/termhold.mjs` | The holder: one process per drawer |
-| `lib/cdp.mjs`, `lib/testserver.mjs` | Harness: Chrome over CDP; a throwaway server |
+| `lib/{cdp,firefox,testserver}.mjs` | Chrome, Firefox; a throwaway server |
 | `public/index.html`, `lib/page.mjs` | The page's skeleton; `page.mjs` inlines each part as served |
 | `public/css/`, `public/js/` | The page by concern: one IIFE across its parts, in order. `public/lazy/`: imported late |
-| `scripts/{verify,scenario,webkit,perf,shell}.mjs`, `scenarios/` | The checks |
 | `scripts/fixture.mjs`, `scripts/fakes/` | A `~/.claude` look-alike; a fake for every CLI and service |
 
 ## How it reads Claude Code
@@ -147,7 +147,7 @@ real one, `inClaudeDir` a chat folder inside it. **Never opened:** `sessions/*.k
 * **Loops are the board's** (`server/loops/`, `loopsTick`). A run has a hidden chat (`loopArgs`) or is its loop's chat's next
   message (`loops/chat.mjs`). **A goal's round never posts, sends or pushes**: it ends in a question (`ask`). **What goes
   unasked waits in the outbox** (`outbox.mjs`), by a standing yes (`auto.always`) or its loop's `asks`, never a merge.
-  The limits are `lib/loopgate/`'s (`may`) and macOS's sandbox (`boxRules`), not the prompt's. What starts a claude by the clock asks `holdOf`. → `{loops,goals,outbox,loopgate}.test.mjs`
+  The limits are `lib/loopgate/`'s (`may`) and a sandbox's (`box.mjs`), not the prompt's. What starts a claude by the clock asks `holdOf`. → `{loops,goals,outbox,loopgate}.test.mjs`
 * **A chat that keeps going** (`server/keep/`, `keeps`) begins and ends by your words (`heardKeep`) or
   its Claude's own watch. A hook holds what it may do alone (`lib/keepgate/`), never a merge. → `{keeps,keep-gate}.test.mjs`, `keeps.mjs`
 * **What the board types into a chat by itself** (`waits.mjs`, `standing.mjs`, `pickup.mjs`) **is marked, and no word of

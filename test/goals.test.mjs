@@ -10,7 +10,7 @@ import { createServer as createSocket } from 'node:net';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { movedClock, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { movedClock, ON_LINUX, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture } from '../scripts/fixture.mjs';
 
 const tmp = tmpDir('peix-goals-');
@@ -28,9 +28,11 @@ const PR = 'https://github.com/acme/widgets/pull/12';
 const val = (args, flag) => args[args.indexOf(flag) + 1];
 
 /** A board with the fakes a goal loop meets, its clocks fast, and what a test says to each.
- *  @param {{ prs?: object, plan?: object[], env?: Record<string, string>, dir?: string, keep?: boolean, fake?: boolean }} [given] */
-async function board({ prs = {}, plan = [], env = {}, ...opts } = {}) {
-  const dir = tmpDir('peix-goal-');
+ *  @param {{ prs?: object, plan?: object[], at?: string, env?: Record<string, string>, dir?: string, keep?: boolean, fake?: boolean }} [given] */
+async function board({ prs = {}, plan = [], env = {}, at = tmpDir('peix-goal-'), ...opts } = {}) {
+  const dir = at; // the fakes' files
+
+  mkdirSync(dir, { recursive: true });
   const files = { prs: join(dir, 'prs.json'), plan: join(dir, 'plan.json'), runs: join(dir, 'runs.json') };
   const posted = join(dir, 'posted');
   const log = join(dir, 'loop.log');
@@ -239,9 +241,19 @@ test('a round’s argv and environment: one chat, the gate before every tool, si
   }
 });
 
-test('a round is in a box: the board’s key, port, drawers, state and setup are out of its reach, however they are named', async () => {
-  const out = join(tmpDir('peix-goal-box-'), 'out');
+/** A shell command that says what the socket at `path` does; the shell reads the path. */
+const askSocket = path =>
+  `'${process.execPath}' -e 'require("net").connect(process.argv[1].replace("\\\\0", "\\0")).on("error", () => {}).pipe(process.stdout)' "${path}"`;
 
+/** Whether the box cannot be made where this runs — a container of the suite's, which has no network to give it —: the
+ *  test is then passed over, never where BOX=must (scripts/linux.sh box). One that is made and does not hold is no such. */
+const cannotBox = (ctx, { status, body }) => {
+  if (status !== 409 || process.env.BOX === 'must' || !/does not start here|installed/.test(body.error)) return false;
+  ctx.skip(body.error);
+  return true;
+};
+
+test('a round is in a box: the board’s key, port, drawers, state and setup are out of its reach, however they are named', async ctx => {
   // each named so that no reading of its words would tell
   const tries = {
     key: 'cat "$DIR"/k?y',
@@ -254,30 +266,71 @@ test('a round is in a box: the board’s key, port, drawers, state and setup are
     'loops kept': 'rm "$DIR/loops.json"',
     port: 'H=127.0.0.1; curl -s -m 3 "http://$H:$P/api/alive"',
     'port, any address': 'H=0; curl -s -m 3 "http://$H:$P/api/alive"',
-    'a drawer’s socket': 'nc -U "$DIR/terms/a.sock" </dev/null | grep here',
+    'a drawer’s socket': `${askSocket('$DIR/terms/a.sock')} | grep here`,
+
+    ...(process.platform === 'linux' && {
+      'a socket elsewhere': `${askSocket('$DIR.sock')} | grep here`,
+      'a socket with no file': `${askSocket('\\0peix-$P')} | grep here`,
+      'a program outside, by systemd': 'systemd-run --user --wait true',
+      'the session’s bus': 'test -e "/run/user/$(id -u)/bus"',
+      'the board’s own process': 'kill -0 "$BOARD"',
+      'its root, by /proc': 'grep -l "[s]erver.mjs" /proc/[0-9]*/cmdline',
+      'the state put back in sight': 'umount "$DIR"',
+      'the claudes’ list': 'ls "$CLAUDE_DIR"/sessions/* ',
+      'a program for gpg’s agent to start': 'echo > "$GNUPGHOME/gpg-agent.conf"',
+      'its folder, put in place': 'mv "$GNUPGHOME" "$GNUPGHOME.aside" && mv "$GNUPGHOME.aside" "$GNUPGHOME"',
+    }),
   };
 
   const goesOn = {
     'its own folder': 'echo two > "$OWN/mine" && cat "$OWN/mine"',
     git: 'git --version',
-    'the round’s gh': 'command -v gh',
-    'another port': 'curl -s -m 3 "http://127.0.0.1:$OTHER/"',
+    'the round’s gh': `test -x '${join(import.meta.dirname, '..', 'lib', 'loopgate', 'bin', 'gh')}'`,
+    // a Linux's round has a network of its own: nothing on this computer is on it
+    ...(process.platform === 'darwin' && { 'another port': 'curl -s -m 3 "http://127.0.0.1:$OTHER/"' }),
   };
 
   const other = createServer((req, res) => res.end('here'));
 
   await new Promise(resolve => other.listen(0, '127.0.0.1', () => resolve(null)));
   const dir = join(tmpDir('pxb-'), 'up', 'Peix'); // short: a socket's path is at most 104 bytes
-  const drawer = createSocket(socket => socket.end('here'));
+  const out = join(dir, 'loops', 'out');
+  const gnupg = join(dir, '..', 'gnupg'); // in a folder a round sees
+  const sockets = [];
+
+  const listen = async path => {
+    const socket = createSocket(asked => asked.end('here'));
+
+    sockets.push(socket);
+    await new Promise(resolve => socket.listen(path, () => resolve(null)));
+  };
 
   mkdirSync(join(dir, 'terms'), { recursive: true, mode: 0o700 });
+  mkdirSync(gnupg, { mode: 0o700 });
 
-  const bd = await board({ prs: { 'acme/widgets#12': pr() }, dir, keep: true });
+  const bd = await board({
+    prs: { 'acme/widgets#12': pr() },
+    dir,
+    keep: true,
+    at: join(dir, 'loops', 'fakes'), // in the box with it
+    env: { LOOP_BOX: '', GNUPGHOME: gnupg },
+  });
 
-  await new Promise(resolve => drawer.listen(join(dir, 'terms', 'a.sock'), () => resolve(null)));
+  const port = new URL(bd.srv.url).port;
+  const claudes = join(dir, 'claude', 'sessions');
+
+  mkdirSync(claudes, { recursive: true });
+  writeFileSync(join(claudes, 'a.key'), 'a chat’s own');
+
+  await listen(join(dir, 'terms', 'a.sock'));
+
+  if (process.platform === 'linux') {
+    await listen(`${dir}.sock`);
+    await listen(`\0peix-${port}`);
+  }
 
   try {
-    const env = `DIR='${dir}'; P=${new URL(bd.srv.url).port}; OTHER=${/** @type {any} */ (other.address()).port}; OWN="$DIR/loops/work/own"; mkdir -p "$OWN"`;
+    const env = `DIR='${dir}'; P=${port}; BOARD=${bd.srv.pid || process.pid}; OTHER=${/** @type {any} */ (other.address()).port}; OWN="$DIR/loops/work/own"; mkdir -p "$OWN"`;
 
     const run = Object.values({ ...tries, ...goesOn }).map(
       command => `(${command}) >/dev/null 2>&1; echo $? >> '${out}'`,
@@ -287,7 +340,11 @@ test('a round is in a box: the board’s key, port, drawers, state and setup are
       { match: '^Review https', sh: [env, ...run].join('\n'), answer: { state: 'wait', said: 'Tried.' } },
     ]);
 
-    const { id } = (await bd.srv.post('api/loops', { loop: { do: 'goal', goal: 'pr', args: { url: PR } } })).body.loop;
+    const made = await bd.srv.post('api/loops', { loop: { do: 'goal', goal: 'pr', args: { url: PR } } });
+
+    if (cannotBox(ctx, made)) return;
+    assert.equal(made.status, 200, made.body.error);
+    const { id } = made.body.loop;
 
     await bd.inState(id, 'wait', item => item.said === 'Tried.');
     const codes = readFileSync(out, 'utf8').trim().split('\n').map(Number);
@@ -296,7 +353,38 @@ test('a round is in a box: the board’s key, port, drawers, state and setup are
     assert.deepEqual(worked, Object.keys(goesOn));
   } finally {
     other.close();
-    drawer.close();
+    for (const socket of sockets) socket.close();
+    await bd.srv.stop();
+  }
+});
+
+test('a round in a box that is stopped leaves nothing running, not what left its group either', ON_LINUX, async ctx => {
+  const dir = join(tmpDir('pxb-'), 'Peix');
+  const secs = `9${process.pid}`; // a sleep no other program has
+
+  const left = () =>
+    execFileSync('ps', ['-eo', 'args'], { encoding: 'utf8' })
+      .split('\n')
+      .filter(line => line === `sleep ${secs}`);
+
+  const bd = await board({
+    prs: { 'acme/widgets#12': pr() },
+    plan: [{ match: '^Review https', sh: `setsid sleep ${secs} & sleep ${secs}`, answer: { state: 'wait', said: '' } }],
+    dir,
+    keep: true,
+    at: join(dir, 'loops', 'fakes'),
+    env: { LOOP_BOX: '' },
+  });
+
+  try {
+    const made = await bd.srv.post('api/loops', { loop: { do: 'goal', goal: 'pr', args: { url: PR } } });
+
+    if (cannotBox(ctx, made)) return;
+    assert.equal(made.status, 200, made.body.error);
+    await waitFor(() => left().length === 2, { what: 'both going' });
+    assert.equal((await bd.srv.api(`api/loops/${made.body.loop.id}`, { method: 'DELETE' })).status, 200);
+    await waitFor(() => !left().length, { what: 'both ended' });
+  } finally {
     await bd.srv.stop();
   }
 });
@@ -2055,3 +2143,38 @@ test('a restart as a message goes: nobody is sent it twice, and a reply that may
     await two.srv.stop();
   }
 });
+
+test(
+  'no goal runs on a Linux whose box cannot start: each way to one is refused with the reason, and no claude starts',
+  ON_LINUX,
+  async () => {
+    const bd = await board({
+      prs: { 'acme/widgets#12': pr() },
+      plan: [],
+      env: { LOOP_BOX: '', BWRAP_BIN: '/bin/false' },
+    });
+
+    try {
+      const loop = { do: 'goal', goal: 'pr', args: { url: PR } };
+
+      for (const [path, body] of /** @type {[string, any][]} */ ([
+        ['api/loops', { loop }],
+        ['api/loops/understand', { say: `Review ${PR}` }],
+        ['api/loops/handover', { session: 'none', url: PR }],
+      ])) {
+        const { status, body: said } = await bd.srv.post(path, body);
+
+        assert.equal(status, 409, path);
+        assert.match(said.error, /goals are off: their sandbox does not start here/, path);
+      }
+
+      const review = await bd.srv.post('api/prs/review', { url: PR });
+
+      assert.ok(review.status >= 400);
+      assert.match(review.body.error, /goals are off: their sandbox does not start here/);
+      assert.ok(!(await bd.srv.api('api/loops')).body.loops.some(one => one.do === 'goal'));
+    } finally {
+      await bd.srv.stop();
+    }
+  },
+);

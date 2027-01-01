@@ -12,11 +12,13 @@ const TIP_IN = 450;
 const TIP_WARM = 400;
 const TIP_GAP = 7;
 const TIP_NAME_MAX = 40;
-const TIP_MODS = /^[⌃⌥⇧⌘]+/u;
+const TIP_MODS = /^[\u2303\u2325\u21e7\u2318]+/u; // ⌃⌥⇧⌘, by number: lib/page-linux.mjs rewrites the glyphs
+
+const TIP_NAMED = /^(?:(?:Ctrl|Alt|Shift)\+)+/;
 
 // the key a title ends with: modifiers and a key after a dot, a comma, a dash or in brackets; a bare one after a dot or a dash
 const TIP_KEYS =
-  /\s*(?:[·,—]\s*|\()([⌃⌥⇧⌘]+(?:esc|space|tab|[^\s)]{1,3}))\)?$|\s*[·—]\s*(esc|tab|space|[⏎←→↑↓]|[A-Z])$/u;
+  /\s*(?:[·,—]\s*|\()((?:[\u2303\u2325\u21e7\u2318]+|(?:(?:Ctrl|Alt|Shift)\+)+)(?:esc|space|tab|[^\s)]{1,3}))\)?$|\s*[·—]\s*(esc|tab|space|[⏎←→↑↓]|[A-Z])$/u;
 
 const tip = {
   el: null,
@@ -39,7 +41,14 @@ function tipParts(said) {
   const key = found ? found[1] || found[2] : '';
   const rest = found ? text.slice(0, found.index) : text;
   const mods = key.match(TIP_MODS)?.[0] || '';
-  const keys = key ? [...mods, key.slice(mods.length)].filter(Boolean) : [];
+  const named = key.match(TIP_NAMED)?.[0] || ''; // Linux's: Ctrl+Alt+
+
+  const keys = named
+    ? [...named.split('+').slice(0, -1), key.slice(named.length)]
+    : key
+      ? [...mods, key.slice(mods.length)].filter(Boolean)
+      : [];
+
   const dash = rest.indexOf(' — ');
 
   if (dash > 0 && dash <= TIP_NAME_MAX) return { name: rest.slice(0, dash), more: rest.slice(dash + 3), keys };

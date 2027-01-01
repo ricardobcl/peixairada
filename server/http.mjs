@@ -1,6 +1,7 @@
 // HTTP: the server, who may ask and with what key, and the routes (server/routes/), tried in order; a WebSocket's
 // upgrade to a drawer, or to a plugin's own socket.
 import { createServer } from 'node:http';
+import { SERVER_LOG } from '../lib/platform.mjs';
 import { readRaw } from './attach.mjs';
 import { KEY_OPEN, keyWant } from './key.mjs';
 import { foreign } from './origin.mjs';
@@ -95,7 +96,7 @@ export const booted = /** @type {PromiseWithResolvers<void>} */ (Promise.withRes
 const ownWords = error =>
   error?.constructor === Error && !('code' in error)
     ? error.message
-    : 'the server failed, and its log says why: ~/Library/Logs/peixairada.log';
+    : `the server failed, and its log says why: ${SERVER_LOG}`;
 
 export const server = createServer(async (req, res) => {
   try {

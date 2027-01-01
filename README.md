@@ -39,6 +39,9 @@ scripts/launchd.sh open        # …or the board in your browser (make server in
 `mac/build.sh install`; `make update`, later, takes the newest release and prints its notes — the board's own *Update
 now*, from the terminal. What each release brought is in [CHANGELOG.md](CHANGELOG.md).
 
+On **Linux** the board is the same page in your browser, without the app: `make install`, then
+`scripts/service.sh open`. What it needs, and its keys: [docs/LINUX.md](docs/LINUX.md).
+
 On first open it asks where your repos live (its guess from your chats already filled in) and shows you round in a
 couple of minutes. Updating, removing, the optional extras and every setting: **[the guide](docs/GUIDE.md)**.
 

@@ -4,6 +4,7 @@
 // it would have found; `note` says which part of the week it cannot know.
 // A run is `done` (it would have acted alone), `ask` (a question for you), `off` (nothing to do) or `run` (it would have
 // looked: what it would have found is not kept).
+import { COMPUTER } from '../../lib/platform.mjs';
 import { gitOr, originDefault } from '../changes.mjs';
 import { prStatus } from '../prs/status.mjs';
 import { prLogs } from '../state.mjs';
@@ -197,7 +198,10 @@ async function runsOf({ loop, auto }, since, now) {
   }
 
   if (loop.do === 'asker') {
-    return { runs: [], note: 'It runs when a chat asks while you are away from the Mac, and that is not kept.' };
+    return {
+      runs: [],
+      note: `It runs when a chat asks while you are away from the ${COMPUTER}, and that is not kept.`,
+    };
   }
 
   if (loop.do !== 'goal') return { runs: looks(loop, since, now, loop.name, 'runs'), note: CLOCK_NOTE };

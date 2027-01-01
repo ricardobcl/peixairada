@@ -809,8 +809,8 @@ Code 2.1.358 or later. The board merges nothing.
   when you leave. A PR no chat has offers to start one, in its checkout, with words you can change. **Have Claude fix it**
   works on yours and shows its commit before you push it. Nothing is written on GitHub but at your press, or by the
   outbox for what you said **Always** to, and a PR that moved since you opened it is shown again instead. That holds outside the prompt: the Claude that reads or
-  fixes one has a `gh` that only reads and a `git` with nowhere to push, in macOS's sandbox, with the board, its key, its
-  drawers and your setup out of its reach. (Claude Code's own sandbox can't start inside that one: with it on in your
+  fixes one has a `gh` that only reads and a `git` with nowhere to push, in macOS's sandbox (on Linux, [bubblewrap's](LINUX.md)), with the board, its key, its
+  drawers and your setup out of its reach. (On a Mac, Claude Code's own sandbox can't start inside that one: with it on in your
   settings, its commands are refused.) Settings › PRs picks the skill that reviews.
 - 📋 **The properties** — a column at the open chat's right: its status, whether it is pinned and its place
   (*Pinned · 2nd of 4*), project, folder, branch, model, where it runs, when it started and its last word; its
@@ -1047,6 +1047,8 @@ selected, the menu is the Mac's.
 <p align="center"><img src="shots/launcher-dark.webp" alt="⌥⌘L, the launcher: chats, projects, a new chat, PRs, every switch, settings, keys" width="560"></p>
 
 ## Install in full
+
+This is a Mac's; a Linux's, and its keys, are in [LINUX.md](LINUX.md).
 
 **You need** macOS (it is made and run on 27 with Apple silicon, its checks run on 15; an older one, or an Intel Mac, may
 work), the Xcode Command Line Tools (`xcode-select --install`), Node 22.16, or 24 and later (`brew install node`, or

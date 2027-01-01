@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-
+import { IS_LINUX } from '../lib/platform.mjs';
 import { sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const tmp = tmpDir('peix-loops-');
@@ -329,14 +329,16 @@ test('the plan’s week holds a chat that keeps going, on a setup that turned no
   }
 });
 
-/** A fake ioreg, one for the file: where a tool is, is asked once. */
+/** A fake ioreg, and a busctl for a Linux's, one for the file: where a tool is, is asked once. */
 const ioreg = join(tmp, 'ioreg');
-const sayIdle = ms => writeFileSync(`${ioreg}.idle`, `  |   "HIDIdleTime" = ${ms * 1_000_000}\n`);
+
+const sayIdle = ms =>
+  writeFileSync(`${ioreg}.idle`, IS_LINUX ? `t ${ms}\n` : `  |   "HIDIdleTime" = ${ms * 1_000_000}\n`);
 
 writeFileSync(ioreg, `#!/bin/sh\ncat '${ioreg}.idle'\n`, { mode: 0o755 });
-process.env.IOREG_BIN = ioreg;
+process.env.IOREG_BIN = process.env.BUSCTL_BIN = ioreg;
 
-test('away: the Mac idle ten minutes or more, as IOKit says it through ioreg', async () => {
+test('away: the Mac idle ten minutes or more, as IOKit says it through ioreg, or a Linux’s desktop', async () => {
   sayIdle(900_000);
   idleMs(); // asked: the answer comes back on its own
   await waitFor(() => idleMs() === 900_000, { what: 'fifteen minutes idle read' });

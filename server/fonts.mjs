@@ -6,10 +6,18 @@
 import { open, readdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { IS_MAC } from '../lib/platform.mjs';
 
-const FONT_DIRS = (process.env.FONT_DIRS || `${join(homedir(), 'Library', 'Fonts')}:/Library/Fonts`)
-  .split(':')
-  .filter(Boolean);
+const INSTALLED = IS_MAC
+  ? [join(homedir(), 'Library', 'Fonts'), '/Library/Fonts']
+  : [
+      join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'fonts'),
+      join(homedir(), '.fonts'),
+      '/usr/local/share/fonts',
+      '/usr/share/fonts',
+    ];
+
+const FONT_DIRS = (process.env.FONT_DIRS || INSTALLED.join(':')).split(':').filter(Boolean);
 
 const FONT_FILE = /\.(ttf|otf|ttc|otc)$/i;
 const FLAVORS = new Set(['\x00\x01\x00\x00', 'OTTO', 'true']); // TrueType's outlines, PostScript's, Apple's old tag

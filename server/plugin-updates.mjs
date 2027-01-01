@@ -4,6 +4,7 @@
 // are read before it is offered. **One press takes a signed one** (2026-12-21): the yes you gave the Mac was to the source
 // and its keys, and the key vouches for each commit since. The Mac asks again where that yes does not reach (asksOf): a
 // repo that names no keys, a tip that changes them, and going back to the commit before — which holds the one it left.
+import { COMPUTER } from '../lib/platform.mjs';
 import { apiWhy, PLUGIN_API } from '../lib/plugin-range.mjs';
 import { askMac, commitLine, entryById, rewriteEntry, RUNS_AS_YOU } from './plugin-sources.mjs';
 import { commitOf, filesBetween, git, keysAt, keysChange, pluginsAt } from './plugin-git.mjs';
@@ -293,7 +294,7 @@ export async function updateEntry(id, busy = null) {
   const tip = await weigh(entry, found.tip);
 
   if (tip.why) return { status: 409, error: tip.why };
-  if (busy && tip.asks) return { status: 409, error: `the Mac asks first: ${tip.asks}` };
+  if (busy && tip.asks) return { status: 409, error: `the ${COMPUTER} asks first: ${tip.asks}` };
 
   const yes =
     !tip.asks ||
@@ -310,7 +311,7 @@ export async function updateEntry(id, busy = null) {
       'Update',
     ));
 
-  if (!yes) return { status: 409, error: 'not moved: the Mac’s dialog said no' };
+  if (!yes) return { status: 409, error: `not moved: the ${COMPUTER}’s dialog said no` };
 
   const again = async () => {
     await clean(entry);
@@ -383,7 +384,7 @@ export async function backEntry(id) {
     'Go back',
   );
 
-  if (!yes) return { status: 409, error: 'not moved: the Mac’s dialog said no' };
+  if (!yes) return { status: 409, error: `not moved: the ${COMPUTER}’s dialog said no` };
 
   return moveTo(
     entry,
