@@ -88,6 +88,11 @@ export default [
     files: ['public/lazy/**'],
     languageOptions: { globals: globals.browser },
   },
+  // the Linux window, and what stands in for its desktop: gjs's own
+  {
+    files: ['linux/app/**', 'scripts/app-probe.mjs', 'scripts/fakes/faketray.mjs'],
+    languageOptions: { globals: { print: 'readonly', printerr: 'readonly' } },
+  },
   // a plugin's page part (2026-12-19): a script in the board's page, as its own is
   {
     files: ['examples/*/page.js'],

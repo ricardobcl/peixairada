@@ -8,6 +8,7 @@ import { connect } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { graphemes } from '../lib/graphemes.mjs';
+import { FALLBACK_SHELL } from '../lib/platform.mjs';
 import { tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -37,10 +38,20 @@ async function loneHolder(script, { env = {}, cols = 80, rows = 24 } = {}) {
   const zdot = join(dir, 'zdot');
 
   mkdirSync(zdot);
+  writeFileSync(join(zdot, '.zshrc'), ''); // with none at all, a Linux's zsh opens its first-run questions
 
   writeFileSync(
     join(dir, `${id}.json`),
-    JSON.stringify({ id, cwd: dir, bin: '/bin/sh', args: ['-c', script], shell: false, sh: '/bin/zsh', cols, rows }),
+    JSON.stringify({
+      id,
+      cwd: dir,
+      bin: '/bin/sh',
+      args: ['-c', script],
+      shell: false,
+      sh: FALLBACK_SHELL,
+      cols,
+      rows,
+    }),
   );
 
   const holder = spawn(process.execPath, [join(ROOT, 'lib', 'termhold.mjs'), dir, id], {

@@ -240,9 +240,17 @@ export default async function (ctx) {
     const shade = () =>
       ctx.evaluate(`getComputedStyle(document.querySelector('#shead'), '::before').opacity`).then(Number);
 
+    // a frame or two behind the scroll in Firefox
+    const shaded = is =>
+      ctx.waitFor(`getComputedStyle(document.querySelector('#shead'), '::before').opacity === '${is}'`, {
+        what: `the shadow at ${is}`,
+        timeout: 3000,
+      });
+
+    await shaded(1);
     out.shade = { down: await shade() };
     await ctx.evaluate(`document.querySelector('#log').scrollTop = 0`);
-    await ctx.sleep(200);
+    await shaded(0);
     out.shade.top = await shade();
     await ctx.evaluate(`document.querySelector('#log').scrollTop = document.querySelector('#log').scrollHeight`);
     await ctx.sleep(200);
@@ -308,6 +316,11 @@ export default async function (ctx) {
       timeout: 6000,
     });
 
+    await ctx.waitFor(
+      `(log => log.scrollHeight - log.scrollTop - log.clientHeight < 80)(document.querySelector('#log'))`,
+      { what: 'the log at its end again', timeout: 3000 },
+    );
+
     await ctx.sleep(300);
     out.atEnd = { ...(await logPos(ctx)), pill: await pill(ctx) };
     ctx.assert.ok(out.atEnd.gap < 80, 'kept at the end');
@@ -326,7 +339,9 @@ export default async function (ctx) {
     await ctx.cmd('KeyW');
     await ctx.waitFor(`document.querySelector('#log').clientWidth === ${wide}`, { what: 'the tab closed' });
     await ctx.settle();
-    ctx.assert.equal((await logPos(ctx)).top, 300, 'read further up, it stays there');
+    const { top } = await logPos(ctx); // Firefox keeps the words in place as they wrap anew, so not the number
+
+    ctx.assert.ok(Math.abs(top - 300) < 60, `read further up, it stays there (${top})`);
 
     // Times: hours and minutes, no seconds; a day line where the transcript changes day, none for today at the top;
     // the card's age written after the render from data-at, not in the markup.

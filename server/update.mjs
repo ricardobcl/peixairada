@@ -23,6 +23,9 @@ import { pathToFileURL } from 'node:url';
 import { CHANGELOG, notesBetween, verCmp } from '../lib/changelog.mjs';
 import { RANGE_FILE, rangeOf } from '../lib/plugin-range.mjs';
 import { versionFrom } from '../lib/version.mjs';
+import { IS_LINUX } from '../lib/platform.mjs';
+import { dressLauncher } from './linux/launcher.mjs';
+import { givePty, keepPty } from './linux/pty-build.mjs';
 import { execFileP, PKG, ROOT, STATE_FILE } from './env.mjs';
 import { canRun, findBin } from './bins.mjs';
 import { CLAUDE_DO } from './loops/model.mjs';
@@ -64,7 +67,11 @@ import { tryoutFolder } from './tryout.mjs';
 // UPDATE_DIR (the checkout), UPDATE_QUIET_MS, UPDATE_CHANNEL (the default of a board that never picked), UPDATE_RESTART_BIN
 // / UPDATE_BUILD_BIN / NPM_BIN, what is run to restart, rebuild and install, and BOARD_APP, the installed app (the tests'
 // stand-ins).
-export const UNDER_AGENT = process.env.XPC_SERVICE_NAME === 'net.peixairada.server' && process.ppid === 1; // launchd's own child, not a server started from a drawer (whose environment is the agent's)
+// launchd's own child, or systemd's (scripts/systemd.sh; SYSTEMD_EXEC_PID is the pid it started), not a server started from
+// a drawer, whose environment is the agent's
+export const UNDER_AGENT = IS_LINUX
+  ? process.env.PEIXAIRADA_UNIT === '1' && process.env.SYSTEMD_EXEC_PID === String(process.pid)
+  : process.env.XPC_SERVICE_NAME === 'net.peixairada.server' && process.ppid === 1;
 
 export const UPDATE_EVERY_MS = Number(process.env.UPDATE_EVERY_MS ?? (UNDER_AGENT ? 30 * 60_000 : 0));
 const UPDATE_QUIET_MS = Number(process.env.UPDATE_QUIET_MS ?? 2 * 60_000);
@@ -76,9 +83,9 @@ const CHANNEL_DEFAULT = CHANNELS.includes(process.env.UPDATE_CHANNEL) ? process.
 
 /** What this board follows: the one picked, else the default (2026-11-27). */
 export const channelNow = () => updateChannel || CHANNEL_DEFAULT;
-export const APP_DIR = process.env.BOARD_APP || '/Applications/peixAIrada.app'; // the installed app (BOARD_APP: the tests' stand-in)
+export const APP_DIR = process.env.BOARD_APP || '/Applications/peixAIrada.app'; // the installed app (BOARD_APP: the tests' stand-in); none on Linux
 export const APP_LOOK_MS = Number(process.env.APP_LOOK_MS || 60_000); // how often the installed app, and the code this server runs (2026-11-25), are held against the checkout (lookApp)
-const restartBin = process.env.UPDATE_RESTART_BIN || (UNDER_AGENT ? join(UPDATE_DIR, 'scripts', 'launchd.sh') : '');
+const restartBin = process.env.UPDATE_RESTART_BIN || (UNDER_AGENT ? join(UPDATE_DIR, 'scripts', 'service.sh') : '');
 
 const buildBin =
   process.env.UPDATE_BUILD_BIN || (UNDER_AGENT && existsSync(APP_DIR) ? join(UPDATE_DIR, 'mac', 'build.sh') : '');
@@ -1013,6 +1020,7 @@ const appWears = () => (existsSync(APP_DIR) ? appStamp('PeixIcon', '[a-z]+') || 
 export function wearIcon() {
   const worn = appWears();
 
+  if (IS_LINUX && worn === null) return dressLauncher();
   if (!buildBin || upd.building || worn === null || worn === boardConfig().icon) return;
   startBuild('icon');
   sayUpdate();
@@ -1069,7 +1077,8 @@ export function watchBuild() {
 
 /** The packages as the lockfile has them, and nothing else (2026-11-06): `npm ci`, never `install` — which could move
  *  past the lockfile and runs every package's install scripts. The scripts stay off: node-pty runs from the prebuilt
- *  binaries in its package, and the one thing a script did here, package.json's postinstall, is done by hand. */
+ *  binaries in its package — or, on Linux, which it has none for, from the one kept or compiled here (linux/pty-build.mjs)
+ *  — and the one thing a script did here, package.json's postinstall, is done by hand. */
 async function npmInstall() {
   const beside = join(dirname(process.execPath), 'npm');
 
@@ -1078,6 +1087,7 @@ async function npmInstall() {
     (canRun(beside) ? beside : findBin('npm', 'an update that changes the packages is not taken'));
 
   if (!npm) throw new Error('npm not found');
+  if (IS_LINUX) keepPty(UPDATE_DIR);
 
   await execFileP(npm, ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {
     cwd: UPDATE_DIR,
@@ -1087,6 +1097,12 @@ async function npmInstall() {
   }).catch(error => {
     throw new Error(`npm ci failed: ${errText(error)}`);
   });
+
+  if (IS_LINUX && existsSync(join(UPDATE_DIR, 'node_modules', 'node-pty', 'package.json'))) {
+    await givePty(UPDATE_DIR, npm, updateEnv()).catch(error => {
+      throw new Error(`node-pty could not be built (scripts/doctor.sh says what is missing): ${errText(error)}`);
+    });
+  }
 
   const pre = join(UPDATE_DIR, 'node_modules', 'node-pty', 'prebuilds');
 

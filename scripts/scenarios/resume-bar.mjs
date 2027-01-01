@@ -5,10 +5,10 @@
 // claude running outside the board (2026-11-04): the same bar, saying where, its one button Take over, pressed twice, and
 // what ends with it, a question or a command, named before the first press (2026-12-31); a
 // background session's Attach, one press, the session still running when the drawer closes.
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chatLines } from '../fixture.mjs';
+import { chatLines, procStartOf } from '../fixture.mjs';
 
 export const meta = { server: true, fake: true, fixture: 'auto' };
 
@@ -78,11 +78,7 @@ export default async function (ctx) {
   ctx.assert.ok(!(await ctx.peix(`session(${sid(twoPrs.id)})`)).alive, 'and after a reload too');
 
   // ---- a claude outside the board: no Resume, where it runs, and Take over on the bar ----
-  const procOf = pid =>
-    execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(pid)], {
-      encoding: 'utf8',
-      env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
-    }).trim();
+  const procOf = procStartOf;
 
   const other = spawn('sleep', ['120'], { stdio: 'ignore' });
   const procStart = procOf(other.pid);

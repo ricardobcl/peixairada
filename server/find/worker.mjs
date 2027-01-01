@@ -125,7 +125,9 @@ async function readChat(id, file) {
   }
 
   try {
-    const { size, ino } = fstatSync(fd);
+    const stat = fstatSync(fd, { bigint: true });
+    const size = Number(stat.size);
+    const ino = Number(stat.ino % 2n ** 52n); // whole, a Linux's may be past what SQLite gives back as a number
     let row = stmt('SELECT chat, offset, ino FROM chats WHERE id = ?').get(id);
 
     if (row && (row.ino !== ino || row.offset > size)) {

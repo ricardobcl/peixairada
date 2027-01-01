@@ -3,7 +3,11 @@
 // in. A digit goes by its place, since ⌘ and AZERTY's 1 key is &, and so does a layout of other letters.
 import { makeFixture } from '../fixture.mjs';
 
-export const meta = { server: true, fixture: 'auto' };
+export const meta = {
+  server: true,
+  fixture: 'auto',
+  chrome: 'a key pressed at another one’s place, which WebDriver has no way to say',
+};
 
 const CMD = 4;
 const SHIFT = 8;

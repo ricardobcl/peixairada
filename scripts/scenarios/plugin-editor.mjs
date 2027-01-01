@@ -42,8 +42,11 @@ const fixture = makeFixture(join(box, 'claude'), [{ cwd: box, title: 'A chat', p
 
 export const meta = { server: true, fixture: fixture.dir, env: { CONFIG_FILE: config } };
 
-const VK = { Escape: 27, Enter: 13, Space: 32, Tab: 9, ArrowDown: 40, ArrowRight: 39, Backspace: 8 };
-const [CTRL, META] = [2, 4];
+const VK = { Escape: 27, Enter: 13, Space: 32, Tab: 9, ArrowDown: 40, ArrowRight: 39, Home: 36, End: 35, Backspace: 8 };
+const CTRL = 2;
+const META = process.platform === 'darwin' ? 4 : CTRL; // the editor's own Mod: ⌘, and Ctrl on a Linux
+const TEXT_END = META === CTRL ? 'End' : 'ArrowDown';
+const LINE_START = META === CTRL ? ['Home'] : ['KeyA', CTRL];
 
 export default async function (ctx) {
   const out = {};
@@ -120,7 +123,7 @@ export default async function (ctx) {
   await ctx.evaluate(`window.acmeEditor.set('select * from ')`);
 
   // ---- what could come
-  await press('ArrowDown', META);
+  await press(TEXT_END, META);
   await type('ord');
 
   await ctx.waitFor(`/^orders/.test(document.querySelector('.cm-tooltip-autocomplete [aria-selected]')?.innerText)`, {
@@ -160,14 +163,14 @@ export default async function (ctx) {
   await press('Escape');
 
   await ctx.evaluate(`window.acmeEditor.set('select 1 ')`);
-  await press('ArrowDown', META);
+  await press(TEXT_END, META);
   await type('from');
   await ctx.waitFor(`!!document.querySelector('.cm-tooltip-autocomplete [aria-selected]')`, { what: 'the list again' });
   await ctx.sleep(150);
   await press('Enter');
   ctx.assert.equal(await value(), 'select 1 from\n', 'a word typed whole: ⏎ is a new line');
   await ctx.evaluate(`window.acmeEditor.set("select * from orders where orders.status = 'x'")`);
-  await press('ArrowDown', META);
+  await press(TEXT_END, META);
 
   // ---- wrong, till it changes
   await ctx.evaluate(`window.acmeEditor.mark({ from: 14, to: 20, message: 'No table is called that' })`);
@@ -254,7 +257,7 @@ export default async function (ctx) {
 
   // more cursors: ⌃G the next match; typing goes to each
   await ctx.evaluate(`window.acmeEditor.set('one two one two one'); window.acmeEditor.focus()`);
-  await press('KeyA', CTRL);
+  await press(...LINE_START);
   await press('KeyG', CTRL);
   await press('KeyG', CTRL);
   await press('KeyG', CTRL);
@@ -263,7 +266,7 @@ export default async function (ctx) {
   await press('KeyD', META);
   ctx.assert.equal(await value(), '1 two 1 two 1', "⌘D is the board's");
   await ctx.evaluate(`window.acmeEditor.focus()`);
-  await press('KeyA', CTRL);
+  await press(...LINE_START);
   await press('KeyG', CTRL);
   await press('KeyG', CTRL);
   await press('KeyG', CTRL);

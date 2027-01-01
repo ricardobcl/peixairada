@@ -3,7 +3,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { execFile } from 'node:child_process';
-import { findBin } from './bins.mjs';
+import { firstThere, IS_LINUX } from '../lib/platform.mjs';
+import { canRun, findBin } from './bins.mjs';
 import { broadcast } from './sse.mjs';
 import { termEnv } from './terminals/terms.mjs';
 
@@ -22,13 +23,34 @@ const APP_DIRS = (process.env.APP_DIRS || `/Applications:${join(homedir(), 'Appl
 const ZED_APPS = ['Zed.app', 'Zed Preview.app'];
 const ZED_INSTALL_MS = 15 * 60_000;
 
+// On Linux Zed is a program — zed.dev's own installer puts it in ~/.local/bin, a distribution's package may call it
+// zeditor — or a flatpak; APP_DIRS names a test's folder. The board installs none of them (no cask there): the page points at zed.dev.
+const LINUX_ZEDS = process.env.APP_DIRS
+  ? APP_DIRS.flatMap(dir => [join(dir, 'zed'), join(dir, 'zeditor')])
+  : [
+      join(homedir(), '.local', 'bin', 'zed'),
+      '/usr/bin/zed',
+      '/usr/bin/zeditor',
+      '/usr/local/bin/zed',
+      '/var/lib/flatpak/exports/bin/dev.zed.Zed',
+      join(homedir(), '.local', 'share', 'flatpak', 'exports', 'bin', 'dev.zed.Zed'),
+    ];
+
+const zedOnLinux = () => {
+  const file = firstThere(LINUX_ZEDS);
+
+  return file && canRun(file) ? file : null;
+};
+
 const zedApp = () =>
-  APP_DIRS.flatMap(dir => ZED_APPS.map(name => join(dir, name))).find(bundle =>
-    existsSync(join(bundle, 'Contents', 'Info.plist')),
-  ) || null;
+  IS_LINUX
+    ? zedOnLinux()
+    : APP_DIRS.flatMap(dir => ZED_APPS.map(name => join(dir, name))).find(bundle =>
+        existsSync(join(bundle, 'Contents', 'Info.plist')),
+      ) || null;
 
 function brewBin() {
-  return findBin('brew', 'Zed cannot be installed from the board');
+  return IS_LINUX ? null : findBin('brew', 'Zed cannot be installed from the board');
 }
 
 let zedInstall = null; // { line, at, child } while brew runs; { error } once it failed, until the next try

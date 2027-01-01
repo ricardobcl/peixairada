@@ -36,6 +36,7 @@ import {
 import { outboxSaid, outboxTick } from './outbox.mjs';
 import { pastesSaid } from '../paste.mjs';
 import { standingsSaid } from '../standing.mjs';
+import { noBox } from './goals/box.mjs';
 import { cleanOver, goalSaid, goalTick, stillAsks, templates } from './goals/engine.mjs';
 import { deskAsks, deskLoops } from './goals/desk.mjs';
 import { handTick } from './goals/handover.mjs';
@@ -308,7 +309,7 @@ function land(loop, run, result) {
 
 function sendAlert(evt) {
   broadcast('alert', evt);
-  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet);
+  if (!evt.quiet) nativeNotify(evt.heading, evt.title, evt.snippet, evt.sessionId);
 }
 
 /** An alert now, or once the quiet hours end. */
@@ -515,9 +516,11 @@ export function loopsSummary(now = Date.now()) {
       strikes: mark.strikes || 0,
       holding: !loop.on
         ? null
-        : rules.paused
-          ? { why: 'paused', said: pausedSaid() }
-          : mark.holding || (spends(loop) ? usageNow : null),
+        : loop.do === 'goal' && noBox()
+          ? { why: 'box', said: noBox() }
+          : rules.paused
+            ? { why: 'paused', said: pausedSaid() }
+            : mark.holding || (spends(loop) ? usageNow : null),
       last: runs.at(-1) ? runSaid(runs.at(-1)) : null,
       strip: runs.slice(-STRIP).map(past => ({
         id: past.id,

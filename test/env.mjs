@@ -11,6 +11,8 @@ import { tmpDir } from '../lib/testserver.mjs';
 if (process.env.PEIX_TEST_PID !== String(process.pid)) {
   const dir = tmpDir('peix-test-');
 
+  process.umask(0o022); // a plugin a test writes is this user's alone to write, on an Ubuntu too
+
   Object.assign(process.env, {
     PEIX_TEST_PID: String(process.pid),
     STATE_FILE: join(dir, 'state.json'),

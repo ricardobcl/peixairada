@@ -38,9 +38,9 @@ function ensureXterm(tm) {
   // punctuation key we send what macOS already composed, which is `e.key` itself. A dead key ('Dead') is longer than one character and falls through to xterm as before.
   // ⌘⏎ and ⇧⌘⏎ (2026-12-11): xterm.js sends them as a plain ⏎, which submits the draft. No terminal on a Mac sends ⌘
   // (iTerm's ⇧⌘⏎ zooms the pane, and so does the board's, from its capture listener), so ⌘ over ⏎ is dropped here: a
-  // slip of ⇧ while reaching for the board's key sends nothing.
+  // slip of ⇧ while reaching for the board's key sends nothing. On a Linux the same keys are Ctrl's.
   tm.xt.attachCustomKeyEventHandler(event => {
-    if (event.key === 'Enter' && event.metaKey) {
+    if (event.key === 'Enter' && cmdHeld(event)) {
       event.preventDefault();
       return false;
     }
@@ -51,7 +51,25 @@ function ensureXterm(tm) {
       return false;
     }
 
+    if (onLinux && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey) {
+      // a Linux terminal's own: copy what is selected, paste (the browser's, which xterm hears), clear
+      if (event.code === 'KeyV') return false;
+
+      if (event.code === 'KeyC' || event.code === 'KeyK') {
+        event.preventDefault();
+        if (event.type !== 'keydown') return false;
+
+        if (event.code === 'KeyK') clearTerm(tm);
+        else if (tm.xt.hasSelection()) {
+          void navigator.clipboard.writeText(tm.xt.getSelection()).catch(error => pageSay('copy', error.message));
+        }
+
+        return false;
+      }
+    }
+
     if (
+      !onLinux && // Alt composes nothing there: it is Meta over a digit too
       prefs.optMeta !== false &&
       event.altKey &&
       !event.ctrlKey &&
@@ -847,6 +865,7 @@ window.peix = {
     project: prefs.project,
     person: prefs.person,
     sessions: state.sessions.size,
+    projects: state.projects.map(project => project.name),
     pins: [...state.pins],
     paneVisible: state.paneVisible,
     paneLeft: state.paneLeft,

@@ -2,6 +2,7 @@
 // questions answered, its notes.
 import { json, jsonBody, NEXT } from '../http.mjs';
 import { loopById, sayLoops } from '../loops/engine.mjs';
+import { noBox } from '../loops/goals/box.mjs';
 import { answerItem, lookNow, roundsOf } from '../loops/goals/engine.mjs';
 import { handBack, handOver } from '../loops/goals/handover.mjs';
 import { goalOf, itemOf, patchItem } from '../loops/goals/items.mjs';
@@ -27,6 +28,8 @@ export async function goalRoutes(req, res, url, path) {
 
   if (req.method === 'POST' && path === '/api/loops/understand') {
     const body = await jsonBody(req);
+
+    if (noBox()) return json(res, 409, { error: noBox() });
 
     // a draft of yours, its blanks filled by hand: said back, no claude asked
     if (body.draft && typeof body.draft === 'object') return json(res, 200, draftSaid(body.draft));
@@ -62,6 +65,7 @@ export async function goalRoutes(req, res, url, path) {
   const loop = loopById(loopId);
 
   if (!loop || loop.do !== 'goal' || !trialOn('kinds')) return json(res, 404, { error: 'no such loop' });
+  if (noBox() && (what === 'look' || act === 'answer')) return json(res, 409, { error: noBox() });
 
   if (req.method === 'POST' && what === 'look') {
     lookNow(loop);

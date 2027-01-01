@@ -10,6 +10,8 @@ import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { COMPUTER, IS_LINUX } from '../lib/platform.mjs';
+import { askDesktop } from './linux/desktop.mjs';
 import { STATE_FILE } from './env.mjs';
 import { findBin } from './bins.mjs';
 import { privateDir } from './key.mjs';
@@ -215,10 +217,10 @@ const asText = text =>
 /** The Mac's dialog, outside the page: true when its `ok` button was pressed; Cancel, or nobody there for ASK_S, no. */
 export async function askMac(lines, ok) {
   if (askingNow) {
-    throw Object.assign(new Error('the Mac is asking about a plugin already — answer it first'), { code: 409 });
+    throw Object.assign(new Error(`the ${COMPUTER} is asking about a plugin already — answer it first`), { code: 409 });
   }
 
-  const bin = findBin('osascript', 'a plugin cannot be installed from Settings');
+  const bin = IS_LINUX || findBin('osascript', 'a plugin cannot be installed from Settings');
 
   if (!bin) throw new Error('no osascript on this Mac');
   askingNow = true;
@@ -233,6 +235,8 @@ export async function askMac(lines, ok) {
   ].join('\n');
 
   try {
+    if (IS_LINUX) return await askDesktop(lines, ok, ASK_S);
+
     const said = await new Promise((done, fail) => {
       const child = execFile(bin, ['-'], { timeout: (ASK_S + 30) * 1000 }, (error, stdout, stderr) => {
         if (!error) return done(String(stdout).trim());
@@ -320,7 +324,7 @@ export async function installLook(id) {
     'Install',
   );
 
-  if (!yes) return { status: 409, error: 'not installed: the Mac’s dialog said no' };
+  if (!yes) return { status: 409, error: `not installed: the ${COMPUTER}’s dialog said no` };
 
   const done = await inTurn(() => {
     if (!looks.has(id)) return { status: 410, error: 'that look is over — look again' };

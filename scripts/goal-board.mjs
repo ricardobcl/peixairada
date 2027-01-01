@@ -103,7 +103,8 @@ export function goalBoard({ env = {}, prefs = {} } = {}) {
 
       /** Start pressed, on the plan as the page has it. */
       const start = async () => {
-        const { id, planAt } = await goal();
+        // the tool's answer may come before the page hears of the goal
+        const { id, planAt } = await ctx.waitFor('window.peix.goals()[0]', { what: 'the goal, planned' });
 
         ctx.assert.equal((await ctx.server.post(`api/goal/${id}/start`, { cut: [], planAt })).status, 200);
       };

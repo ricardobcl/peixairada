@@ -1,6 +1,10 @@
 // A dialog keeps its layout while it goes (2026-12-31): closed, it stays on screen until it has faded, with `open` off
 // already. What a rule on `[open]` alone lays out fell apart meanwhile: Settings' tabs were drawn as wide as the dialog.
-export const meta = { server: true, fixture: 'auto' };
+export const meta = {
+  server: true,
+  fixture: 'auto',
+  chrome: 'a dialog that stays while it fades: Firefox takes one closed off the screen at once',
+};
 
 export default async function (ctx) {
   const out = await ctx.evaluate(`[...document.querySelectorAll('dialog')].flatMap(dialog => {

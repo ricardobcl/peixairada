@@ -387,6 +387,7 @@ export default async function (ctx) {
       `document.dispatchEvent(new KeyboardEvent('keydown', { code: ${JSON.stringify(code)}, key: 'x', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }))`,
     );
 
+  await ctx.waitFor(`!window.peix.state().strips[1].some(key => key.startsWith('wait:'))`, { what: 'the zshs there' });
   const strip = await ctx.peix('state().strips[1]');
   const at = (await ctx.peix('state().halves'))[1];
 

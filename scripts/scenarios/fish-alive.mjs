@@ -13,7 +13,15 @@ const desk = deskBoard({
   env: { DESK_MS: '1000', FISH_WAITED_MS: '0', FISH_TICK_MS: '300' },
 });
 
-export const meta = { ...desk.meta, fixture: 'auto', fake: true, gl: true, realMotion: true, size: [1440, 900] };
+export const meta = {
+  ...desk.meta,
+  fixture: 'auto',
+  fake: true,
+  gl: true,
+  chrome: 'WebGL, which a headless Firefox has none of',
+  realMotion: true,
+  size: [1440, 900],
+};
 
 export default async function (ctx) {
   const { assert } = ctx;

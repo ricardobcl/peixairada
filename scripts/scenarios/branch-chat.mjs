@@ -3,7 +3,8 @@
 // as `--resume <id> --fork-session --session-id <new>` —, the chat it copied not resumed nor written to; the two tied both
 // ways, the copy a row under the first one's card, each ··· naming the other; a word typed in the copy is its own; one
 // closed before a word leaves no card and no row or tie on the first, and the column goes back to it.
-export const meta = { server: true, fake: true, fixture: 'auto' };
+// the fake draws once its drawer is fitted: a Linux had its first line up before, and the fit scrolled it out of sight
+export const meta = { server: true, fake: true, fixture: 'auto', env: { FAKE_BOOT_MS: '1000' } };
 const sid = JSON.stringify;
 
 export default async function (ctx) {

@@ -903,6 +903,7 @@ describe('a goal at work', { concurrency: true }, () => {
         const one = await waitFor(() => part('One').chat && part('One'), { what: 'One' });
 
         await moved('One', 'ask');
+        await waitFor(() => page.sessions.get(one.chat)?.file, { what: 'its file' }); // it may be heard asking first
         appendFileSync(page.sessions.get(one.chat).file, `${JSON.stringify(prLinkLine({ id: one.chat, url: PR }))}\n`);
         await waitFor(() => part('One').move.prs?.[0]?.state === 'open', { what: 'its PR' });
         await new Promise(done => setTimeout(done, 800));

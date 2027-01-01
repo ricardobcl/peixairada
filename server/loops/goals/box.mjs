@@ -46,6 +46,20 @@ export function boxRules() {
   ].join('\n');
 }
 
-/** A round's command inside the box. Elsewhere than on a Mac there is none. @returns {[string, string[]]} */
+/** Why no goal runs here, or '': a Linux has no box yet, and a round with none has only the gate that reads its words.
+ *  LOOP_BOX=off is the tests', whose claude is a fake. */
+export const noBox = () =>
+  process.platform === 'darwin' || process.env.LOOP_BOX === 'off'
+    ? ''
+    : 'goals are off on Linux: there is no sandbox for their rounds yet';
+
+/** Throws where no goal runs (noBox). */
+export function needBox() {
+  const why = noBox();
+
+  if (why) throw new Error(why);
+}
+
+/** A round's command inside the box; bare only where noBox lets one run without. @returns {[string, string[]]} */
 export const boxed = (bin, args) =>
   process.platform === 'darwin' ? ['/usr/bin/sandbox-exec', ['-p', boxRules(), bin, ...args]] : [bin, args];

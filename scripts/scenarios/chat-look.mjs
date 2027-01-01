@@ -232,11 +232,10 @@ export default async function (ctx) {
 
   await ctx.waitFor(`!${pop}.open`, { what: 'closed by Esc' });
 
-  ctx.assert.equal(
-    await ctx.evaluate(`document.querySelector('#lookPop').contains(document.activeElement)`),
-    false,
-    'the focus back where it was',
-  );
+  // Firefox lets go of a shut dialog's focus a frame later
+  await ctx.waitFor(`!document.querySelector('#lookPop').contains(document.activeElement)`, {
+    what: 'the focus back where it was',
+  });
 
   // 9 · a card's menu: Icon and colour… opens it there; a press outside closes it
   await ctx.evaluate(

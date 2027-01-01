@@ -299,7 +299,7 @@ $('#ppstart').addEventListener('keydown', event => {
     return ppcLeave();
   } // the words stay, the list has the keys
 
-  if (event.key !== 'Enter' || !event.metaKey || event.shiftKey || event.altKey || event.repeat) return;
+  if (event.key !== 'Enter' || !cmdHeld(event) || event.shiftKey || event.altKey || event.repeat) return;
   event.preventDefault();
   if (ppcRow()) void ppcStart(ppcRow());
 });

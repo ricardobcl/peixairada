@@ -99,6 +99,11 @@ export default async function (ctx) {
     body: JSON.stringify({ name: 'cue set', cwds: [cwd] }),
   });
 
+  // the picker lists what the page has heard of as it opens
+  await ctx.waitFor(`window.peix.state().projects.includes('cue set')`, {
+    what: 'the page told of it',
+  });
+
   await ctx.key('KeyP');
 
   await ctx.waitFor(`[...document.querySelectorAll('#picklist .pkrow')].some(r => r.textContent.includes('cue set'))`, {

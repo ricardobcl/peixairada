@@ -16,6 +16,7 @@ import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FALLBACK_SHELL, procStartOf } from '../lib/platform.mjs';
 import { alive, movedClock, sleep, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { chatLines, defaultFixture, slugOf } from '../scripts/fixture.mjs';
 
@@ -562,11 +563,9 @@ test(
 
       assert.equal(meta.task, 'production-workload');
 
-      assert.equal(
-        meta.claudePid,
-        session.live.pid,
-        "the holder was told claude's pid, for an adoption after a restart",
-      );
+      await waitFor(() => srv.holders().find(holder => holder.id === term.id)?.claudePid === session.live.pid, {
+        what: "its holder told claude's pid, for an adoption after a restart",
+      });
 
       const output = await attach(srv, term.id, { until: 'fake mode on' });
 
@@ -887,7 +886,9 @@ test(
 
     const reads = new Set([...src.matchAll(/process\.env\.([A-Z][A-Z0-9_]*)/g)].map(match => match[1]));
 
-    for (const match of src.matchAll(/findBin\('([a-z]+)'/g)) reads.add(`${match[1].toUpperCase()}_BIN`);
+    for (const match of src.matchAll(/findBin\('([a-z-]+)'/g)) {
+      reads.add(`${match[1].toUpperCase().replace(/-/g, '_')}_BIN`);
+    }
 
     const KEEP = new Set([
       'CLAUDE_DIR',
@@ -895,6 +896,10 @@ test(
       'PATH',
       'XDG_CONFIG_HOME',
       'XDG_STATE_HOME',
+      'XDG_DATA_HOME',
+      'XDG_CURRENT_DESKTOP',
+      'DISPLAY',
+      'WAYLAND_DISPLAY',
       'VSCODE_CLI_DATA_DIR',
       'XPC_SERVICE_NAME',
       'JIRA_API_TOKEN',
@@ -951,19 +956,19 @@ test(
 );
 
 test(
-  'a socket path past 103 bytes is said before anything is spawned, by the server and by the holder (2026-10-14)',
+  'a socket path past what the system takes is said before anything is spawned, by the server and by the holder (2026-10-14)',
   { timeout: 40_000 },
   async () => {
     const { spawn } = await import('node:child_process');
     const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
-    const deep = join(tmpDir('peix-'), 'd'.repeat(100));
+    const deep = join(tmpDir('peix-'), 'd'.repeat(104));
     const srv = await startTestServer({ claudeDir: fx.dir, fake: true, env: { TERMS_DIR: deep } });
 
     try {
       const response = await srv.post(`api/sessions/${fx.chats[1].id}/shell`, { cols: 100, rows: 30 });
 
       assert.equal(response.status, 500);
-      assert.match(response.body.error, /too deep for a socket: .* is \d+ bytes, macOS takes 103/);
+      assert.match(response.body.error, /too deep for a socket: .* is \d+ bytes, this system takes 10[37]/);
       assert.equal(existsSync(deep), false, 'no holder was started: not even its folder made');
     } finally {
       await srv.stop();
@@ -981,7 +986,7 @@ test(
         bin: '/bin/sleep',
         args: ['30'],
         shell: false,
-        sh: '/bin/zsh',
+        sh: FALLBACK_SHELL,
         cols: 80,
         rows: 24,
       }),
@@ -1010,6 +1015,7 @@ test(
     const zdot = join(dir, 'zdot');
 
     mkdirSync(zdot);
+    writeFileSync(join(zdot, '.zshrc'), '');
     // what a fullscreen TUI sends: the alternate screen, mouse tracking in SGR, the cursor hidden, a region, the cursor in it
     const tui = "printf '\\033[?1049h\\033[?1000h\\033[?1006h\\033[?25l\\033[3;20r\\033[5;7Hhello'; exec sleep 30";
 
@@ -1021,7 +1027,7 @@ test(
         bin: '/bin/sh',
         args: ['-c', tui],
         shell: false,
-        sh: '/bin/zsh',
+        sh: FALLBACK_SHELL,
         cols: 80,
         rows: 24,
       }),
@@ -1136,15 +1142,12 @@ test(
   "a claude live elsewhere is known by its start as Claude Code writes it, whatever the server's locale, and taken over",
   { timeout: 40_000 },
   async () => {
-    const { spawn, execFileSync } = await import('node:child_process');
+    const { spawn } = await import('node:child_process');
     const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
     const chat = fx.chats[1];
     const other = spawn('sleep', ['60'], { stdio: 'ignore' }); // stands in for a claude live in iTerm
 
-    const procStart = execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(other.pid)], {
-      encoding: 'utf8',
-      env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
-    }).trim(); // as Claude Code writes it
+    const procStart = procStartOf(other.pid); // as Claude Code writes it
 
     writeFileSync(
       join(fx.dir, 'sessions', `${other.pid}.json`),
@@ -1164,8 +1167,8 @@ test(
     const srv = await startTestServer({
       claudeDir: fx.dir,
       fake: true,
-      env: { LANG: 'en_GB.UTF-8', LC_ALL: '', LC_TIME: 'en_GB.UTF-8' },
-    }); // where ps writes "Wed 14 Oct" for "Wed Oct 14"
+      env: { LANG: 'en_GB.UTF-8', LC_ALL: '', LC_TIME: 'en_GB.UTF-8', TZ: 'Asia/Tokyo' },
+    }); // where ps writes "Wed 14 Oct" for "Wed Oct 14", and nine hours on
 
     try {
       await waitFor(
@@ -1259,17 +1262,13 @@ test(
   'a background session is attached in a drawer, runs on when it closes, and Done stops it by its job; a spare is no chat',
   { timeout: 40_000 },
   async () => {
-    const { spawn, execFileSync } = await import('node:child_process');
+    const { spawn } = await import('node:child_process');
     const fx = defaultFixture(tmpDir('peix-fx-'), { cwdA: process.cwd(), cwdB: tmpdir() });
 
     const chat = fx.chats[1];
     const spareId = '00000000-0000-4000-8000-000000000abc';
 
-    const start = pid =>
-      execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(pid)], {
-        encoding: 'utf8',
-        env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
-      }).trim();
+    const start = pid => procStartOf(pid);
 
     const worker = spawn('sleep', ['60'], { stdio: 'ignore' });
     const spare = spawn('sleep', ['60'], { stdio: 'ignore' });

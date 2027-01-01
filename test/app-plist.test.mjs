@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-test('a page over plain http may open in the app; the shell itself asks by http only here', () => {
+test('a page over plain http may open in the app; the shell itself asks by http only here', ctx => {
+  if (process.platform !== 'darwin') return ctx.skip('macOS’s own tools');
+
   const build = readFileSync(new URL('../mac/build.sh', import.meta.url), 'utf8');
   const [, plist] = /<<PLIST\n([\s\S]*?)\nPLIST\n/.exec(build);
   const read = execFileSync('plutil', ['-convert', 'json', '-o', '-', '-'], { input: plist, encoding: 'utf8' });

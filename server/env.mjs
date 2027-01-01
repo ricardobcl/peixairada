@@ -1,12 +1,13 @@
 // Where the board reads and writes, and the knobs the environment turns: paths, the port, the poll's pace — read as
-// the server is imported. The one module every other needs, so it imports none of theirs; run as the program, it puts the
-// time on every log line first.
+// the server is imported. The one module every other needs, so it imports none of theirs, only lib/platform.mjs, which
+// imports none either; run as the program, it puts the time on every log line first.
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { execFile } from 'node:child_process';
 import { format, promisify } from 'node:util';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { stateDir } from '../lib/platform.mjs';
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url))); // the checkout (or the app's Resources): server/ is one in
 export const isMain =
@@ -57,15 +58,7 @@ export const PAGE_CLOCKS = {
 
 // Where the done ticks live. macOS keeps app data in Application Support (same place the
 // logs already go); elsewhere follow the XDG state dir. STATE_FILE overrides both — tests use it.
-function defaultStateFile() {
-  if (process.platform === 'darwin') {
-    return join(homedir(), 'Library', 'Application Support', 'peixAIrada', 'state.json');
-  }
-
-  return join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'peixairada', 'state.json');
-}
-
-export const STATE_FILE = process.env.STATE_FILE || defaultStateFile();
+export const STATE_FILE = process.env.STATE_FILE || join(stateDir(), 'state.json');
 // A chat with no folder (2026-10-14, ⌥⌘N's first row) runs in one of the board's own, beside the state file: Claude Code
 // needs a working directory, and the home one's trust is for a session only — every chat there would ask again. Named so
 // that what reads a project's name off its folder (the card, the header, the pickers) says what it is. Made when a chat

@@ -69,11 +69,14 @@ export default async function (ctx) {
     `(k => { const p = JSON.parse(localStorage.getItem(k)); p.newsLater = 1; localStorage.setItem(k, JSON.stringify(p)); })('peixairada-prefs')`,
   );
 
-  await ctx.reload();
+  // there as the page is, not once this has got to it: What's new is a second and a half after the board's first draw
+  await ctx.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `if (sessionStorage.held) addEventListener('DOMContentLoaded', () => document.body.appendChild(Object.assign(document.createElement('input'), { id: 'held' })).focus())`,
+  });
 
-  await ctx.evaluate(
-    `document.body.appendChild(Object.assign(document.createElement('input'), { id: 'held' })).focus()`,
-  );
+  await ctx.evaluate(`sessionStorage.held = '1'`);
+  await ctx.reload();
+  await ctx.evaluate(`sessionStorage.removeItem('held')`);
 
   await ctx.sleep(2500);
   ctx.assert.equal(await open(), false, 'a box with the keys: it waits');

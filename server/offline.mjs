@@ -3,6 +3,8 @@
 // the pause between polls up to half an hour, which the cards then waited with the network back. With no network nobody
 // refused: asked again every minute, nothing doubled, and a pause from before a sleep ends with it.
 
+import { COMPUTER } from '../lib/platform.mjs';
+
 export const OFFLINE_MS = 60_000;
 const SLEPT_MS = 60_000;
 
@@ -32,7 +34,7 @@ export function naps() {
     },
     said: now =>
       nap.till - nap.from > NAP_MS && now - nap.till < NAP_SAID_MS
-        ? `The Mac slept from ${hours(nap.from)} to ${hours(nap.till)}`
+        ? `The ${COMPUTER} slept from ${hours(nap.from)} to ${hours(nap.till)}`
         : '',
   };
 }

@@ -15,6 +15,7 @@ export const meta = {
   fixture: 'auto',
   fake: true,
   gl: true,
+  chrome: 'WebGL, which a headless Firefox has none of',
   realMotion: true,
   size: [1440, 900],
   env: { REGISTRY_POLL_MS: '500' },

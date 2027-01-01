@@ -177,7 +177,7 @@ export default async function (ctx) {
     {
       match: 'number 7001',
       ms: 300,
-      sh: `sed -i '' 's/<= LIMIT/< LIMIT/' retry.js && git add . && git commit -qm 'Try five times, not six'`,
+      sh: `perl -pi -e 's/<= LIMIT/< LIMIT/' retry.js && git add . && git commit -qm 'Try five times, not six'`,
       answer: {
         state: 'fixed',
         said: 'It tries five times now.',

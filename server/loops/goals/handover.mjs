@@ -9,6 +9,7 @@ import { endClaude } from '../../terminals/terms.mjs';
 import { boardLoops, loopFresh, sayLoops } from '../engine.mjs';
 import { cleanLoop } from '../model.mjs';
 import { runOfChat, saveStore, store } from '../store.mjs';
+import { noBox } from './box.mjs';
 import { goalTick } from './engine.mjs';
 import { prParts } from './kinds.mjs';
 import { reviewerOf, takePr } from './reviews.mjs';
@@ -63,7 +64,7 @@ async function take(session, pr, effort) {
 export async function handOver(sessionId, url, effort) {
   const session = sessions.get(String(sessionId || ''));
   const pr = prParts(url);
-  const no = whyNot(session, pr);
+  const no = noBox() ? { code: 409, error: noBox() } : whyNot(session, pr);
 
   if (no) return no;
   if (taking.has(session.id)) return { code: 409, error: 'it is being handed over' };

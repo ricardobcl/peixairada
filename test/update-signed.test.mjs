@@ -136,7 +136,7 @@ test(
         '--root',
         '--force-rebase',
         '--exec',
-        "sed -i '' 's/the old name/a name/' README.md; git add -A && git commit -q --amend --no-edit --allow-empty",
+        "perl -pi -e 's/the old name/a name/' README.md; git add -A && git commit -q --amend --no-edit --allow-empty",
       );
 
       testProject.write(dev, { '.github/rewritten': `# the commits this history replaces\n${old.join('\n')}\n` });

@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { chmodSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { alive, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
+import { alive, ON_MAC, startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 import { makeFixture } from '../scripts/fixture.mjs';
 
-test('ps gives no answer: a chat is live by its pid, till it does', { timeout: 60_000 }, async () => {
+test('ps gives no answer: a chat is live by its pid, till it does', { ...ON_MAC, timeout: 60_000 }, async () => {
   const dir = tmpDir('peix-ps-');
   const down = join(dir, 'down');
   const ps = join(dir, 'ps');

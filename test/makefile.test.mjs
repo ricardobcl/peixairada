@@ -1,13 +1,14 @@
 // The Makefile's install (2026-12-27): the server first, then the app — and the login agent told that the app posts the
 // notifications, though it is not there yet: left to look for it, it took them on for good, and the app's own, with
 // Reply, Yes and Done on them, never came. A Node the server does not start on is refused before any of it (2026-12-31).
-// Run on a copy with stand-ins for npm and both scripts.
+// Run on a copy with stand-ins for npm and both scripts. On Linux there is no app to come, and the service looks for itself.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { IS_LINUX } from '../lib/platform.mjs';
 import { tmpDir } from '../lib/testserver.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -18,7 +19,7 @@ function make(target, env = {}, node = process.version) {
 
   for (const [name, file] of [
     ['npm', 'bin/npm'],
-    ['agent', 'scripts/launchd.sh'],
+    ['agent', 'scripts/service.sh'],
     ['app', 'mac/build.sh'],
   ]) {
     mkdirSync(join(dir, file, '..'), { recursive: true });
@@ -26,6 +27,7 @@ function make(target, env = {}, node = process.version) {
   }
 
   writeFileSync(join(dir, 'bin/node'), `#!/bin/sh\necho ${node}\n`, { mode: 0o755 });
+  writeFileSync(join(dir, 'scripts/doctor.sh'), '#!/bin/sh\n', { mode: 0o755 }); // which says nothing where nothing is missing
   copyFileSync(join(ROOT, 'Makefile'), join(dir, 'Makefile'));
   const { NOTIFY, ...rest } = process.env;
 
@@ -38,9 +40,13 @@ function make(target, env = {}, node = process.version) {
   return (ran.status === 0 ? ran.stdout : ran.stdout + ran.stderr).trim().split('\n');
 }
 
-test('make install: the agent leaves the notifications to the app that comes after it', () => {
+test('make install: the agent leaves the notifications to the app that comes after it', { skip: IS_LINUX }, () => {
   assert.deepEqual(make('install'), ['npm ci off', 'agent install off', 'app install off']);
   assert.equal(make('install', { NOTIFY: 'native' })[1], 'agent install native', 'what you ask for stands');
+});
+
+test('make install on Linux: the server alone, which posts them itself', { skip: !IS_LINUX }, () => {
+  assert.deepEqual(make('install'), ['npm ci unset', 'agent install unset']);
 });
 
 test('make server: no app to come, so the agent looks whether there is one', () => {
@@ -62,7 +68,9 @@ test('a Node the server does not start on: nothing is installed, and the one it 
     );
   }
 
-  for (const node of ['v22.16.0', 'v24.0.0', 'v30.1.0']) assert.equal(make('install', {}, node).length, 3, node);
+  for (const node of ['v22.16.0', 'v24.0.0', 'v30.1.0']) {
+    assert.equal(make('install', {}, node).length, IS_LINUX ? 2 : 3, node);
+  }
 });
 
 test('the Node asked for is one, wherever it is said', () => {

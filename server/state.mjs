@@ -1,6 +1,8 @@
 // The board's own state: every chat it knows (`sessions`), and what it decides — ticks, titles, pins, Pinned,
 // snoozes, … — kept in STATE_FILE (loadState, saveState).
+import { spawnSync } from 'node:child_process';
 import {
+  closeSync,
   constants,
   existsSync,
   ftruncateSync,
@@ -13,6 +15,8 @@ import {
 } from 'node:fs';
 import { dirname } from 'node:path';
 import { readKept } from '../lib/keptfile.mjs';
+import { IS_LINUX } from '../lib/platform.mjs';
+import { findBin } from './bins.mjs';
 import { PKG, PORT, STATE_FILE } from './env.mjs';
 import { keepBefore } from './last-version.mjs';
 import { LINK_KINDS, setLinkIdx } from './links.mjs';
@@ -255,6 +259,14 @@ export function setAwakeOn(value) {
   awakeOn = value;
 }
 
+// …and with the lid closed, on Linux alone: there it is an inhibitor of the board's own (server/linux/awake.mjs), held
+// again after a restart as the other is, not a setting of the system's.
+export let lidOn = false;
+
+export function setLidOn(value) {
+  lidOn = value;
+}
+
 // The board's own code, kept up to date from its checkout (2026-10-12; see checkUpdate): the switch (off: the new commits
 // are said, not taken — 2026-10-13), the last update made (`updated`: {at, from, to, count, parts}), a commit held back
 // because it did not start here ({to, why, at}) and the app's last rebuild by the board (`appBuild`: {pid, at, source,
@@ -347,12 +359,33 @@ const LOCK_FILE = `${STATE_FILE}.lock`; // the port of the server that holds it
 const O_EXLOCK = 0x20; // macOS's: locked as it is opened, until the process that did is gone
 const LOCK_TRIES = 10;
 
+/** LOCK_FILE open and held, or a throw, EAGAIN while another has it. Linux has no such flag, and Node no flock(2): the
+ *  tool of its name locks the file as this process has it open, so the lock stays when the tool is gone. */
+function openLocked() {
+  const flags = constants.O_RDWR | constants.O_CREAT | constants.O_NONBLOCK;
+
+  if (!IS_LINUX) return openSync(LOCK_FILE, flags | O_EXLOCK, 0o600);
+  const flock = findBin('flock', 'two servers on one state file would not be told apart');
+  const fd = openSync(LOCK_FILE, flags, 0o600);
+
+  if (!flock) return fd;
+
+  const { status, error } = spawnSync(flock, ['-xn', '3'], {
+    stdio: ['ignore', 'ignore', 'ignore', fd],
+    timeout: 5000,
+  });
+
+  if (!status && !error) return fd;
+  closeSync(fd);
+  throw error || Object.assign(new Error(`flock: exit ${status}`), { code: status === 1 ? 'EAGAIN' : 'ENOLCK' });
+}
+
 /** The state file is one server's. The port keeps two apart only where both want the same one: a second on another saved
  *  the whole file as it had read it, over every tick and pin the first had kept since. One just ended is waited out. */
 export async function holdState() {
   for (let tries = 1; ; tries++) {
     try {
-      const fd = openSync(LOCK_FILE, constants.O_RDWR | constants.O_CREAT | constants.O_NONBLOCK | O_EXLOCK, 0o600);
+      const fd = openLocked();
 
       ftruncateSync(fd);
       writeSync(fd, String(PORT)); // and left open: closed, it would hold nothing
@@ -507,6 +540,7 @@ export function loadState() {
     prTurns = st.prTurns && typeof st.prTurns === 'object' ? st.prTurns : {};
     prLogs = st.prLogs && typeof st.prLogs === 'object' ? st.prLogs : {};
     awakeOn = st.awake === true;
+    lidOn = st.lid === true;
     autoUpdate = st.selfUpdate === true; // files from 2026-10-12 carry `autoUpdate`, the old default's true written on every save — ignored, gone on the next one
     updateLast = st.updated && typeof st.updated === 'object' ? st.updated : null;
     updateHeld = st.updateHeld && typeof st.updateHeld === 'object' ? st.updateHeld : null;
@@ -663,6 +697,7 @@ export function saveState() {
         prTurns,
         prLogs: {},
         awake: awakeOn,
+        lid: lidOn || undefined, // no key of a Mac's, where the setting is the system's
         selfUpdate: autoUpdate,
         updated: updateLast,
         updateHeld,

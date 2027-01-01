@@ -8,7 +8,6 @@
 // which is exactly the behaviour behind the truncated-replay bug of 2026-09-20, and what the drawer tests need.
 // FAKE_BOOT_MS is how long it takes to draw anything. FAKE_TUI=fullscreen draws as `tui: fullscreen` does instead (see paint). It refuses to run without CLAUDE_DIR set to
 // something other than ~/.claude: it must never write the real one.
-import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
   existsSync,
@@ -22,6 +21,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { homedir, userInfo } from 'node:os';
 import { randomUUID } from 'node:crypto';
+import { procStartOf } from '../../lib/platform.mjs';
 
 // asked which it is: too old for the board's plugin (server/slack/inchat.mjs) unless a test says otherwise
 if (process.argv[2] === '--version') {
@@ -362,20 +362,11 @@ const reply = text =>
 
 // ---- interactive ----
 // The registry file, rewritten on each change of state as the real one does: busy for a turn, idle between them.
-// procStart as Claude Code writes it (2026-10-14): this process's start as `ps` gives it in UTC, in the C locale — what the
+// procStart as Claude Code writes it on this system (2026-10-14; lib/platform.mjs) — what the
 // board holds a pid against before it signals one (sameProcess); without it every check took the no-procStart shortcut.
 const t0reg = Date.now();
 
-const procStart = (() => {
-  try {
-    return execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(process.pid)], {
-      encoding: 'utf8',
-      env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
-    }).trim();
-  } catch {
-    return undefined;
-  }
-})();
+const procStart = procStartOf(process.pid);
 
 const register = (status = 'idle', waitingFor) =>
   attached ||

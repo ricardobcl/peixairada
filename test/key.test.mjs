@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { IS_LINUX } from '../lib/platform.mjs';
 import { startTestServer, tmpDir, waitFor } from '../lib/testserver.mjs';
 
 const bare = (srv, path, opts = {}) =>
@@ -206,11 +207,15 @@ test(
 
       assert.ok(ticket, `a tab at the board with a ticket: ${opened()[0]}`);
 
-      assert.equal(
-        readFileSync(join(srv.dir, 'opened.argv'), 'utf8').trim(),
-        '["-"]',
-        "the ticket rode stdin, no argument another account's ps could read (2026-11-06)",
-      );
+      const argv = readFileSync(join(srv.dir, 'opened.argv'), 'utf8').trim();
+
+      if (IS_LINUX) {
+        assert.match(argv, /^\["[^"]*\/open-[0-9a-f]{16}\.html"\]$/, 'a page of the board’s own is what is opened');
+        assert.equal(readFileSync(join(srv.dir, 'opened.mode'), 'utf8').trim(), '600', 'this user’s alone to read');
+        assert.ok(!argv.includes(ticket), 'the ticket in no argument');
+      } else {
+        assert.equal(argv, '["-"]', "the ticket rode stdin, no argument another account's ps could read (2026-11-06)");
+      }
 
       assert.equal((await bare(srv, 'api/key/open', { method: 'POST' })).status, 429, 'a second tab only after 10 s');
 

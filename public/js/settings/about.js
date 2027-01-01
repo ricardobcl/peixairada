@@ -153,6 +153,8 @@ function detailsText() {
     lines.push(
       `the app: says nothing of its window, so older than this page${update.app?.behind ? ' (behind this checkout)' : ''}`,
     );
+  } else if (onLinux) {
+    lines.push(`the app: ${details.app}`, `desktop: ${details.desktop}`, `window: ${details.window}`);
   } else {
     lines.push(
       `the app: ${details.app || 'not a bundle'}${update.app ? (update.app.behind ? ', behind this checkout' : ', built from this checkout') : ''}`,
@@ -192,7 +194,7 @@ function detailsText() {
 
   if (inApp) {
     lines.push(
-      `settings: ⌃⌘F ${prefs.fullSpace ? 'its own Space' : 'the fill'} · ${prefs.pagesOut ? 'some pages' : 'every page'} in the board · the in-app editor ${prefs.inEditor || 'code'} · text size ${prefs.pageZoom || 1}`,
+      `settings: ${onLinux ? '' : `⌃⌘F ${prefs.fullSpace ? 'its own Space' : 'the fill'} · `}${prefs.pagesOut ? 'some pages' : 'every page'} in the board · the in-app editor ${prefs.inEditor || 'code'} · text size ${prefs.pageZoom || 1}`,
     );
   }
 

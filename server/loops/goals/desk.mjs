@@ -14,6 +14,7 @@ import { autoOf } from '../../auto.mjs';
 import { boardConfig, setup } from '../../setup.mjs';
 import { liveLoops } from '../engine.mjs';
 import { runsOf, store } from '../store.mjs';
+import { needBox } from './box.mjs';
 import { answerItem, goalTick, itemSaid } from './engine.mjs';
 import { addItem, goalOf, itemByKey, patchItem, queueRound, workDir } from './items.mjs';
 import { asksOf, prParts, reviews } from './kinds.mjs';
@@ -301,6 +302,7 @@ async function withCode(item, ask) {
 
 /** A round of yours on a PR: its first, or what changed since the one before, in the same chat while there is one. */
 function begin(loop, url, why, first, later, fields = {}) {
+  needBox();
   const had = itemFor(loop, url);
 
   if (had?.state === 'work') throw new Error('Claude is on it already');

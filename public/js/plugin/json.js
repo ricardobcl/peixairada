@@ -396,9 +396,9 @@ function jsonPress(tree, event) {
 function jsonKeys(tree, event) {
   const row = /** @type {HTMLElement | null} */ (event.target.closest('.jsnr'));
 
-  if (!row || event.altKey || event.ctrlKey || event.shiftKey) return;
+  if (!row || event.altKey || event.shiftKey || (event.ctrlKey && !onLinux)) return;
 
-  if (event.metaKey) {
+  if (cmdHeld(event)) {
     if (keyOf(event) !== 'KeyC' || !getSelection().isCollapsed) return;
     event.preventDefault();
     return jsonCopy(row, tree.nodes[row.dataset.jn].value);

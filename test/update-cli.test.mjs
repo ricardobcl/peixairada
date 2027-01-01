@@ -160,7 +160,7 @@ test('make update with no board answering pulls nothing and says what to run', a
   const result = await update(await freePort(), tmpDir('peix-'));
 
   assert.equal(result.code, 1);
-  assert.match(result.out, /^nothing answers on 127\.0\.0\.1:\d+ — scripts\/launchd\.sh status .*git pull --ff-only/m);
+  assert.match(result.out, /^nothing answers on 127\.0\.0\.1:\d+ — scripts\/service\.sh status .*git pull --ff-only/m);
 });
 
 test('make update with no key says so', { timeout: 20_000 }, async () => {

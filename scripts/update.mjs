@@ -31,7 +31,7 @@ const and = list => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const BY_HAND =
-  'git pull --ff-only && npm ci && scripts/launchd.sh restart (and mac/build.sh install when mac/ changed)';
+  'git pull --ff-only && npm ci && scripts/service.sh restart (and mac/build.sh install when mac/ changed)';
 
 /** The updater's state, or with a body its answer to *Update now*. `null`: nothing answers on the port. What answers is
  *  proved each time, before it is sent the key: the update itself has the server leave the port and come back. */
@@ -81,7 +81,7 @@ let st = await ask().catch(fail);
 
 if (!st) {
   stop(
-    `nothing answers on 127.0.0.1:${PORT} — scripts/launchd.sh status says whether the board runs (make install sets it up). By hand: ${BY_HAND}`,
+    `nothing answers on 127.0.0.1:${PORT} — scripts/service.sh status says whether the board runs (make install sets it up). By hand: ${BY_HAND}`,
   );
 }
 
@@ -129,7 +129,7 @@ while (st?.busy) {
   st = await ask().catch(() => null);
 }
 
-if (!st) stop(`the board went away while it updated — scripts/launchd.sh logs says why`);
+if (!st) stop(`the board went away while it updated — scripts/service.sh logs says why`);
 
 const took = st.last && st.last.to === st.head && Date.parse(st.last.at) >= asked;
 
@@ -183,7 +183,7 @@ if (st.restarting) {
     if (update && !update.restarting) back = update;
   }
 
-  if (!back) stop(`the server has not come back in ${RESTART_MS / 1000} s — scripts/launchd.sh status and logs`);
+  if (!back) stop(`the server has not come back in ${RESTART_MS / 1000} s — scripts/service.sh status and logs`);
   st = back;
   console.log(`  the server is back`);
 }
@@ -207,7 +207,7 @@ if (rebuilt() && st.build.done) {
 
 // what it could not start again itself: a server not run by the login agent, an app it does not build
 if (st.pending?.includes('server')) {
-  console.log(`the server running is older than its checkout: scripts/launchd.sh restart (the drawers stay)`);
+  console.log(`the server running is older than its checkout: scripts/service.sh restart (the drawers stay)`);
 }
 
 if (st.app?.behind && !st.building && !(rebuilt() && st.build.ok)) {
