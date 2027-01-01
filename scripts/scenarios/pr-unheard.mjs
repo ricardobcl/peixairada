@@ -4,7 +4,7 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tmpDir } from '../../lib/testserver.mjs';
+import { tmpDir, waitFor } from '../../lib/testserver.mjs';
 import { makeFixture } from '../fixture.mjs';
 
 const dir = tmpDir('peix-unheard-');
@@ -44,14 +44,17 @@ export default async function (ctx) {
   await ctx.settle();
   await ctx.shot('unheard');
 
-  // signed in: opened again, its chat asks at once
+  // signed in: opened again, its chat asks at once; and again, since one asked while a refusal is on its way is dropped
   rmSync(signedOut);
-  await ctx.server.api(`api/sessions/${chat.id}/messages`);
 
-  await ctx.waitFor(`document.querySelector('.tvc[data-url$="/pull/12"] .st')?.textContent === 'merged'`, {
-    what: 'what GitHub said',
-    timeout: 15_000,
-  });
+  await waitFor(
+    async () => {
+      await ctx.server.api(`api/sessions/${chat.id}/messages`);
+
+      return (await chip()) === 'merged';
+    },
+    { what: 'what GitHub said' },
+  );
 
   assert.equal(await text('#props .gpfold span:not(.chev)'), 'Done');
 }
